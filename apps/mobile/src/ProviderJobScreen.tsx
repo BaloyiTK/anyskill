@@ -147,7 +147,6 @@ export function ProviderJobScreen(p: Props) {
   const [seekerRatingDraft, setSeekerRatingDraft] = useState<{requestId:string;rating:number;comment:string}|null>(null);
   const [jobActionBusy, setJobActionBusy] = useState(false);
   const [savedPaymentMethods, setSavedPaymentMethods] = useState<SavedPaymentMethod[]>([]);
-  const [saveCardForNextTime, setSaveCardForNextTime] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("");
   const [skillSuggestions, setSkillSuggestions] = useState<Array<{name:string;providerCount:number}>>([]);
@@ -1038,34 +1037,6 @@ export function ProviderJobScreen(p: Props) {
         : "Corrections requested. The Provider can update the work and resubmit.");
       setCompletionReviewNote(""); await loadMyRequests();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not review job completion."); }
-    finally { setJobActionBusy(false); }
-  };
-
-  const startPayFastPayment = async (requestId: string) => {
-    setJobActionBusy(true); setError(""); setNotice("");
-    try {
-      const result = await apiRequest<{checkoutUrl:string;amount:string;mode:string}>(
-        "/marketplace/requests/" + requestId + "/payment/payfast",
-        { method: "POST", body: JSON.stringify({ saveCard: saveCardForNextTime }) },
-        true,
-      );
-      setNotice("Opening PayFast sandbox checkout for R " + Number(result.amount).toFixed(2) + ". No real money will be charged.");
-      await Linking.openURL(result.checkoutUrl);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not start PayFast sandbox checkout."); }
-    finally { setJobActionBusy(false); }
-  };
-
-  const payWithSavedCard = async (requestId: string, paymentMethodId: string) => {
-    setJobActionBusy(true); setError(""); setNotice("");
-    try {
-      const result = await apiRequest<{status:string;amount:string}>(
-        "/marketplace/requests/" + requestId + "/payment/payfast/saved-card",
-        { method: "POST", body: JSON.stringify({ paymentMethodId }) },
-        true,
-      );
-      setNotice("PayFast sandbox charge submitted for R " + Number(result.amount).toFixed(2) + ". Waiting for PayFast's verified confirmation.");
-      await loadMyRequests();
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not charge the saved card."); }
     finally { setJobActionBusy(false); }
   };
 
