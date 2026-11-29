@@ -341,7 +341,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
               {!isSkills && !isPayments ? <Text style={styles.detailText}>{item.detail}</Text> : null}
               {isIdentity && !identityVerified ? <Pressable accessibilityRole="button" onPress={onStartVerification} style={styles.detailAction}><Text style={styles.detailActionText}>Open verification</Text></Pressable> : null}
               {isPayments ? <View style={styles.paymentManager}>
-                <Text style={styles.detailText}>Cards are registered on PayFast's secure hosted page. AnySkill stores a protected token and masked card details, never your full card number or CVV.</Text>
+                <Text style={styles.detailText}>Cards are registered inside AnySkill using PayFast's secure embedded card form. AnySkill stores a protected token and masked card details, never your full card number or CVV.</Text>
                 {paymentMethods.length ? paymentMethods.map((method) => <View key={method.id} style={styles.paymentCard}>
                   <View style={styles.paymentCardCopy}>
                     <Text style={styles.paymentCardTitle}>{method.cardBrand || "Bank card"}{method.lastFour ? ` ending ••${method.lastFour}` : ""}</Text>
@@ -418,7 +418,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
             </View>
             <View style={styles.paymentSecureNote}>
               <Text style={styles.paymentSecureTitle}>Your card details stay with PayFast</Text>
-              <Text style={styles.paymentSecureText}>When you continue, PayFast securely displays the card-entry form. AnySkill never receives or stores your full card number or CVV. Only a protected payment token and masked card details are saved after PayFast confirms registration.</Text>
+              <Text style={styles.paymentSecureText}>When you continue, PayFast securely displays the card-entry form inside AnySkill. AnySkill never receives or stores your full card number or CVV. Only a protected payment token and masked card details are saved after PayFast confirms registration.</Text>
             </View>
             <Pressable accessibilityRole="button" disabled={paymentBusy || paymentLoading} onPress={() => setPaymentConsent((value) => !value)} style={styles.paymentConsentRow}>
               <View style={[styles.paymentConsentBox, paymentConsent && styles.paymentConsentChecked]}><Text style={styles.paymentConsentTick}>{paymentConsent ? "✓" : ""}</Text></View>
@@ -426,7 +426,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
             </Pressable>
             {!!paymentError && <Text style={styles.skillError}>{paymentError}</Text>}
             <Pressable accessibilityRole="button" disabled={!paymentConsent || paymentBusy} onPress={() => void addPaymentCard()} style={[styles.paymentContinueButton, (!paymentConsent || paymentBusy) && styles.skillDisabled]}>
-              <Text style={styles.paymentContinueText}>{paymentBusy ? "Opening secure form…" : "Continue to secure card form"}</Text>
+              <Text style={styles.paymentContinueText}>{paymentBusy ? "Preparing secure form…" : "Continue to secure card form"}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => setPaymentFormVisible(false)} style={styles.paymentCancelButton}><Text style={styles.paymentCancelText}>Cancel</Text></Pressable>
             <Text style={styles.paymentFormFootnote}>Card registration does not pay for a job. Charges are only initiated after you approve completed work.</Text>
