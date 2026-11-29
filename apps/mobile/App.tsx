@@ -20,6 +20,7 @@ import { OnboardingScreen } from "./src/OnboardingScreen";
 import { ProfileScreen } from "./src/ProfileScreen";
 import { WelcomeScreen } from "./src/WelcomeScreen";
 import { stopProviderLocationUpdates } from "./src/provider-location";
+import { getNativeGoogleIdToken } from "./src/google-signin";
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
@@ -935,33 +936,8 @@ export default function App() {
     googleAuthInProgress.current = true;
     setBusy(true);
     try {
-      const result = await promptGoogle();
-      console.info("[AnySkill Google OAuth] sign-in response", {
-        platform: Platform.OS,
-        type: result.type,
-        error: result.type === "error" ? result.error?.message ?? null : null,
-        returnedIdToken: result.type === "success" ? Boolean(result.params.id_token) : false,
-        returnedAuthorizationCode: result.type === "success" ? Boolean(result.params.code) : false,
-      });
-      if (result.type !== "success") {
-        if (result.type === "error") throw new Error(result.error?.message ?? "Google sign-in failed.");
-        setError(`Google sign-in was ${result.type}. Please try again.`);
-        return;
-      }
-      const code = result.params.code;
-      const codeVerifier = googleRequest.codeVerifier;
-      const redirectUri = googleRequest.redirectUri;
-      if (!code || !codeVerifier || !redirectUri) {
-        throw new Error("Google sign-in did not return the required secure authorization details. Please try again.");
-      }
-      const googleTokens = await exchangeCodeAsync({
-        clientId: googleRequest.clientId,
-        code,
-        redirectUri,
-        extraParams: { code_verifier: codeVerifier },
-      }, GOOGLE_DISCOVERY);
-      const idToken = googleTokens.idToken;
-      if (!idToken) throw new Error("Google's token exchange did not return an ID token. Please try again.");
+      const idToken = await getNativeGoogleIdToken(googleWebClientId, googleIosClientId);
+      if (!idToken) return;
 
       const tokens = await apiRequest<Tokens>("/auth/google", {
         method: "POST",
@@ -1001,33 +977,8 @@ export default function App() {
     googleAuthInProgress.current = true;
     setBusy(true);
     try {
-      const result = await promptGoogle();
-      console.info("[AnySkill Google OAuth] link response", {
-        platform: Platform.OS,
-        type: result.type,
-        error: result.type === "error" ? result.error?.message ?? null : null,
-        returnedIdToken: result.type === "success" ? Boolean(result.params.id_token) : false,
-        callbackUrl: result.type === "success" ? result.url : null,
-      });
-      if (result.type !== "success") {
-        if (result.type === "error") throw new Error(result.error?.message ?? "Google account linking failed.");
-        setError(`Google account linking was ${result.type}. Please try again.`);
-        return;
-      }
-      const code = result.params.code;
-      const codeVerifier = googleRequest.codeVerifier;
-      const redirectUri = googleRequest.redirectUri;
-      if (!code || !codeVerifier || !redirectUri) {
-        throw new Error("Google account linking did not return the required secure authorization details. Please try again.");
-      }
-      const googleTokens = await exchangeCodeAsync({
-        clientId: googleRequest.clientId,
-        code,
-        redirectUri,
-        extraParams: { code_verifier: codeVerifier },
-      }, GOOGLE_DISCOVERY);
-      const idToken = googleTokens.idToken;
-      if (!idToken) throw new Error("Google's token exchange did not return an ID token. Please try again.");
+      const idToken = await getNativeGoogleIdToken(googleWebClientId, googleIosClientId);
+      if (!idToken) return;
       await apiRequest("/auth/google/link", {
         method: "POST",
         body: JSON.stringify({ idToken }),
