@@ -23,12 +23,22 @@ module.exports = ({ config }) => {
     ? path.resolve(projectRoot, process.env.GOOGLE_SERVICES_JSON)
     : path.resolve(projectRoot, "google-services.json");
   const hasGoogleServices = fs.existsSync(googleServicesPath);
+  const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+    || readEnvValue(path.resolve(projectRoot, "../../.env"), "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID")
+    || readEnvValue(path.resolve(projectRoot, ".env"), "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID");
+  const googleIosClientIdSuffix = ".apps.googleusercontent.com";
+  const iosUrlScheme = googleIosClientId?.endsWith(googleIosClientIdSuffix)
+    ? "com.googleusercontent.apps." + googleIosClientId.slice(0, -googleIosClientIdSuffix.length)
+    : undefined;
 
   if (!androidMapsKey) {
     console.warn("[AnySkill] GOOGLE_MAPS_API_KEY is missing; Android Google Maps may show a blank map.");
   }
   if (!hasGoogleServices) {
     console.warn("[AnySkill] Firebase google-services.json is missing. Android push notifications will not initialize.");
+  }
+  if (!iosUrlScheme) {
+    console.warn("[AnySkill] EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID is missing or invalid; native iOS Google sign-in URL handling will not be configured.");
   }
 
   return {
@@ -38,6 +48,10 @@ module.exports = ({ config }) => {
       ["react-native-maps", {
         ...(androidMapsKey ? { androidGoogleMapsApiKey: androidMapsKey } : {}),
       }],
+      ...(iosUrlScheme ? [[
+        "@react-native-google-signin/google-signin",
+        { iosUrlScheme },
+      ]] : []),
     ],
     android: {
       ...config.android,
