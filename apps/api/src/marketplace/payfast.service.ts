@@ -177,60 +177,117 @@ export class PayFastService {
     };
   }
 
+  private async createOnsitePaymentIdentifier(fields: Record<string, string>, config: PayFastConfig): Promise<string> {
+    // PayFast Onsite Payments: create a one-time UUID server-side. Card data is
+    // entered only into PayFast's hosted payment engine, never AnySkill servers.
+    fields.signature = this.formSignature(fields, config.passphrase);
+    const response = await fetch(`${config.sandboxHost}/onsite/process`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(fields).toString(),
+      signal: AbortSignal.timeout(20_000),
+    }).catch(() => null);
+    if (!response) throw new BadGatewayException("PayFast Onsite could not be reached. Please try again.");
+    const payload = await response.json().catch(() => ({})) as { uuid?: string; error?: string; message?: string };
+    if (!response.ok || !payload.uuid || !/^[a-zA-Z0-9-]{8,100}$/.test(payload.uuid)) {
+      throw new BadGatewayException(payload.message ?? payload.error ?? "PayFast did not create an onsite payment session.");
+    }
+    return payload.uuid;
+  }
+
   async getCheckoutHtml(merchantPaymentId: string): Promise<string> {
     const config = this.config();
     const checkout = await this.prisma.payFastCheckout.findUnique({
       where: { merchantPaymentId },
       include: { user: { select: { email: true } } },
     });
-    if (!checkout) {
-      const setup = await this.prisma.payFastCardSetup.findUnique({
-        where: { merchantPaymentId },
-        include: { user: { select: { email: true } } },
-      });
-      if (!setup || setup.status !== "PENDING") {
-        throw new NotFoundException("This PayFast card setup has expired. Return to AnySkill and try again.");
-      }
-      const fields: Record<string, string> = {
-        merchant_id: config.merchantId,
-        merchant_key: config.merchantKey,
-        return_url: this.withPaymentReference(config.returnUrl, setup.merchantPaymentId),
-        cancel_url: this.withPaymentReference(config.cancelUrl, setup.merchantPaymentId),
-        notify_url: `${config.publicApiUrl}/api/v1/marketplace/payments/payfast/itn`,
-        email_address: setup.user.email,
-        m_payment_id: setup.merchantPaymentId,
-        amount: "0.00",
-        item_name: "AnySkill saved card setup",
-        item_description: "Securely register a card for future AnySkill service payments",
-        subscription_type: "2",
-      };
-      fields.signature = this.formSignature(fields, config.passphrase);
-      const inputs = Object.entries(fields)
-        .map(([name, value]) => `<input type="hidden" name="${this.escapeHtml(name)}" value="${this.escapeHtml(value)}">`)
-        .join("");
-      return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Save card securely with PayFast</title></head><body><main><p>Redirecting securely to PayFast…</p><form id="payfast" action="${config.sandboxHost}/eng/process" method="post">${inputs}<button type="submit">Continue to PayFast</button></form></main><script>document.getElementById("payfast").submit();</script></body></html>`;
+
+    const setup = checkout ? null : await this.prisma.payFastCardSetup.findUnique({
+      where: { merchantPaymentId },
+      include: { user: { select: { email: true } } },
+    });
+
+    if (!checkout && (!setup || setup.status !== "PENDING")) {
+      throw new NotFoundException("This PayFast payment session has expired. Return to AnySkill and try again.");
     }
-    if (checkout.status !== "PENDING") {
-      throw new NotFoundException("This PayFast checkout has expired. Return to AnySkill and try again.");
+    if (checkout && checkout.status !== "PENDING") {
+      throw new NotFoundException("This PayFast payment session has expired. Return to AnySkill and try again.");
     }
+
+    const user = checkout?.user ?? setup!.user;
     const fields: Record<string, string> = {
       merchant_id: config.merchantId,
       merchant_key: config.merchantKey,
-      return_url: this.withPaymentReference(config.returnUrl, checkout.merchantPaymentId),
-      cancel_url: this.withPaymentReference(config.cancelUrl, checkout.merchantPaymentId),
+      email_address: user.email,
+      m_payment_id: merchantPaymentId,
+      amount: checkout ? checkout.amount.toFixed(2) : "0.00",
+      item_name: checkout
+        ? `AnySkill service ${merchantPaymentId}`.slice(0, 100)
+        : "AnySkill saved card setup",
+      item_description: checkout
+        ? "AnySkill completed service payment"
+        : "Register a card for future AnySkill service payments",
       notify_url: `${config.publicApiUrl}/api/v1/marketplace/payments/payfast/itn`,
-      email_address: checkout.user.email,
-      m_payment_id: checkout.merchantPaymentId,
-      amount: checkout.amount.toFixed(2),
-      item_name: `AnySkill service ${checkout.merchantPaymentId}`.slice(0, 100),
-      item_description: "AnySkill completed service payment",
     };
-    if (checkout.saveCard) fields.subscription_type = "2";
-    fields.signature = this.formSignature(fields, config.passphrase);
-    const inputs = Object.entries(fields)
-      .map(([name, value]) => `<input type="hidden" name="${this.escapeHtml(name)}" value="${this.escapeHtml(value)}">`)
-      .join("");
-    return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secure PayFast checkout</title></head><body><main><p>Redirecting securely to PayFast…</p><form id="payfast" action="${config.sandboxHost}/eng/process" method="post">${inputs}<button type="submit">Continue to PayFast</button></form></main><script>document.getElementById("payfast").submit();</script></body></html>`;
+    // PayFast tokenization agreement; the resulting token is received via ITN.
+    if (setup || checkout?.saveCard) fields.subscription_type = "2";
+
+    const uuid = await this.createOnsitePaymentIdentifier(fields, config);
+    const safeUuid = JSON.stringify(uuid);
+    const engineUrl = `${config.sandboxHost}/onsite/engine.js`;
+
+    // This page is intended to be loaded inside AnySkill's WebView. The PayFast
+    // engine owns the card fields. A callback only closes/updates the UI;
+    // verified ITN remains the sole source of truth for payment success.
+    return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Secure payment | AnySkill</title>
+<style>
+:root{color-scheme:light;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0;background:#f7fafc;color:#17324d;min-height:100vh;display:grid;place-items:center}
+main{width:min(100% - 32px,480px);padding:28px 22px;box-sizing:border-box;background:#fff;border:1px solid #e5edf3;border-radius:18px;text-align:center}
+h1{font-size:21px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#536779}
+#status{margin-top:18px;font-weight:600;color:#176b52}
+</style>
+<script src="${engineUrl}"></script>
+</head>
+<body>
+<main>
+<h1>Secure payment</h1>
+<p>Your card details are entered securely through PayFast. AnySkill does not receive or store your card number or CVV.</p>
+<p id="status" role="status">Opening secure PayFast payment…</p>
+</main>
+<script>
+(function(){
+  const uuid=${safeUuid};
+  const status=document.getElementById("status");
+  function notifyApp(result){
+    const payload=JSON.stringify({type:"PAYFAST_ONSITE_RESULT",result:result===true?"COMPLETED_IN_GATEWAY":"CLOSED"});
+    if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage){window.ReactNativeWebView.postMessage(payload);}
+  }
+  if(typeof window.payfast_do_onsite_payment!=="function"){
+    status.textContent="The secure payment form could not load. Please return to AnySkill and try again.";
+    notifyApp(false); return;
+  }
+  try{
+    window.payfast_do_onsite_payment({uuid:uuid},function(result){
+      status.textContent=result===true
+        ?"Payment submitted. AnySkill is confirming the result securely."
+        :"Payment window closed. No payment has been confirmed.";
+      notifyApp(result);
+    });
+  }catch(error){
+    status.textContent="Unable to open the secure payment form. Please return to AnySkill.";
+    notifyApp(false);
+  }
+})();
+</script>
+</body>
+</html>`;
   }
 
   private withPaymentReference(url: string, merchantPaymentId: string): string {
