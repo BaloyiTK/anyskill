@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { PayFastCheckout } from "./PayFastCheckout";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest } from "./api";
 
@@ -81,6 +82,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const [paymentError, setPaymentError] = useState("");
   const [paymentNotice, setPaymentNotice] = useState("");
   const [paymentFormVisible, setPaymentFormVisible] = useState(false);
+  const [paymentCheckoutUrl, setPaymentCheckoutUrl] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -200,11 +202,40 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       const result = await apiRequest<{ checkoutUrl: string }>("/marketplace/payment-methods/payfast/setup", {
         method: "POST", body: JSON.stringify({ accepted: true }),
       }, true);
-      await Linking.openURL(result.checkoutUrl);
+      if (!result.checkoutUrl || !/^https:\/\//i.test(result.checkoutUrl)) {
+        throw new Error("PayFast did not return a secure card-registration session.");
+      }
       setPaymentFormVisible(false);
-      setPaymentNotice("PayFast has opened securely. Your card will appear here after PayFast confirms registration.");
+      setPaymentCheckoutUrl(result.checkoutUrl);
     } catch (e) { setPaymentError(e instanceof Error ? e.message : "Could not start secure card registration."); }
     finally { setPaymentBusy(false); }
+  };
+  const handlePayFastCardSetupResult = async (rawMessage: string) => {
+    let payload: { type?: string; result?: string };
+    try { payload = JSON.parse(rawMessage); } catch { return; }
+    if (payload.type !== "PAYFAST_ONSITE_RESULT") return;
+    setPaymentCheckoutUrl(null);
+    if (payload.result !== "COMPLETED_IN_GATEWAY") {
+      setPaymentNotice("Card registration was closed before PayFast confirmed completion. No card has been added.");
+      return;
+    }
+    setPaymentNotice("PayFast submitted your card registration. Waiting for secure confirmation…");
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 1800));
+      try {
+        const methods = await apiRequest<SavedPaymentMethod[]>("/marketplace/payment-methods", {}, true);
+        setPaymentMethods(methods);
+        const active = methods.some((method) => method.provider === "PAYFAST" && method.status === "ACTIVE");
+        if (active) {
+          setPaymentNotice("Your PayFast card is saved securely and ready for approved completed jobs.");
+          setPaymentConsent(false);
+          return;
+        }
+      } catch {
+        // ITN delivery and card registration can complete asynchronously.
+      }
+    }
+    setPaymentNotice("PayFast has submitted the registration, but confirmation is still pending. Refresh your saved cards shortly.");
   };
   const chooseDefaultCard = async (methodId: string) => {
     setPaymentBusy(true); setPaymentError(""); setPaymentNotice("");
@@ -402,6 +433,26 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
           </View>
         </View>
       </View>
+    </Modal>
+    <Modal visible={!!paymentCheckoutUrl} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => {
+      setPaymentCheckoutUrl(null);
+      setPaymentNotice("Card registration window closed. A card will appear once PayFast confirms it; refresh your saved cards shortly.");
+    }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
+        <View style={{ minHeight: 58, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#E2EAEC" }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: "#12313A", fontSize: 16, fontWeight: "900" }}>Secure card registration</Text>
+            <Text style={{ color: "#657A80", fontSize: 11, marginTop: 2 }}>PayFast · Card details stay with PayFast</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close card registration" onPress={() => {
+            setPaymentCheckoutUrl(null);
+            setPaymentNotice("Card registration window closed. A card will appear once PayFast confirms it; refresh your saved cards shortly.");
+          }} style={{ padding: 10 }}>
+            <Text style={{ color: "#075B78", fontWeight: "800" }}>Close</Text>
+          </Pressable>
+        </View>
+        {paymentCheckoutUrl ? <PayFastCheckout url={paymentCheckoutUrl} onResult={(message) => { void handlePayFastCardSetupResult(message); }} /> : null}
+      </SafeAreaView>
     </Modal>
     <Modal visible={skillDrawerVisible} transparent animationType="slide" onRequestClose={closeSkillDrawer} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.skillDrawerBackdrop} behavior={Platform.OS === "ios" ? "padding" : "height"}>
