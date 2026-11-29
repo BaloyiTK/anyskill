@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import {
-  AccountSummary, apiRequest, clearTokens, IdentitySummary, saveTokens, signOut,
+  AccountSummary, apiRequest, clearTokens, hasStoredAuthSession, IdentitySummary, saveTokens, signOut,
   AppNotification, fetchNotifications, markNotificationRead,
 } from "./src/api";
 import { ProviderJobScreen, type ProviderJob } from "./src/ProviderJobScreen";
@@ -728,10 +728,47 @@ export default function App() {
   }, [otpResendSeconds]);
 
   useEffect(() => {
-    void Linking.getInitialURL().then((url) => { if (url) void verifyEmailFromLink(url); });
-    void loadAccount().catch(() => undefined).finally(() => setStartupChecking(false));
+    let active = true;
+    let startupTimeout: ReturnType<typeof setTimeout> | undefined;
+
+    // A fresh install or signed-out launch must not wait for the API. Restore
+    // the account only when SecureStore actually contains an auth session.
+    const restoreStartupSession = async () => {
+      try {
+        const hasSession = await hasStoredAuthSession();
+        console.info("[AnySkill startup] Stored session check completed", { hasSession });
+        if (!active || !hasSession) return;
+
+        // A temporarily unreachable API must not leave the native launch
+        // overlay spinning forever.
+        await Promise.race([
+          loadAccount(),
+          new Promise<never>((_, reject) => {
+            startupTimeout = setTimeout(
+              () => reject(new Error("Account restoration timed out after 15 seconds.")),
+              15000,
+            );
+          }),
+        ]);
+      } catch (e) {
+        console.warn("[AnySkill startup] Could not restore the saved session.", e);
+      } finally {
+        if (startupTimeout) clearTimeout(startupTimeout);
+        if (active) setStartupChecking(false);
+      }
+    };
+
+    void Linking.getInitialURL()
+      .then((url) => { if (url && active) void verifyEmailFromLink(url); })
+      .catch((e) => console.warn("[AnySkill startup] Could not read the initial app link.", e));
+    void restoreStartupSession();
+
     const subscription = Linking.addEventListener("url", ({ url }) => { void verifyEmailFromLink(url); });
-    return () => subscription.remove();
+    return () => {
+      active = false;
+      if (startupTimeout) clearTimeout(startupTimeout);
+      subscription.remove();
+    };
   }, []);
 
   // A full-page redirect avoids popup/opener issues. The callback sends the
