@@ -8,6 +8,12 @@ Run these checks on a physical Android device and a physical iPhone using an EAS
 - Use a separate Skill Seeker account to publish a request that matches the Provider's approved skill and service area.
 - Confirm the API created a `RequestMatch` with status `NOTIFIED` before testing the notification.
 
+## Push registration preflight
+- Confirm the built app uses the existing EAS project ID `e23992c5-708d-42fa-90c2-fcde9017e` and that `EXPO_PUBLIC_EAS_PROJECT_ID` is present in the selected EAS profile.
+- Confirm Android Firebase Cloud Messaging is configured for package `com.anyskill.mobile`: provide Firebase `google-services.json` through the existing `GOOGLE_SERVICES_JSON` EAS file variable and configure FCM v1 credentials in the EAS project.
+- After sign-in, verify notification permission is granted and the device is registered through `POST /notifications/devices`. The API should have a current push-device record for the signed-in Provider before testing a new request.
+- In Android Settings, confirm AnySkill's **Incoming service requests** channel is enabled and set to High/Default or higher importance; also check Do Not Disturb and lock-screen notification settings.
+
 ## Android
 1. **Foreground:** Keep AnySkill open on Provider Home. Publish a matching request. Confirm the full-screen in-app request modal opens once and no duplicate heads-up banner obscures it.
 2. **Another app open:** Put AnySkill in the background and open another app. Publish a matching request. Confirm the high-importance notification can appear as a heads-up alert and exposes Accept / Decline actions.

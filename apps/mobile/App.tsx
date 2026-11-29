@@ -4,7 +4,7 @@ import { exchangeCodeAsync, ResponseType } from "expo-auth-session";
 import { useAuthRequest } from "expo-auth-session/providers/google";
 import * as Notifications from "expo-notifications";
 import {
-  ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable,
+  ActivityIndicator, Animated, AppState, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -425,15 +425,20 @@ export default function App() {
   useEffect(() => {
     if (!account || Platform.OS === "web") return;
     let cancelled = false;
-    const registerDevice = async () => {
+    let registering = false;
+    const registerDevice = async (requestPermission: boolean) => {
+      if (registering || cancelled) return;
+      registering = true;
       try {
         let permission = await Notifications.getPermissionsAsync();
-        if (permission.status !== "granted") permission = await Notifications.requestPermissionsAsync();
-        if (permission.status !== "granted" || cancelled) return;
-        const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
-        if (!projectId) {
-          throw new Error("Set EXPO_PUBLIC_EAS_PROJECT_ID to the AnySkill EAS project ID before registering push notifications.");
+        if (permission.status !== "granted" && requestPermission) {
+          permission = await Notifications.requestPermissionsAsync();
         }
+        if (permission.status !== "granted" || cancelled) return;
+        // Match app.json's EAS project identity; the fallback prevents an
+        // omitted public EAS env var from silently disabling device registration.
+        const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID
+          || "e23992c5-708d-42fa-90c2-fcde9017e38e";
         await configureIncomingRequestNotifications();
         const token = await Notifications.getExpoPushTokenAsync({ projectId });
         if (cancelled) return;
@@ -443,10 +448,21 @@ export default function App() {
         }, true);
       } catch (e) {
         console.warn("[AnySkill notifications] Push registration failed.", e);
+      } finally {
+        registering = false;
       }
     };
-    void registerDevice();
-    return () => { cancelled = true; };
+
+    // Request permission after sign-in, then refresh the token whenever the
+    // app returns from another app so token rotation cannot leave stale devices.
+    void registerDevice(true);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void registerDevice(false);
+    });
+    return () => {
+      cancelled = true;
+      subscription.remove();
+    };
   }, [account?.id]);
 
   useEffect(() => {

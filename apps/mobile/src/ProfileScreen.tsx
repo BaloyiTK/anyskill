@@ -205,7 +205,6 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       if (!result.checkoutUrl || !/^https:\/\//i.test(result.checkoutUrl)) {
         throw new Error("PayFast did not return a secure card-registration session.");
       }
-      setPaymentFormVisible(false);
       setPaymentCheckoutUrl(result.checkoutUrl);
     } catch (e) { setPaymentError(e instanceof Error ? e.message : "Could not start secure card registration."); }
     finally { setPaymentBusy(false); }
@@ -215,6 +214,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     try { payload = JSON.parse(rawMessage); } catch { return; }
     if (payload.type !== "PAYFAST_ONSITE_RESULT") return;
     setPaymentCheckoutUrl(null);
+    setPaymentFormVisible(false);
     if (payload.result !== "COMPLETED_IN_GATEWAY") {
       setPaymentNotice("Card registration was closed before PayFast confirmed completion. No card has been added.");
       return;
@@ -397,62 +397,68 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
         <Text style={styles.settingsArrow}>›</Text>
       </Pressable>
     </ScrollView>
-    <Modal visible={paymentFormVisible} transparent animationType="slide" onRequestClose={() => { if (!paymentBusy) setPaymentFormVisible(false); }} statusBarTranslucent>
-      <View style={styles.paymentModalBackdrop}>
-        <View style={styles.paymentModal}>
-          <View style={styles.paymentModalHeader}>
-            <View style={styles.paymentModalCopy}>
-              <Text style={styles.paymentModalEyebrow}>SECURE PAYMENT METHOD</Text>
-              <Text style={styles.paymentModalTitle}>Add a payment card</Text>
-              <Text style={styles.paymentModalSubtitle}>Register a card securely with PayFast for future approved service payments.</Text>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close add card form" disabled={paymentBusy} onPress={() => setPaymentFormVisible(false)} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
-          </View>
-          <View style={styles.paymentFormBody}>
-            <View style={styles.paymentAcceptedCards}>
-              <Text style={styles.paymentAcceptedTitle}>Accepted card types</Text>
-              <View style={styles.paymentBrandRow}>
-                <View style={styles.paymentBrand}><Text style={styles.paymentBrandVisa}>VISA</Text></View>
-                <View style={styles.paymentBrand}><Text style={styles.paymentBrandMaster}>mastercard</Text></View>
+    <Modal visible={paymentFormVisible} transparent animationType="slide" onRequestClose={() => {
+      if (!paymentBusy) {
+        setPaymentFormVisible(false);
+        setPaymentCheckoutUrl(null);
+      }
+    }} statusBarTranslucent>
+      <View style={[styles.paymentModalBackdrop, paymentCheckoutUrl && styles.paymentCheckoutBackdrop]}>
+        <View style={[styles.paymentModal, paymentCheckoutUrl && styles.paymentCheckoutModal]}>
+          {paymentCheckoutUrl ? (
+            <SafeAreaView style={styles.paymentCheckoutContainer}>
+              <View style={styles.paymentCheckoutHeader}>
+                <View style={styles.paymentModalCopy}>
+                  <Text style={styles.paymentModalTitle}>Secure card registration</Text>
+                  <Text style={styles.paymentModalSubtitle}>PayFast · Your card details stay with PayFast</Text>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close secure card registration" onPress={() => {
+                  setPaymentCheckoutUrl(null);
+                  setPaymentFormVisible(false);
+                  setPaymentNotice("Card registration window closed. A card will appear once PayFast confirms it; refresh your saved cards shortly.");
+                }} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
               </View>
-            </View>
-            <View style={styles.paymentSecureNote}>
-              <Text style={styles.paymentSecureTitle}>Your card details stay with PayFast</Text>
-              <Text style={styles.paymentSecureText}>When you continue, PayFast securely displays the card-entry form inside AnySkill. AnySkill never receives or stores your full card number or CVV. Only a protected payment token and masked card details are saved after PayFast confirms registration.</Text>
-            </View>
-            <Pressable accessibilityRole="button" disabled={paymentBusy || paymentLoading} onPress={() => setPaymentConsent((value) => !value)} style={styles.paymentConsentRow}>
-              <View style={[styles.paymentConsentBox, paymentConsent && styles.paymentConsentChecked]}><Text style={styles.paymentConsentTick}>{paymentConsent ? "✓" : ""}</Text></View>
-              <Text style={styles.paymentConsentText}>I authorise AnySkill to securely save my PayFast card token for future service payments. I understand that my card will only be charged after I approve the Provider's completed work.</Text>
-            </Pressable>
-            {!!paymentError && <Text style={styles.skillError}>{paymentError}</Text>}
-            <Pressable accessibilityRole="button" disabled={!paymentConsent || paymentBusy} onPress={() => void addPaymentCard()} style={[styles.paymentContinueButton, (!paymentConsent || paymentBusy) && styles.skillDisabled]}>
-              <Text style={styles.paymentContinueText}>{paymentBusy ? "Preparing secure form…" : "Continue to secure card form"}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => setPaymentFormVisible(false)} style={styles.paymentCancelButton}><Text style={styles.paymentCancelText}>Cancel</Text></Pressable>
-            <Text style={styles.paymentFormFootnote}>Card registration does not pay for a job. Charges are only initiated after you approve completed work.</Text>
-          </View>
+              <View style={styles.paymentCheckoutWebView}>
+                <PayFastCheckout url={paymentCheckoutUrl} onResult={(message) => { void handlePayFastCardSetupResult(message); }} />
+              </View>
+            </SafeAreaView>
+          ) : (
+            <>
+              <View style={styles.paymentModalHeader}>
+                <View style={styles.paymentModalCopy}>
+                  <Text style={styles.paymentModalEyebrow}>SECURE PAYMENT METHOD</Text>
+                  <Text style={styles.paymentModalTitle}>Add a payment card</Text>
+                  <Text style={styles.paymentModalSubtitle}>Register a card securely with PayFast for future approved service payments.</Text>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close add card form" disabled={paymentBusy} onPress={() => setPaymentFormVisible(false)} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
+              </View>
+              <View style={styles.paymentFormBody}>
+                <View style={styles.paymentAcceptedCards}>
+                  <Text style={styles.paymentAcceptedTitle}>Accepted card types</Text>
+                  <View style={styles.paymentBrandRow}>
+                    <View style={styles.paymentBrand}><Text style={styles.paymentBrandVisa}>VISA</Text></View>
+                    <View style={styles.paymentBrand}><Text style={styles.paymentBrandMaster}>mastercard</Text></View>
+                  </View>
+                </View>
+                <View style={styles.paymentSecureNote}>
+                  <Text style={styles.paymentSecureTitle}>Your card details stay with PayFast</Text>
+                  <Text style={styles.paymentSecureText}>When you continue, PayFast securely displays the card-entry form inside AnySkill. AnySkill never receives or stores your full card number or CVV. Only a protected payment token and masked card details are saved after PayFast confirms registration.</Text>
+                </View>
+                <Pressable accessibilityRole="button" disabled={paymentBusy || paymentLoading} onPress={() => setPaymentConsent((value) => !value)} style={styles.paymentConsentRow}>
+                  <View style={[styles.paymentConsentBox, paymentConsent && styles.paymentConsentChecked]}><Text style={styles.paymentConsentTick}>{paymentConsent ? "✓" : ""}</Text></View>
+                  <Text style={styles.paymentConsentText}>I authorise AnySkill to securely save my PayFast card token for future service payments. I understand that my card will only be charged after I approve the Provider's completed work.</Text>
+                </Pressable>
+                {!!paymentError && <Text style={styles.skillError}>{paymentError}</Text>}
+                <Pressable accessibilityRole="button" disabled={!paymentConsent || paymentBusy} onPress={() => void addPaymentCard()} style={[styles.paymentContinueButton, (!paymentConsent || paymentBusy) && styles.skillDisabled]}>
+                  <Text style={styles.paymentContinueText}>{paymentBusy ? "Preparing secure form…" : "Continue to secure card form"}</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => setPaymentFormVisible(false)} style={styles.paymentCancelButton}><Text style={styles.paymentCancelText}>Cancel</Text></Pressable>
+                <Text style={styles.paymentFormFootnote}>Card registration does not pay for a job. Charges are only initiated after you approve completed work.</Text>
+              </View>
+            </>
+          )}
         </View>
       </View>
-    </Modal>
-    <Modal visible={!!paymentCheckoutUrl} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => {
-      setPaymentCheckoutUrl(null);
-      setPaymentNotice("Card registration window closed. A card will appear once PayFast confirms it; refresh your saved cards shortly.");
-    }}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
-        <View style={{ minHeight: 58, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#E2EAEC" }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: "#12313A", fontSize: 16, fontWeight: "900" }}>Secure card registration</Text>
-            <Text style={{ color: "#657A80", fontSize: 11, marginTop: 2 }}>PayFast · Card details stay with PayFast</Text>
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close card registration" onPress={() => {
-            setPaymentCheckoutUrl(null);
-            setPaymentNotice("Card registration window closed. A card will appear once PayFast confirms it; refresh your saved cards shortly.");
-          }} style={{ padding: 10 }}>
-            <Text style={{ color: "#075B78", fontWeight: "800" }}>Close</Text>
-          </Pressable>
-        </View>
-        {paymentCheckoutUrl ? <PayFastCheckout url={paymentCheckoutUrl} onResult={(message) => { void handlePayFastCardSetupResult(message); }} /> : null}
-      </SafeAreaView>
     </Modal>
     <Modal visible={skillDrawerVisible} transparent animationType="slide" onRequestClose={closeSkillDrawer} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.skillDrawerBackdrop} behavior={Platform.OS === "ios" ? "padding" : "height"}>
@@ -586,6 +592,11 @@ const styles = StyleSheet.create({
   paymentManager: { gap: 10 },
   paymentModalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(5, 23, 31, 0.52)" },
   paymentModal: { backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden" },
+  paymentCheckoutBackdrop: { justifyContent: "flex-start" },
+  paymentCheckoutModal: { width: "100%", height: "100%", borderRadius: 0, backgroundColor: "#FFFFFF" },
+  paymentCheckoutContainer: { flex: 1, backgroundColor: "#FFFFFF" },
+  paymentCheckoutHeader: { minHeight: 64, paddingHorizontal: 18, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", gap: 12 },
+  paymentCheckoutWebView: { flex: 1, minHeight: 0 },
   paymentModalHeader: { backgroundColor: "#FFFFFF", paddingHorizontal: 18, paddingTop: 22, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "flex-start", gap: 12 },
   paymentModalCopy: { flex: 1, gap: 5 },
   paymentModalEyebrow: { color: colors.primary, fontSize: 9, fontWeight: "900", letterSpacing: 1 },

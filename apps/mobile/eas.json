@@ -12,7 +12,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://anyskill-api.onrender.com/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://anyskill-api.onrender.com/api/v1",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "e23992c5-708d-42fa-90c2-fcde9017e38e"
       }
     },
     "preview": {
@@ -22,7 +23,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://anyskill-api.onrender.com/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://anyskill-api.onrender.com/api/v1",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "e23992c5-708d-42fa-90c2-fcde9017e38e"
       }
     },
     "production": {
@@ -31,7 +33,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://anyskill-api.onrender.com/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://anyskill-api.onrender.com/api/v1",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "e23992c5-708d-42fa-90c2-fcde9017e38e"
       }
     }
   }
