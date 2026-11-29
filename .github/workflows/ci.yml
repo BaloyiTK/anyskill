@@ -96,3 +96,6 @@ jobs:
 
       - name: Type-check all workspaces
         run: pnpm typecheck
+
+      - name: Bundle Android mobile app with Metro
+        run: pnpm --filter @anyskill/mobile exec expo export --platform android --output-dir /tmp/anyskill-mobile-export
