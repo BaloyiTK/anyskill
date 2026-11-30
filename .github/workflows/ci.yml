@@ -97,5 +97,11 @@ jobs:
       - name: Test onboarding submission welcome email
         run: pnpm --filter @anyskill/api test:onboarding-submission
 
+      - name: Resolve native Expo configuration
+        run: pnpm --filter @anyskill/mobile exec expo config --type prebuild --json > /tmp/anyskill-expo-config.json
+
+      - name: Verify native Expo configuration
+        run: node scripts/check-expo-config.mjs /tmp/anyskill-expo-config.json
+
       - name: Type-check all workspaces
         run: pnpm typecheck

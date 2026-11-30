@@ -1,0 +1,38 @@
+import { readFileSync } from "node:fs";
+
+const file = process.argv[2];
+if (!file) throw new Error("Usage: node scripts/check-expo-config.mjs <expo-config.json>");
+const config = JSON.parse(readFileSync(file, "utf8"));
+const errors = [];
+const check = (condition, message) => { if (!condition) errors.push(message); };
+const plugin = (name) => (config.plugins ?? []).find((entry) => (Array.isArray(entry) ? entry[0] : entry) === name);
+const options = (name) => { const entry = plugin(name); return Array.isArray(entry) ? entry[1] ?? {} : {}; };
+
+check(config.android?.package === "com.anyskill.mobile", "Android package must be com.anyskill.mobile.");
+check(config.ios?.bundleIdentifier === "com.anyskill.mobile", "iOS bundle identifier must be com.anyskill.mobile.");
+check(config.extra?.eas?.projectId === "e23992c5-708d-42fa-90c2-fcde9017e38e", "EAS project ID changed or is missing.");
+check(Array.isArray(config.scheme) && config.scheme.includes("anyskill") && config.scheme.includes("com.anyskill.mobile"), "Both AnySkill deep-link schemes must be registered.");
+
+const location = options("expo-location");
+check(Boolean(plugin("expo-location")), "expo-location config plugin is missing.");
+check(location.isAndroidBackgroundLocationEnabled === true, "Android background location must be enabled.");
+check(location.isAndroidForegroundServiceEnabled === true, "Android foreground location service must be enabled.");
+check(location.isIosBackgroundLocationEnabled === true, "iOS background location must be enabled.");
+
+const notifications = options("expo-notifications");
+check(Boolean(plugin("expo-notifications")), "expo-notifications config plugin is missing.");
+check(notifications.defaultChannel === "incoming_requests_custom", "Incoming request notification channel changed.");
+check(Array.isArray(notifications.sounds) && notifications.sounds.includes("./assets/sounds/incoming_request.wav"), "Incoming request notification sound is not registered.");
+
+check(Boolean(plugin("expo-maps")), "expo-maps config plugin is missing.");
+const google = options("@react-native-google-signin/google-signin");
+check(Boolean(plugin("@react-native-google-signin/google-signin")), "Native Google Sign-In plugin is missing.");
+check(google.iosUrlScheme === "com.googleusercontent.apps.356835014396-hgvis5qutdonmvvklj0fh9jseuk75fuf", "Native Google Sign-In iOS URL scheme changed.");
+
+if (errors.length) {
+  console.error("Native Expo configuration check failed:");
+  for (const error of errors) console.error("- " + error);
+  process.exitCode = 1;
+} else {
+  console.log("Native Expo configuration verified: Android, iOS, EAS, location, notifications, maps and Google Sign-In.");
+}
