@@ -2320,16 +2320,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         userId: { not: request.seekerId },
       },
       select: {
-        userId: true, skillCategories: true, deliveryModes: true, maxTravelDistanceKm: true,
+        userId: true, deliveryModes: true, maxTravelDistanceKm: true,
         liveLatitude: true, liveLongitude: true, liveAccuracyM: true, liveLocationUpdatedAt: true,
         user: {
           select: {
-            onboardingDraft: { select: { skills: true } },
-            // ProviderSkill is the authoritative approval record. Do not rely
-            // on the denormalized profile skill list for match eligibility.
+            // ProviderSkill is the authoritative approval and experience record.
             providerSkills: {
               where: { status: "APPROVED", isPaused: false },
-              select: { category: true },
+              select: { category: true, details: true },
             },
           },
         },
@@ -2342,30 +2340,22 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     );
     if (!matchingProfiles.length) return [];
     const providerIds = matchingProfiles.map((profile) => profile.userId);
-    const [completedCounts, skillRatingGroups, overallRatingGroups] = await Promise.all([
-      this.prisma.jobEngagement.groupBy({
-        by: ["providerId"],
-        where: {
-          providerId: { in: providerIds }, status: "COMPLETED",
-          request: { is: { skillCategory: { equals: request.skillCategory, mode: "insensitive" } } },
-        },
-        _count: { _all: true },
-      }),
-      this.prisma.providerReview.groupBy({
-        by: ["providerId", "skillCategory"], where: { providerId: { in: providerIds } },
-        _avg: { skillRating: true }, _count: { _all: true },
-      }),
-      this.prisma.providerReview.groupBy({
-        by: ["providerId"], where: { providerId: { in: providerIds } },
-        _avg: { platformRating: true }, _count: { _all: true },
-      }),
-    ]);
-    const completedByProvider = new Map(completedCounts.filter((item) => item.providerId != null).map((item) => [item.providerId!, item._count._all]));
-    const experienceYearsForSkill = (skillsValue: unknown): number => {
-      if (!Array.isArray(skillsValue)) return 0;
-      const entry = skillsValue.find((item) => item && typeof item === "object" && !Array.isArray(item)
-        && compact(String((item as Record<string, unknown>).category ?? "")) === requestedSkill) as Record<string, unknown> | undefined;
-      const match = String(entry?.yearsOfExperience ?? "").match(/\d+/);
+    const completedCounts = await this.prisma.jobEngagement.groupBy({
+      by: ["providerId"],
+      where: {
+        providerId: { in: providerIds }, status: "COMPLETED",
+        request: { is: { skillCategory: { equals: request.skillCategory, mode: "insensitive" } } },
+      },
+      _count: { _all: true },
+    });
+    const completedByProvider = new Map(completedCounts
+      .filter((item) => item.providerId != null)
+      .map((item) => [item.providerId!, item._count._all]));
+    const experienceYearsForSkill = (skills: Array<{ category: string; details: unknown }>): number => {
+      const entry = skills.find((skill) => compact(skill.category) === requestedSkill);
+      if (!entry?.details || typeof entry.details !== "object" || Array.isArray(entry.details)) return 0;
+      const details = entry.details as Record<string, unknown>;
+      const match = String(details.yearsOfExperience ?? "").match(/\d+(?:\.\d+)?/);
       return match ? Number(match[0]) : 0;
     };
     const radians = (degrees: number) => degrees * Math.PI / 180;
@@ -2376,7 +2366,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       return 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     };
     const now = Date.now();
-    const eligible: Array<{ userId: string; score: number; distanceKm: number | null }> = [];
+    const eligible: Array<{ userId: string; completedJobs: number; experience: number; distanceKm: number | null }> = [];
     for (const profile of matchingProfiles) {
       const supportsRemote = profile.deliveryModes.includes("REMOTE") || profile.deliveryModes.includes("EITHER");
       const supportsOnsite = profile.deliveryModes.includes("ONSITE") || profile.deliveryModes.includes("EITHER");
@@ -2391,28 +2381,23 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       }
       const remoteEligible = (request.deliveryMode === "REMOTE" && supportsRemote) || (request.deliveryMode === "EITHER" && supportsRemote);
       if (!onsiteEligible && !remoteEligible) continue;
-      const skillGroup = skillRatingGroups.find((group) => group.providerId === profile.userId
-        && compact(group.skillCategory) === requestedSkill);
-      const overallGroup = overallRatingGroups.find((group) => group.providerId === profile.userId);
-      const skillCount = skillGroup?._count._all ?? 0;
-      const overallCount = overallGroup?._count._all ?? 0;
-      const skillMean = (((skillGroup?._avg.skillRating ?? 5) * skillCount) + 5 * 3) / (skillCount + 3);
-      const overallMean = (((overallGroup?._avg.platformRating ?? 5) * overallCount) + 5 * 3) / (overallCount + 3);
-      const completedJobs = completedByProvider.get(profile.userId) ?? 0;
-      const experience = experienceYearsForSkill(profile.user.onboardingDraft?.skills);
-      const radius = Math.min(request.searchRadiusKm, profile.maxTravelDistanceKm);
-      const distanceScore = onsiteEligible && distance != null ? Math.max(0, 1 - distance / Math.max(radius, 1)) : 1;
-      const jobScore = Math.min(1, Math.log1p(completedJobs) / Math.log1p(50));
-      const experienceScore = Math.min(1, experience / 10);
-      // Bayesian prior of three 5-star reviews protects new providers from a zero-review penalty.
-      const score = (skillMean / 5) * 45 + (overallMean / 5) * 15
-        + jobScore * 20 + distanceScore * 10 + experienceScore * 10;
-      eligible.push({ userId: profile.userId, score: Math.round(score * 100), distanceKm: onsiteEligible ? distance : null });
+      eligible.push({
+        userId: profile.userId,
+        completedJobs: completedByProvider.get(profile.userId) ?? 0,
+        experience: experienceYearsForSkill(profile.user.providerSkills),
+        distanceKm: onsiteEligible ? distance : null,
+      });
     }
-    eligible.sort((a, b) => b.score - a.score
+    // Product ranking is deliberately lexicographic: completed jobs for this
+    // exact skill, then experience in that skill, then nearest eligible Provider.
+    eligible.sort((a, b) => b.completedJobs - a.completedJobs
+      || b.experience - a.experience
       || (a.distanceKm ?? Number.POSITIVE_INFINITY) - (b.distanceKm ?? Number.POSITIVE_INFINITY)
       || a.userId.localeCompare(b.userId));
-    return eligible.map((provider) => ({ userId: provider.userId, score: provider.score }));
+    return eligible.map((provider, index) => ({
+      userId: provider.userId,
+      score: Math.max(0, 10_000 - index),
+    }));
   }
 
   private async dispatchNextWave(requestId: string, wave: number, force = false) {

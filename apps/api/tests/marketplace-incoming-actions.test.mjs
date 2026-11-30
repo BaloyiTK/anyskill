@@ -845,9 +845,44 @@ test("matching uses approved ProviderSkill records even when the profile skill c
     deliveryMode: "REMOTE",
   });
 
-  assert.deepEqual(ranked, [{ userId: "provider-1", score: 7000 }]);
+  assert.deepEqual(ranked, [{ userId: "provider-1", score: 10000 }]);
 });
 
+
+test("matching ranks exact-skill Providers by completed jobs, experience, then distance", async () => {
+  const provider = (userId, years, latitude) => ({
+    userId,
+    deliveryModes: ["ONSITE"],
+    maxTravelDistanceKm: 25,
+    liveLatitude: latitude,
+    liveLongitude: 28,
+    liveAccuracyM: 10,
+    liveLocationUpdatedAt: new Date(),
+    user: { providerSkills: [{ category: "Plumber", details: { yearsOfExperience: years } }] },
+  });
+  const prisma = {
+    providerProfile: { findMany: async () => [
+      provider("provider-a", "1 year", -26.21),
+      provider("provider-b", "10 years", -26.205),
+      provider("provider-c", "10 years", -26.21),
+      provider("provider-d", "9 years", -26.202),
+      { ...provider("wrong-skill", "50 years", -26.2), user: { providerSkills: [{ category: "Electrician", details: { yearsOfExperience: 50 } }] } },
+    ] },
+    jobEngagement: { groupBy: async () => [
+      { providerId: "provider-a", _count: { _all: 3 } },
+      { providerId: "provider-b", _count: { _all: 2 } },
+      { providerId: "provider-c", _count: { _all: 2 } },
+      { providerId: "provider-d", _count: { _all: 2 } },
+      { providerId: "wrong-skill", _count: { _all: 99 } },
+    ] },
+  };
+  const ranked = await new MarketplaceService(prisma, {}).rankedProviders({
+    id: "request-1", seekerId: "seeker-1", skillCategory: "plumber",
+    location: null, latitude: -26.2, longitude: 28, searchRadiusKm: 10, deliveryMode: "ONSITE",
+  });
+  assert.deepEqual(ranked.map((item) => item.userId), ["provider-a", "provider-b", "provider-c", "provider-d"]);
+  assert.deepEqual(ranked.map((item) => item.score), [10000, 9999, 9998, 9997]);
+});
 
 test("Provider going online immediately retries recent open requests for an approved skill", async () => {
   const calls = [];
