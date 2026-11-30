@@ -69,7 +69,7 @@ async function configureIncomingRequestNotifications() {
   ]);
 
   if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("incoming_requests_custom", {
+    await Notifications.setNotificationChannelAsync("incoming_requests", {
       name: "Incoming service requests",
       description: "High-priority alerts when AnySkill matches you with a service request.",
       importance: Notifications.AndroidImportance.MAX,
