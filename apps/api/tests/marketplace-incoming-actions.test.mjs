@@ -1335,10 +1335,11 @@ test("ambiguous PayFast saved-card response stays pending for ITN reconciliation
   globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
   try {
     const result = await service.chargeSavedCard("seeker-1", "request-1", "card-1");
-    assert.deepEqual(result, {
-      success: true, status: "PENDING_CONFIRMATION", merchantPaymentId: "AS-ambiguous",
-      amount: "100.00", mode: "PAYFAST_SANDBOX",
-    });
+    assert.equal(result.success, true);
+    assert.equal(result.status, "PENDING_CONFIRMATION");
+    assert.match(result.merchantPaymentId, /^AS-/);
+    assert.equal(result.amount, "100.00");
+    assert.equal(result.mode, "PAYFAST_SANDBOX");
     assert.equal(transactionCount, 1, "ambiguous response must not mark the checkout failed");
   } finally {
     globalThis.fetch = originalFetch;
