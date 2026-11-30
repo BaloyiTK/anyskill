@@ -7,6 +7,27 @@ type Props = {
 };
 
 export function PayFastCheckout({ url, onResult }: Props) {
+  const apiOrigin = (() => {
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === "https:" ? parsed.origin : null;
+    } catch {
+      return null;
+    }
+  })();
+  const trustedOrigins = new Set([
+    ...(apiOrigin ? [apiOrigin] : []),
+    "https://sandbox.payfast.co.za",
+  ]);
+  const isTrustedNavigation = (target: string) => {
+    if (target === "about:blank") return true;
+    try {
+      const parsed = new URL(target);
+      return parsed.protocol === "https:" && trustedOrigins.has(parsed.origin);
+    } catch {
+      return false;
+    }
+  };
   return (
     <WebView
       source={{ uri: url }}
@@ -16,9 +37,9 @@ export function PayFastCheckout({ url, onResult }: Props) {
       sharedCookiesEnabled
       thirdPartyCookiesEnabled
       startInLoadingState
-      originWhitelist={["https://*", "about:blank"]}
-      onShouldStartLoadWithRequest={(request) => request.url === "about:blank" || /^https:\/\//i.test(request.url)}
-      onMessage={(event) => onResult(event.nativeEvent.data)}
+      originWhitelist={[...trustedOrigins, "about:blank"]}
+      onShouldStartLoadWithRequest={(request) => isTrustedNavigation(request.url)}
+      onMessage={(event) => onResult(event.nativeEvent.data)
       renderLoading={() => (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" }}>
           <ActivityIndicator size="large" color="#075B78" />
