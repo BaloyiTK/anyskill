@@ -60,6 +60,11 @@ function checkApiEnvironment(remoteMode) {
   console.log("\n=== API environment configuration ===");
   const envPath = resolve(root, "apps/api/.env");
   if (!existsSync(envPath)) {
+    if (remoteMode) {
+      skipped.push("Local API .env (API secrets are configured in Render)");
+      console.log("! Skipped: apps/api/.env is not required when the API runs remotely.");
+      return;
+    }
     failed = true;
     console.error("✗ apps/api/.env is missing. Create it locally; do not commit secrets.");
     return;
