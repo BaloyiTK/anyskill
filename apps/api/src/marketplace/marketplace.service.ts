@@ -2689,9 +2689,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
                 title: notification.title,
                 body: notification.body,
                 data: notification.data ?? {},
-                sound: "default",
+                sound: type === "MATCHED_REQUEST" ? "incoming_request.wav" : "default",
                 priority: "high",
-                channelId: type === "MATCHED_REQUEST" ? "incoming_requests" : "default",
+                channelId: type === "MATCHED_REQUEST" ? "incoming_requests_custom" : "default",
                 ...(type === "MATCHED_REQUEST" ? { categoryId: "incoming_request" } : {}),
               }),
             });
