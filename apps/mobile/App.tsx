@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
 import { exchangeCodeAsync, ResponseType } from "expo-auth-session";
 import { useAuthRequest } from "expo-auth-session/providers/google";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import * as Notifications from "expo-notifications";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
@@ -196,7 +197,7 @@ export default function App() {
   const handledNotificationResponses = useRef<Set<string>>(new Set());
   const pendingNotificationResponse = useRef<Notifications.NotificationResponse | null>(null);
   const [busy, setBusy] = useState(false);
-  // AuthSession is global: prevent sign-in and account-link flows from overlapping.
+  // Prevent native Google sign-in and account-link flows from overlapping.
   const googleAuthInProgress = useRef(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -229,6 +230,13 @@ export default function App() {
 
   useEffect(() => {
     if (Platform.OS === "web") return;
+    GoogleSignin.configure({
+      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+      ...(Platform.OS === "ios"
+        ? { iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }
+        : {}),
+      offlineAccess: false,
+    });
     void configureIncomingRequestNotifications().catch((e) => {
       console.warn("[AnySkill notifications] Could not configure incoming request presentation.", e);
     });
@@ -1002,59 +1010,45 @@ export default function App() {
     } finally { setBusy(false); }
   };
 
+  const getNativeGoogleIdToken = async (): Promise<string | null> => {
+    if (Platform.OS === "android") {
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    }
+    const result = await GoogleSignin.signIn();
+    if (result.type === "cancelled") return null;
+    const idToken = result.data.idToken;
+    if (!idToken) throw new Error("Google sign-in did not return an ID token. Please try again.");
+    return idToken;
+  };
+
   const continueWithGoogle = async () => {
     if (googleAuthInProgress.current) return;
     feedback();
-    console.info("[AnySkill Google OAuth] sign-in request", {
-      platform: Platform.OS,
-      requestReady: Boolean(googleRequest),
-      clientId: googleRequest?.clientId ?? null,
-      redirectUri: googleRequest?.redirectUri ?? null,
-      responseType: googleRequest?.responseType ?? null,
-    });
-    if (!googleConfigured) {
-      setError("Google sign-in is not configured for this platform. Check its OAuth client ID in the mobile environment.");
-      return;
-    }
-    if (!googleRequest) {
-      setError("Google sign-in is still initializing. Please try again in a moment.");
-      return;
-    }
     if (Platform.OS === "web") {
+      if (!googleConfigured) {
+        setError("Google sign-in is not configured for this platform. Check its OAuth client ID in the mobile environment.");
+        return;
+      }
+      if (!googleRequest) {
+        setError("Google sign-in is still initializing. Please try again in a moment.");
+        return;
+      }
       await startWebGoogleRedirect("signin");
+      return;
+    }
+    const nativeGoogleConfigured = Boolean(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID)
+      && (Platform.OS === "android"
+        ? Boolean(process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID)
+        : Boolean(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID));
+    if (!nativeGoogleConfigured) {
+      setError("Google sign-in is not configured for this platform. Check its Google OAuth client IDs in the mobile environment.");
       return;
     }
     googleAuthInProgress.current = true;
     setBusy(true);
     try {
-      const result = await promptGoogle();
-      console.info("[AnySkill Google OAuth] sign-in response", {
-        platform: Platform.OS,
-        type: result.type,
-        error: result.type === "error" ? result.error?.message ?? null : null,
-        returnedIdToken: result.type === "success" ? Boolean(result.params.id_token) : false,
-        returnedAuthorizationCode: result.type === "success" ? Boolean(result.params.code) : false,
-      });
-      if (result.type !== "success") {
-        if (result.type === "error") throw new Error(result.error?.message ?? "Google sign-in failed.");
-        setError(`Google sign-in was ${result.type}. Please try again.`);
-        return;
-      }
-      const code = result.params.code;
-      const codeVerifier = googleRequest.codeVerifier;
-      const redirectUri = googleRequest.redirectUri;
-      if (!code || !codeVerifier || !redirectUri) {
-        throw new Error("Google sign-in did not return the required secure authorization details. Please try again.");
-      }
-      const googleTokens = await exchangeCodeAsync({
-        clientId: googleRequest.clientId,
-        code,
-        redirectUri,
-        extraParams: { code_verifier: codeVerifier },
-      }, GOOGLE_DISCOVERY);
-      const idToken = googleTokens.idToken;
-      if (!idToken) throw new Error("Google's token exchange did not return an ID token. Please try again.");
-
+      const idToken = await getNativeGoogleIdToken();
+      if (!idToken) return;
       const tokens = await apiRequest<Tokens>("/auth/google", {
         method: "POST",
         body: JSON.stringify({ idToken, mode: mode.toUpperCase() }),
@@ -1072,54 +1066,31 @@ export default function App() {
   const connectGoogle = async () => {
     if (googleAuthInProgress.current) return;
     feedback();
-    console.info("[AnySkill Google OAuth] link request", {
-      platform: Platform.OS,
-      requestReady: Boolean(googleRequest),
-      clientId: googleRequest?.clientId ?? null,
-      redirectUri: googleRequest?.redirectUri ?? null,
-      responseType: googleRequest?.responseType ?? null,
-    });    if (!googleConfigured) {
-      setError("Google sign-in is not configured for this platform. Check its OAuth client ID in the mobile environment.");
-      return;
-    }
-    if (!googleRequest) {
-      setError("Google sign-in is still initializing. Please try again in a moment.");
-      return;
-    }
     if (Platform.OS === "web") {
+      if (!googleConfigured) {
+        setError("Google sign-in is not configured for this platform. Check its OAuth client ID in the mobile environment.");
+        return;
+      }
+      if (!googleRequest) {
+        setError("Google sign-in is still initializing. Please try again in a moment.");
+        return;
+      }
       await startWebGoogleRedirect("link");
+      return;
+    }
+    const nativeGoogleConfigured = Boolean(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID)
+      && (Platform.OS === "android"
+        ? Boolean(process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID)
+        : Boolean(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID));
+    if (!nativeGoogleConfigured) {
+      setError("Google sign-in is not configured for this platform. Check its Google OAuth client IDs in the mobile environment.");
       return;
     }
     googleAuthInProgress.current = true;
     setBusy(true);
     try {
-      const result = await promptGoogle();
-      console.info("[AnySkill Google OAuth] link response", {
-        platform: Platform.OS,
-        type: result.type,
-        error: result.type === "error" ? result.error?.message ?? null : null,
-        returnedIdToken: result.type === "success" ? Boolean(result.params.id_token) : false,
-        callbackUrl: result.type === "success" ? result.url : null,
-      });
-      if (result.type !== "success") {
-        if (result.type === "error") throw new Error(result.error?.message ?? "Google account linking failed.");
-        setError(`Google account linking was ${result.type}. Please try again.`);
-        return;
-      }
-      const code = result.params.code;
-      const codeVerifier = googleRequest.codeVerifier;
-      const redirectUri = googleRequest.redirectUri;
-      if (!code || !codeVerifier || !redirectUri) {
-        throw new Error("Google account linking did not return the required secure authorization details. Please try again.");
-      }
-      const googleTokens = await exchangeCodeAsync({
-        clientId: googleRequest.clientId,
-        code,
-        redirectUri,
-        extraParams: { code_verifier: codeVerifier },
-      }, GOOGLE_DISCOVERY);
-      const idToken = googleTokens.idToken;
-      if (!idToken) throw new Error("Google's token exchange did not return an ID token. Please try again.");
+      const idToken = await getNativeGoogleIdToken();
+      if (!idToken) return;
       await apiRequest("/auth/google/link", {
         method: "POST",
         body: JSON.stringify({ idToken }),
