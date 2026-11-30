@@ -22,6 +22,10 @@ check(location.isIosBackgroundLocationEnabled === true, "iOS background location
 const notifications = options("expo-notifications");
 check(Boolean(plugin("expo-notifications")), "expo-notifications config plugin is missing.");
 check(notifications.defaultChannel === "incoming_requests", "Incoming request notification channel must be incoming_requests.");
+const mobileEntry = readFileSync(new URL("../apps/mobile/App.tsx", import.meta.url), "utf8");
+const apiMarketplace = readFileSync(new URL("../apps/api/src/marketplace/marketplace.service.ts", import.meta.url), "utf8");
+check(mobileEntry.includes('setNotificationChannelAsync("incoming_requests"'), "Android app code must create the incoming_requests channel.");
+check(apiMarketplace.includes('channelId: type === "MATCHED_REQUEST" ? "incoming_requests" : "default"'), "Matched-request push payloads must target incoming_requests.");
 check(Array.isArray(notifications.sounds) && notifications.sounds.includes("./assets/sounds/incoming_request.wav"), "Incoming request notification sound is not registered.");
 
 check(Boolean(plugin("expo-maps")), "expo-maps config plugin is missing.");
