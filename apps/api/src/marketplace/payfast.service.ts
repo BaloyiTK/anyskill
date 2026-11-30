@@ -412,7 +412,13 @@ h1{font-size:21px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#53677
       const created = await tx.payFastCheckout.create({
         data: { userId: seekerId, engagementId: job.id, merchantPaymentId, mode: "SANDBOX", amount, status: "PENDING" },
       });
-      await tx.jobEngagement.update({ where: { id: job.id }, data: { paymentStatus: "PAYFAST_PENDING" } });
+      const reserved = await tx.jobEngagement.updateMany({
+        where: { id: job.id, status: "COMPLETED", paymentStatus: "UNPAID", finalAmountDue: amount },
+        data: { paymentStatus: "PAYFAST_PENDING" },
+      });
+      if (reserved.count !== 1) {
+        throw new ConflictException("Another payment session has already started. Refresh the payment status before trying again.");
+      }
       return created;
     });
 
@@ -610,13 +616,22 @@ h1{font-size:21px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#53677
     }
 
     if (body.payment_status !== "COMPLETE") {
+      // PayFast can send a PENDING notification before the terminal COMPLETE
+      // notification. Never make a pending callback terminal or block a later success.
+      if (body.payment_status !== "FAILED") {
+        return { success: true, paymentStatus: "PENDING" };
+      }
       await this.prisma.$transaction(async (tx) => {
         const failedAt = new Date();
-        await tx.payFastCheckout.update({ where: { id: checkout.id }, data: { status: "FAILED", failedAt, failureReason: "PayFast reported a non-completed payment." } });
+        const failed = await tx.payFastCheckout.updateMany({
+          where: { id: checkout.id, status: "PENDING" },
+          data: { status: "FAILED", failedAt, failureReason: "PayFast reported a failed payment." },
+        });
+        if (failed.count !== 1) return;
         await tx.jobEngagement.updateMany({ where: { id: checkout.engagementId, paymentStatus: "PAYFAST_PENDING" }, data: { paymentStatus: "UNPAID" } });
         await tx.jobFinancialTransaction.updateMany({
           where: { engagementId: checkout.engagementId, transactionType: "SEEKER_PAYMENT", status: "PENDING" },
-          data: { mode: "PAYFAST_SANDBOX", status: "FAILED", externalProvider: "PAYFAST", externalReference: body.pf_payment_id ?? null, failedAt, failureReason: "PayFast reported a non-completed payment." },
+          data: { mode: "PAYFAST_SANDBOX", status: "FAILED", externalProvider: "PAYFAST", externalReference: body.pf_payment_id ?? null, failedAt, failureReason: "PayFast reported a failed payment." },
         });
       });
       return { success: true, paymentStatus: "FAILED" };

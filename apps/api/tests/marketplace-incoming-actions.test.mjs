@@ -1202,3 +1202,49 @@ test("PayFast ITN commits payment ledger only after atomically claiming checkout
   assert.equal(calls.find(([name]) => name === "claim")[1].where.status, "PENDING");
   assert.deepEqual(calls.find(([name]) => name === "job-paid")[1].where.paymentStatus, { in: ["PAYFAST_PENDING", "UNPAID"] });
 });
+
+
+test("PayFast PENDING ITN leaves checkout open for the later COMPLETE callback", async () => {
+  const checkout = {
+    id: "checkout-pending", userId: "seeker-1", engagementId: "job-1",
+    merchantPaymentId: "AS-pending", amount: new Prisma.Decimal("100.00"),
+    status: "PENDING", saveCard: false, createdAt: new Date(),
+    engagement: { providerId: "provider-1", requestId: "request-1" },
+  };
+  let transactionCalls = 0;
+  const prisma = {
+    payFastCardSetup: { findUnique: async () => null },
+    payFastCheckout: { findUnique: async () => checkout },
+    $transaction: async () => { transactionCalls += 1; },
+  };
+  const service = new PayFastService(prisma);
+  service.config = () => ({ merchantId: "12345678", passphrase: "test", sandboxHost: "https://sandbox.payfast.co.za" });
+  service.isAllowedPayFastIp = () => true;
+  service.formSignature = () => "valid";
+  service.safeEqual = () => true;
+  service.validateItnWithPayFast = async () => true;
+  const result = await service.handleItn({
+    signature: "valid", merchant_id: "12345678", m_payment_id: "AS-pending",
+    amount_gross: "100.00", payment_status: "PENDING", pf_payment_id: "pf-pending",
+  }, "197.97.145.144");
+  assert.deepEqual(result, { success: true, paymentStatus: "PENDING" });
+  assert.equal(transactionCalls, 0);
+});
+
+test("concurrent saved-card charge cannot reserve a second checkout for the same job", async () => {
+  const amount = new Prisma.Decimal("100.00");
+  const service = new PayFastService({
+    savedPaymentMethod: { findFirst: async () => ({ id: "card-1" }) },
+    $transaction: async (callback) => callback({
+      payFastCheckout: { create: async () => ({ id: "checkout-2" }) },
+      jobEngagement: { updateMany: async () => ({ count: 0 }) },
+    }),
+  });
+  service.config = () => ({ merchantId: "12345678", passphrase: "test" });
+  service.getPayableJob = async () => ({ id: "job-1", paymentStatus: "UNPAID", finalAmountDue: amount });
+  service.decryptToken = () => "saved-token";
+  await assert.rejects(
+    service.chargeSavedCard("seeker-1", "request-1", "card-1"),
+    /Another payment session has already started/,
+  );
+});
