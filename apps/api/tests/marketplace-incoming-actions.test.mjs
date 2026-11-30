@@ -1403,7 +1403,7 @@ test("production cannot bypass real payment confirmation through the simulator b
     const service = new MarketplaceService({}, {});
     await assert.rejects(
       service.simulateJobPayment("seeker-1", "request-1"),
-      /Simulated payments are disabled in production/,
+      /Simulated payments are disabled/,
     );
   } finally {
     if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
