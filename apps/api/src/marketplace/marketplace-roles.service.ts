@@ -281,7 +281,7 @@ export class MarketplaceRolesService {
       const user = await tx.user.findUniqueOrThrow({ where: { id: verificationCase.userId },
         select: { providerRoleStatus: true, seekerRoleStatus: true, activeMarketplaceMode: true } });
       const identityStatus = decision === "APPROVED" ? IdentityVerificationStatus.VERIFIED : IdentityVerificationStatus.FAILED;
-      const providerActive = decision === "APPROVED" && approvedSkills.length > 0 && user.providerRoleStatus !== MarketplaceRoleStatus.SUSPENDED;
+      const providerActive = decision === "APPROVED" && activeApprovedSkills.length > 0 && user.providerRoleStatus !== MarketplaceRoleStatus.SUSPENDED;
       if (providerActive) {
         const draft = await tx.onboardingDraft.findUnique({ where: { userId: verificationCase.userId }, select: { profile: true } });
         const profile = draft?.profile && typeof draft.profile === "object" && !Array.isArray(draft.profile)
@@ -304,6 +304,14 @@ export class MarketplaceRolesService {
             ...(publicName ? { publicName: publicName.trim() } : {}),
             skillCategories: activeApprovedSkills.map((item) => item.category),
           },
+        });
+      }
+      if (!providerActive) {
+        // Rejected/unqualified Providers must immediately disappear from public
+        // discovery and stop sharing their last GPS position.
+        await tx.providerProfile.updateMany({
+          where: { userId: verificationCase.userId },
+          data: { isAvailable: false, liveLatitude: null, liveLongitude: null, liveAccuracyM: null, liveLocationUpdatedAt: null },
         });
       }
       await tx.user.update({ where: { id: verificationCase.userId }, data: {
@@ -390,7 +398,7 @@ export class MarketplaceRolesService {
       });
       const activeApprovedSkills = approvedSkills.filter((item) => !item.isPaused);
       const providerActive = skill.user.identityVerification === IdentityVerificationStatus.VERIFIED &&
-        approvedSkills.length > 0 && skill.user.providerRoleStatus !== MarketplaceRoleStatus.SUSPENDED;
+        activeApprovedSkills.length > 0 && skill.user.providerRoleStatus !== MarketplaceRoleStatus.SUSPENDED;
       if (providerActive) {
         const draft = await tx.onboardingDraft.findUnique({ where: { userId: skill.userId }, select: { profile: true } });
         const profile = draft?.profile && typeof draft.profile === "object" && !Array.isArray(draft.profile)
@@ -407,13 +415,19 @@ export class MarketplaceRolesService {
           create: {
             userId: skill.userId,
             ...(publicName ? { publicName: publicName.trim() } : {}),
-            skillCategories: approvedSkills.map((item) => item.category),
+            skillCategories: activeApprovedSkills.map((item) => item.category),
             isAvailable: false,
           },
           update: {
             ...(publicName ? { publicName: publicName.trim() } : {}),
-            skillCategories: approvedSkills.map((item) => item.category),
+            skillCategories: activeApprovedSkills.map((item) => item.category),
           },
+        });
+      }
+      if (!providerActive) {
+        await tx.providerProfile.updateMany({
+          where: { userId: skill.userId },
+          data: { isAvailable: false, liveLatitude: null, liveLongitude: null, liveAccuracyM: null, liveLocationUpdatedAt: null },
         });
       }
       await tx.user.update({ where: { id: skill.userId }, data: {

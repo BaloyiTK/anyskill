@@ -38,3 +38,63 @@ test("activating Seeker selects Seeker only when Provider was not the selected a
   await service.activateSeeker("user-1");
   assert.equal(saved.activeMarketplaceMode, "SEEKER");
 });
+
+
+test("rejecting identity verification takes Provider offline and clears live location", async () => {
+  const calls = [];
+  const tx = {
+    identityVerificationCase: { updateMany: async () => ({ count: 1 }) },
+    providerSkill: { findMany: async () => [{ category: "Plumber", isPaused: false }] },
+    user: {
+      findUniqueOrThrow: async () => ({ providerRoleStatus: "ACTIVE", seekerRoleStatus: "ACTIVE", activeMarketplaceMode: "PROVIDER" }),
+      update: async ({ data }) => { calls.push(["user", data]); },
+    },
+    providerProfile: { updateMany: async (args) => { calls.push(["profile", args]); return { count: 1 }; } },
+    staffAuditLog: { create: async () => undefined },
+    appNotification: { create: async () => undefined },
+  };
+  const prisma = {
+    identityVerificationCase: { findUnique: async () => ({ id: "case-1", userId: "provider-1", status: "SUBMITTED" }) },
+    $transaction: async (callback) => callback(tx),
+  };
+  const service = new MarketplaceRolesService(prisma, {});
+  const result = await service.decideIdentityVerification("reviewer-1", "case-1", "REJECTED", "Document is not valid");
+  assert.equal(result.status, "REJECTED");
+  const profile = calls.find(([name]) => name === "profile")[1];
+  assert.equal(profile.data.isAvailable, false);
+  assert.equal(profile.data.liveLatitude, null);
+  assert.equal(profile.data.liveLongitude, null);
+  assert.equal(profile.data.liveLocationUpdatedAt, null);
+  assert.equal(calls.find(([name]) => name === "user")[1].providerRoleStatus, "PENDING");
+});
+
+test("rejecting the last active skill takes Provider offline and clears live location", async () => {
+  const calls = [];
+  const tx = {
+    providerSkill: {
+      updateMany: async () => ({ count: 1 }),
+      findMany: async () => [{ category: "Plumber", isPaused: true }],
+    },
+    onboardingDraft: { findUnique: async () => null },
+    providerProfile: { updateMany: async (args) => { calls.push(["profile", args]); return { count: 1 }; } },
+    user: { update: async ({ data }) => { calls.push(["user", data]); } },
+    staffAuditLog: { create: async () => undefined },
+    appNotification: { create: async () => undefined },
+  };
+  const prisma = {
+    providerSkill: {
+      findUnique: async () => ({
+        id: "skill-1", userId: "provider-1", status: "PENDING",
+        user: { identityVerification: "VERIFIED", providerRoleStatus: "ACTIVE", seekerRoleStatus: "ACTIVE", activeMarketplaceMode: "PROVIDER" },
+      }),
+    },
+    $transaction: async (callback) => callback(tx),
+  };
+  const service = new MarketplaceRolesService(prisma, {});
+  await service.decideSkill("reviewer-1", "skill-1", "REJECTED", "Qualification could not be verified");
+  const profile = calls.find(([name]) => name === "profile")[1];
+  assert.equal(profile.data.isAvailable, false);
+  assert.equal(profile.data.liveLatitude, null);
+  assert.equal(profile.data.liveLongitude, null);
+  assert.equal(calls.find(([name]) => name === "user")[1].providerRoleStatus, "PENDING");
+});

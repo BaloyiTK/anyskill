@@ -452,14 +452,15 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException("Provide valid coordinates and a supported map radius (5, 10, 20 or 50 km).");
     }
 
-    // Discovery is independent of service-request matching. Show online
-    // Providers within the Seeker's selected map radius. Do not filter by skill,
-    // identity status, Provider role status, or delivery mode.
-    // A map pin is live only while the provider has refreshed it recently.
+    // Discovery is independent of service-request matching, but only active,
+    // identity-verified Providers with at least one active approved skill may
+    // appear. A pin is live only while the location is recent and accurate.
     const cutoff = new Date(Date.now() - LIVE_LOCATION_MAX_AGE_MS);
     const profiles = await this.prisma.providerProfile.findMany({
       where: {
         isAvailable: true,
+        skillCategories: { isEmpty: false },
+        user: { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } },
         liveLatitude: { not: null },
         liveLongitude: { not: null },
         liveLocationUpdatedAt: { gte: cutoff },
