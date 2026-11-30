@@ -275,17 +275,9 @@ if (remoteMode) {
   skipped.push("Remote Prisma migration status (run from Render or a network with database access)");
   console.log("! Skipped: remote PostgreSQL migration status is an infrastructure check, not a local-machine prerequisite.");
 } else {
-  const migrationStatus = spawnSync(pnpm, ["--filter", "@anyskill/api", "exec", "prisma", "migrate", "status"], {
-    cwd: root, encoding: "utf8", timeout: 180_000, windowsHide: true,
-    shell: process.platform === "win32", env: process.env,
-  });
-  if (migrationStatus.stdout) process.stdout.write(migrationStatus.stdout);
-  if (migrationStatus.stderr) process.stderr.write(migrationStatus.stderr);
-  if (migrationStatus.status === 0) console.log("✓ Local Prisma migration status verified");
-  else {
-    failed = true;
-    console.error("✗ Local Prisma migration status failed");
-  }
+  run("Local Prisma migration status (read-only)", pnpm, [
+    "--filter", "@anyskill/api", "exec", "prisma", "migrate", "status",
+  ], { timeout: 180_000 });
 }
 run("API build compile (Nest; avoids regenerating Prisma Client)", pnpm, ["--filter", "@anyskill/api", "exec", "nest", "build"], { timeout: 240_000 });
 
