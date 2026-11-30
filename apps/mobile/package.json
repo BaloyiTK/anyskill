@@ -11,6 +11,7 @@
     "web": "expo start --web --localhost --port 8081"
   },
   "dependencies": {
+    "@react-native-google-signin/google-signin": "17.0.0",
     "expo": "58.0.25",
     "expo-auth-session": "58.0.18",
     "expo-camera": "58.0.14",
@@ -27,9 +28,9 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-maps": "1.29.11",
     "react-native-safe-area-context": "5.11.1",
     "react-native-web": "0.21.4",
-    "react-native-maps": "1.29.11",
     "react-native-webview": "14.0.1"
   },
   "devDependencies": {
