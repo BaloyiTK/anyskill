@@ -24,6 +24,9 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Check Admin Portal JavaScript syntax
+        run: node --check apps/admin/main.js
+
       - name: Verify protected project standards and configuration
         run: node scripts/check-project-standards.mjs
 
