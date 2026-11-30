@@ -21,7 +21,7 @@ check(location.isIosBackgroundLocationEnabled === true, "iOS background location
 
 const notifications = options("expo-notifications");
 check(Boolean(plugin("expo-notifications")), "expo-notifications config plugin is missing.");
-check(notifications.defaultChannel === "incoming_requests_custom", "Incoming request notification channel changed.");
+check(notifications.defaultChannel === "incoming_requests", "Incoming request notification channel must be incoming_requests.");
 check(Array.isArray(notifications.sounds) && notifications.sounds.includes("./assets/sounds/incoming_request.wav"), "Incoming request notification sound is not registered.");
 
 check(Boolean(plugin("expo-maps")), "expo-maps config plugin is missing.");
