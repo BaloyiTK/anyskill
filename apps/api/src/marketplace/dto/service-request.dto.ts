@@ -137,6 +137,9 @@ export class RegisterPushDeviceDto {
   @MaxLength(255)
   expoPushToken!: string;
 
+  @IsUUID()
+  installationId!: string;
+
   @IsIn(["ios", "android", "huawei-android"])
   platform!: string;
 }
