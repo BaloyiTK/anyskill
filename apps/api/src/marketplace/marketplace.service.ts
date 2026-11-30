@@ -2750,7 +2750,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
                 data: notification.data ?? {},
                 sound: type === "MATCHED_REQUEST" ? "incoming_request.wav" : "default",
                 priority: "high",
-                channelId: type === "MATCHED_REQUEST" ? "incoming_requests_custom" : "default",
+                channelId: type === "MATCHED_REQUEST" ? "incoming_requests" : "default",
                 ...(type === "MATCHED_REQUEST" ? { categoryId: "incoming_request" } : {}),
                 // Replace duplicate visible alerts for the same request and
                 // coalesce duplicate pushes while a device is offline.
