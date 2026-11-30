@@ -309,7 +309,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       update: {
         publicName: input.publicName.trim(),
         ...(input.hourlyRate != null ? { hourlyRate: input.hourlyRate } : {}),
-        assessmentFee: input.assessmentFee,
+        assessmentFee: 0,
         skillCategories,
         serviceAreas,
         deliveryModes,

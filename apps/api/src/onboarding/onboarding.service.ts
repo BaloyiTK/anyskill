@@ -369,7 +369,7 @@ export class OnboardingService {
           } else if (existingSkill.status === "PENDING") {
             await tx.providerSkill.update({
               where: { userId_category: { userId, category } },
-              data: { details: reviewDetails as Prisma.InputJsonValue, hourlyRate, submittedAt, assessmentRequired: typeof skill.assessmentRequired === "boolean" ? skill.assessmentRequired : true, assessmentFee: new Prisma.Decimal(String(skill.assessmentFee == null || skill.assessmentFee === "" ? 0 : skill.assessmentFee)) },
+              data: { details: reviewDetails as Prisma.InputJsonValue, hourlyRate, submittedAt, assessmentRequired: true, assessmentFee: new Prisma.Decimal(0) },
             });
           }
         }
