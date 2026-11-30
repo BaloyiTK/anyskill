@@ -1305,6 +1305,16 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (request.seekerId !== seekerId) throw new ForbiddenException("Only the Skill Seeker who created this request can select a Provider.");
       if (request.status !== "OPEN") throw new ConflictException("This request is no longer open for Provider selection.");
 
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM users WHERE id = ${seekerId}::uuid FOR UPDATE`);
+      const seeker = await tx.user.findUnique({ where: { id: seekerId }, select: { identityVerification: true } });
+      if (!seeker || seeker.identityVerification !== "VERIFIED") {
+        throw new ForbiddenException({
+          code: "IDENTITY_VERIFICATION_REQUIRED",
+          action: "SEEKER_SELECT_PROVIDER",
+          message: "Complete identity verification before selecting a Provider.",
+        });
+      }
+
       const offer = await tx.providerResponse.findFirst({
         where: { id: responseId, requestId, status: "OFFERED" },
         select: { id: true, providerId: true, hourlyRateAtOffer: true, assessmentFeeAtOffer: true, assessmentRequiredAtOffer: true },

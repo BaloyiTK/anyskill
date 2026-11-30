@@ -5,6 +5,8 @@ import { AuthService } from "../dist/auth/auth.service.js";
 const blockerCases = [
   ["an open Seeker request", "serviceRequest"],
   ["an active or disputed job", "jobEngagement"],
+  ["a completed unpaid service", "jobEngagement"],
+  ["an unsettled Provider payout", "jobEngagement"],
   ["an outstanding Provider offer", "providerResponse"],
   ["an incoming Provider match", "requestMatch"],
   ["an active saved PayFast card", "savedPaymentMethod"],

@@ -182,6 +182,7 @@ test("initial matching failure leaves the newly created request queued for worke
     user: { findUnique: async () => ({ identityVerification: "VERIFIED" }) },
     $transaction: async (callback) => callback({
       $queryRaw: async () => [],
+      user: { findUnique: async () => ({ identityVerification: "VERIFIED" }) },
       serviceRequest: {
         findFirst: async () => null,
         create: async (args) => {
@@ -536,16 +537,17 @@ test("Provider acceptance fails closed when the match compare-and-set loses a ra
 });
 
 test("Seeker selection rejects a Provider whose identity, account, or requested skill is no longer approved", async () => {
-  for (const provider of [
-    { identityVerification: "PENDING", providerRoleStatus: "ACTIVE" },
-    { identityVerification: "VERIFIED", providerRoleStatus: "SUSPENDED" },
+  for (const scenario of [
+    { seeker: "VERIFIED", provider: { identityVerification: "PENDING", providerRoleStatus: "ACTIVE" } },
+    { seeker: "VERIFIED", provider: { identityVerification: "VERIFIED", providerRoleStatus: "SUSPENDED" } },
+    { seeker: "REJECTED", provider: { identityVerification: "VERIFIED", providerRoleStatus: "ACTIVE" } },
   ]) {
     let requestClosed = false;
     const tx = {
       $queryRaw: async () => [],
       serviceRequest: { findUnique: async () => ({ id: "request-1", seekerId: "seeker-1", status: "OPEN", title: "Fix a tap", skillCategory: "Plumber" }), updateMany: async () => { requestClosed = true; return { count: 1 }; } },
       providerResponse: { findFirst: async () => ({ id: "offer-1", providerId: "provider-1", hourlyRateAtOffer: 250, assessmentFeeAtOffer: 0 }) },
-      user: { findUnique: async () => provider },
+      user: { findUnique: async ({ where }) => where.id === "seeker-1" ? { identityVerification: scenario.seeker } : scenario.provider },
       providerSkill: { findFirst: async () => ({ id: "skill-1" }) },
     };
     await assert.rejects(
@@ -581,7 +583,7 @@ test("Seeker selection creates one engagement and notifies only after the exact 
       findFirst: async () => ({ id: "offer-1", providerId: "provider-1", hourlyRateAtOffer: 250, assessmentFeeAtOffer: 30 }),
       updateMany: async (args) => { calls.push(["offer-update", args]); return { count: 1 }; },
     },
-    user: { findUnique: async () => ({ identityVerification: "VERIFIED", providerRoleStatus: "ACTIVE" }) },
+    user: { findUnique: async ({ where }) => where.id === "seeker-1" ? { identityVerification: "VERIFIED" } : { identityVerification: "VERIFIED", providerRoleStatus: "ACTIVE" } },
     providerSkill: { findFirst: async () => ({ id: "skill-1" }) },
     requestMatch: { updateMany: async () => { calls.push("match-update"); return { count: 1 }; } },
     jobEngagement: { create: async (args) => { calls.push(["job", args]); } },

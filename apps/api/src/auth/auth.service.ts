@@ -625,7 +625,7 @@ export class AuthService {
     ]);
     if (openRequest || activeJob || pendingOffer || incomingMatch || activeCard || pendingCardSetup) {
       throw new ConflictException(
-        "Before deleting your account, cancel or finish active requests and services, wait for pending payments or card registration to resolve, and remove saved PayFast cards.",
+        "Before deleting your account, cancel or finish active requests and services, settle outstanding job payments and Provider payouts, wait for card registration to resolve, and remove saved PayFast cards.",
       );
     }
 
