@@ -22,7 +22,9 @@ Configure an APNs authentication key in the EAS project credentials for bundle i
 ## Google Sign-In
 
 - Add `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` to each relevant EAS environment.
-- Set the matching `GOOGLE_WEB_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_IDS` on the API service so the backend verifies tokens for all configured platforms.
+- Set the matching `GOOGLE_WEB_CLIENT_ID` and comma-separated `GOOGLE_OAUTH_CLIENT_IDS` on the API service. The allowlist must include the web, Android and iOS client IDs used by the app.
+- Configure `GOOGLE_WEB_CLIENT_SECRET` only on the API service (never in an `EXPO_PUBLIC_*` variable) for the server-side web authorization-code exchange.
+- Set `GOOGLE_WEB_REDIRECT_URIS` on the API service to the exact production web callback URI(s), comma-separated. Keep `http://localhost:8081` only where local web OAuth is intentionally supported.
 - Verify the Android OAuth client against package `com.anyskill.mobile` and the SHA-1 of the certificate used by the EAS build. Verify the iOS client against bundle `com.anyskill.mobile`.
 - Rebuild the native app after changing client IDs or signing credentials, then test sign-in and account linking on physical devices.
 
