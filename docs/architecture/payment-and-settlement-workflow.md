@@ -61,7 +61,8 @@
 - Calculate and record gross customer charge, gateway fees, AnySkill commission/fees, adjustments/refunds and Provider net payable as separate ledger entries.
 - AnySkill initiates Provider payout using a separately approved payout rail/process. PayGate Gateway card acquiring does not, by itself, establish that it supports arbitrary Provider bank payouts.
 - Track payout states such as PENDING, PROCESSING, PAID, FAILED and REVERSED; retain provider payout references and reconciliation evidence.
-- Commission rate, assessment-fee treatment, payout timing, payout rail, minimum payout and refund/chargeback allocation remain configurable/open product decisions.
+- AnySkill's current product calculation is 90% of the approved final service amount for the Provider and 10% platform commission. There is no separate call-out or assessment fee: assessment is included, and the service amount is approved labour plus approved additional work. Record gateway fees separately rather than silently changing the agreed 90/10 split.
+- Payout timing, payout rail, minimum payout and refund/chargeback allocation remain open operational/product decisions.
 
 ## Suggested payment state model
 

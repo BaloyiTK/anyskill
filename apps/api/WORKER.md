@@ -1,32 +1,28 @@
 # Marketplace background worker deployment
 
-The API and marketplace worker are separate runtime processes in production.
+The marketplace poller is integrated into the API process by default. This is the recommended deployment when operating a single Render service or when a separate worker service is not budgeted.
 
-## API service
+## Single-service API deployment (default)
 
-Set:
-
-```env
-MARKETPLACE_WORKER_ENABLED=false
-```
-
-Run the normal API command:
+Leave `MARKETPLACE_WORKER_ENABLED` unset or set it to `true`, then run:
 
 ```sh
 pnpm --filter @anyskill/api start:prod
 ```
 
-## Marketplace worker service
+Nest starts the marketplace poller in the API process. It runs the persisted matching, push-delivery, receipt and welcome-email retry cycles.
 
-Deploy a second service from the same build and release. Give it the same database, SMTP, Expo and other required runtime environment variables as the API. Run:
+## Optional dedicated worker deployment
+
+Only use this when a separately managed worker runtime is available. Set `MARKETPLACE_WORKER_ENABLED=false` on every API replica, deploy a worker from the same build with the same database, SMTP, Expo and other required runtime environment variables, and run:
 
 ```sh
 pnpm --filter @anyskill/api start:worker
 ```
 
-The worker entrypoint enables the marketplace poller and runs the persisted matching, push-delivery, receipt and welcome-email retry cycles. Keep at least one worker replica running. The database compare-and-set claims and row locks prevent overlapping workers from claiming the same notification or request wave.
+The worker entrypoint forces the poller on and runs the same persisted cycles. Keep at least one worker replica running when using this deployment mode. The database compare-and-set claims and row locks protect work claims across processes.
 
-Do not set `MARKETPLACE_WORKER_ENABLED=false` on the worker service. Do not run the worker command in the API container as a second copy of the API process.
+Do not set `MARKETPLACE_WORKER_ENABLED=false` on the worker service. Do not run both the API poller and a dedicated worker unless you intentionally operate both and monitor their load; the recommended configuration is one poller deployment mode at a time.
 
 ## Operational checks
 
