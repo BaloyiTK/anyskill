@@ -1,54 +1,32 @@
-const fs = require("node:fs");
-const path = require("node:path");
+const { expo } = require("./app.json");
 
-function readEnvValue(filePath, name) {
-  if (!fs.existsSync(filePath)) return undefined;
-  const line = fs.readFileSync(filePath, "utf8").split(/\r?\n/).find((entry) =>
-    new RegExp("^\\s*(?:export\\s+)?" + name + "\\s*=").test(entry)
-  );
-  if (!line) return undefined;
-  const value = line.slice(line.indexOf("=") + 1).trim();
-  return value.replace(/^(['"])(.*)\1$/, "$2").replace(/\s+#.*$/, "");
-}
+module.exports = () => {
+  const android = { ...expo.android };
+  const ios = { ...expo.ios };
 
-module.exports = ({ config }) => {
-  const projectRoot = __dirname;
-  const androidMapsKey = process.env.GOOGLE_MAPS_API_KEY
-    || readEnvValue(path.resolve(projectRoot, "../../.env"), "GOOGLE_MAPS_API_KEY")
-    || readEnvValue(path.resolve(projectRoot, ".env"), "GOOGLE_MAPS_API_KEY");
-
-  // For local Android builds, place google-services.json in apps/mobile.
-  // EAS can supply the file path through a GOOGLE_SERVICES_JSON file variable.
-  const googleServicesPath = process.env.GOOGLE_SERVICES_JSON
-    ? path.resolve(projectRoot, process.env.GOOGLE_SERVICES_JSON)
-    : path.resolve(projectRoot, "google-services.json");
-  const hasGoogleServices = fs.existsSync(googleServicesPath);
-
-  if (!androidMapsKey) {
-    console.warn("[AnySkill] GOOGLE_MAPS_API_KEY is missing; Android Google Maps may show a blank map.");
-  }
-  if (!hasGoogleServices) {
-    console.warn("[AnySkill] Firebase google-services.json is missing. Android push notifications will not initialize.");
+  // EAS file-type environment variable. Keep google-services.json out of Git.
+  if (process.env.GOOGLE_SERVICES_JSON) {
+    android.googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
   }
 
-  return {
-    ...config,
-    plugins: [
-      ...(config.plugins ?? []),
-      ["react-native-maps", {
-        ...(androidMapsKey ? { androidGoogleMapsApiKey: androidMapsKey } : {}),
-      }],
-    ],
-    android: {
-      ...config.android,
-      ...(hasGoogleServices ? { googleServicesFile: googleServicesPath } : {}),
-      config: {
-        ...config.android?.config,
-        googleMaps: {
-          ...config.android?.config?.googleMaps,
-          ...(androidMapsKey ? { apiKey: androidMapsKey } : {}),
-        },
+  // These client keys are embedded in the native binary and must be restricted
+  // to the AnySkill package/bundle identifiers and the required Maps SDK APIs.
+  if (process.env.GOOGLE_MAPS_ANDROID_API_KEY) {
+    android.config = {
+      ...android.config,
+      googleMaps: {
+        ...android.config?.googleMaps,
+        apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY,
       },
-    },
-  };
+    };
+  }
+
+  if (process.env.GOOGLE_MAPS_IOS_API_KEY) {
+    ios.config = {
+      ...ios.config,
+      googleMapsApiKey: process.env.GOOGLE_MAPS_IOS_API_KEY,
+    };
+  }
+
+  return { ...expo, android, ios };
 };
