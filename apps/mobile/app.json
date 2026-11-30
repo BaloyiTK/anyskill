@@ -17,7 +17,8 @@
       [
         "expo-notifications",
         {
-          "defaultChannel": "incoming_requests"
+          "defaultChannel": "incoming_requests_custom",
+          "sounds": ["./assets/sounds/incoming_request.wav"]
         }
       ],
       [
