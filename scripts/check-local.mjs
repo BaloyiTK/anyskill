@@ -247,21 +247,21 @@ try {
   configuredApiUrl = readMobileApiUrl();
 } catch (error) {
   failed = true;
-  console.error(`\\n✗ Mobile API URL configuration failed: ${error.message}`);
+  console.error(`\n✗ Mobile API URL configuration failed: ${error.message}`);
 }
 const localInterfaces = getLocalIPv4Addresses();
 const isLoopback = configuredApiUrl && ["localhost", "127.0.0.1", "::1"].includes(configuredApiUrl.hostname.toLowerCase());
 const remoteMode = Boolean(configuredApiUrl && !isLoopback && !isLocalIPv4Address(configuredApiUrl.hostname, localInterfaces));
 console.log(remoteMode
-  ? `\\nEnvironment mode: REMOTE API (${configuredApiUrl.origin}); local Docker and localhost API are not prerequisites.`
-  : "\\nEnvironment mode: LOCAL/LAN API.");
+  ? `\nEnvironment mode: REMOTE API (${configuredApiUrl.origin}); local Docker and localhost API are not prerequisites.`
+  : "\nEnvironment mode: LOCAL/LAN API.");
 
 run("API TypeScript", pnpm, ["--filter", "@anyskill/api", "typecheck"]);
 run("Mobile TypeScript", pnpm, ["--filter", "@anyskill/mobile", "typecheck"]);
 run("Shared contracts TypeScript", pnpm, ["--filter", "@anyskill/api", "exec", "tsc", "--project", "../../packages/contracts/tsconfig.json", "--noEmit"]);
 
 run("Prisma schema validation", pnpm, ["--filter", "@anyskill/api", "exec", "prisma", "validate"]);
-console.log("\\n=== Prisma migration status (read-only) ===");
+console.log("\n=== Prisma migration status (read-only) ===");
 const migrationStatus = (() => {
   const pnpmEntrypoint = process.env.npm_execpath && existsSync(process.env.npm_execpath) ? process.env.npm_execpath : null;
   const executable = pnpmEntrypoint ? node : pnpm;
@@ -276,7 +276,7 @@ const migrationStatus = (() => {
 })();
 if (migrationStatus.stdout) process.stdout.write(migrationStatus.stdout);
 if (migrationStatus.stderr) process.stderr.write(migrationStatus.stderr);
-const migrationOutput = `${migrationStatus.stdout ?? ""}\\n${migrationStatus.stderr ?? ""}`;
+const migrationOutput = `${migrationStatus.stdout ?? ""}\n${migrationStatus.stderr ?? ""}`;
 if (migrationStatus.status === 0) {
   console.log("✓ Prisma migration status verified");
 } else if (remoteMode && /P1001|Can't reach database server|could not connect to server/i.test(migrationOutput)) {
