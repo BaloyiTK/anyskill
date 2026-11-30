@@ -17,8 +17,8 @@ Run these checks on a physical Android device and a physical iPhone using an EAS
 ## Android
 1. **Foreground:** Keep AnySkill open on Provider Home. Publish a matching request. Confirm the full-screen in-app request modal opens once and no duplicate heads-up banner obscures it.
 2. **Another app open:** Put AnySkill in the background and open another app. Publish a matching request. Confirm the high-importance notification can appear as a heads-up alert and exposes Accept / Decline actions.
-3. **Lock screen:** Lock the device and publish a matching request. Confirm the notification is visible according to the device's lock-screen privacy settings. Tap Accept or Decline and confirm Android requires device authentication before the action is submitted.
-4. **App terminated:** Remove AnySkill from Recents without using Android Settings > Force stop, then publish a matching request. Confirm the notification opens AnySkill and the action is processed once after authentication.
+3. **Lock screen:** Lock the device and publish a matching request. Confirm the public-visibility notification appears on the lock screen with the configured sound (subject to device lock-screen settings, DND and channel settings). Use the notification action or tap the notification; confirm the app opens and the request is refreshed from the API before it is shown or accepted.
+4. **App terminated / cold start:** Remove AnySkill from Recents without using Android Settings > Force stop, then publish a matching request. Confirm the OS displays the notification. Tap the notification and separately test Accept / Decline. Confirm the action waits for saved-session restoration, is submitted once, and stale/closed requests are rejected.
 5. **Permission/channel disabled:** Disable AnySkill notifications or the incoming-request channel. Confirm the app does not claim notification delivery succeeded; foreground API reconciliation should still discover pending matches when the Provider returns to AnySkill.
 
 ## iOS
@@ -35,6 +35,6 @@ Run these checks on a physical Android device and a physical iPhone using an EAS
 - A declined Provider must not be selected again for a later matching wave for the same request.
 
 ## Platform expectations
-- Android heads-up and lock-screen presentation depend on notification permission, channel settings, Do Not Disturb, OS version, and device manufacturer behavior.
+- Android heads-up and lock-screen presentation depend on notification permission, user-controlled channel importance/sound, Do Not Disturb, lock-screen privacy, OS version, and device manufacturer behavior. AnySkill requests a MAX-importance channel and public lock-screen visibility; the user can still lower or disable these settings.
 - iOS controls banner and lock-screen presentation. AnySkill cannot force a third-party full-screen overlay over other apps.
-- Android `USE_FULL_SCREEN_INTENT` is not enabled because AnySkill service requests are not incoming phone/video calls or alarms.
+- Android `USE_FULL_SCREEN_INTENT` is intentionally not enabled: marketplace service offers are not incoming phone/video calls or alarms. The supported experience is a heads-up notification while the phone is in use, and a lock-screen notification while locked; tapping it opens AnySkill's full incoming-request screen.
