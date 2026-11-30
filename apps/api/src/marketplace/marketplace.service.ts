@@ -1903,6 +1903,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
   async submitProviderReview(seekerId: string, requestId: string, input: SubmitProviderReviewDto) {
     return this.prisma.$transaction(async (tx) => {
+      // Serialize reciprocal review submissions so simultaneous final ratings
+      // cannot both miss the other uncommitted review and leave the request closed.
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM job_engagements WHERE request_id = ${requestId}::uuid FOR UPDATE`);
       const job = await tx.jobEngagement.findUnique({
         where: { requestId },
         include: { request: { select: { skillCategory: true } } },
@@ -1934,6 +1937,8 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
   async submitSeekerReview(providerId: string, requestId: string, input: SubmitSeekerReviewDto) {
     return this.prisma.$transaction(async (tx) => {
+      // Use the same job-row lock as the Seeker review path for mutual closeout.
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM job_engagements WHERE request_id = ${requestId}::uuid FOR UPDATE`);
       const job = await tx.jobEngagement.findUnique({ where: { requestId } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (job.providerId !== providerId) throw new ForbiddenException("Only the Provider assigned to this job can rate the Skill Seeker.");

@@ -1388,3 +1388,44 @@ test("production cannot bypass real payment confirmation through the simulator b
     else process.env.PAYMENTS_SIMULATION_ENABLED = previousSimulation;
   }
 });
+
+
+test("reciprocal reviews lock the job row before counting both reviews for closeout", async () => {
+  const calls = [];
+  const tx = {
+    $queryRaw: async () => { calls.push("lock"); return []; },
+    jobEngagement: {
+      findUnique: async () => {
+        calls.push("read-job");
+        return {
+          id: "job-1", requestId: "request-1", seekerId: "seeker-1", providerId: "provider-1",
+          status: "COMPLETED", paymentStatus: "PAYFAST_PAID",
+          request: { skillCategory: "Plumber" },
+        };
+      },
+    },
+    providerReview: {
+      create: async () => ({ id: "provider-review" }),
+      count: async () => 1,
+    },
+    seekerReview: {
+      create: async () => ({ id: "seeker-review" }),
+      count: async () => 1,
+    },
+    serviceRequest: {
+      updateMany: async () => { calls.push("close-request"); return { count: 1 }; },
+    },
+  };
+  const service = new MarketplaceService({ $transaction: async (callback) => callback(tx) }, {});
+  const seekerResult = await service.submitProviderReview("seeker-1", "request-1", {
+    skillRating: 5, platformRating: 5, comment: "Excellent work",
+  });
+  assert.equal(seekerResult.requestClosed, true);
+  assert.deepEqual(calls.slice(0, 3), ["lock", "read-job", "close-request"]);
+  calls.length = 0;
+  const providerResult = await service.submitSeekerReview("provider-1", "request-1", {
+    rating: 5, comment: "Clear communication",
+  });
+  assert.equal(providerResult.requestClosed, true);
+  assert.deepEqual(calls.slice(0, 3), ["lock", "read-job", "close-request"]);
+});
