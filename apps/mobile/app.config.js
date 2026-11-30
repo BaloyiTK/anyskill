@@ -1,31 +1,58 @@
+const fs = require("node:fs");
+const path = require("node:path");
 const { expo } = require("./app.json");
+
+function readEnvValue(filePath, name) {
+  if (!fs.existsSync(filePath)) return undefined;
+  const line = fs.readFileSync(filePath, "utf8").split(/\r?\n/).find((entry) =>
+    new RegExp("^\\s*(?:export\\s+)?" + name + "\\s*=").test(entry)
+  );
+  if (!line) return undefined;
+  const value = line.slice(line.indexOf("=") + 1).trim();
+  return value.replace(/^([\'"])(.*)\\1$/, "$2").replace(/\\s+#.*$/, "");
+}
+
+function envValue(name) {
+  return process.env[name]
+    || readEnvValue(path.resolve(__dirname, "../../.env"), name)
+    || readEnvValue(path.resolve(__dirname, ".env"), name);
+}
 
 module.exports = () => {
   const android = { ...expo.android };
   const ios = { ...expo.ios };
 
-  // EAS file-type environment variable. Keep google-services.json out of Git.
-  if (process.env.GOOGLE_SERVICES_JSON) {
-    android.googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
+  // EAS File environment variable or local path. Never commit google-services.json.
+  const googleServicesValue = envValue("GOOGLE_SERVICES_JSON");
+  if (googleServicesValue) {
+    const googleServicesPath = path.isAbsolute(googleServicesValue)
+      ? googleServicesValue
+      : path.resolve(__dirname, googleServicesValue);
+    if (fs.existsSync(googleServicesPath)) {
+      android.googleServicesFile = googleServicesPath;
+    } else {
+      console.warn("[AnySkill] GOOGLE_SERVICES_JSON was set but the file does not exist at " + googleServicesPath);
+    }
+  } else {
+    console.warn("[AnySkill] GOOGLE_SERVICES_JSON is missing; Android FCM will not initialize in this native build.");
   }
 
   // These client keys are embedded in the native binary and must be restricted
   // to the AnySkill package/bundle identifiers and the required Maps SDK APIs.
-  if (process.env.GOOGLE_MAPS_ANDROID_API_KEY) {
+  const androidMapsKey = envValue("GOOGLE_MAPS_ANDROID_API_KEY");
+  const iosMapsKey = envValue("GOOGLE_MAPS_IOS_API_KEY");
+  if (androidMapsKey) {
     android.config = {
       ...android.config,
-      googleMaps: {
-        ...android.config?.googleMaps,
-        apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY,
-      },
+      googleMaps: { ...android.config?.googleMaps, apiKey: androidMapsKey },
     };
+  } else {
+    console.warn("[AnySkill] GOOGLE_MAPS_ANDROID_API_KEY is missing; Android Google Maps may not render.");
   }
-
-  if (process.env.GOOGLE_MAPS_IOS_API_KEY) {
-    ios.config = {
-      ...ios.config,
-      googleMapsApiKey: process.env.GOOGLE_MAPS_IOS_API_KEY,
-    };
+  if (iosMapsKey) {
+    ios.config = { ...ios.config, googleMapsApiKey: iosMapsKey };
+  } else {
+    console.warn("[AnySkill] GOOGLE_MAPS_IOS_API_KEY is missing; iOS Google Maps may not render.");
   }
 
   return { ...expo, android, ios };
