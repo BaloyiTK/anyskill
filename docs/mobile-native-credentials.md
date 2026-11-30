@@ -18,7 +18,8 @@ The app configuration reads the following EAS environment variables. Add them se
 ## Google Maps
 
 - Enable Maps SDK for Android and restrict the Android key to `com.anyskill.mobile` plus the SHA-1 fingerprint of the signing certificate used for the relevant EAS build.
-- If Google Maps is required on iOS, enable Maps SDK for iOS and restrict the key to `com.anyskill.mobile`.
+- Enable Maps SDK for iOS and restrict the key to bundle `com.anyskill.mobile`. Both native map components explicitly select `PROVIDER_GOOGLE`; Apple Maps is not the intended iOS fallback.
+- The web map uses its separate `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY`, restricted to Maps JavaScript API and approved web referrers.
 - The API's Places and Routes keys are server-side credentials and must not be reused as mobile SDK keys.
 
 The native config checker warns when these values are absent. A green TypeScript check does not prove that Firebase or Google Maps credentials are present in EAS.
