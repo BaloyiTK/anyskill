@@ -496,10 +496,44 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     if (!/^(Expo|Exponent)PushToken\[[^\]]+\]$/.test(input.expoPushToken)) {
       throw new ConflictException("The device did not provide a valid Expo push token.");
     }
-    return this.prisma.pushDevice.upsert({
+
+    // A push token can rotate while the app installation remains the same.
+    // Prefer the installation identity so token refreshes update one device row.
+    const existingTokenDevice = await this.prisma.pushDevice.findUnique({
       where: { expoPushToken: input.expoPushToken },
-      create: { userId, expoPushToken: input.expoPushToken, platform: input.platform },
-      update: { userId, platform: input.platform, lastSeenAt: new Date() },
+      select: { id: true },
+    });
+    if (existingTokenDevice) {
+      return this.prisma.pushDevice.update({
+        where: { id: existingTokenDevice.id },
+        data: {
+          userId,
+          installationId: input.installationId,
+          platform: input.platform,
+          lastSeenAt: new Date(),
+        },
+        select: { id: true, platform: true, lastSeenAt: true },
+      });
+    }
+
+    return this.prisma.pushDevice.upsert({
+      where: {
+        userId_installationId: {
+          userId,
+          installationId: input.installationId,
+        },
+      },
+      create: {
+        userId,
+        installationId: input.installationId,
+        expoPushToken: input.expoPushToken,
+        platform: input.platform,
+      },
+      update: {
+        expoPushToken: input.expoPushToken,
+        platform: input.platform,
+        lastSeenAt: new Date(),
+      },
       select: { id: true, platform: true, lastSeenAt: true },
     });
   }
