@@ -135,7 +135,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
     }
   }, []);
 
-  // Keep earnings current as completed jobs are recorded while Provider Home is open.
+  // Keep earnings current as completed jobs are recorded while the Provider dashboard is open.
   useEffect(() => {
     void refreshEarnings();
     const interval = setInterval(() => { void refreshEarnings(); }, 30_000);
@@ -222,7 +222,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
     <View style={styles.root}>
       <View style={styles.intro}>
         <Text style={styles.title}>
-          {loading ? "Loading your Provider Home…" : isOnline ? "You're online" : "You're offline"}
+          {loading ? "Loading your dashboard…" : isOnline ? "You're online" : "You're offline"}
         </Text>
         <Text style={styles.subtitle}>
           {loading
