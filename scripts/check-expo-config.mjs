@@ -33,10 +33,22 @@ const google = options("@react-native-google-signin/google-signin");
 check(Boolean(plugin("@react-native-google-signin/google-signin")), "Native Google Sign-In plugin is missing.");
 check(google.iosUrlScheme === "com.googleusercontent.apps.356835014396-hgvis5qutdonmvvklj0fh9jseuk75fuf", "Native Google Sign-In iOS URL scheme changed.");
 
+const deploymentWarnings = [];
+if (!config.android?.googleServicesFile) {
+  deploymentWarnings.push("Android FCM is not configured in the resolved app config (android.googleServicesFile is missing).");
+}
+if (!config.android?.config?.googleMaps?.apiKey) {
+  deploymentWarnings.push("Android Google Maps SDK key is missing; native map tiles may not render on Android.");
+}
+if (!config.ios?.config?.googleMapsApiKey) {
+  deploymentWarnings.push("iOS Google Maps SDK key is missing; react-native-maps currently falls back to Apple Maps on iOS.");
+}
+
 if (errors.length) {
   console.error("Native Expo configuration check failed:");
   for (const error of errors) console.error("- " + error);
   process.exitCode = 1;
 } else {
-  console.log("Native Expo configuration verified: Android, iOS, EAS, location, notifications, maps and Google Sign-In.");
+  console.log("Native Expo configuration verified: package IDs, EAS, location, notifications, maps plugin and Google Sign-In.");
+  for (const warning of deploymentWarnings) console.warn("EXTERNAL CONFIG REQUIRED: " + warning);
 }
