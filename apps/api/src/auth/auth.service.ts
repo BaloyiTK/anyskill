@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
+import { JobEngagementStatus } from "@prisma/client";
 import * as argon2 from "argon2";
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
@@ -585,7 +586,7 @@ export class AuthService {
 
     // Do not detach participants from live marketplace work or orphan a gateway
     // debit/card token. Users must cancel/finish active work and remove cards first.
-    const activeJobStatuses = [
+    const activeJobStatuses: JobEngagementStatus[] = [
       "ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED",
       "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED",
     ];
