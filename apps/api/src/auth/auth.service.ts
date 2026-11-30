@@ -600,8 +600,8 @@ export class AuthService {
           OR: [
             { seekerId: userId, status: { in: activeJobStatuses } },
             { providerId: userId, status: { in: activeJobStatuses } },
-            { seekerId: userId, paymentStatus: "PAYFAST_PENDING" },
-            { providerId: userId, paymentStatus: "PAYFAST_PENDING" },
+            { seekerId: userId, status: "COMPLETED", paymentStatus: { in: ["UNPAID", "PAYFAST_PENDING"] } },
+            { providerId: userId, status: "COMPLETED", providerPayoutStatus: { in: ["NOT_SENT", "PENDING"] } },
           ],
         },
         select: { id: true },
