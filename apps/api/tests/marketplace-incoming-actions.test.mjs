@@ -1107,6 +1107,22 @@ test("remote Seeker confirmation records the second half of the remote-ready gat
   assert.equal(calls[1][1].data.data.type, "PROVIDER_REMOTE_READY_CONFIRMED");
 });
 
+test("public live discovery only selects available, verified Providers with active skills", async () => {
+  let query;
+  const service = new MarketplaceService({
+    providerProfile: {
+      findMany: async (args) => { query = args; return []; },
+    },
+  }, {});
+  const result = await service.discoverNearbyProviders(-26.2, 28.0, 10);
+  assert.deepEqual(result, []);
+  assert.equal(query.where.isAvailable, true);
+  assert.deepEqual(query.where.skillCategories, { isEmpty: false });
+  assert.deepEqual(query.where.user, { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } });
+  assert.ok(query.where.liveLocationUpdatedAt.gte instanceof Date);
+  assert.deepEqual(query.where.liveAccuracyM, { lte: 50 });
+});
+
 test("live location updates are rejected after the Seeker confirms arrival", async () => {
   let locationUpdated = false;
   const service = new MarketplaceService({
