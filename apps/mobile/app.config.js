@@ -39,7 +39,7 @@ module.exports = () => {
 
   // These client keys are embedded in the native binary and must be restricted
   // to the AnySkill package/bundle identifiers and the required Maps SDK APIs.
-  const androidMapsKey = envValue("GOOGLE_MAPS_ANDROID_API_KEY");
+  const androidMapsKey = envValue("GOOGLE_MAPS_ANDROID_API_KEY") || envValue("GOOGLE_MAPS_API_KEY");
   const iosMapsKey = envValue("GOOGLE_MAPS_IOS_API_KEY");
   if (androidMapsKey) {
     android.config = {
