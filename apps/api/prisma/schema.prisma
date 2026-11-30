@@ -389,6 +389,7 @@ model RequestMatch {
 model PushDevice {
   id           String   @id @default(uuid()) @db.Uuid
   userId       String   @db.Uuid @map("user_id")
+  installationId String? @map("installation_id") @db.Uuid
   expoPushToken String  @unique @map("expo_push_token") @db.VarChar(255)
   platform     String   @db.VarChar(30)
   lastSeenAt   DateTime @default(now()) @map("last_seen_at")
@@ -396,6 +397,7 @@ model PushDevice {
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   notificationDeliveries NotificationDeviceDelivery[]
 
+  @@unique([userId, installationId])
   @@index([userId])
   @@map("push_devices")
 }
