@@ -434,8 +434,10 @@ export class MarketplaceRolesService {
         providerRoleStatus: skill.user.providerRoleStatus === MarketplaceRoleStatus.SUSPENDED
           ? MarketplaceRoleStatus.SUSPENDED
           : providerActive ? MarketplaceRoleStatus.ACTIVE : MarketplaceRoleStatus.PENDING,
-        activeMarketplaceMode: providerActive && skill.user.activeMarketplaceMode === null &&
-          skill.user.seekerRoleStatus !== MarketplaceRoleStatus.ACTIVE ? RegistrationMode.PROVIDER : skill.user.activeMarketplaceMode,
+        activeMarketplaceMode: skill.user.activeMarketplaceMode === RegistrationMode.PROVIDER && !providerActive
+          ? (skill.user.seekerRoleStatus === MarketplaceRoleStatus.ACTIVE ? RegistrationMode.SEEKER : null)
+          : providerActive && skill.user.activeMarketplaceMode === null &&
+            skill.user.seekerRoleStatus !== MarketplaceRoleStatus.ACTIVE ? RegistrationMode.PROVIDER : skill.user.activeMarketplaceMode,
       } });
       await tx.staffAuditLog.create({ data: { actorId: reviewerId, targetUserId: skill.userId,
         action: `PROVIDER_SKILL_${decision}`, metadata: { skillId, reason: trimmedReason || null } } });

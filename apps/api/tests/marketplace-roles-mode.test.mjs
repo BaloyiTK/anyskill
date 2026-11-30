@@ -97,4 +97,5 @@ test("rejecting the last active skill takes Provider offline and clears live loc
   assert.equal(profile.data.liveLatitude, null);
   assert.equal(profile.data.liveLongitude, null);
   assert.equal(calls.find(([name]) => name === "user")[1].providerRoleStatus, "PENDING");
+  assert.equal(calls.find(([name]) => name === "user")[1].activeMarketplaceMode, "SEEKER");
 });
