@@ -1312,3 +1312,35 @@ test("PayFast saved-card setup ITN claims setup once before storing the token", 
   assert.deepEqual(result, { success: true, duplicate: true, cardSetup: true });
   assert.deepEqual(calls[0][1].where, { id: "setup-1", status: "PENDING" });
 });
+
+
+test("ambiguous PayFast saved-card response stays pending for ITN reconciliation", async () => {
+  const originalFetch = globalThis.fetch;
+  let transactionCount = 0;
+  const amount = new Prisma.Decimal("100.00");
+  const service = new PayFastService({
+    savedPaymentMethod: { findFirst: async () => ({ id: "card-1" }) },
+    $transaction: async (callback) => {
+      transactionCount += 1;
+      return callback({
+        payFastCheckout: { create: async () => ({ id: "checkout-1", merchantPaymentId: "AS-ambiguous" }) },
+        jobEngagement: { updateMany: async () => ({ count: 1 }) },
+      });
+    },
+  });
+  service.config = () => ({ merchantId: "12345678", passphrase: "test" });
+  service.getPayableJob = async () => ({ id: "job-1", paymentStatus: "UNPAID", finalAmountDue: amount });
+  service.decryptToken = () => "saved-token";
+  service.apiSignature = () => "signature";
+  globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
+  try {
+    const result = await service.chargeSavedCard("seeker-1", "request-1", "card-1");
+    assert.deepEqual(result, {
+      success: true, status: "PENDING_CONFIRMATION", merchantPaymentId: "AS-ambiguous",
+      amount: "100.00", mode: "PAYFAST_SANDBOX",
+    });
+    assert.equal(transactionCount, 1, "ambiguous response must not mark the checkout failed");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

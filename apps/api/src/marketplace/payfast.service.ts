@@ -452,25 +452,38 @@ h1{font-size:21px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#53677
       status?: string; data?: { response?: boolean | number; message?: string; pf_payment_id?: string };
     };
     if (!response.ok || payload.data?.response !== true) {
-      let alreadyCompleted = false;
+      // A transport/server error without an explicit PayFast rejection is
+      // ambiguous: ITN may still confirm the debit. Keep the checkout pending
+      // rather than risking a second charge on retry.
+      if (payload.data?.response !== false) {
+        return { success: true, status: "PENDING_CONFIRMATION", merchantPaymentId, amount: amount.toFixed(2), mode: "PAYFAST_SANDBOX" };
+      }
+      let checkoutStatus: string | null = null;
       await this.prisma.$transaction(async (tx) => {
-        const currentCheckout = await tx.payFastCheckout.findUnique({ where: { id: checkout.id } });
-        if (currentCheckout?.status === "COMPLETE") {
-          alreadyCompleted = true;
-          return;
-        }
         const failedAt = new Date();
-        await tx.payFastCheckout.update({ where: { id: checkout.id }, data: { status: "FAILED", failedAt, failureReason: "PayFast token charge was not accepted." } });
-        await tx.jobEngagement.updateMany({ where: { id: job.id, paymentStatus: "PAYFAST_PENDING" }, data: { paymentStatus: "UNPAID" } });
-        await tx.jobFinancialTransaction.updateMany({
-          where: { engagementId: job.id, transactionType: "SEEKER_PAYMENT", status: "PENDING" },
-          data: { mode: "PAYFAST_SANDBOX", status: "FAILED", externalProvider: "PAYFAST", failedAt, failureReason: "PayFast token charge was not accepted." },
+        const failed = await tx.payFastCheckout.updateMany({
+          where: { id: checkout.id, status: "PENDING" },
+          data: { status: "FAILED", failedAt, failureReason: "PayFast rejected the saved-card payment." },
         });
+        if (failed.count === 1) {
+          await tx.jobEngagement.updateMany({ where: { id: job.id, paymentStatus: "PAYFAST_PENDING" }, data: { paymentStatus: "UNPAID" } });
+          await tx.jobFinancialTransaction.updateMany({
+            where: { engagementId: job.id, transactionType: "SEEKER_PAYMENT", status: "PENDING" },
+            data: { mode: "PAYFAST_SANDBOX", status: "FAILED", externalProvider: "PAYFAST", failedAt, failureReason: "PayFast rejected the saved-card payment." },
+          });
+          checkoutStatus = "FAILED";
+        } else {
+          const currentCheckout = await tx.payFastCheckout.findUnique({ where: { id: checkout.id } });
+          checkoutStatus = currentCheckout?.status ?? null;
+        }
       });
-      if (alreadyCompleted) {
+      if (checkoutStatus === "COMPLETE") {
         return { success: true, status: "COMPLETE", merchantPaymentId, amount: amount.toFixed(2), mode: "PAYFAST_SANDBOX" };
       }
-      throw new BadGatewayException("PayFast could not accept the saved-card payment. No successful payment has been recorded.");
+      if (checkoutStatus !== "FAILED") {
+        return { success: true, status: "PENDING_CONFIRMATION", merchantPaymentId, amount: amount.toFixed(2), mode: "PAYFAST_SANDBOX" };
+      }
+      throw new BadGatewayException("PayFast rejected the saved-card payment. No successful payment has been recorded.");
     }
     if (payload.data.pf_payment_id) {
       await this.prisma.payFastCheckout.update({
