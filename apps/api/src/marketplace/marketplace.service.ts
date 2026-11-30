@@ -1839,6 +1839,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   }
 
   async simulateJobPayment(seekerId: string, requestId: string) {
+    if (process.env.NODE_ENV === "production"
+      && process.env.PAYMENTS_SIMULATION_ENABLED?.trim().toLowerCase() !== "true") {
+      throw new ForbiddenException("Simulated payments are disabled in production.");
+    }
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw(Prisma.sql`SELECT id FROM job_engagements WHERE request_id = ${requestId}::uuid FOR UPDATE`);
       const job = await tx.jobEngagement.findUnique({ where: { requestId } });

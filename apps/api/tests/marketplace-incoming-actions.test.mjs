@@ -1368,3 +1368,23 @@ test("PayFast PENDING card-setup ITN does not fail the setup before token confir
   assert.deepEqual(result, { success: true, cardSetup: true, status: "PENDING" });
   assert.equal(writes, 0);
 });
+
+
+test("production cannot bypass real payment confirmation through the simulator by default", async () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousSimulation = process.env.PAYMENTS_SIMULATION_ENABLED;
+  process.env.NODE_ENV = "production";
+  delete process.env.PAYMENTS_SIMULATION_ENABLED;
+  try {
+    const service = new MarketplaceService({}, {});
+    await assert.rejects(
+      service.simulateJobPayment("seeker-1", "request-1"),
+      /Simulated payments are disabled in production/,
+    );
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousSimulation === undefined) delete process.env.PAYMENTS_SIMULATION_ENABLED;
+    else process.env.PAYMENTS_SIMULATION_ENABLED = previousSimulation;
+  }
+});
