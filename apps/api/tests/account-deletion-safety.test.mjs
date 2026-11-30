@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { AuthService } from "../dist/auth/auth.service.js";
+
+const blockerCases = [
+  ["an open Seeker request", "serviceRequest"],
+  ["an active or disputed job", "jobEngagement"],
+  ["an outstanding Provider offer", "providerResponse"],
+  ["an incoming Provider match", "requestMatch"],
+  ["an active saved PayFast card", "savedPaymentMethod"],
+  ["a pending PayFast card registration", "payFastCardSetup"],
+];
+
+for (const [description, delegateName] of blockerCases) {
+  test(`account deletion is blocked by ${description}`, async () => {
+    let mediaDeleted = false;
+    let transactionStarted = false;
+    const delegates = {
+      serviceRequest: { findFirst: async () => delegateName === "serviceRequest" ? { id: "request-1" } : null },
+      jobEngagement: { findFirst: async () => delegateName === "jobEngagement" ? { id: "job-1" } : null },
+      providerResponse: { findFirst: async () => delegateName === "providerResponse" ? { id: "offer-1" } : null },
+      requestMatch: { findFirst: async () => delegateName === "requestMatch" ? { id: "match-1" } : null },
+      savedPaymentMethod: { findFirst: async () => delegateName === "savedPaymentMethod" ? { id: "card-1" } : null },
+      payFastCardSetup: { findFirst: async () => delegateName === "payFastCardSetup" ? { id: "setup-1" } : null },
+    };
+    const prisma = {
+      user: { findUnique: async () => ({ id: "user-1", email: "user@example.invalid", deletedAt: null }) },
+      ...delegates,
+      $transaction: async () => { transactionStarted = true; throw new Error("deletion transaction must not start"); },
+    };
+    const service = new AuthService(prisma, {}, {}, {
+      deleteUserAssets: async () => { mediaDeleted = true; },
+    });
+    await assert.rejects(service.deleteAccount("user-1"), /Before deleting your account/);
+    assert.equal(mediaDeleted, false, "private evidence must not be deleted when account deletion is blocked");
+    assert.equal(transactionStarted, false, "account rows must remain intact when deletion is blocked");
+  });
+}

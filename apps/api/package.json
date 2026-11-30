@@ -15,7 +15,8 @@
     "test:auth-concurrency": "node --test prisma/tests/auth-concurrency.integration.mjs",
     "test:marketplace-incoming-actions": "node --test tests/marketplace-incoming-actions.test.mjs",
     "test:onboarding-submission": "node --test tests/onboarding-submission.test.mjs",
-    "test:marketplace-roles-mode": "node --test tests/marketplace-roles-mode.test.mjs"
+    "test:marketplace-roles-mode": "node --test tests/marketplace-roles-mode.test.mjs",
+    "test:account-deletion": "node --test tests/account-deletion-safety.test.mjs"
   },
   "dependencies": {
     "@anyskill/contracts": "workspace:*",

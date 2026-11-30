@@ -583,6 +583,51 @@ export class AuthService {
       throw new UnauthorizedException("This account is no longer active.");
     }
 
+    // Do not detach participants from live marketplace work or orphan a gateway
+    // debit/card token. Users must cancel/finish active work and remove cards first.
+    const activeJobStatuses = [
+      "ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED",
+      "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED",
+    ];
+    const [openRequest, activeJob, pendingOffer, incomingMatch, activeCard, pendingCardSetup] = await Promise.all([
+      this.prisma.serviceRequest.findFirst({
+        where: { seekerId: userId, status: "OPEN" },
+        select: { id: true },
+      }),
+      this.prisma.jobEngagement.findFirst({
+        where: {
+          OR: [
+            { seekerId: userId, status: { in: activeJobStatuses } },
+            { providerId: userId, status: { in: activeJobStatuses } },
+            { seekerId: userId, paymentStatus: "PAYFAST_PENDING" },
+            { providerId: userId, paymentStatus: "PAYFAST_PENDING" },
+          ],
+        },
+        select: { id: true },
+      }),
+      this.prisma.providerResponse.findFirst({
+        where: { providerId: userId, status: "OFFERED", request: { status: "OPEN" } },
+        select: { id: true },
+      }),
+      this.prisma.requestMatch.findFirst({
+        where: { providerId: userId, status: { in: ["NOTIFIED", "RESPONDED"] }, request: { status: "OPEN" } },
+        select: { id: true },
+      }),
+      this.prisma.savedPaymentMethod.findFirst({
+        where: { userId, provider: "PAYFAST", status: "ACTIVE" },
+        select: { id: true },
+      }),
+      this.prisma.payFastCardSetup.findFirst({
+        where: { userId, status: "PENDING" },
+        select: { id: true },
+      }),
+    ]);
+    if (openRequest || activeJob || pendingOffer || incomingMatch || activeCard || pendingCardSetup) {
+      throw new ConflictException(
+        "Before deleting your account, cancel or finish active requests and services, wait for pending payments or card registration to resolve, and remove saved PayFast cards.",
+      );
+    }
+
     // Remove private files first. If storage cleanup fails, keep the account
     // intact so deletion can be retried without leaving private files behind.
     await this.media.deleteUserAssets(userId);
