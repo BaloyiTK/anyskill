@@ -19,6 +19,13 @@ The app configuration reads the following EAS environment variables. Add them se
 
 Configure an APNs authentication key in the EAS project credentials for bundle identifier `com.anyskill.mobile`. APNs credentials are stored by EAS and cannot be verified by resolving `app.json`; test a real iOS device push after rebuilding.
 
+## Google Sign-In
+
+- Add `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` to each relevant EAS environment.
+- Set the matching `GOOGLE_WEB_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_IDS` on the API service so the backend verifies tokens for all configured platforms.
+- Verify the Android OAuth client against package `com.anyskill.mobile` and the SHA-1 of the certificate used by the EAS build. Verify the iOS client against bundle `com.anyskill.mobile`.
+- Rebuild the native app after changing client IDs or signing credentials, then test sign-in and account linking on physical devices.
+
 ## Google Maps
 
 - Enable Maps SDK for Android and restrict the Android key to `com.anyskill.mobile` plus the SHA-1 fingerprint of the signing certificate used for the relevant EAS build.
