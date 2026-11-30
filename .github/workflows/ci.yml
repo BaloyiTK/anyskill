@@ -78,9 +78,6 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/anyskill?schema=public
 
-      - name: Test account deletion safety
-        run: pnpm --filter @anyskill/api test:account-deletion
-
       - name: Verify PostGIS and geographic index
         run: |
           psql "postgresql://postgres:postgres@localhost:5432/anyskill" -v ON_ERROR_STOP=1 -c "SELECT postgis_version();"
@@ -93,6 +90,9 @@ jobs:
         run: pnpm build:api
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/anyskill?schema=public
+
+      - name: Test account deletion safety
+        run: pnpm --filter @anyskill/api test:account-deletion
 
       - name: Test incoming request actions
         run: pnpm --filter @anyskill/api test:marketplace-incoming-actions
