@@ -56,7 +56,7 @@ function getLocalIPv4Addresses() {
   return [...new Set(addresses)];
 }
 
-function checkApiEnvironment() {
+function checkApiEnvironment(remoteMode) {
   console.log("\n=== API environment configuration ===");
   const envPath = resolve(root, "apps/api/.env");
   if (!existsSync(envPath)) {
@@ -65,14 +65,18 @@ function checkApiEnvironment() {
     return;
   }
   const keys = parseEnvKeys(readFileSync(envPath, "utf8"));
-  const required = ["DATABASE_URL", "JWT_ACCESS_SECRET"];
+  const required = remoteMode ? ["DATABASE_URL"] : ["DATABASE_URL", "JWT_ACCESS_SECRET"];
   const missing = required.filter((key) => !keys.has(key));
   if (missing.length) {
     failed = true;
-    console.error(`✗ Required API environment variable(s) missing: ${missing.join(", ")}. Values are not displayed.`);
+    console.error(`✗ Required local API environment variable name(s) missing: ${missing.join(", ")}. Values are not displayed.`);
     return;
   }
-  console.log("✓ Required API environment variable names are present (values hidden)");
+  console.log("✓ Required local API environment variable names are present (values hidden)");
+  if (remoteMode && !keys.has("JWT_ACCESS_SECRET")) {
+    skipped.push("JWT_ACCESS_SECRET (remote API secret is managed in Render; local copy not required for remote mode)");
+    console.log("! JWT_ACCESS_SECRET is not set locally; this is expected when the API runs remotely.");
+  }
 }
 
 function readMobileApiUrl() {
@@ -225,23 +229,60 @@ function checkOptionalQualityGates(rootPackage, apiPackage, mobilePackage) {
   }
 }
 
-console.log("AnySkill full local validation");
+console.log("AnySkill validation");
 console.log("Diagnostics preserve local changes and do not write to the database or terminate running processes.");
 console.log("Build outputs may be generated; the mobile bundle export uses a temporary directory that is removed afterwards.");
 
 const rootPackage = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 const apiPackage = JSON.parse(readFileSync(resolve(root, "apps/api/package.json"), "utf8"));
 const mobilePackage = JSON.parse(readFileSync(resolve(root, "apps/mobile/package.json"), "utf8"));
+let configuredApiUrl;
+try {
+  configuredApiUrl = readMobileApiUrl();
+} catch (error) {
+  failed = true;
+  console.error(`\\n✗ Mobile API URL configuration failed: ${error.message}`);
+}
+const localInterfaces = getLocalIPv4Addresses();
+const isLoopback = configuredApiUrl && ["localhost", "127.0.0.1", "::1"].includes(configuredApiUrl.hostname.toLowerCase());
+const remoteMode = Boolean(configuredApiUrl && !isLoopback && !isLocalIPv4Address(configuredApiUrl.hostname, localInterfaces));
+console.log(remoteMode
+  ? `\\nEnvironment mode: REMOTE API (${configuredApiUrl.origin}); local Docker and localhost API are not prerequisites.`
+  : "\\nEnvironment mode: LOCAL/LAN API.");
 
 run("API TypeScript", pnpm, ["--filter", "@anyskill/api", "typecheck"]);
 run("Mobile TypeScript", pnpm, ["--filter", "@anyskill/mobile", "typecheck"]);
 run("Shared contracts TypeScript", pnpm, ["--filter", "@anyskill/api", "exec", "tsc", "--project", "../../packages/contracts/tsconfig.json", "--noEmit"]);
 
 run("Prisma schema validation", pnpm, ["--filter", "@anyskill/api", "exec", "prisma", "validate"]);
-run("Prisma migration status (read-only)", pnpm, ["--filter", "@anyskill/api", "exec", "prisma", "migrate", "status"]);
+console.log("\\n=== Prisma migration status (read-only) ===");
+const migrationStatus = (() => {
+  const pnpmEntrypoint = process.env.npm_execpath && existsSync(process.env.npm_execpath) ? process.env.npm_execpath : null;
+  const executable = pnpmEntrypoint ? node : pnpm;
+  const args = pnpmEntrypoint
+    ? [pnpmEntrypoint, "--filter", "@anyskill/api", "exec", "prisma", "migrate", "status"]
+    : ["--filter", "@anyskill/api", "exec", "prisma", "migrate", "status"];
+  return spawnSync(executable, args, {
+    cwd: root, encoding: "utf8", timeout: 180_000, windowsHide: true,
+    shell: !pnpmEntrypoint && process.platform === "win32",
+    env: process.env,
+  });
+})();
+if (migrationStatus.stdout) process.stdout.write(migrationStatus.stdout);
+if (migrationStatus.stderr) process.stderr.write(migrationStatus.stderr);
+const migrationOutput = `${migrationStatus.stdout ?? ""}\\n${migrationStatus.stderr ?? ""}`;
+if (migrationStatus.status === 0) {
+  console.log("✓ Prisma migration status verified");
+} else if (remoteMode && /P1001|Can't reach database server|could not connect to server/i.test(migrationOutput)) {
+  skipped.push("Remote Prisma migration status (local machine could not reach Render PostgreSQL; verify from Render)");
+  console.log("! Remote database is configured, but migration status could not be verified from this machine. This is not reported as a local-stack failure.");
+} else {
+  failed = true;
+  console.error("✗ Prisma migration status failed");
+}
 run("API build compile (Nest; avoids regenerating Prisma Client)", pnpm, ["--filter", "@anyskill/api", "exec", "nest", "build"], { timeout: 240_000 });
 
-checkApiEnvironment();
+checkApiEnvironment(remoteMode);
 checkAdminJavaScript();
 checkOptionalQualityGates(rootPackage, apiPackage, mobilePackage);
 
