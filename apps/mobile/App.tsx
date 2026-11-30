@@ -3,6 +3,8 @@ import type { ComponentRef, ReactNode } from "react";
 import { exchangeCodeAsync, ResponseType } from "expo-auth-session";
 import { useAuthRequest } from "expo-auth-session/providers/google";
 import * as Notifications from "expo-notifications";
+import * as Crypto from "expo-crypto";
+import * as SecureStore from "expo-secure-store";
 import {
   ActivityIndicator, Animated, AppState, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
@@ -37,6 +39,16 @@ if (Platform.OS !== "web") {
   });
 }
 
+const PUSH_INSTALLATION_ID_KEY = "anyskill.push.installation-id";
+
+async function getPushInstallationId(): Promise<string> {
+  let installationId = await SecureStore.getItemAsync(PUSH_INSTALLATION_ID_KEY);
+  if (!installationId) {
+    installationId = Crypto.randomUUID();
+    await SecureStore.setItemAsync(PUSH_INSTALLATION_ID_KEY, installationId);
+  }
+  return installationId;
+}
 async function configureIncomingRequestNotifications() {
   // Expo notification categories are native-only; the browser uses the app
   // without native notification actions.
@@ -440,11 +452,18 @@ export default function App() {
         const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID
           || "e23992c5-708d-42fa-90c2-fcde9017e38e";
         await configureIncomingRequestNotifications();
-        const token = await Notifications.getExpoPushTokenAsync({ projectId });
+        const [token, installationId] = await Promise.all([
+          Notifications.getExpoPushTokenAsync({ projectId }),
+          getPushInstallationId(),
+        ]);
         if (cancelled) return;
         await apiRequest("/notifications/devices", {
           method: "POST",
-          body: JSON.stringify({ expoPushToken: token.data, platform: Platform.OS }),
+          body: JSON.stringify({
+            expoPushToken: token.data,
+            installationId,
+            platform: Platform.OS,
+          }),
         }, true);
       } catch (e) {
         console.warn("[AnySkill notifications] Push registration failed.", e);
