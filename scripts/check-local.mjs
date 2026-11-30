@@ -65,14 +65,15 @@ function checkApiEnvironment(remoteMode) {
     return;
   }
   const keys = parseEnvKeys(readFileSync(envPath, "utf8"));
-  const required = remoteMode ? ["DATABASE_URL"] : ["DATABASE_URL", "JWT_ACCESS_SECRET"];
+  const required = remoteMode ? [] : ["DATABASE_URL", "JWT_ACCESS_SECRET"];
   const missing = required.filter((key) => !keys.has(key));
   if (missing.length) {
     failed = true;
     console.error(`✗ Required local API environment variable name(s) missing: ${missing.join(", ")}. Values are not displayed.`);
     return;
   }
-  console.log("✓ Required local API environment variable names are present (values hidden)");
+  if (!remoteMode) console.log("✓ Required local API environment variable names are present (values hidden)");
+  else console.log("! Remote API secrets are managed by Render; local API secrets are not required for this check.");
   if (remoteMode && !keys.has("JWT_ACCESS_SECRET")) {
     skipped.push("JWT_ACCESS_SECRET (remote API secret is managed in Render; local copy not required for remote mode)");
     console.log("! JWT_ACCESS_SECRET is not set locally; this is expected when the API runs remotely.");
@@ -251,7 +252,10 @@ try {
 }
 const localInterfaces = getLocalIPv4Addresses();
 const isLoopback = configuredApiUrl && ["localhost", "127.0.0.1", "::1"].includes(configuredApiUrl.hostname.toLowerCase());
-const remoteMode = Boolean(configuredApiUrl && !isLoopback && !isLocalIPv4Address(configuredApiUrl.hostname, localInterfaces));
+const configuredHost = configuredApiUrl?.hostname.toLowerCase() ?? "";
+const isRenderHost = configuredHost === "onrender.com" || configuredHost.endsWith(".onrender.com");
+const isPublicHostname = Boolean(configuredApiUrl && !net.isIP(configuredHost) && configuredHost.includes("."));
+const remoteMode = Boolean(configuredApiUrl && !isLoopback && (isRenderHost || (isPublicHostname && !isLocalIPv4Address(configuredHost, localInterfaces))));
 console.log(remoteMode
   ? `\nEnvironment mode: REMOTE API (${configuredApiUrl.origin}); local Docker and localhost API are not prerequisites.`
   : "\nEnvironment mode: LOCAL/LAN API.");
@@ -262,29 +266,21 @@ run("Shared contracts TypeScript", pnpm, ["--filter", "@anyskill/api", "exec", "
 
 run("Prisma schema validation", pnpm, ["--filter", "@anyskill/api", "exec", "prisma", "validate"]);
 console.log("\n=== Prisma migration status (read-only) ===");
-const migrationStatus = (() => {
-  const pnpmEntrypoint = process.env.npm_execpath && existsSync(process.env.npm_execpath) ? process.env.npm_execpath : null;
-  const executable = pnpmEntrypoint ? node : pnpm;
-  const args = pnpmEntrypoint
-    ? [pnpmEntrypoint, "--filter", "@anyskill/api", "exec", "prisma", "migrate", "status"]
-    : ["--filter", "@anyskill/api", "exec", "prisma", "migrate", "status"];
-  return spawnSync(executable, args, {
-    cwd: root, encoding: "utf8", timeout: 180_000, windowsHide: true,
-    shell: !pnpmEntrypoint && process.platform === "win32",
-    env: process.env,
-  });
-})();
-if (migrationStatus.stdout) process.stdout.write(migrationStatus.stdout);
-if (migrationStatus.stderr) process.stderr.write(migrationStatus.stderr);
-const migrationOutput = `${migrationStatus.stdout ?? ""}\n${migrationStatus.stderr ?? ""}`;
-if (migrationStatus.status === 0) {
-  console.log("✓ Prisma migration status verified");
-} else if (remoteMode && /P1001|Can't reach database server|could not connect to server/i.test(migrationOutput)) {
-  skipped.push("Remote Prisma migration status (local machine could not reach Render PostgreSQL; verify from Render)");
-  console.log("! Remote database is configured, but migration status could not be verified from this machine. This is not reported as a local-stack failure.");
+if (remoteMode) {
+  skipped.push("Remote Prisma migration status (run from Render or a network with database access)");
+  console.log("! Skipped: remote PostgreSQL migration status is an infrastructure check, not a local-machine prerequisite.");
 } else {
-  failed = true;
-  console.error("✗ Prisma migration status failed");
+  const migrationStatus = spawnSync(pnpm, ["--filter", "@anyskill/api", "exec", "prisma", "migrate", "status"], {
+    cwd: root, encoding: "utf8", timeout: 180_000, windowsHide: true,
+    shell: process.platform === "win32", env: process.env,
+  });
+  if (migrationStatus.stdout) process.stdout.write(migrationStatus.stdout);
+  if (migrationStatus.stderr) process.stderr.write(migrationStatus.stderr);
+  if (migrationStatus.status === 0) console.log("✓ Local Prisma migration status verified");
+  else {
+    failed = true;
+    console.error("✗ Local Prisma migration status failed");
+  }
 }
 run("API build compile (Nest; avoids regenerating Prisma Client)", pnpm, ["--filter", "@anyskill/api", "exec", "nest", "build"], { timeout: 240_000 });
 
