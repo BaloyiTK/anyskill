@@ -626,7 +626,7 @@ export default function App() {
       setActiveTab("home");
       autoSwitchMarketplaceMode("provider");
       setScreen("dashboard");
-      setMessage("The Skill Seeker declined your offer. You are back on Provider Home. Your availability setting has not changed.");
+      setMessage("The Skill Seeker declined your offer. You're back on your dashboard. Your availability setting has not changed.");
       return;
     }
     if (typeof data.requestId === "string" && data.type === "SERVICE_CANCELLED_BY_PROVIDER") {
@@ -645,7 +645,7 @@ export default function App() {
       setActiveTab("home");
       autoSwitchMarketplaceMode("provider");
       setScreen("dashboard");
-      setMessage("The Skill Seeker cancelled the service. You are back on Provider Home.");
+      setMessage("The Skill Seeker cancelled the service. You're back on your dashboard.");
       return;
     }
     if (data.type === "MATCHED_REQUEST" && typeof data.requestId === "string") {
@@ -742,7 +742,7 @@ export default function App() {
         setActiveTab("home");
         autoSwitchMarketplaceMode("provider");
         setScreen("dashboard");
-        setMessage("The Skill Seeker declined your offer. You are back on Provider Home. Your availability setting has not changed.");
+        setMessage("The Skill Seeker declined your offer. You're back on your dashboard. Your availability setting has not changed.");
         return;
       }
       if (data.type === "SERVICE_CANCELLED_BY_PROVIDER") {
@@ -759,7 +759,7 @@ export default function App() {
           dismissedIncomingRequestIds.current.add(cancelledRequestId);
         }
         setActiveTab("home"); autoSwitchMarketplaceMode("provider"); setScreen("dashboard");
-        setMessage("The Skill Seeker cancelled the service. You are back on Provider Home.");
+        setMessage("The Skill Seeker cancelled the service. You're back on your dashboard.");
         return;
       }
       if (data.type === "MATCHED_REQUEST" && typeof data.requestId === "string") {
@@ -1873,7 +1873,7 @@ export default function App() {
           setActiveTab("home");
           setMode("provider");
           setScreen("dashboard");
-          setMessage("This service request's response window expired. You are back on Provider Home while AnySkill continues searching for the Seeker.");
+          setMessage("This service request's response window expired. You're back on your dashboard while AnySkill continues searching for the Seeker.");
         }}
         onAccepted={(requestId) => {
           setActiveIncomingRequestId(null);
