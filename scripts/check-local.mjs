@@ -10,7 +10,7 @@ const root = process.cwd();
 const pnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 const node = process.execPath;
 const git = process.platform === "win32" ? "git.exe" : "git";
-const expectedBranch = "feature/shared-job-work-timer";
+const allowedBranches = new Set(["developmentBranch", "main"]);
 let failed = false;
 const skipped = [];
 
@@ -151,7 +151,7 @@ function checkGit() {
   console.log("\n=== Git branch and sync ===");
   try {
     const branch = gitOutput(["branch", "--show-current"]);
-    if (branch !== expectedBranch) throw new Error(`Expected branch ${expectedBranch}, currently on ${branch || "(detached HEAD)"}.`);
+    if (!allowedBranches.has(branch)) throw new Error(`Expected developmentBranch or main, currently on ${branch || "(detached HEAD)"}.`);
     console.log(`✓ On expected branch: ${branch}`);
 
     const status = gitOutput(["status", "--short"]);
@@ -159,7 +159,7 @@ function checkGit() {
     else console.log("✓ Working tree is clean");
 
     const upstream = gitOutput(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"]);
-    const fetch = spawnSync(git, ["fetch", "--quiet", "origin", expectedBranch], { cwd: root, encoding: "utf8", windowsHide: true });
+    const fetch = spawnSync(git, ["fetch", "--quiet", "origin", branch], { cwd: root, encoding: "utf8", windowsHide: true });
     if (fetch.status !== 0) throw new Error(fetch.stderr?.trim() || "Could not refresh origin branch comparison.");
     console.log("✓ Refreshed origin branch comparison");
     const counts = gitOutput(["rev-list", "--left-right", "--count", `HEAD...${upstream}`]).split(/\s+/).map(Number);
