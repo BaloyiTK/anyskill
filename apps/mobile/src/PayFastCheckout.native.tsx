@@ -10,7 +10,9 @@ export function PayFastCheckout({ url, onResult }: Props) {
   const apiOrigin = (() => {
     try {
       const parsed = new URL(url);
-      return parsed.protocol === "https:" ? parsed.origin : null;
+      return parsed.protocol === "https:" || (__DEV__ && parsed.protocol === "http:")
+        ? parsed.origin
+        : null;
     } catch {
       return null;
     }
@@ -23,7 +25,9 @@ export function PayFastCheckout({ url, onResult }: Props) {
     if (target === "about:blank") return true;
     try {
       const parsed = new URL(target);
-      return parsed.protocol === "https:" && trustedOrigins.has(parsed.origin);
+      const secureOrigin = parsed.protocol === "https:"
+        || (__DEV__ && parsed.protocol === "http:" && parsed.origin === apiOrigin);
+      return secureOrigin && trustedOrigins.has(parsed.origin);
     } catch {
       return false;
     }
