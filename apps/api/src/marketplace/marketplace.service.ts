@@ -2679,7 +2679,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           if (deliveryClaim.count === 0) continue;
 
           try {
-            const type = (notification.data as { type?: string } | null)?.type;
+            const notificationData = notification.data as { type?: string; requestId?: string } | null;
+            const type = notificationData?.type;
+            const requestId = notificationData?.requestId;
             const response = await fetch("https://exp.host/--/api/v2/push/send", {
               method: "POST",
               headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -2693,6 +2695,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
                 priority: "high",
                 channelId: type === "MATCHED_REQUEST" ? "incoming_requests_custom" : "default",
                 ...(type === "MATCHED_REQUEST" ? { categoryId: "incoming_request" } : {}),
+                // Replace duplicate visible alerts for the same request and
+                // coalesce duplicate pushes while a device is offline.
+                ...(type === "MATCHED_REQUEST" && typeof requestId === "string"
+                  ? {
+                      tag: `anyskill-matched-request-${requestId}`,
+                      collapseId: `anyskill-matched-request-${requestId}`,
+                    }
+                  : {}),
               }),
             });
             const responseText = await response.text();
