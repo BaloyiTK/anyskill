@@ -1,6 +1,6 @@
 # Account, authentication and identity verification
 
-**Status:** Account/authentication foundation implemented. Identity provider integration and operational review process remain undecided.
+**Status:** Account/authentication foundation and manual identity-review workflow implemented. No third-party identity-verification provider is integrated; the launch operating model still needs confirmation.
 
 ## Account registration
 
@@ -43,8 +43,9 @@ Identity verification is mandatory for both Skill Seekers and Skill Providers, b
 
 The API must enforce these rules server-side; hiding or disabling a mobile button is not sufficient. The seeker-request creation endpoint and provider-accept endpoint must each check the authenticated user's current verification status immediately before performing the action. The provider acceptance must re-check that the request is still available after the verification flow.
 
-- The API supports submitting a verification case and checking its status.
-- The identity provider is not selected; no provider-specific SDK or API is assumed.
+- The API supports identity evidence upload, verification-case submission and status checks. Cases are created as `MANUAL_REVIEW`.
+- The Admin Portal has a protected Identity Reviewer queue. Reviewers receive short-lived authenticated previews of the submitted evidence; approve/reject decisions update the account's verification status and write a staff audit record. Reviewers cannot approve their own identity.
+- No third-party identity-verification provider SDK, session flow or webhook integration is implemented.
 - User clients cannot set a provider reference or approve themselves.
 - The submission endpoint only creates a pending case; it cannot mark a user verified.
 - Suspended and revoked accounts cannot submit a new case through the ordinary user endpoint.
@@ -111,10 +112,9 @@ The detailed payment state machine, authorisation/capture rules, settlement boun
 - Match assignments and notifications are persisted in PostgreSQL. In-app notifications are available even without push credentials. Expo push tokens are registered from the mobile app and queued notifications are sent through Expo Push Service with retry tracking. Remote push requires an EAS project ID and valid iOS/Android push credentials; an Expo development build is required (Expo Go on Android does not support remote push). Native HarmonyOS NEXT push is not included in this Expo push path.
 - On-site eligibility uses a fresh, accurate Provider GPS location and the request's search radius capped by the Provider's maximum travel distance. Remote eligibility uses the Provider's declared delivery modes. The matcher uses exact normalized skill-category matching, not semantic skill matching. The worker poller runs every 15 seconds; production can run it in the API process (the default) or in the separate worker entrypoint with the API poller disabled. Request cancellation endpoints exist for both parties; cancellation during active work, disputes and payment settlement still needs end-to-end policy and reconciliation validation.
 - Phone number is optional in the current registration API, and SMS/phone OTP verification is not implemented. If mobile verification remains a mandatory product rule, it must be implemented and enforced before marketplace launch.
-- Select and contract with a compliant identity-verification provider.
-- Implement provider session creation, callback/webhook signature validation and result reconciliation.
-- Implement administrator roles, audit logs and any manual review workflow.
-- Decide supported countries, evidence types and age requirements.
+- Confirm whether launch will use the implemented internal manual-review process or a third-party identity-verification provider. For manual review, provision trained Identity Reviewers, define review criteria and turnaround targets, and validate escalation and evidence-retention procedures. If a vendor is selected, implement its session creation, signed callback/webhook validation and result reconciliation.
+- Validate staff-role provisioning, reviewer separation of duties and audit-log access; the protected reviewer endpoints and audit writes already exist.
+- Confirm supported countries, evidence types and age requirements before opening registration beyond the South African ID-document flow currently supported.
 - Add rate limiting, abuse monitoring and account recovery controls.
 - Configure production SMTP and deep links.
 - Define POPIA-aligned purpose, retention, deletion and access policies.
