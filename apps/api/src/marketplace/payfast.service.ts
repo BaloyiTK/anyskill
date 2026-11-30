@@ -537,13 +537,22 @@ h1{font-size:21px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#53677
 
   private async completeSavedCardSetup(setup: { id: string; userId: string; status: string; consentAt: Date }, body: PayFastItn) {
     if (setup.status === "COMPLETE") return { success: true, duplicate: true, cardSetup: true };
-    const gross = Number(body.amount_gross);
-    if (body.payment_status !== "COMPLETE" || !Number.isFinite(gross) || Math.abs(gross) > 0.009) {
-      await this.prisma.payFastCardSetup.updateMany({
+    if (body.payment_status !== "COMPLETE") {
+      // PayFast may send PENDING before the terminal card-token notification.
+      // Keep the setup available for the later COMPLETE ITN.
+      if (body.payment_status !== "FAILED") {
+        return { success: true, cardSetup: true, status: "PENDING" };
+      }
+      const failed = await this.prisma.payFastCardSetup.updateMany({
         where: { id: setup.id, status: "PENDING" },
-        data: { status: "FAILED", failedAt: new Date(), failureReason: "PayFast did not complete the zero-value card registration." },
+        data: { status: "FAILED", failedAt: new Date(), failureReason: "PayFast reported a failed card registration." },
       });
+      if (failed.count !== 1) return { success: true, duplicate: true, cardSetup: true };
       return { success: true, cardSetup: true, status: "FAILED" };
+    }
+    const gross = Number(body.amount_gross);
+    if (!Number.isFinite(gross) || Math.abs(gross) > 0.009) {
+      throw new BadRequestException("PayFast card registration amount did not match the expected zero-value setup.");
     }
     const token = body.token;
     if (!token) throw new BadRequestException("PayFast card registration notification did not include a token.");

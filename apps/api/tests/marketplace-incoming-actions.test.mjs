@@ -1345,3 +1345,26 @@ test("ambiguous PayFast saved-card response stays pending for ITN reconciliation
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("PayFast PENDING card-setup ITN does not fail the setup before token confirmation", async () => {
+  const setup = { id: "setup-pending", userId: "seeker-1", status: "PENDING", consentAt: new Date() };
+  let writes = 0;
+  const service = new PayFastService({
+    payFastCardSetup: {
+      findUnique: async () => setup,
+      updateMany: async () => { writes += 1; return { count: 1 }; },
+    },
+  });
+  service.config = () => ({ merchantId: "12345678", passphrase: "test", sandboxHost: "https://sandbox.payfast.co.za" });
+  service.isAllowedPayFastIp = () => true;
+  service.formSignature = () => "valid";
+  service.safeEqual = () => true;
+  service.validateItnWithPayFast = async () => true;
+  const result = await service.handleItn({
+    signature: "valid", merchant_id: "12345678", m_payment_id: "AS-CARD-pending",
+    amount_gross: "0.00", payment_status: "PENDING",
+  }, "197.97.145.144");
+  assert.deepEqual(result, { success: true, cardSetup: true, status: "PENDING" });
+  assert.equal(writes, 0);
+});
