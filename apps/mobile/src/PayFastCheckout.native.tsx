@@ -39,7 +39,7 @@ export function PayFastCheckout({ url, onResult }: Props) {
       startInLoadingState
       originWhitelist={[...trustedOrigins, "about:blank"]}
       onShouldStartLoadWithRequest={(request) => isTrustedNavigation(request.url)}
-      onMessage={(event) => onResult(event.nativeEvent.data)
+      onMessage={(event) => onResult(event.nativeEvent.data)}
       renderLoading={() => (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" }}>
           <ActivityIndicator size="large" color="#075B78" />
