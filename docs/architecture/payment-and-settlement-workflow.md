@@ -2,6 +2,8 @@
 
 **Decision status:** Product flow approved. PayGate Gateway integration and merchant capabilities are not yet verified or implemented.
 
+> **Implementation divergence / launch gate:** The current repository contains a PayFast **sandbox-only** checkout, saved-card tokenisation and ITN callback path. It does not implement the approved PayGate pre-authorisation/capture flow or live Provider payouts. Do not treat the PayFast sandbox implementation as a production payment integration or as an approved replacement for PayGate. Confirm the gateway decision and merchant capabilities before enabling real customer payments.
+
 ## Product decisions
 
 1. The Skill Seeker adds a debit or credit card during profile setup.
