@@ -115,8 +115,8 @@ The detailed payment state machine, authorisation/capture rules, settlement boun
 - Confirm whether launch will use the implemented internal manual-review process or a third-party identity-verification provider. For manual review, provision trained Identity Reviewers, define review criteria and turnaround targets, and validate escalation and evidence-retention procedures. If a vendor is selected, implement its session creation, signed callback/webhook validation and result reconciliation.
 - Validate staff-role provisioning, reviewer separation of duties and audit-log access; the protected reviewer endpoints and audit writes already exist.
 - Confirm supported countries, evidence types and age requirements before opening registration beyond the South African ID-document flow currently supported.
-- Add rate limiting, abuse monitoring and account recovery controls.
-- Configure production SMTP and deep links.
+- Authentication endpoints and global API rate limits are implemented. The current throttler store is in-memory; configure a shared/distributed store before running multiple API replicas, and add operational abuse monitoring.
+- Email verification and password-reset flows are implemented. Confirm production SMTP, public deep-link URLs and delivery monitoring in the deployed environment.
 - Account deletion is blocked while the user has an open Seeker request, active/disputed engagement, pending Provider offer or match, unsettled completed-job payment/payout, active saved PayFast card or pending card registration. Users must cancel/finish work, settle transactions and remove saved cards before deletion; this avoids orphaning live jobs and gateway tokens.
 - Define POPIA-aligned purpose, retention, deletion and access policies, including the retention basis for financial and staff-audit records.
 - CI now covers registration races, refresh-token rotation/reuse, action-specific identity gates, marketplace lifecycle and account-deletion safety; continue expanding integration and device-level coverage.
