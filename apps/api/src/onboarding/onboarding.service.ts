@@ -132,7 +132,7 @@ export class OnboardingService {
       const details = skill.details && typeof skill.details === "object" && !Array.isArray(skill.details)
         ? skill.details as Record<string, unknown>
         : {};
-      return { ...details, category: typeof details.category === "string" && details.category.trim() ? details.category : skill.category, hourlyRate: skill.hourlyRate ?? (skill.hourlyRate == null ? "" : String(skill.hourlyRate)), assessmentRequired: true, assessmentFee: "0" };
+      return { ...details, category: typeof details.category === "string" && details.category.trim() ? details.category : skill.category, hourlyRate: details.hourlyRate ?? (skill.hourlyRate == null ? "" : String(skill.hourlyRate)), assessmentRequired: true, assessmentFee: "0" };
     });
     const persistedSkillByCategory = new Map(providerSkills.map((skill) => [skill.category.trim().toLocaleLowerCase("en-ZA"), skill]));
     const draftCategories = new Set(draftSkills.map((skill: any) => String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA")).filter(Boolean));
@@ -346,7 +346,7 @@ export class OnboardingService {
             submittedSkillCategories.push(category);
             continue;
           }
-          await tx.providerSkill.update({ where: { userId_category: { userId, category } }, data: { hourlyRate, assessmentRequired: typeof skill.assessmentRequired === "boolean" ? skill.assessmentRequired : true, assessmentFee: new Prisma.Decimal(String(skill.assessmentFee == null || skill.assessmentFee === "" ? 0 : skill.assessmentFee)) } });
+          await tx.providerSkill.update({ where: { userId_category: { userId, category } }, data: { hourlyRate, assessmentRequired: true, assessmentFee: new Prisma.Decimal(0) } });
           const existingReviewDetails = JSON.parse(JSON.stringify(existingSkill.details ?? {})) as Record<string, unknown>;
           delete existingReviewDetails.isPaused;
           delete existingReviewDetails.hourlyRate;
