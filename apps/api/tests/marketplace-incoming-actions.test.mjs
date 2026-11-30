@@ -370,13 +370,13 @@ test("Provider acceptance claims the live match before creating and notifying th
     < calls.findIndex((item) => Array.isArray(item) && item[0] === "offer"), true);
   const offerData = calls.find((item) => Array.isArray(item) && item[0] === "offer")[1].data;
   assert.equal(offerData.hourlyRateAtOffer, 350, "The offer must use the requested skill rate, not the legacy Provider-wide rate.");
-  assert.equal(offerData.assessmentFeeAtOffer, 30);
+  assert.equal(offerData.assessmentFeeAtOffer, 0);
   assert.equal(offerData.assessmentRequiredAtOffer, true);
   assert.equal(offerData.message, null);
   assert.equal(calls.find((item) => Array.isArray(item) && item[0] === "seeker-notification")[1].data.data.responseId, "offer-1");
 });
 
-test("Provider acceptance builds a no-assessment offer from that skill's saved settings", async () => {
+test("Provider acceptance requires assessment even when legacy skill settings disabled it", async () => {
   const calls = [];
   const tx = {
     $queryRaw: async () => [],
@@ -402,7 +402,7 @@ test("Provider acceptance builds a no-assessment offer from that skill's saved s
     status: "OFFERED",
     hourlyRateAtOffer: 425,
     assessmentFeeAtOffer: 0,
-    assessmentRequiredAtOffer: false,
+    assessmentRequiredAtOffer: true,
   });
 });
 
@@ -745,7 +745,7 @@ test("completion rejection leaves the timer paused until the Provider explicitly
 
 
 
-test("Seeker final approval snapshots estimate, assessment fee and approved extras exactly once", async () => {
+test("Seeker final approval snapshots labour and approved extras without an assessment fee", async () => {
   const calls = [];
   const job = {id:"job-1",seekerId:"seeker-1",providerId:"provider-1",status:"COMPLETION_PENDING",estimatedTotal:"500.00",assessmentFee:"75.00"};
   const submission = {id:"submission-1",status:"PENDING"};
@@ -759,18 +759,18 @@ test("Seeker final approval snapshots estimate, assessment fee and approved extr
   };
   const result = await serviceWith(tx).decideJobCompletion("seeker-1","request-1","submission-1",{approved:true});
   assert.equal(result.jobStatus,"COMPLETED");
-  assert.equal(result.finalAmountDue,"700.00");
+  assert.equal(result.finalAmountDue,"625.00");
   assert.equal(result.nextStep,"RATINGS");
   assert.equal(result.paymentStatus,"UNPAID");
   assert.equal(result.successfulDebit,false);
   assert.equal(result.providerPayoutStatus,"NOT_SENT");
-  assert.equal(result.providerPayoutAmount,"630.00");
-  assert.equal(result.platformCommissionAmount,"70.00");
+  assert.equal(result.providerPayoutAmount,"562.50");
+  assert.equal(result.platformCommissionAmount,"62.50");
   assert.equal(calls[0].where.finalAmountDue,null);
-  assert.equal(calls[0].data.finalAmountDue.toFixed(2),"700.00");
+  assert.equal(calls[0].data.finalAmountDue.toFixed(2),"625.00");
   assert.equal(calls[0].data.finalApprovedAt instanceof Date,true);
   assert.deepEqual(calls.find((call)=>call.ledger)?.ledger.map((entry)=>entry.transactionType),["SEEKER_PAYMENT","PROVIDER_PAYOUT","PLATFORM_COMMISSION"]);
-  assert.deepEqual(calls.find((call)=>call.ledger)?.ledger.map((entry)=>entry.amount.toFixed(2)),["700.00","630.00","70.00"]);
+  assert.deepEqual(calls.find((call)=>call.ledger)?.ledger.map((entry)=>entry.amount.toFixed(2)),["625.00","562.50","62.50"]);
   assert.deepEqual(calls.find((call)=>call.ledger)?.ledger.map((entry)=>entry.status),["PENDING","PENDING","PENDING"]);
 });
 
