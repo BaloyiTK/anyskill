@@ -535,7 +535,6 @@ h1{font-size:21px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#53677
     const token = body.token;
     if (!token) throw new BadRequestException("PayFast card registration notification did not include a token.");
     const tokenHash = createHash("sha256").update(token, "utf8").digest("hex");
-    const encrypted = this.encryptToken(token);
     const completedAt = new Date();
     const processed = await this.prisma.$transaction(async (tx) => {
       // Claim the setup record inside the same transaction as token persistence.
@@ -551,6 +550,7 @@ h1{font-size:21px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#53677
         },
       });
       if (claimed.count !== 1) return false;
+      const encrypted = this.encryptToken(token);
       const existing = await tx.savedPaymentMethod.findUnique({ where: { tokenHash } });
       if (existing && existing.userId !== setup.userId) {
         throw new ConflictException("PayFast returned a payment token already linked to another AnySkill account.");
