@@ -10,7 +10,7 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
@@ -817,7 +817,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     tx: Prisma.TransactionClient,
     job: {
       id: string;
-      status: string;
+      status: JobEngagementStatus;
       workStartedAt: Date | null;
       workAccumulatedMs: number;
       workSegmentStartedAt: Date | null;
