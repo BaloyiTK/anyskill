@@ -386,7 +386,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       where: { providerId, status: "COMPLETED", finalApprovedAt: { gte: startOfDay, lt: endOfDay }, finalAmountDue: { not: null } },
       select: { finalAmountDue: true },
     });
-    const total = completedJobs.reduce((sum, job) => sum + Number(job.finalAmountDue ?? 0) * 0.9, 0);
+    // Round each job's Provider share exactly as the settlement ledger does,
+    // then sum the rounded amounts. Aggregating binary floats first can under/
+    // overstate daily earnings by cents when individual shares are half-cents.
+    const total = completedJobs.reduce(
+      (sum, job) => sum.plus(new Prisma.Decimal(job.finalAmountDue ?? 0).mul("0.90").toDecimalPlaces(2)),
+      new Prisma.Decimal(0),
+    );
     return { date: localDate, currency: "ZAR", amount: Number(total.toFixed(2)), completedJobs: completedJobs.length, earningsBasis: "COMPLETED_JOBS" };
   }
 

@@ -1130,6 +1130,29 @@ test("live location updates are rejected after the Seeker confirms arrival", asy
 });
 
 
+test("daily Provider earnings round each 90% job share before summing", async () => {
+  let query;
+  const service = new MarketplaceService({
+    jobEngagement: {
+      findMany: async (args) => {
+        query = args;
+        return [
+          { finalAmountDue: new Prisma.Decimal("10.05") },
+          { finalAmountDue: new Prisma.Decimal("10.05") },
+        ];
+      },
+    },
+  }, {});
+  const result = await service.getProviderDailyEarnings("provider-1");
+  assert.equal(result.amount, 18.10);
+  assert.equal(result.completedJobs, 2);
+  assert.equal(result.currency, "ZAR");
+  assert.equal(query.where.providerId, "provider-1");
+  assert.equal(query.where.status, "COMPLETED");
+  assert.ok(query.where.finalApprovedAt.gte instanceof Date);
+  assert.ok(query.where.finalApprovedAt.lt instanceof Date);
+});
+
 test("PayFast ITN claims a checkout once and duplicate callbacks do not write a second ledger", async () => {
   const calls = [];
   const checkout = {
