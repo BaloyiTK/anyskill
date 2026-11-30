@@ -230,10 +230,12 @@ export default function App() {
 
   useEffect(() => {
     if (Platform.OS === "web") return;
+    const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+    const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
     GoogleSignin.configure({
-      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-      ...(Platform.OS === "ios"
-        ? { iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }
+      ...(googleWebClientId ? { webClientId: googleWebClientId } : {}),
+      ...(Platform.OS === "ios" && googleIosClientId
+        ? { iosClientId: googleIosClientId }
         : {}),
       offlineAccess: false,
     });
