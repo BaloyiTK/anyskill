@@ -72,7 +72,7 @@ function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMar
         providerSkill: {
           findUnique: async () => skillExists ? ({ status: "PENDING", details: draft.skills[0] }) : null,
           update: async () => {},
-          create: async () => { events.push("skill-created"); },
+          create: async ({ data }) => { events.push(["skill-created", data]); },
           findMany: async () => [],
         },
         staffMembership: {
@@ -108,6 +108,15 @@ function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMar
   const service = new OnboardingService(prisma, mail);
   return { service, events, get savedRoleUpdate() { return savedRoleUpdate; } };
 }
+
+test("new Provider skills always require assessment and have no separate fee", async () => {
+  const { service, events } = makeService({ skillExists: false });
+  await service.submit("user-1");
+  const created = events.find((event) => Array.isArray(event) && event[0] === "skill-created");
+  assert.ok(created, "the new Provider skill should be persisted");
+  assert.equal(created[1].assessmentRequired, true);
+  assert.equal(String(created[1].assessmentFee), "0");
+});
 
 test("welcome email is sent after successful full Provider profile submission", async () => {
   const { service, events } = makeService();

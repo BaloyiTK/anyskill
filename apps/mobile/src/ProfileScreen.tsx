@@ -268,7 +268,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
         const review = profile?.skillReviewStatuses?.find((item) => item.category.trim().toLowerCase() === skill.category.trim().toLowerCase());
         const parts = [`${skill.category} — ${statusLabel(review?.status ?? "NOT_SUBMITTED")}`];
         if (skill.hourlyRate != null && String(skill.hourlyRate).trim()) parts.push(`Rate: R${skill.hourlyRate}/hour`);
-        parts.push(skill.assessmentRequired === false ? "No assessment" : `Assessment required · R${skill.assessmentFee ?? 0}`);
+        parts.push("Assessment required · no additional fee");
         if (skill.yearsOfExperience) parts.push(`Experience: ${skill.yearsOfExperience}`);
         if (skill.description) parts.push(skill.description);
         if (review?.decisionReason) parts.push(`Review feedback: ${review.decisionReason}`);
@@ -499,14 +499,9 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                 <Text style={styles.fieldLabel}>Hourly rate (ZAR)</Text>
                 {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.hourlyRate != null && String(skill.hourlyRate).trim() ? `R${skill.hourlyRate} / hour` : "Not configured"}</Text> : <TextInput value={String(skill.hourlyRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
                 <Text style={styles.drawerReadMuted}>This rate applies only to {skill.category} and is used as the default when you send an offer.</Text>
-                <Text style={styles.fieldLabel}>Does this skill require an assessment?</Text>
-                {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.assessmentRequired === false ? "No assessment" : "Assessment required"}</Text> : <View style={styles.assessmentChoices}>
-                  <Pressable accessibilityRole="button" accessibilityState={{ selected: skill.assessmentRequired !== false }} onPress={() => updateSkill(selectedSkillIndex, { assessmentRequired: true })} style={[styles.assessmentChoice, skill.assessmentRequired !== false && styles.assessmentChoiceSelected]}><Text style={[styles.assessmentChoiceText, skill.assessmentRequired !== false && styles.assessmentChoiceTextSelected]}>Assessment required</Text></Pressable>
-                  <Pressable accessibilityRole="button" accessibilityState={{ selected: skill.assessmentRequired === false }} onPress={() => updateSkill(selectedSkillIndex, { assessmentRequired: false })} style={[styles.assessmentChoice, skill.assessmentRequired === false && styles.assessmentChoiceSelected]}><Text style={[styles.assessmentChoiceText, skill.assessmentRequired === false && styles.assessmentChoiceTextSelected]}>No assessment</Text></Pressable>
-                </View>}
-                <Text style={styles.fieldLabel}>Assessment fee (ZAR)</Text>
-                {isReadOnly ? <Text style={styles.drawerReadValue}>R{skill.assessmentFee ?? 0}</Text> : <TextInput value={String(skill.assessmentFee ?? "0")} onChangeText={(value) => updateSkill(selectedSkillIndex, { assessmentFee: value.replace(/[^0-9.]/g, "") })} placeholder="0.00" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
-                <Text style={styles.drawerReadMuted}>R0 means this skill's assessment is free. If assessment is required, it can still be used to determine the scope, estimated hours and final price.</Text>
+                <Text style={styles.fieldLabel}>Assessment</Text>
+                <Text style={styles.drawerReadValue}>Included at no additional charge</Text>
+                <Text style={styles.drawerReadMuted}>The Provider assesses the work, confirms the scope and submits estimated hours and the final price for your approval. No call-out or assessment fee applies.</Text>
                 <Text style={styles.fieldLabel}>Years of experience</Text>
                 {isReadOnly ? <Text style={styles.drawerReadValue}>{String(skill.yearsOfExperience || "Not provided")}</Text> : <TextInput value={String(skill.yearsOfExperience ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { yearsOfExperience: value })} placeholder="e.g. 3 years" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>}
                 <View style={styles.subsectionHeader}><Text style={styles.subsectionTitle}>Qualifications & licences</Text>{!isReadOnly ? <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: [...(skill.licencesQualifications ?? []), { name: "", attachmentUrl: "" }] })}><Text style={styles.inlineAdd}>＋ Add</Text></Pressable> : null}</View>

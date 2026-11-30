@@ -1807,11 +1807,10 @@ export function ProviderJobScreen(p: Props) {
                   </View>
                   <View style={{ backgroundColor: "#15251E", borderRadius: 16, padding: 16, marginTop: 8 }}><Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900" }}>PROVIDER'S HOURLY RATE</Text><Text style={{ color: "#FFFFFF", fontSize: 26, fontWeight: "900", marginTop: 5 }}>{activeOffer.hourlyRateAtOffer == null ? "To be confirmed" : `R ${Number(activeOffer.hourlyRateAtOffer).toFixed(2)}`}<Text style={{ color: "#D4E0D9", fontSize: 12 }}> / hr</Text></Text></View>
                   <View style={{ backgroundColor: "#EAF1EC", borderRadius: 14, padding: 14, marginTop: 9 }}>
-                    <Text style={{ color: "#53645A", fontSize: 10, fontWeight: "900" }}>ASSESSMENT / CALL-OUT FEE</Text>
-                    <Text style={{ color: "#15251E", fontSize: 20, fontWeight: "900", marginTop: 5 }}>{activeOffer.assessmentRequiredAtOffer === false ? "R 0.00 · No assessment" : activeOffer.assessmentFeeAtOffer == null ? "To be confirmed" : Number(activeOffer.assessmentFeeAtOffer) === 0 ? "No assessment fee" : `R ${Number(activeOffer.assessmentFeeAtOffer).toFixed(2)}`}</Text>
+                    <Text style={{ color: "#53645A", fontSize: 10, fontWeight: "900" }}>ASSESSMENT</Text>
+                    <Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900", marginTop: 5 }}>Included · No call-out or assessment fee</Text>
                   </View>
-                  {activeOffer.assessmentRequiredAtOffer === false ? <Text style={{ color: "#78551A", fontSize: 12, lineHeight: 18, marginTop: 10, backgroundColor: "#FFF6E4", padding: 12, borderRadius: 12 }}>Important: This hourly offer is limited to one billable hour. Even if the work takes longer, the Provider cannot charge for extra time or request additional payment for this job.</Text> : null}
-                  <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 10 }}>Review the Provider's rate and call-out fee before accepting. Any additional work or charges must be agreed with you before proceeding.</Text>
+                  <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 10 }}>The Provider will assess the work, confirm the scope and submit estimated hours and the final price for your approval before work begins.</Text>
                   <Pressable onPress={() => setShowProviderProfile(true)} style={{ paddingVertical: 16, alignItems: "center" }}><Text style={{ color: "#176B55", fontWeight: "900" }}>View full Provider profile →</Text></Pressable>
                   <Text style={{ color: "#829087", fontSize: 10, textAlign: "center" }}>Identity verification confirms identity only.</Text>
                 </View>
@@ -1961,11 +1960,11 @@ export function ProviderJobScreen(p: Props) {
                 {job.status === "ASSESSMENT_PENDING" && !!job.assessmentStartedAt && !job.assessmentCompletedAt ? <Text style={{ color: assessmentDraftSaveStatus.startsWith("Save failed") ? "#B42318" : "#66756D", fontSize: 11, marginTop: 7 }}>Assessment draft: {assessmentDraftSaveStatus}. Hours and notes save automatically and are restored when you reopen the app.</Text> : null}
                 {job.status === "ASSESSMENT_PENDING" && !job.assessmentCompletedAt ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>Record your findings and estimated hours while assessing. When you are finished, tap Assessment Done below; you can then submit the estimate for the Seeker's approval.</Text> : <Pressable onPress={() => void submitEstimate(job.request.id)} disabled={jobActionBusy || !(Number(estimateHours) > 0) || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10} style={{ backgroundColor: "#176B55", opacity: jobActionBusy || !(Number(estimateHours) > 0) || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10 ? 0.45 : 1, borderRadius: 12, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 10 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting..." : "Submit assessment estimate"}</Text></Pressable>}
               </> : null}
-              {job.status === "ESTIMATE_SUBMITTED" ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 9 }}>Awaiting Seeker approval: labour R {Number(job.estimatedTotal ?? 0).toFixed(2)} ({job.estimatedHours == null ? "—" : Number(job.estimatedHours).toFixed(2)} hours × agreed R {Number(job.hourlyRate).toFixed(2)}/hour) + agreed assessment fee R {Number(job.assessmentFee).toFixed(2)} = final price R {(Number(job.estimatedTotal ?? 0) + Number(job.assessmentFee ?? 0)).toFixed(2)}</Text> : null}
+              {job.status === "ESTIMATE_SUBMITTED" ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 9 }}>Awaiting Seeker approval: {job.estimatedHours == null ? "—" : Number(job.estimatedHours).toFixed(2)} hours × agreed R {Number(job.hourlyRate).toFixed(2)}/hour = final price R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text> : null}
               {job.estimateDecisionNote ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>Seeker feedback: {job.estimateDecisionNote}</Text> : null}
             </View> : null}
             {job.request.instructions ? <Text style={{ color: "#53645A", fontSize: 12, lineHeight: 18, marginTop: 9 }}>Instructions: {job.request.instructions}</Text> : null}
-            <Text style={{ color: "#66756D", fontSize: 12, marginTop: 12 }}>Agreed rate: R {Number(job.hourlyRate).toFixed(2)} / hour · Assessment fee: R {Number(job.assessmentFee).toFixed(2)}</Text>
+            <Text style={{ color: "#66756D", fontSize: 12, marginTop: 12 }}>Agreed rate: R {Number(job.hourlyRate).toFixed(2)} / hour · No assessment or call-out fee</Text>
             {job.status === "ESTIMATE_APPROVED" ? <Pressable onPress={() => void startWork(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginTop: 16, opacity: jobActionBusy ? 0.55 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 15 }}>{jobActionBusy ? "Starting work..." : "Start work"}</Text></Pressable> : null}
             {job.status === "IN_PROGRESS" ? <>
               <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 13, marginTop: 14 }}>
@@ -2085,7 +2084,7 @@ export function ProviderJobScreen(p: Props) {
 
           {journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? <View style={{ backgroundColor: "#F1F8F3", borderRadius: 18, borderWidth: 2, borderColor: "#75B88F", padding: 17, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1 }}>ACTION REQUIRED · APPROVE FINAL PRICE</Text>
-            <Text style={{ color: "#172820", fontSize: 27, fontWeight: "900", marginTop: 7 }}>R {(Number(journeyScreen.estimatedTotal ?? 0) + Number(journeyScreen.assessmentFee ?? 0)).toFixed(2)}</Text>
+            <Text style={{ color: "#172820", fontSize: 27, fontWeight: "900", marginTop: 7 }}>R {Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}</Text>
             <Text style={{ color: "#40584B", fontSize: 12, lineHeight: 18, marginTop: 5 }}>Your Provider has submitted the assessed hours and final price. Review the full breakdown below, then approve to allow the main work to begin.</Text>
             <Primary label={jobActionBusy ? "Processing approval..." : "Approve final estimate"} onPress={() => void decideEstimate(journeyScreen.requestId, true)} disabled={jobActionBusy} />
           </View> : null}
@@ -2160,8 +2159,9 @@ export function ProviderJobScreen(p: Props) {
           </View> : null}
 
           <View style={{ backgroundColor: "#FFFFFF", borderRadius: 20, padding: 17, marginTop: 14, borderWidth: 1, borderColor: "#E2EAE5" }}>
-            <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>ASSESSMENT / CALL-OUT FEE</Text>
-            <Text style={{ color: "#172820", fontSize: 24, fontWeight: "900", marginTop: 9 }}>{journeyScreen?.assessmentFee == null ? "Not available" : journeyScreen.assessmentFee === 0 ? "No fee" : "R " + journeyScreen.assessmentFee.toFixed(2)}</Text>
+            <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>ASSESSMENT</Text>
+            <Text style={{ color: "#172820", fontSize: 16, fontWeight: "900", marginTop: 9 }}>Included at no additional charge</Text>
+            <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 5 }}>No call-out or assessment fee applies.</Text>
           </View>
 
           {journeyScreen?.providerArrivedAt && !journeyScreen.seekerArrivalConfirmedAt ? <View style={{ backgroundColor: "#EAF4EE", borderRadius: 16, padding: 15, marginTop: 14 }}>
@@ -2170,11 +2170,11 @@ export function ProviderJobScreen(p: Props) {
 
           {journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? <View style={{ backgroundColor: "#F1F8F3", borderRadius: 20, borderWidth: 1, borderColor: "#B9DCC8", padding: 17, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>YOUR APPROVAL IS REQUIRED</Text>
-            <Text style={{ color: "#172820", fontSize: 24, fontWeight: "900", marginTop: 8 }}>R {(Number(journeyScreen.estimatedTotal ?? 0) + Number(journeyScreen.assessmentFee ?? 0)).toFixed(2)}</Text>
+            <Text style={{ color: "#172820", fontSize: 24, fontWeight: "900", marginTop: 8 }}>R {Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}</Text>
             <Text style={{ color: "#66756D", fontSize: 11, marginTop: 4 }}>Final assessed price</Text>
             <View style={{ height: 1, backgroundColor: "#DCEAE0", marginVertical: 13 }} />
             <Text style={{ color: "#40584B", fontSize: 12, lineHeight: 19 }}>Estimated labour: {journeyScreen.estimatedHours == null ? "—" : journeyScreen.estimatedHours.toFixed(2) + " hours"} × agreed hourly rate R {Number(journeyScreen.hourlyRate ?? 0).toFixed(2)} = R {Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}</Text>
-            <Text style={{ color: "#40584B", fontSize: 12, lineHeight: 19, marginTop: 3 }}>Agreed assessment fee: R {Number(journeyScreen.assessmentFee ?? 0).toFixed(2)}</Text>
+            <Text style={{ color: "#40584B", fontSize: 12, lineHeight: 19, marginTop: 3 }}>No call-out or assessment fee applies.</Text>
             {journeyScreen.estimateNotes ? <Text style={{ color: "#26372E", fontSize: 12, lineHeight: 19, marginTop: 12 }}>{journeyScreen.estimateNotes}</Text> : null}
             <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 12 }}>You accepted the Provider's rate when selecting the offer. This is a separate decision: approving confirms the assessed hours, scope and final total. Main work remains locked until you approve.</Text>
             <Primary label={jobActionBusy ? "Processing approval..." : "Approve final price"} onPress={() => void decideEstimate(journeyScreen.requestId, true)} disabled={jobActionBusy} />

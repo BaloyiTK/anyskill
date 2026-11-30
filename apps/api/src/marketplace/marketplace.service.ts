@@ -298,7 +298,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         userId,
         publicName: input.publicName.trim(),
         hourlyRate: input.hourlyRate ?? null,
-        assessmentFee: input.assessmentFee,
+        assessmentFee: 0,
         skillCategories,
         serviceAreas,
         deliveryModes,
@@ -1301,14 +1301,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         where: { requestId, providerId: offer.providerId },
         data: { status: "RESPONDED" },
       });
-      const assessmentRequired = offer.assessmentRequiredAtOffer !== false;
+      const assessmentRequired = true;
       await tx.jobEngagement.create({
         data: {
           requestId, responseId: offer.id, seekerId, providerId: offer.providerId,
           hourlyRate: offer.hourlyRateAtOffer,
-          assessmentFee: assessmentRequired ? offer.assessmentFeeAtOffer ?? 0 : 0,
-          assessmentRequired,
-          ...(!assessmentRequired ? { estimatedHours: 1, estimatedTotal: offer.hourlyRateAtOffer, finalAmountDue: offer.hourlyRateAtOffer, finalApprovedAt: new Date() } : {}),
+          assessmentFee: 0,
+          assessmentRequired: true,
         },
       });
       await tx.appNotification.create({
@@ -1575,7 +1574,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           where: { engagementId: job.id, status: "APPROVED" },
           _sum: { requestedAmount: true },
         });
-        finalAmountDue = new Prisma.Decimal(job.assessmentFee).plus(job.estimatedTotal).plus(approvedAdjustments._sum.requestedAmount ?? 0).toDecimalPlaces(2);
+        finalAmountDue = new Prisma.Decimal(job.estimatedTotal).plus(approvedAdjustments._sum.requestedAmount ?? 0).toDecimalPlaces(2);
         providerPayoutAmount = finalAmountDue.mul(new Prisma.Decimal("0.90")).toDecimalPlaces(2);
         platformCommissionAmount = finalAmountDue.minus(providerPayoutAmount).toDecimalPlaces(2);
       }
@@ -1748,7 +1747,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (input.outcome === "PROVIDER") {
         if (dispute.engagement.estimatedTotal === null) throw new ConflictException("The approved estimate is missing; the dispute cannot close as Provider-completed.");
         const approvedAdjustments = await tx.jobCostAdjustment.aggregate({ where: { engagementId: dispute.engagementId, status: "APPROVED" }, _sum: { requestedAmount: true } });
-        finalAmountDue = new Prisma.Decimal(dispute.engagement.assessmentFee).plus(dispute.engagement.estimatedTotal).plus(approvedAdjustments._sum.requestedAmount ?? 0).toDecimalPlaces(2);
+        finalAmountDue = new Prisma.Decimal(dispute.engagement.estimatedTotal).plus(approvedAdjustments._sum.requestedAmount ?? 0).toDecimalPlaces(2);
       }
       const jobUpdate = await tx.jobEngagement.updateMany({
         where: { id: dispute.engagementId, status: "DISPUTED", finalAmountDue: null },
@@ -1901,8 +1900,8 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (claimed.count !== 1) throw new ConflictException("The engagement changed while you were submitting the estimate. Refresh and try again.");
       const updated = await tx.jobEngagement.findUniqueOrThrow({ where: { id: job.id } });
       if (job.seekerId) {
-        const finalEstimateTotal = total.plus(job.assessmentFee).toDecimalPlaces(2);
-        await tx.appNotification.create({ data: { userId: job.seekerId, title: "Final price ready for approval", body: `Your Provider submitted a final price of R ${finalEstimateTotal.toFixed(2)}: R ${total.toFixed(2)} labour at your agreed rate of R ${job.hourlyRate.toFixed(2)}/hour, plus R ${job.assessmentFee.toFixed(2)} assessment fee. Review and approve before work starts.`, data: { type: "ESTIMATE_SUBMITTED", requestId } } });
+        const finalEstimateTotal = total;
+        await tx.appNotification.create({ data: { userId: job.seekerId, title: "Final price ready for approval", body: `Your Provider submitted a final price of R ${finalEstimateTotal.toFixed(2)} for ${job.estimatedHours?.toString() ?? "the assessed"} hours of work at your agreed rate of R ${job.hourlyRate.toFixed(2)}/hour. Review and approve before work starts.`, data: { type: "ESTIMATE_SUBMITTED", requestId } } });
       }
       return updated;
     });
@@ -2187,13 +2186,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         if (claimed.count !== 1) {
           throw new ConflictException("This incoming request is no longer awaiting your response. Refresh and try again.");
         }
-        // Assessment settings are saved independently on this exact Provider skill.
-        // R0 is a free assessment, not a signal to skip the assessment stage.
-        const assessmentRequired = approvedSkill.assessmentRequired !== false;
-        const assessmentFee = Number(approvedSkill.assessmentFee ?? 0);
-        if (!Number.isFinite(assessmentFee) || assessmentFee < 0 || assessmentFee > 1000000) {
-          throw new BadRequestException("Enter a valid assessment fee of R0 or more.");
-        }
+        // All selected services require an assessment before a final estimate.
+        // Assessment is included; there is no separate call-out or assessment fee.
+        const assessmentRequired = true;
+        const assessmentFee = 0;
         const response = await tx.providerResponse.create({
           data: {
             requestId,

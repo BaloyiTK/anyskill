@@ -132,14 +132,14 @@ export class OnboardingService {
       const details = skill.details && typeof skill.details === "object" && !Array.isArray(skill.details)
         ? skill.details as Record<string, unknown>
         : {};
-      return { ...details, category: typeof details.category === "string" && details.category.trim() ? details.category : skill.category, hourlyRate: details.hourlyRate ?? (skill.hourlyRate == null ? "" : String(skill.hourlyRate)), assessmentRequired: skill.assessmentRequired, assessmentFee: String(skill.assessmentFee ?? 0) };
+      return { ...details, category: typeof details.category === "string" && details.category.trim() ? details.category : skill.category, hourlyRate: skill.hourlyRate ?? (skill.hourlyRate == null ? "" : String(skill.hourlyRate)), assessmentRequired: true, assessmentFee: "0" };
     });
     const persistedSkillByCategory = new Map(providerSkills.map((skill) => [skill.category.trim().toLocaleLowerCase("en-ZA"), skill]));
     const draftCategories = new Set(draftSkills.map((skill: any) => String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA")).filter(Boolean));
     const skills: unknown[] = [
       ...draftSkills.map((skill: any) => {
         const saved = persistedSkillByCategory.get(String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA"));
-        return { ...skill, hourlyRate: skill?.hourlyRate ?? (saved?.hourlyRate == null ? "" : String(saved.hourlyRate)), assessmentRequired: skill?.assessmentRequired ?? saved?.assessmentRequired ?? true, assessmentFee: skill?.assessmentFee ?? String(saved?.assessmentFee ?? 0) };
+        return { ...skill, hourlyRate: skill?.hourlyRate ?? (saved?.hourlyRate == null ? "" : String(saved.hourlyRate)), assessmentRequired: true, assessmentFee: "0" };
       }),
       ...restoredProviderSkills.filter((skill) => !draftCategories.has(String(skill.category ?? "").trim().toLocaleLowerCase("en-ZA"))),
     ];
@@ -194,8 +194,8 @@ export class OnboardingService {
           const update: Prisma.ProviderSkillUpdateManyMutationInput = {
             ...(typeof skill.isPaused === "boolean" ? { isPaused: skill.isPaused } : {}),
             ...(skill.hourlyRate !== undefined ? { hourlyRate: skill.hourlyRate === null || skill.hourlyRate === "" ? null : new Prisma.Decimal(String(skill.hourlyRate)) } : {}),
-            ...(typeof skill.assessmentRequired === "boolean" ? { assessmentRequired: skill.assessmentRequired } : {}),
-            ...(skill.assessmentFee !== undefined ? { assessmentFee: new Prisma.Decimal(String(skill.assessmentFee == null || skill.assessmentFee === "" ? 0 : skill.assessmentFee)) } : {}),
+            assessmentRequired: true,
+            assessmentFee: new Prisma.Decimal(0),
           };
           if (Object.keys(update).length) await tx.providerSkill.updateMany({ where: { userId, category }, data: update });
         }
@@ -341,7 +341,7 @@ export class OnboardingService {
           delete reviewDetails.assessmentFee;
           if (!existingSkill) {
             await tx.providerSkill.create({
-              data: { userId, category, hourlyRate, assessmentRequired: typeof skill.assessmentRequired === "boolean" ? skill.assessmentRequired : true, assessmentFee: new Prisma.Decimal(String(skill.assessmentFee == null || skill.assessmentFee === "" ? 0 : skill.assessmentFee)), details: reviewDetails as Prisma.InputJsonValue },
+              data: { userId, category, hourlyRate, assessmentRequired: true, assessmentFee: new Prisma.Decimal(0), details: reviewDetails as Prisma.InputJsonValue },
             });
             submittedSkillCategories.push(category);
             continue;
