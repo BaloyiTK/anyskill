@@ -146,6 +146,9 @@ export class PayFastService {
       };
     }
 
+    if (job.paymentStatus !== "UNPAID") {
+      throw new ConflictException("A payment session is already being processed. Refresh the payment status before starting another checkout.");
+    }
     const merchantPaymentId = `AS-${cryptoRandomId()}`;
     const amount = job.finalAmountDue!;
     const checkout = await this.prisma.$transaction(async (tx) => {
@@ -161,10 +164,13 @@ export class PayFastService {
           saveCard,
         },
       });
-      await tx.jobEngagement.update({
-        where: { id: job.id },
+      const reserved = await tx.jobEngagement.updateMany({
+        where: { id: job.id, status: "COMPLETED", paymentStatus: "UNPAID", finalAmountDue: amount },
         data: { paymentStatus: "PAYFAST_PENDING" },
       });
+      if (reserved.count !== 1) {
+        throw new ConflictException("Another payment session has already started. Refresh the payment status before trying again.");
+      }
       return created;
     });
 
@@ -618,15 +624,33 @@ h1{font-size:21px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#53677
 
     const completedAt = new Date();
     const pfPaymentId = body.pf_payment_id ?? null;
-    await this.prisma.$transaction(async (tx) => {
+    const processed = await this.prisma.$transaction(async (tx) => {
+      // Claim the checkout with a conditional transition before writing any ledger
+      // rows. A retried/concurrent ITN can therefore commit the payment only once.
+      const claimed = await tx.payFastCheckout.updateMany({
+        where: { id: checkout.id, status: "PENDING" },
+        data: { status: "COMPLETE", externalPaymentId: pfPaymentId, completedAt },
+      });
+      if (claimed.count !== 1) return false;
+
       const currentJob = await tx.jobEngagement.findUnique({ where: { id: checkout.engagementId } });
-      if (!currentJob || (currentJob.paymentStatus !== "PAYFAST_PENDING" && currentJob.paymentStatus !== "UNPAID")) {
-        throw new ConflictException("The job payment state has changed; PayFast confirmation needs reconciliation.");
-      }      if (!currentJob.finalAmountDue) throw new ConflictException("The completed job amount is missing; payment needs reconciliation.");
+      if (!currentJob || currentJob.seekerId !== checkout.userId
+        || currentJob.status !== "COMPLETED"
+        || (currentJob.paymentStatus !== "PAYFAST_PENDING" && currentJob.paymentStatus !== "UNPAID")
+        || !currentJob.finalAmountDue
+        || !currentJob.finalAmountDue.equals(checkout.amount)) {
+        throw new ConflictException("The job payment state or approved amount has changed; PayFast confirmation needs reconciliation.");
+      }
       const providerPayoutAmount = currentJob.finalAmountDue.mul("0.90").toDecimalPlaces(2);
       const platformCommissionAmount = currentJob.finalAmountDue.minus(providerPayoutAmount).toDecimalPlaces(2);
-      await tx.jobEngagement.update({
-        where: { id: checkout.engagementId },
+      const jobPaid = await tx.jobEngagement.updateMany({
+        where: {
+          id: checkout.engagementId,
+          seekerId: checkout.userId,
+          status: "COMPLETED",
+          paymentStatus: { in: ["PAYFAST_PENDING", "UNPAID"] },
+          finalAmountDue: checkout.amount,
+        },
         data: {
           paymentStatus: "PAYFAST_PAID",
           providerPayoutStatus: "PENDING",
@@ -634,10 +658,9 @@ h1{font-size:21px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#53677
           providerPayoutSimulatedAt: null,
         },
       });
-      await tx.payFastCheckout.update({
-        where: { id: checkout.id },
-        data: { status: "COMPLETE", externalPaymentId: pfPaymentId, completedAt },
-      });
+      if (jobPaid.count !== 1) {
+        throw new ConflictException("The job payment state changed during PayFast confirmation; reconciliation is required.");
+      }
       await tx.jobFinancialTransaction.upsert({
         where: { engagementId_transactionType: { engagementId: checkout.engagementId, transactionType: "PROVIDER_PAYOUT" } },
         create: {
@@ -739,7 +762,9 @@ h1{font-size:21px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#53677
           data: { type: "PAYFAST_PAYMENT_CONFIRMED", requestId: checkout.engagement.requestId },
         },
       });
+      return true;
     });
+    if (!processed) return { success: true, duplicate: true };
     return { success: true, paymentStatus: "PAYFAST_PAID", providerPayoutStatus: "PENDING" };
   }
 }

@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MarketplaceService } from "../dist/marketplace/marketplace.service.js";
+import { PayFastService } from "../dist/marketplace/payfast.service.js";
+import { Prisma } from "@prisma/client";
 
 function serviceWith(transaction) {
   // New Provider exclusivity checks query these delegates in the same
@@ -1125,4 +1127,78 @@ test("live location updates are rejected after the Seeker confirms arrival", asy
     (error) => error.getStatus?.() === 409 && /stops after the Seeker confirms/i.test(error.message),
   );
   assert.equal(locationUpdated, false);
+});
+
+
+test("PayFast ITN claims a checkout once and duplicate callbacks do not write a second ledger", async () => {
+  const calls = [];
+  const checkout = {
+    id: "checkout-1", userId: "seeker-1", engagementId: "job-1",
+    merchantPaymentId: "AS-test", amount: new Prisma.Decimal("100.00"),
+    status: "PENDING", saveCard: false, createdAt: new Date(),
+    engagement: { providerId: "provider-1", requestId: "request-1" },
+  };
+  const prisma = {
+    payFastCardSetup: { findUnique: async () => null },
+    payFastCheckout: { findUnique: async () => checkout },
+    $transaction: async (callback) => callback({
+      payFastCheckout: { updateMany: async (args) => { calls.push(["claim", args]); return { count: 0 }; } },
+      jobEngagement: { findUnique: async () => { throw new Error("duplicate ITN must not read or mutate job"); } },
+      jobFinancialTransaction: { upsert: async () => { throw new Error("duplicate ITN must not write ledger"); } },
+    }),
+  };
+  const service = new PayFastService(prisma);
+  service.config = () => ({ merchantId: "12345678", passphrase: "test", sandboxHost: "https://sandbox.payfast.co.za" });
+  service.isAllowedPayFastIp = () => true;
+  service.formSignature = () => "valid";
+  service.safeEqual = () => true;
+  service.validateItnWithPayFast = async () => true;
+  const result = await service.handleItn({
+    signature: "valid", merchant_id: "12345678", m_payment_id: "AS-test",
+    amount_gross: "100.00", payment_status: "COMPLETE", pf_payment_id: "pf-1",
+  }, "197.97.145.144");
+  assert.deepEqual(result, { success: true, duplicate: true });
+  assert.deepEqual(calls[0][1].where, { id: "checkout-1", status: "PENDING" });
+});
+
+test("PayFast ITN commits payment ledger only after atomically claiming checkout and job", async () => {
+  const calls = [];
+  const amount = new Prisma.Decimal("100.00");
+  const checkout = {
+    id: "checkout-1", userId: "seeker-1", engagementId: "job-1",
+    merchantPaymentId: "AS-test", amount, status: "PENDING", saveCard: false, createdAt: new Date(),
+    engagement: { providerId: "provider-1", requestId: "request-1" },
+  };
+  const currentJob = {
+    id: "job-1", seekerId: "seeker-1", providerId: "provider-1", status: "COMPLETED",
+    paymentStatus: "PAYFAST_PENDING", finalAmountDue: amount,
+  };
+  const tx = {
+    payFastCheckout: { updateMany: async (args) => { calls.push(["claim", args]); return { count: 1 }; } },
+    jobEngagement: {
+      findUnique: async () => currentJob,
+      updateMany: async (args) => { calls.push(["job-paid", args]); return { count: 1 }; },
+    },
+    jobFinancialTransaction: { upsert: async (args) => { calls.push(["ledger", args]); } },
+    appNotification: { create: async (args) => { calls.push(["notification", args]); } },
+  };
+  const prisma = {
+    payFastCardSetup: { findUnique: async () => null },
+    payFastCheckout: { findUnique: async () => checkout },
+    $transaction: async (callback) => callback(tx),
+  };
+  const service = new PayFastService(prisma);
+  service.config = () => ({ merchantId: "12345678", passphrase: "test", sandboxHost: "https://sandbox.payfast.co.za" });
+  service.isAllowedPayFastIp = () => true;
+  service.formSignature = () => "valid";
+  service.safeEqual = () => true;
+  service.validateItnWithPayFast = async () => true;
+  const result = await service.handleItn({
+    signature: "valid", merchant_id: "12345678", m_payment_id: "AS-test",
+    amount_gross: "100.00", payment_status: "COMPLETE", pf_payment_id: "pf-1",
+  }, "197.97.145.144");
+  assert.deepEqual(result, { success: true, paymentStatus: "PAYFAST_PAID", providerPayoutStatus: "PENDING" });
+  assert.equal(calls.filter(([name]) => name === "ledger").length, 3);
+  assert.equal(calls.find(([name]) => name === "claim")[1].where.status, "PENDING");
+  assert.deepEqual(calls.find(([name]) => name === "job-paid")[1].where.paymentStatus, { in: ["PAYFAST_PENDING", "UNPAID"] });
 });
