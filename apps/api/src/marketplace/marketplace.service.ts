@@ -813,6 +813,63 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async cancelActiveEngagement(
+    tx: Prisma.TransactionClient,
+    job: {
+      id: string;
+      status: string;
+      workStartedAt: Date | null;
+      workAccumulatedMs: number;
+      workSegmentStartedAt: Date | null;
+      workPausedAt: Date | null;
+      workEndedAt: Date | null;
+    },
+    cancelledBy: "Skill Seeker" | "Skill Provider",
+  ) {
+    const cancelledAt = new Date();
+    const activeSegmentMs = job.workSegmentStartedAt && !job.workPausedAt
+      ? Math.max(0, cancelledAt.getTime() - job.workSegmentStartedAt.getTime())
+      : 0;
+    const changed = await tx.jobEngagement.updateMany({
+      where: {
+        id: job.id,
+        status: job.status,
+        workAccumulatedMs: job.workAccumulatedMs,
+        workSegmentStartedAt: job.workSegmentStartedAt,
+        workPausedAt: job.workPausedAt,
+      },
+      data: {
+        status: "CANCELLED",
+        workAccumulatedMs: job.workAccumulatedMs + activeSegmentMs,
+        workSegmentStartedAt: null,
+        workPausedAt: null,
+        ...(job.workStartedAt ? { workEndedAt: job.workEndedAt ?? cancelledAt } : {}),
+      },
+    });
+    if (changed.count !== 1) throw new ConflictException("The service changed. Refresh and try again.");
+
+    await tx.jobCompletionSubmission.updateMany({
+      where: { engagementId: job.id, status: "PENDING" },
+      data: {
+        status: "REJECTED",
+        reviewNote: `Service cancelled by ${cancelledBy}.`,
+        reviewedAt: cancelledAt,
+      },
+    });
+    if (job.status === "DISPUTED") {
+      await tx.jobDispute.updateMany({
+        where: { engagementId: job.id, status: { in: ["OPEN", "UNDER_REVIEW"] } },
+        data: {
+          status: "RESOLVED_CANCELLED",
+          resolutionNote: `Service cancelled by ${cancelledBy}.`,
+          resolvedAt: cancelledAt,
+          resolvedById: null,
+        },
+      });
+    }
+    return cancelledAt;
+  }
+
   async cancelRequest(seekerId: string, requestId: string) {
     return this.prisma.$transaction(async (tx) => {
       const request = await tx.serviceRequest.findFirst({
@@ -824,18 +881,21 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (request.status === "CLOSED") {
         const job = await tx.jobEngagement.findUnique({
           where: { requestId },
-          select: { id: true, providerId: true, status: true },
+          select: {
+            id: true, providerId: true, status: true, workStartedAt: true,
+            workAccumulatedMs: true, workSegmentStartedAt: true, workPausedAt: true, workEndedAt: true,
+          },
         });
         if (!job || !job.providerId) throw new NotFoundException("The selected service could not be found.");
         if (!["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(job.status)) {
-          throw new ConflictException("A service can only be cancelled before work starts.");
+          throw new ConflictException("This service can no longer be cancelled.");
         }
-        const changed = await tx.jobEngagement.updateMany({
-          where: { id: job.id, status: job.status },
-          data: { status: "CANCELLED" },
+        await this.cancelActiveEngagement(tx, job, "Skill Seeker");
+        const requestChanged = await tx.serviceRequest.updateMany({
+          where: { id: requestId, seekerId, status: "CLOSED" },
+          data: { status: "CANCELLED", matchingNextAt: null },
         });
-        if (changed.count !== 1) throw new ConflictException("The service changed. Refresh and try again.");
-        await tx.serviceRequest.updateMany({ where: { id: requestId, seekerId, status: "CLOSED" }, data: { status: "CANCELLED", matchingNextAt: null } });
+        if (requestChanged.count !== 1) throw new ConflictException("The service request changed. Refresh and try again.");
         await tx.appNotification.create({
           data: {
             userId: job.providerId,
@@ -1080,18 +1140,22 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.$transaction(async (tx) => {
       const job = await tx.jobEngagement.findUnique({
         where: { requestId },
-        select: { id: true, providerId: true, seekerId: true, status: true, request: { select: { title: true, status: true } } },
+        select: {
+          id: true, providerId: true, seekerId: true, status: true, workStartedAt: true,
+          workAccumulatedMs: true, workSegmentStartedAt: true, workPausedAt: true, workEndedAt: true,
+          request: { select: { title: true, status: true } },
+        },
       });
       if (!job || job.providerId !== providerId || !job.seekerId) throw new NotFoundException("This selected service could not be found.");
       if (!["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(job.status)) {
-        throw new ConflictException("A service can only be cancelled before work starts.");
+        throw new ConflictException("This service can no longer be cancelled.");
       }
-      const changed = await tx.jobEngagement.updateMany({
-        where: { id: job.id, providerId, status: job.status },
-        data: { status: "CANCELLED" },
+      await this.cancelActiveEngagement(tx, job, "Skill Provider");
+      const requestChanged = await tx.serviceRequest.updateMany({
+        where: { id: requestId, status: "CLOSED" },
+        data: { status: "CANCELLED", matchingNextAt: null },
       });
-      if (changed.count !== 1) throw new ConflictException("The service changed. Refresh and try again.");
-      await tx.serviceRequest.updateMany({ where: { id: requestId, status: "CLOSED" }, data: { status: "CANCELLED", matchingNextAt: null } });
+      if (requestChanged.count !== 1) throw new ConflictException("The service request changed. Refresh and try again.");
       await tx.appNotification.create({
         data: {
           userId: job.seekerId,
@@ -1103,6 +1167,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       return { success: true, requestId, status: "CANCELLED" };
     });
   }
+
   async withdrawProviderOffer(providerId: string, requestId: string, responseId: string) {
     return this.prisma.$transaction(async (tx) => {
       const response = await tx.providerResponse.findFirst({

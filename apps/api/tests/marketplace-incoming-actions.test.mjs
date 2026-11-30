@@ -241,6 +241,66 @@ test("cancelling an open request notifies all matched Providers and pending-offe
   assert.ok(notifications.every((item) => item.data.type === "SERVICE_CANCELLED_BY_SEEKER"));
 });
 
+test("cancelling an in-progress service stops the work timer and preserves elapsed time", async () => {
+  const calls = [];
+  const startedAt = new Date(Date.now() - 30_000);
+  const segmentStartedAt = new Date(Date.now() - 5_000);
+  const job = {
+    id: "job-1", providerId: "provider-1", status: "IN_PROGRESS",
+    workStartedAt: startedAt, workAccumulatedMs: 12_000,
+    workSegmentStartedAt: segmentStartedAt, workPausedAt: null, workEndedAt: null,
+  };
+  const tx = {
+    serviceRequest: {
+      findFirst: async () => ({ id: "request-1", title: "Repair a tap", status: "CLOSED" }),
+      updateMany: async (args) => { calls.push(["request", args]); return { count: 1 }; },
+    },
+    jobEngagement: {
+      findUnique: async () => job,
+      updateMany: async (args) => { calls.push(["job", args]); return { count: 1 }; },
+    },
+    jobCompletionSubmission: { updateMany: async (args) => { calls.push(["completion", args]); return { count: 0 }; } },
+    jobDispute: { updateMany: async (args) => { calls.push(["dispute", args]); return { count: 0 }; } },
+    appNotification: { create: async (args) => { calls.push(["notification", args]); } },
+  };
+  const result = await serviceWith(tx).cancelRequest("seeker-1", "request-1");
+  assert.equal(result.status, "CANCELLED");
+  const update = calls.find(([name]) => name === "job")[1];
+  assert.equal(update.data.status, "CANCELLED");
+  assert.equal(update.data.workSegmentStartedAt, null);
+  assert.equal(update.data.workPausedAt, null);
+  assert.ok(update.data.workAccumulatedMs >= 17_000);
+  assert.ok(update.data.workEndedAt instanceof Date);
+});
+
+test("Provider cancellation closes an active dispute and rejects pending completion evidence", async () => {
+  const calls = [];
+  const job = {
+    id: "job-1", providerId: "provider-1", seekerId: "seeker-1", status: "DISPUTED",
+    workStartedAt: new Date(Date.now() - 60_000), workAccumulatedMs: 45_000,
+    workSegmentStartedAt: null, workPausedAt: new Date(), workEndedAt: null,
+    request: { title: "Repair a tap", status: "CLOSED" },
+  };
+  const tx = {
+    jobEngagement: {
+      findUnique: async () => job,
+      updateMany: async (args) => { calls.push(["job", args]); return { count: 1 }; },
+    },
+    serviceRequest: { updateMany: async (args) => { calls.push(["request", args]); return { count: 1 }; } },
+    jobCompletionSubmission: { updateMany: async (args) => { calls.push(["completion", args]); return { count: 1 }; } },
+    jobDispute: { updateMany: async (args) => { calls.push(["dispute", args]); return { count: 1 }; } },
+    appNotification: { create: async (args) => { calls.push(["notification", args]); } },
+  };
+  const result = await serviceWith(tx).cancelSelectedJob("provider-1", "request-1");
+  assert.equal(result.status, "CANCELLED");
+  const completion = calls.find(([name]) => name === "completion")[1];
+  assert.equal(completion.data.status, "REJECTED");
+  const dispute = calls.find(([name]) => name === "dispute")[1];
+  assert.deepEqual(dispute.where.status, { in: ["OPEN", "UNDER_REVIEW"] });
+  assert.equal(dispute.data.status, "RESOLVED_CANCELLED");
+  assert.ok(dispute.data.resolvedAt instanceof Date);
+});
+
 test("matching skips busy Providers and requires an approved matching skill", async () => {
   const calls = [];
   const request = {
