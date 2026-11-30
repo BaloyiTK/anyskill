@@ -99,6 +99,20 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       // Serialize request creation per Seeker so two rapid submissions cannot
       // create multiple simultaneously active service requests.
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${seekerId}::uuid FOR UPDATE`;
+      // Recheck verification after acquiring the same user-row lock used by
+      // identity decisions. This prevents a stale pre-transaction check from
+      // creating a request after a concurrent rejection has committed.
+      const lockedSeeker = await tx.user.findUnique({
+        where: { id: seekerId },
+        select: { identityVerification: true },
+      });
+      if (!lockedSeeker || lockedSeeker.identityVerification !== "VERIFIED") {
+        throw new ForbiddenException({
+          code: "IDENTITY_VERIFICATION_REQUIRED",
+          action: "SEEKER_SUBMIT_REQUEST",
+          message: "Complete identity verification before submitting your service request.",
+        });
+      }
 
       const existingRequest = await tx.serviceRequest.findFirst({
         where: {

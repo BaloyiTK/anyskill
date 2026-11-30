@@ -218,6 +218,30 @@ test("initial matching failure leaves the newly created request queued for worke
 });
 
 
+test("request creation rechecks Seeker identity after locking the user row", async () => {
+  const calls = [];
+  const service = new MarketplaceService({
+    user: { findUnique: async () => ({ identityVerification: "VERIFIED" }) },
+    $transaction: async (callback) => callback({
+      $queryRaw: async () => { calls.push("lock-user"); return []; },
+      user: { findUnique: async () => { calls.push("read-locked-user"); return { identityVerification: "REJECTED" }; } },
+      serviceRequest: {
+        findFirst: async () => { throw new Error("must not query active requests after identity rejection"); },
+        create: async () => { throw new Error("must not create request after identity rejection"); },
+      },
+    }),
+  }, {});
+  await assert.rejects(
+    service.createRequest("seeker-1", {
+      title: "Repair a leaking tap",
+      skillCategory: "plumber",
+      deliveryMode: "REMOTE",
+    }),
+    (error) => error.getResponse?.()?.code === "IDENTITY_VERIFICATION_REQUIRED",
+  );
+  assert.deepEqual(calls, ["lock-user", "read-locked-user"]);
+});
+
 test("cancelling an open request notifies all matched Providers and pending-offer Providers once", async () => {
   const calls = [];
   const tx = {
