@@ -15,6 +15,10 @@ The app configuration reads the following EAS environment variables. Add them se
 3. Separately configure the Firebase service-account key for FCM v1 in EAS project credentials. The file and the service-account key serve different purposes.
 4. Rebuild the Android native app after configuration changes, then test an actual device token and an incoming-request push.
 
+## iOS push
+
+Configure an APNs authentication key in the EAS project credentials for bundle identifier `com.anyskill.mobile`. APNs credentials are stored by EAS and cannot be verified by resolving `app.json`; test a real iOS device push after rebuilding.
+
 ## Google Maps
 
 - Enable Maps SDK for Android and restrict the Android key to `com.anyskill.mobile` plus the SHA-1 fingerprint of the signing certificate used for the relevant EAS build.
