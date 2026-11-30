@@ -1271,3 +1271,28 @@ test("concurrent saved-card charge cannot reserve a second checkout for the same
     /Another payment session has already started/,
   );
 });
+
+
+test("PayFast saved-card setup ITN claims setup once before storing the token", async () => {
+  const calls = [];
+  const setup = { id: "setup-1", userId: "seeker-1", status: "PENDING", consentAt: new Date() };
+  const prisma = {
+    payFastCardSetup: { findUnique: async () => setup },
+    $transaction: async (callback) => callback({
+      payFastCardSetup: { updateMany: async (args) => { calls.push(["claim", args]); return { count: 0 }; } },
+      savedPaymentMethod: { create: async () => { throw new Error("duplicate setup must not create a token"); } },
+    }),
+  };
+  const service = new PayFastService(prisma);
+  service.config = () => ({ merchantId: "12345678", passphrase: "test", sandboxHost: "https://sandbox.payfast.co.za" });
+  service.isAllowedPayFastIp = () => true;
+  service.formSignature = () => "valid";
+  service.safeEqual = () => true;
+  service.validateItnWithPayFast = async () => true;
+  const result = await service.handleItn({
+    signature: "valid", merchant_id: "12345678", m_payment_id: "AS-CARD-test",
+    amount_gross: "0.00", payment_status: "COMPLETE", pf_payment_id: "pf-card-1", token: "token",
+  }, "197.97.145.144");
+  assert.deepEqual(result, { success: true, duplicate: true, cardSetup: true });
+  assert.deepEqual(calls[0][1].where, { id: "setup-1", status: "PENDING" });
+});

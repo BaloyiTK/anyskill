@@ -537,7 +537,20 @@ h1{font-size:21px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#53677
     const tokenHash = createHash("sha256").update(token, "utf8").digest("hex");
     const encrypted = this.encryptToken(token);
     const completedAt = new Date();
-    await this.prisma.$transaction(async (tx) => {
+    const processed = await this.prisma.$transaction(async (tx) => {
+      // Claim the setup record inside the same transaction as token persistence.
+      // Replayed ITNs cannot race into duplicate saved-card creation.
+      const claimed = await tx.payFastCardSetup.updateMany({
+        where: { id: setup.id, status: "PENDING" },
+        data: {
+          status: "COMPLETE",
+          completedAt,
+          externalPaymentId: body.pf_payment_id ?? null,
+          cardBrand: body.card_type ?? null,
+          lastFour: body.card_last_four && /^\d{4}$/.test(body.card_last_four) ? body.card_last_four : null,
+        },
+      });
+      if (claimed.count !== 1) return false;
       const existing = await tx.savedPaymentMethod.findUnique({ where: { tokenHash } });
       if (existing && existing.userId !== setup.userId) {
         throw new ConflictException("PayFast returned a payment token already linked to another AnySkill account.");
@@ -573,11 +586,9 @@ h1{font-size:21px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#53677
           },
         });
       }
-      await tx.payFastCardSetup.update({
-        where: { id: setup.id },
-        data: { status: "COMPLETE", completedAt, externalPaymentId: body.pf_payment_id ?? null, cardBrand: body.card_type ?? null, lastFour: body.card_last_four && /^\d{4}$/.test(body.card_last_four) ? body.card_last_four : null },
-      });
+      return true;
     });
+    if (!processed) return { success: true, duplicate: true, cardSetup: true };
     return { success: true, cardSetup: true, status: "COMPLETE" };
   }
 
