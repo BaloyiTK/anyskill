@@ -194,6 +194,7 @@ export default function App() {
   const [initialProviderJobs, setInitialProviderJobs] = useState<ProviderJob[] | null>(null);
   const dismissedIncomingRequestIds = useRef<Set<string>>(new Set());
   const handledNotificationResponses = useRef<Set<string>>(new Set());
+  const pendingNotificationResponse = useRef<Notifications.NotificationResponse | null>(null);
   const [busy, setBusy] = useState(false);
   // AuthSession is global: prevent sign-in and account-link flows from overlapping.
   const googleAuthInProgress = useRef(false);
@@ -442,6 +443,9 @@ export default function App() {
       if (registering || cancelled) return;
       registering = true;
       try {
+        // Android 13+ does not show the notification permission prompt until at
+        // least one channel exists. Configure the channel/category before asking.
+        await configureIncomingRequestNotifications();
         let permission = await Notifications.getPermissionsAsync();
         if (permission.status !== "granted" && requestPermission) {
           permission = await Notifications.requestPermissionsAsync();
@@ -451,7 +455,6 @@ export default function App() {
         // omitted public EAS env var from silently disabling device registration.
         const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID
           || "e23992c5-708d-42fa-90c2-fcde9017e38e";
-        await configureIncomingRequestNotifications();
         const [token, installationId] = await Promise.all([
           Notifications.getExpoPushTokenAsync({ projectId }),
           getPushInstallationId(),
@@ -587,6 +590,12 @@ export default function App() {
   };
 
   const handleNotificationResponse = (response: Notifications.NotificationResponse) => {
+    // A notification action can cold-start the app. Wait until SecureStore
+    // session restoration finishes before making authenticated API requests.
+    if (startupChecking || !account) {
+      pendingNotificationResponse.current = response;
+      return;
+    }
     const data = response.notification.request.content.data as { type?: string; requestId?: string };
     const responseKey = response.notification.request.identifier + ":" + response.actionIdentifier;
     if (handledNotificationResponses.current.has(responseKey)) return;
@@ -753,6 +762,13 @@ export default function App() {
     }).catch(() => undefined);
     return () => { received.remove(); response.remove(); };
   }, [account?.id, roleSummary?.providerStatus, roleSummary?.seekerStatus]);
+
+  useEffect(() => {
+    if (startupChecking || !account || !pendingNotificationResponse.current) return;
+    const response = pendingNotificationResponse.current;
+    pendingNotificationResponse.current = null;
+    handleNotificationResponse(response);
+  }, [startupChecking, account?.id]);
 
   useEffect(() => {
     if (otpResendSeconds <= 0) return;
