@@ -123,7 +123,7 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
       {!loading && offers.length > 0 ? (
         <View style={{ marginTop: 22 }}>
           <Text style={{ color: C.ink, fontSize: 18, fontWeight: "900" }}>Offers awaiting Seeker decision</Text>
-          <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 5 }}>Your offer uses the rates and assessment settings saved in your Provider profile.</Text>
+          <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 5 }}>Your offer uses the hourly rate saved for this skill. Assessment is included, with no separate call-out or assessment fee.</Text>
           {offers.map((offer) => (
             <View key={offer.id} style={{ backgroundColor: C.background, borderWidth: 1, borderColor: "#B8DCC7", borderRadius: 16, padding: 16, marginTop: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -132,7 +132,7 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
               </View>
               <Text style={{ color: C.muted, fontSize: 11, marginTop: 7 }}>{offer.request.skillCategory}</Text>
               <Text style={{ color: C.ink, fontSize: 14, fontWeight: "800", marginTop: 10 }}>R {Number(offer.hourlyRateAtOffer ?? 0).toFixed(2)} / hour</Text>
-              <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>{offer.assessmentRequiredAtOffer ? "Assessment required · R " + Number(offer.assessmentFeeAtOffer ?? 0).toFixed(2) + " assessment fee" : "No assessment · limited to one billable hour"}</Text>
+              <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>"Assessment included · no call-out or assessment fee"</Text>
               {offer.request.location ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Location: {offer.request.location}</Text> : null}
               <Text style={{ color: C.muted, fontSize: 10, marginTop: 9 }}>Sent {new Date(offer.createdAt).toLocaleString()}</Text>
             </View>
