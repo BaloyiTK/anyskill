@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import MapView, { Marker, Polyline } from "react-native-maps";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 
 type Props = {
   latitude: number;
@@ -29,7 +29,7 @@ export function MapPinPicker(p: Props) {
   const mapRef = useRef<MapView | null>(null);
   const [zoom, setZoom] = useState(p.readOnly ? 11 : 14);
   const region = useMemo(() => regionFor(p.latitude, p.longitude, zoom), [p.latitude, p.longitude, zoom]);
-  const mapProviderName = Platform.OS === "ios" ? "Apple Maps" : "Google Maps";
+  const mapProviderName = "Google Maps";
 
   useEffect(() => {
     if (p.routeCoordinates && p.routeCoordinates.length > 1) {
@@ -54,6 +54,7 @@ export function MapPinPicker(p: Props) {
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         initialRegion={region}
+        provider={PROVIDER_GOOGLE}
         mapType="standard"
         toolbarEnabled={false}
         showsCompass

@@ -23,6 +23,10 @@ const notifications = options("expo-notifications");
 check(Boolean(plugin("expo-notifications")), "expo-notifications config plugin is missing.");
 check(notifications.defaultChannel === "incoming_requests", "Incoming request notification channel must be incoming_requests.");
 const mobileEntry = readFileSync(new URL("../apps/mobile/App.tsx", import.meta.url), "utf8");
+const welcomeNativeMap = readFileSync(new URL("../apps/mobile/src/WelcomeMap.native.tsx", import.meta.url), "utf8");
+const pinNativeMap = readFileSync(new URL("../apps/mobile/src/MapPinPicker.native.tsx", import.meta.url), "utf8");
+check(welcomeNativeMap.includes("provider={PROVIDER_GOOGLE}"), "Welcome map must explicitly use Google Maps on native platforms.");
+check(pinNativeMap.includes("provider={PROVIDER_GOOGLE}"), "Location and route map must explicitly use Google Maps on native platforms.");
 const apiMarketplace = readFileSync(new URL("../apps/api/src/marketplace/marketplace.service.ts", import.meta.url), "utf8");
 check(mobileEntry.includes('setNotificationChannelAsync("incoming_requests"'), "Android app code must create the incoming_requests channel.");
 check(apiMarketplace.includes('channelId: type === "MATCHED_REQUEST" ? "incoming_requests" : "default"'), "Matched-request push payloads must target incoming_requests.");
@@ -41,7 +45,7 @@ if (!config.android?.config?.googleMaps?.apiKey) {
   deploymentWarnings.push("Android Google Maps SDK key is missing; native map tiles may not render on Android.");
 }
 if (!config.ios?.config?.googleMapsApiKey) {
-  deploymentWarnings.push("iOS Google Maps SDK key is missing; react-native-maps currently falls back to Apple Maps on iOS.");
+  deploymentWarnings.push("iOS Google Maps SDK key is missing; native Google Maps tiles may fail to render on iOS.");
 }
 
 if (errors.length) {
