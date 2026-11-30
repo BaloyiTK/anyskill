@@ -758,7 +758,11 @@ export default function App() {
     });
     const response = Notifications.addNotificationResponseReceivedListener(handleNotificationResponse);
     void Notifications.getLastNotificationResponseAsync().then((lastResponse) => {
-      if (lastResponse) handleNotificationResponse(lastResponse);
+      if (!lastResponse) return;
+      handleNotificationResponse(lastResponse);
+      // Prevent a previously handled cold-start action from being replayed
+      // on the next launch. Deferred responses are retained in the ref above.
+      void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
     }).catch(() => undefined);
     return () => { received.remove(); response.remove(); };
   }, [account?.id, roleSummary?.providerStatus, roleSummary?.seekerStatus]);
