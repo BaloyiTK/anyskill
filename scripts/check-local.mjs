@@ -132,7 +132,13 @@ async function checkHealth(label, url) {
   }
 }
 
-function checkDockerPostgres() {
+function checkDockerPostgres(remoteMode) {
+  if (remoteMode) {
+    skipped.push("Local Docker PostgreSQL (remote Render PostgreSQL is configured)");
+    console.log("\n=== Docker PostgreSQL readiness ===");
+    console.log("! Skipped: remote database mode is active; local Docker PostgreSQL is not required.");
+    return;
+  }
   console.log("\n=== Docker PostgreSQL readiness ===");
   const result = spawnSync("docker", ["inspect", "--format", "{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}", "anyskill-postgres"], {
     cwd: root, encoding: "utf8", windowsHide: true,
@@ -295,26 +301,27 @@ try {
 
 console.log("\n! Expo device/Metro startup and physical-device interaction are not automated by this script.");
 
-checkDockerPostgres();
+checkDockerPostgres(remoteMode);
 
-try {
-  const configured = readMobileApiUrl();
-  checkConfiguredLanAddress(configured);
-  const healthPath = `${configured.pathname.replace(/\/+$/, "")}/health`.replace(/\/{2,}/g, "/");
-  const localhost = new URL(configured);
-  localhost.hostname = "localhost";
-  localhost.pathname = healthPath;
-  localhost.search = "";
-  localhost.hash = "";
-  const lan = new URL(configured);
-  lan.pathname = healthPath;
-  lan.search = "";
-  lan.hash = "";
-  await checkHealth("Localhost API", localhost);
-  await checkHealth("Configured LAN API", lan);
-} catch (error) {
-  failed = true;
-  console.error(`\n✗ Health-check setup failed: ${error.message}`);
+if (configuredApiUrl) {
+  const healthPath = `${configuredApiUrl.pathname.replace(/\/+$/, "")}/health`.replace(/\/{2,}/g, "/");
+  const configuredHealth = new URL(configuredApiUrl);
+  configuredHealth.pathname = healthPath;
+  configuredHealth.search = "";
+  configuredHealth.hash = "";
+  if (remoteMode) {
+    await checkHealth("Configured Render API", configuredHealth);
+    console.log("! API health does not verify database queries, authentication, payment processing, or worker execution.");
+  } else {
+    checkConfiguredLanAddress(configuredApiUrl);
+    const localhost = new URL(configuredApiUrl);
+    localhost.hostname = "localhost";
+    localhost.pathname = healthPath;
+    localhost.search = "";
+    localhost.hash = "";
+    await checkHealth("Localhost API", localhost);
+    await checkHealth("Configured LAN API", configuredHealth);
+  }
 }
 
 checkGit();
