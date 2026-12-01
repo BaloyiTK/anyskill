@@ -25,8 +25,12 @@ Configure an APNs authentication key in the EAS project credentials for bundle i
 - Set the matching `GOOGLE_WEB_CLIENT_ID` and comma-separated `GOOGLE_OAUTH_CLIENT_IDS` on the API service. The allowlist must include the web, Android and iOS client IDs used by the app.
 - Configure `GOOGLE_WEB_CLIENT_SECRET` only on the API service (never in an `EXPO_PUBLIC_*` variable) for the server-side web authorization-code exchange.
 - Set `GOOGLE_WEB_REDIRECT_URIS` on the API service to the exact production web callback URI(s), comma-separated. Keep `http://localhost:8081` only where local web OAuth is intentionally supported.
-- Verify the Android OAuth client against package `com.anyskill.mobile` and the SHA-1 of the certificate used by the EAS build. Verify the iOS client against bundle `com.anyskill.mobile`.
-- Rebuild the native app after changing client IDs or signing credentials, then test sign-in and account linking on physical devices.
+- For Android, register the **SHA-1** (not SHA-256) of the certificate that signed the exact APK being tested. For the current physical-device development build, obtain the development profile keystore fingerprint with `eas credentials -p android`; do not substitute a local debug key or a Play App Signing key unless that is the certificate used by the installed APK.
+- Confirm the Android OAuth registration uses package `com.anyskill.mobile` and that its Google/Firebase project is the same project that owns the Web OAuth client ID passed to `GoogleSignin.configure({ webClientId })`. The Web client ID must be OAuth client type **Web**; the Android client ID is a package/SHA-1 registration and is not passed as `webClientId`.
+- If the development APK is not distributed through Google Play, start by registering only that APK's signing SHA-1. Add other SHA-1 fingerprints only for other build/signing variants that users will actually install.
+- Verify the iOS client against bundle `com.anyskill.mobile`.
+- After changing Android SHA-1 fingerprints or OAuth client registrations, allow Google configuration to propagate, download a fresh `google-services.json` if using Firebase configuration, rebuild the native app and reinstall that APK. A Metro reload cannot change the signing certificate embedded in an already-installed APK.
+- On Android, a `cancelled` result after account selection is not necessarily a user cancellation; treat it as a possible Google OAuth/signing-configuration mismatch and verify the installed APK's SHA-1 before changing application code.
 
 ## Google Maps
 

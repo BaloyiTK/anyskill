@@ -1017,7 +1017,11 @@ export default function App() {
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     }
     const result = await GoogleSignin.signIn();
-    if (result.type === "cancelled") return null;
+    if (result.type === "cancelled") {
+      throw new Error(
+        "Google closed sign-in without returning credentials. If you selected an account, verify that the SHA-1 certificate for this EAS development build is registered for Android package com.anyskill.mobile in the same Google project as the Web OAuth client, then rebuild and reinstall the APK.",
+      );
+    }
     const idToken = result.data.idToken;
     if (!idToken) throw new Error("Google sign-in did not return an ID token. Please try again.");
     return idToken;
