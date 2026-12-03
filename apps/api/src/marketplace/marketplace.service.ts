@@ -2774,31 +2774,35 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
               signal: AbortSignal.timeout(12_000),
               body: JSON.stringify({
                 to: device.expoPushToken,
-                // MATCHED_REQUEST is intentionally data-only on Android. The
-                // native AnySkill FCM service presents one full-screen intent;
-                // including Expo's notification title/body would make FCM
-                // auto-render a second, ordinary notification.
-                ...(type === "MATCHED_REQUEST"
+                // Android matched requests are data-only so the native FCM
+                // service can create the sole full-screen notification. iOS
+                // keeps its standard visible notification payload.
+                ...(type === "MATCHED_REQUEST" && device.platform === "ANDROID"
                   ? {
                       data: {
                         ...(notification.data && typeof notification.data === "object" && !Array.isArray(notification.data)
                           ? notification.data as Record<string, unknown>
                           : {}),
-                        title: notification.title,
-                        body: notification.body,
+                        requestTitle: notification.title,
+                        requestBody: notification.body,
                       },
                       priority: "high",
-                      channelId: "incoming_requests",
-                      tag: `anyskill-matched-request-${requestId}`,
-                      collapseId: `anyskill-matched-request-${requestId}`,
+                      ttl: Math.ceil(RESPONSE_WINDOW_MS / 1000),
                     }
                   : {
                       title: notification.title,
                       body: notification.body,
                       data: notification.data ?? {},
-                      sound: "default",
+                      sound: type === "MATCHED_REQUEST" ? "incoming_request.wav" : "default",
                       priority: "high",
-                      channelId: "default",
+                      channelId: type === "MATCHED_REQUEST" ? "incoming_requests" : "default",
+                      ...(type === "MATCHED_REQUEST" ? { categoryId: "incoming_request" } : {}),
+                      ...(type === "MATCHED_REQUEST" && typeof requestId === "string"
+                        ? {
+                            tag: `anyskill-matched-request-${requestId}`,
+                            collapseId: `anyskill-matched-request-${requestId}`,
+                          }
+                        : {}),
                     }),
               }),
             });
