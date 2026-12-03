@@ -3,6 +3,7 @@ const path = require("node:path");
 const {
   AndroidConfig,
   withAndroidManifest,
+  withAppBuildGradle,
   withDangerousMod,
 } = require("expo/config-plugins");
 
@@ -46,6 +47,17 @@ function withIncomingRequestManifest(config) {
   });
 }
 
+function withFirebaseMessagingDependency(config) {
+  return withAppBuildGradle(config, (config) => {
+    const gradle = config.modResults;
+    const dependency = 'implementation "com.google.firebase:firebase-messaging:25.0.1"';
+    if (!gradle.contents.includes("com.google.firebase:firebase-messaging:")) {
+      gradle.contents = gradle.contents.replace(/dependencies\s*\{/, (match) => `${match}\n    ${dependency}`);
+    }
+    return config;
+  });
+}
+
 function withIncomingRequestService(config) {
   return withDangerousMod(config, ["android", async (config) => {
     const projectRoot = config.modRequest.projectRoot;
@@ -61,5 +73,5 @@ function withIncomingRequestService(config) {
 }
 
 module.exports = function withIncomingRequestFullScreen(config) {
-  return withIncomingRequestService(withIncomingRequestManifest(config));
+  return withIncomingRequestService(withFirebaseMessagingDependency(withIncomingRequestManifest(config)));
 };
