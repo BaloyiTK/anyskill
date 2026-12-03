@@ -22,6 +22,13 @@ check(location.isIosBackgroundLocationEnabled === true, "iOS background location
 const notifications = options("expo-notifications");
 check(Boolean(plugin("expo-notifications")), "expo-notifications config plugin is missing.");
 check(notifications.defaultChannel === "incoming_requests", "Incoming request notification channel must be incoming_requests.");
+check((config.plugins ?? []).includes("./plugins/withIncomingRequestFullScreen"), "Native full-screen incoming-request config plugin is missing.");
+const nativePushService = readFileSync(new URL("../apps/mobile/plugins/AnySkillFirebaseMessagingService.kt", import.meta.url), "utf8");
+const nativePushPlugin = readFileSync(new URL("../apps/mobile/plugins/withIncomingRequestFullScreen.js", import.meta.url), "utf8");
+check(nativePushService.includes("setFullScreenIntent(pendingIntent, true)"), "Native FCM service must post a full-screen incoming-request intent.");
+check(nativePushService.includes('data["type"] != "MATCHED_REQUEST"'), "Native FCM service must scope full-screen handling to matched requests.");
+check(nativePushPlugin.includes("USE_FULL_SCREEN_INTENT"), "Android manifest plugin must declare USE_FULL_SCREEN_INTENT.");
+check(mobileEntry.includes("anyskill://incoming-request/"), "App must route native incoming-request deep links.");
 const mobileEntry = readFileSync(new URL("../apps/mobile/App.tsx", import.meta.url), "utf8");
 const welcomeNativeMap = readFileSync(new URL("../apps/mobile/src/WelcomeMap.native.tsx", import.meta.url), "utf8");
 const pinNativeMap = readFileSync(new URL("../apps/mobile/src/MapPinPicker.native.tsx", import.meta.url), "utf8");
