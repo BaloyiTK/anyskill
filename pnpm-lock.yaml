@@ -168,6 +168,9 @@ importers:
       '@types/node':
         specifier: 24.19.2
         version: 24.19.2
+      '@expo/config-plugins':
+        specifier: 58.0.13
+        version: 58.0.13(typescript@6.0.3)
       '@types/react':
         specifier: 19.3.0
         version: 19.3.0
