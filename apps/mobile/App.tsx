@@ -567,6 +567,17 @@ export default function App() {
     // request after this Provider has already responded or the request closed.
     // The persisted API state, not the notification payload, is authoritative.
     try {
+      const availability = await apiRequest<{ isAvailable: boolean }>(
+        "/marketplace/provider-profile/availability",
+        {},
+        true,
+      );
+      if (!availability?.isAvailable) {
+        setActiveIncomingRequestId((activeId) => activeId === requestId ? null : activeId);
+        setPendingAcceptRequestId((pendingId) => pendingId === requestId ? null : pendingId);
+        setPendingIncomingPushId((pendingId) => pendingId === requestId ? null : pendingId);
+        return;
+      }
       const result = await apiRequest<{ items: Array<{ id: string; status: string; alreadyResponded: boolean }> }>(
         "/marketplace/incoming-requests",
         {},
@@ -697,32 +708,41 @@ export default function App() {
     setScreen("dashboard");
   }, [account?.id, roleSummary?.providerStatus, roleSummary?.seekerStatus, pendingIncomingPushId, screen]);
 
-  // Reconcile matches from the API while a Provider is online. Push delivery
-  // is an alerting channel only; the persisted match is the source of truth.
+  // Reconcile incoming matches whenever an approved Provider is signed in,
+  // regardless of the current AnySkill screen or selected marketplace mode.
+  // The server-side availability flag is authoritative; polling runs only while
+  // the app is foregrounded, while FCM handles background/lock-screen alerts.
   useEffect(() => {
-    if (!account || screen !== "dashboard" || activeTab !== "home" || mode !== "provider" || roleSummary?.providerStatus !== "ACTIVE") return;
+    if (!account || roleSummary?.providerStatus !== "ACTIVE") return;
     let active = true;
     let checking = false;
     const reconcile = async () => {
-      if (checking || activeIncomingRequestId) return;
+      if (!active || AppState.currentState !== "active" || checking || activeIncomingRequestId) return;
       checking = true;
       try {
         const profile = await apiRequest<{ isAvailable: boolean }>("/marketplace/provider-profile/availability", {}, true);
         if (!active || !profile?.isAvailable) return;
         const result = await apiRequest<{ items: Array<{ id: string; alreadyResponded: boolean }> }>("/marketplace/incoming-requests", {}, true);
-        if (!active) return;
+        if (!active || AppState.currentState !== "active") return;
         const next = result.items.find((item) =>
           !item.alreadyResponded && !dismissedIncomingRequestIds.current.has(item.id),
         );
         if (next) setActiveIncomingRequestId(next.id);
       } catch {
-        // Keep Home visible; the next reconciliation retries transient failures.
+        // Retry on the next interval or when the app returns to the foreground.
       } finally { checking = false; }
     };
     void reconcile();
     const interval = setInterval(() => { void reconcile(); }, 5000);
-    return () => { active = false; clearInterval(interval); };
-  }, [account?.id, screen, activeTab, mode, roleSummary?.providerStatus, activeIncomingRequestId]);
+    const appStateSubscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void reconcile();
+    });
+    return () => {
+      active = false;
+      clearInterval(interval);
+      appStateSubscription.remove();
+    };
+  }, [account?.id, roleSummary?.providerStatus, activeIncomingRequestId]);
 
 
   useEffect(() => {
