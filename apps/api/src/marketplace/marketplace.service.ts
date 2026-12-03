@@ -2774,21 +2774,26 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
               signal: AbortSignal.timeout(12_000),
               body: JSON.stringify({
                 to: device.expoPushToken,
-                title: notification.title,
-                body: notification.body,
-                data: notification.data ?? {},
-                sound: type === "MATCHED_REQUEST" ? "incoming_request.wav" : "default",
-                priority: "high",
-                channelId: type === "MATCHED_REQUEST" ? "incoming_requests" : "default",
-                ...(type === "MATCHED_REQUEST" ? { categoryId: "incoming_request" } : {}),
-                // Replace duplicate visible alerts for the same request and
-                // coalesce duplicate pushes while a device is offline.
-                ...(type === "MATCHED_REQUEST" && typeof requestId === "string"
+                // MATCHED_REQUEST is intentionally data-only on Android. The
+                // native AnySkill FCM service presents one full-screen intent;
+                // including Expo's notification title/body would make FCM
+                // auto-render a second, ordinary notification.
+                ...(type === "MATCHED_REQUEST"
                   ? {
+                      data: { ...(notification.data ?? {}), title: notification.title, body: notification.body },
+                      priority: "high",
+                      channelId: "incoming_requests",
                       tag: `anyskill-matched-request-${requestId}`,
                       collapseId: `anyskill-matched-request-${requestId}`,
                     }
-                  : {}),
+                  : {
+                      title: notification.title,
+                      body: notification.body,
+                      data: notification.data ?? {},
+                      sound: "default",
+                      priority: "high",
+                      channelId: "default",
+                    }),
               }),
             });
             const responseText = await response.text();
