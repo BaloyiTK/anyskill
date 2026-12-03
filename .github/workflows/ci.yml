@@ -109,5 +109,38 @@ jobs:
       - name: Verify native Expo configuration
         run: node scripts/check-expo-config.mjs /tmp/anyskill-expo-config.json
 
+      - name: Set up Java for Android native compilation
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Generate Android native project with CI-only Firebase config
+        run: |
+          cat > apps/mobile/google-services-ci.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "123456789012",
+              "project_id": "anyskill-ci-validation",
+              "storage_bucket": "anyskill-ci-validation.appspot.com"
+            },
+            "client": [{
+              "client_info": {
+                "mobilesdk_app_id": "1:123456789012:android:abcdef0123456789",
+                "android_client_info": { "package_name": "com.anyskill.mobile" }
+              },
+              "api_key": [{ "current_key": "ci-only-not-a-real-api-key" }],
+              "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+            }],
+            "configuration_version": "1"
+          }
+          JSON
+          pnpm --filter @anyskill/mobile exec expo prebuild --platform android --no-install --clean
+        env:
+          GOOGLE_SERVICES_JSON: google-services-ci.json
+
+      - name: Compile native Android incoming-request service
+        run: cd apps/mobile/android && ./gradlew :app:compileDebugKotlin --no-daemon
+
       - name: Type-check all workspaces
         run: pnpm typecheck
