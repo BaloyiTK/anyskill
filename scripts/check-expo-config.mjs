@@ -27,7 +27,7 @@ check(notifications.defaultChannel === "incoming_requests", "Incoming request no
 check((config.plugins ?? []).includes("./plugins/withIncomingRequestFullScreen"), "Native full-screen incoming-request config plugin is missing.");
 const nativePushService = readFileSync(new URL("../apps/mobile/plugins/AnySkillFirebaseMessagingService.kt", import.meta.url), "utf8");
 const nativePushPlugin = readFileSync(new URL("../apps/mobile/plugins/withIncomingRequestFullScreen.js", import.meta.url), "utf8");
-check(nativePushService.includes("setFullScreenIntent(pendingIntent, true)"), "Native FCM service must post a full-screen incoming-request intent.");
+check(nativePushService.includes(".setFullScreenIntent(") && nativePushService.includes("pendingIntent.takeIf") && nativePushService.includes("manager.canUseFullScreenIntent()"), "Native FCM service must request a full-screen incoming-request intent and respect Android full-screen permission.");
 check(nativePushService.includes('data["type"] != "MATCHED_REQUEST"'), "Native FCM service must scope full-screen handling to matched requests.");
 check(apiMarketplace.includes("requestTitle: notification.title") && apiMarketplace.includes("requestBody: notification.body"), "Android matched-request data must avoid Expo auto-present title/message keys.");
 check(apiMarketplace.includes('device.platform.toLowerCase() === "android"'), "Only Android matched-request pushes may use the data-only native presentation.");
