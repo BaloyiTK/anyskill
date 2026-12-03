@@ -4,7 +4,7 @@ const {
   AndroidConfig,
   withAndroidManifest,
   withDangerousMod,
-} = require("@expo/config-plugins");
+} = require("expo/config-plugins");
 
 const SERVICE_NAME = "com.anyskill.mobile.AnySkillFirebaseMessagingService";
 const EXPO_SERVICE_NAME = "expo.modules.notifications.service.ExpoFirebaseMessagingService";
