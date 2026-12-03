@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useAudioPlayer } from "expo-audio";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest } from "./api";
@@ -17,6 +18,25 @@ type Props = { platformHeader: ReactNode; requestId: string | null; onClose: () 
 
 export function IncomingRequestScreen({ platformHeader, requestId, onClose, onExpired, onAccepted }: Props) {
   const insets = useSafeAreaInsets();
+  const alertPlayer = useAudioPlayer(require("../assets/sounds/incoming_request.wav"));
+  alertPlayer.loop = true;
+
+  // The ringtone belongs to the visible incoming-request screen, not to push
+  // delivery. It repeats while this request is being reviewed and stops as
+  // soon as the screen/request is no longer active.
+  useEffect(() => {
+    if (requestId && request && !action && !expired) {
+      alertPlayer.loop = true;
+      alertPlayer.play();
+    } else {
+      alertPlayer.pause();
+      void alertPlayer.seekTo(0);
+    }
+    return () => {
+      alertPlayer.pause();
+      void alertPlayer.seekTo(0);
+    };
+  }, [requestId, request, action, expired, alertPlayer]);
   const [request, setRequest] = useState<IncomingRequest | null>(null);
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState<"accept" | "decline" | null>(null);
