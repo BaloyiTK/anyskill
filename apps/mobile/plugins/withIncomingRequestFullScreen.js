@@ -41,7 +41,6 @@ function withIncomingRequestManifest(config) {
     }
     mainActivity.$["android:showWhenLocked"] = "true";
     mainActivity.$["android:turnScreenOn"] = "true";
-    mainActivity.$["android:showOnLockScreen"] = "true";
     return config;
   });
 }
