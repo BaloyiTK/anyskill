@@ -19,7 +19,6 @@ type Props = { platformHeader: ReactNode; requestId: string | null; onClose: () 
 export function IncomingRequestScreen({ platformHeader, requestId, onClose, onExpired, onAccepted }: Props) {
   const insets = useSafeAreaInsets();
   const alertPlayer = useAudioPlayer(require("../assets/sounds/incoming_request.wav"));
-  const alertPlayerStatus = useAudioPlayerStatus(alertPlayer);
 
   const [request, setRequest] = useState<IncomingRequest | null>(null);
   const [loading, setLoading] = useState(false);
