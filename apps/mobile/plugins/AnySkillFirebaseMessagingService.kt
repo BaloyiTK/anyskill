@@ -18,13 +18,27 @@ import expo.modules.notifications.service.ExpoFirebaseMessagingService
  */
 class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
   override fun onMessageReceived(remoteMessage: RemoteMessage) {
-    if (remoteMessage.data["type"] != "MATCHED_REQUEST" || isAppInForeground()) {
+    if (remoteMessage.data["type"] != "MATCHED_REQUEST") {
       super.onMessageReceived(remoteMessage)
       return
     }
 
     val requestId = remoteMessage.data["requestId"]
     if (requestId.isNullOrBlank()) {
+      super.onMessageReceived(remoteMessage)
+      return
+    }
+
+    // FCM can redeliver a message. Persist a per-request receipt before
+    // delegating or posting so a duplicate never launches a second screen.
+    val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+    val receiptKey = "matched_request_$requestId"
+    val previousReceipt = preferences.getLong(receiptKey, 0L)
+    val now = System.currentTimeMillis()
+    if (previousReceipt > 0L && now - previousReceipt < DEDUPE_WINDOW_MS) return
+    preferences.edit().putLong(receiptKey, now).apply()
+
+    if (isAppInForeground()) {
       super.onMessageReceived(remoteMessage)
       return
     }
@@ -96,5 +110,7 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
 
   companion object {
     private const val CHANNEL_ID = "incoming_requests"
+    private const val PREFERENCES = "anyskill_incoming_requests"
+    private const val DEDUPE_WINDOW_MS = 24 * 60 * 60 * 1000L
   }
 }
