@@ -74,7 +74,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   // delivery. It repeats while this request is being reviewed and stops as
   // soon as the screen/request is no longer active.
   useEffect(() => {
-    if (requestId && hasRequest && !action && !expired) {
+    if (requestId && (loading || hasRequest) && !action && !expired) {
       alertPlayer.loop = true;
       alertPlayer.play();
     } else {
@@ -85,7 +85,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       alertPlayer.pause();
       void alertPlayer.seekTo(0);
     };
-  }, [requestId, hasRequest, action, expired, alertPlayer]);
+  }, [requestId, loading, hasRequest, action, expired, alertPlayer]);
 
   useEffect(() => {
     if (!requestId || !expired || expiredRequestIdRef.current === requestId) return;
