@@ -37,6 +37,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MarketplaceService.name);
   private worker: ReturnType<typeof setInterval> | undefined;
   private workerRunning = false;
+  private readonly incomingRequestReminderNextAt = new Map<string, number>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -2361,6 +2362,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       await this.expandExpiredWaves();
       await this.retryExhaustedRequests();
       await this.dispatchPendingNotifications();
+      await this.dispatchIncomingRequestReminders();
       await this.dispatchPendingWelcomeEmails();
       await this.pollExpoPushReceipts();
     } catch (error) {
@@ -2701,6 +2703,105 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       });
       if (claim.count === 0) continue;
       await this.dispatchNextWave(request.id, request.matchingWave + 1);
+    }
+  }
+
+  private async dispatchIncomingRequestReminders() {
+    // Android notification-channel sounds are one-shot. Re-send a high-priority
+    // push for an unanswered match while it remains actionable. The same Android
+    // notification tag updates the existing tray item instead of stacking alerts.
+    const now = Date.now();
+    const reminderIntervalMs = 30_000;
+    const reminderWindowStart = new Date(now - reminderIntervalMs);
+    const activeMatches = await this.prisma.requestMatch.findMany({
+      where: {
+        status: "NOTIFIED",
+        notifiedAt: {
+          lte: reminderWindowStart,
+          gt: new Date(now - RESPONSE_WINDOW_MS),
+        },
+        providerId: { not: null },
+        request: { is: { status: "OPEN" } },
+      },
+      select: {
+        id: true,
+        requestId: true,
+        providerId: true,
+        wave: true,
+        notifiedAt: true,
+      },
+      take: 100,
+    });
+
+    const activeIds = new Set(activeMatches.map((match) => match.id));
+    for (const matchId of this.incomingRequestReminderNextAt.keys()) {
+      if (!activeIds.has(matchId)) this.incomingRequestReminderNextAt.delete(matchId);
+    }
+
+    for (const match of activeMatches) {
+      const providerId = match.providerId;
+      if (!providerId) continue;
+      const deadline = match.notifiedAt.getTime() + RESPONSE_WINDOW_MS;
+      if (now >= deadline) {
+        this.incomingRequestReminderNextAt.delete(match.id);
+        continue;
+      }
+      const nextAt = this.incomingRequestReminderNextAt.get(match.id) ?? match.notifiedAt.getTime() + reminderIntervalMs;
+      if (now < nextAt) continue;
+
+      // Only keep alerting Providers who are still online. A change to offline
+      // availability, an accepted/declined response, cancellation, or expiry
+      // removes the match from this worker query and stops subsequent reminders.
+      const profile = await this.prisma.providerProfile.findUnique({
+        where: { userId: providerId },
+        select: { isAvailable: true },
+      });
+      if (!profile?.isAvailable) {
+        this.incomingRequestReminderNextAt.delete(match.id);
+        continue;
+      }
+
+      const devices = await this.prisma.pushDevice.findMany({
+        where: { userId: providerId, platform: "android" },
+        select: { expoPushToken: true },
+      });
+      this.incomingRequestReminderNextAt.set(match.id, now + reminderIntervalMs);
+      if (devices.length === 0) continue;
+
+      const ttl = Math.max(1, Math.ceil((deadline - now) / 1000));
+      for (const device of devices) {
+        try {
+          const response = await fetch("https://exp.host/--/api/v2/push/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            signal: AbortSignal.timeout(12_000),
+            body: JSON.stringify({
+              to: device.expoPushToken,
+              title: "Incoming AnySkill service request",
+              body: "This request is still waiting for your response. Open AnySkill to Accept or Decline.",
+              data: {
+                type: "MATCHED_REQUEST",
+                requestId: match.requestId,
+                wave: match.wave,
+                reminder: true,
+              },
+              sound: "incoming_request.wav",
+              priority: "high",
+              channelId: "incoming_requests",
+              categoryId: "incoming_request",
+              ttl,
+              tag: `anyskill-matched-request-${match.requestId}`,
+              collapseId: `anyskill-matched-request-${match.requestId}`,
+            }),
+          });
+          if (!response.ok) {
+            const detail = (await response.text()).slice(0, 300);
+            this.logger.warn(`Incoming request reminder was not accepted by Expo for match ${match.id}: HTTP ${response.status} ${detail}`);
+          }
+        } catch (error) {
+          this.logger.warn(`Incoming request reminder failed for match ${match.id}: ${String(error)}`);
+        }
+      }
     }
   }
 
