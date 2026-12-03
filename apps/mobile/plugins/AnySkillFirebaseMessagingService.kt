@@ -34,18 +34,21 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
     // delegating or posting so a duplicate never launches a second screen.
     val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
     val receiptKey = "matched_request_$requestId"
-    val previousReceipt = preferences.getLong(receiptKey, 0L)
     val now = System.currentTimeMillis()
-    if (previousReceipt > 0L && now - previousReceipt < DEDUPE_WINDOW_MS) return
-    preferences.edit().putLong(receiptKey, now).apply()
+    synchronized(preferences) {
+      val previousReceipt = preferences.getLong(receiptKey, 0L)
+      if (previousReceipt > 0L && now - previousReceipt < DEDUPE_WINDOW_MS) return
 
-    val keyguard = getSystemService(KeyguardManager::class.java)
-    if (isAppInForeground() && keyguard?.isKeyguardLocked != true) {
-      super.onMessageReceived(remoteMessage)
-      return
+      val keyguard = getSystemService(KeyguardManager::class.java)
+      if (isAppInForeground() && keyguard?.isKeyguardLocked != true) {
+        super.onMessageReceived(remoteMessage)
+      } else {
+        showIncomingRequest(requestId, remoteMessage.data)
+      }
+
+      // Record only after the message has been handed to Expo or posted natively.
+      preferences.edit().putLong(receiptKey, now).apply()
     }
-
-    showIncomingRequest(requestId, remoteMessage.data)
   }
 
   private fun isAppInForeground(): Boolean {
@@ -81,8 +84,15 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
       .setContentIntent(pendingIntent)
-      .setFullScreenIntent(pendingIntent, true)
-      .setOngoing(true)
+      // Android 14+ may revoke full-screen access for apps that are not
+      // eligible calling/alarm apps. Keep a high-priority lock-screen
+      // notification as the supported fallback when access is unavailable.
+      .setFullScreenIntent(
+        pendingIntent.takeIf {
+          Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent()
+        },
+        true
+      )
       .setAutoCancel(true)
       .setTimeoutAfter(300_000L)
       .build()
@@ -111,7 +121,7 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
   }
 
   companion object {
-    private const val CHANNEL_ID = "incoming_requests"
+    private const val CHANNEL_ID = "anyskill_incoming_request_alerts"
     private const val PREFERENCES = "anyskill_incoming_requests"
     private const val DEDUPE_WINDOW_MS = 24 * 60 * 60 * 1000L
   }
