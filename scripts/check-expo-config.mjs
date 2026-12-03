@@ -5,6 +5,7 @@ if (!file) throw new Error("Usage: node scripts/check-expo-config.mjs <expo-conf
 const config = JSON.parse(readFileSync(file, "utf8"));
 const errors = [];
 const check = (condition, message) => { if (!condition) errors.push(message); };
+const mobileEntry = readFileSync(new URL("../apps/mobile/App.tsx", import.meta.url), "utf8");
 const plugin = (name) => (config.plugins ?? []).find((entry) => (Array.isArray(entry) ? entry[0] : entry) === name);
 const options = (name) => { const entry = plugin(name); return Array.isArray(entry) ? entry[1] ?? {} : {}; };
 
@@ -29,7 +30,6 @@ check(nativePushService.includes("setFullScreenIntent(pendingIntent, true)"), "N
 check(nativePushService.includes('data["type"] != "MATCHED_REQUEST"'), "Native FCM service must scope full-screen handling to matched requests.");
 check(nativePushPlugin.includes("USE_FULL_SCREEN_INTENT"), "Android manifest plugin must declare USE_FULL_SCREEN_INTENT.");
 check(mobileEntry.includes("incoming-request"), "App must route native incoming-request deep links.");
-const mobileEntry = readFileSync(new URL("../apps/mobile/App.tsx", import.meta.url), "utf8");
 const welcomeNativeMap = readFileSync(new URL("../apps/mobile/src/WelcomeMap.native.tsx", import.meta.url), "utf8");
 const pinNativeMap = readFileSync(new URL("../apps/mobile/src/MapPinPicker.native.tsx", import.meta.url), "utf8");
 check(welcomeNativeMap.includes("provider={PROVIDER_GOOGLE}"), "Welcome map must explicitly use Google Maps on native platforms.");
