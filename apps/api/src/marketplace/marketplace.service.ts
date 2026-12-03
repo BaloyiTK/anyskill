@@ -2780,7 +2780,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
                 // auto-render a second, ordinary notification.
                 ...(type === "MATCHED_REQUEST"
                   ? {
-                      data: { ...(notification.data ?? {}), title: notification.title, body: notification.body },
+                      data: {
+                        ...(notification.data && typeof notification.data === "object" && !Array.isArray(notification.data)
+                          ? notification.data as Record<string, unknown>
+                          : {}),
+                        title: notification.title,
+                        body: notification.body,
+                      },
                       priority: "high",
                       channelId: "incoming_requests",
                       tag: `anyskill-matched-request-${requestId}`,
