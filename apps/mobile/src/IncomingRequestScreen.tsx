@@ -69,13 +69,14 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   }, [request?.responseDeadlineAt]);
 
   const expired = Boolean(request?.responseDeadlineAt && new Date(request.responseDeadlineAt).getTime() <= Date.now());
+  const hasRequest = Boolean(request);
 
   // The ringtone belongs to the visible   // Preserve the previously working ringtone behavior. The incoming screen
   // starts playback as soon as its loading state begins and keeps looping while
   // the request remains active. Do not gate playback on audio status polling or
   // an asynchronous audio-mode transition.
   useEffect(() => {
-    if (requestId && (loading || Boolean(request)) && !action && !expired) {
+    if (requestId && (loading || hasRequest) && !action && !expired) {
       alertPlayer.loop = true;
       alertPlayer.play();
     } else {
@@ -86,7 +87,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       alertPlayer.pause();
       void alertPlayer.seekTo(0);
     };
-  }, [requestId, loading, request, action, expired, alertPlayer]);|| !expired || expiredRequestIdRef.current === requestId) return;
+  }, [requestId, loading, hasRequest, action, expired, alertPlayer]);|| !expired || expiredRequestIdRef.current === requestId) return;
     expiredRequestIdRef.current = requestId;
     onExpired(requestId);
   }, [requestId, expired, onExpired]);
