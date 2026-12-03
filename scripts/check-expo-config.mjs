@@ -30,7 +30,7 @@ const nativePushPlugin = readFileSync(new URL("../apps/mobile/plugins/withIncomi
 check(nativePushService.includes("setFullScreenIntent(pendingIntent, true)"), "Native FCM service must post a full-screen incoming-request intent.");
 check(nativePushService.includes('data["type"] != "MATCHED_REQUEST"'), "Native FCM service must scope full-screen handling to matched requests.");
 check(apiMarketplace.includes("requestTitle: notification.title") && apiMarketplace.includes("requestBody: notification.body"), "Android matched-request data must avoid Expo auto-present title/message keys.");
-check(apiMarketplace.includes('device.platform === "ANDROID"'), "Only Android matched-request pushes may use the data-only native presentation.");
+check(apiMarketplace.includes('device.platform.toLowerCase() === "android"'), "Only Android matched-request pushes may use the data-only native presentation.");
 check(nativePushPlugin.includes("USE_FULL_SCREEN_INTENT"), "Android manifest plugin must declare USE_FULL_SCREEN_INTENT.");
 check(mobileEntry.includes("incoming-request"), "App must route native incoming-request deep links.");
 const welcomeNativeMap = readFileSync(new URL("../apps/mobile/src/WelcomeMap.native.tsx", import.meta.url), "utf8");
