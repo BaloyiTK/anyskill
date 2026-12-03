@@ -55,7 +55,8 @@
         {
           "iosUrlScheme": "com.googleusercontent.apps.356835014396-hgvis5qutdonmvvklj0fh9jseuk75fuf"
         }
-      ]
+      ],
+      "./plugins/withIncomingRequestFullScreen"
     ],
     "ios": {
       "supportsTablet": true,
