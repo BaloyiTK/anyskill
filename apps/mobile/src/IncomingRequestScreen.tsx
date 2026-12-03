@@ -69,7 +69,6 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   }, [request?.responseDeadlineAt]);
 
   const expired = Boolean(request?.responseDeadlineAt && new Date(request.responseDeadlineAt).getTime() <= Date.now());
-  const hasRequest = Boolean(request);
 
   // The ringtone belongs to the visible incoming-request screen, not to push
   // delivery. It repeats while this request is being reviewed and stops as
