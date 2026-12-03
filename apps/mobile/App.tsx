@@ -611,12 +611,14 @@ export default function App() {
   // trust the push payload as the source of request state.
   useEffect(() => {
     if (Platform.OS === "web") return;
-    const acceptIncomingUrl = (url: string | null) => {
+    const acceptIncomingUrl = (url: string | null | undefined) => {
       if (!url) return;
       const match = /^anyskill:\/\/incoming-request\/([^/?#]+)/.exec(url);
       if (!match) return;
+      const encodedRequestId = match[1];
+      if (!encodedRequestId) return;
       try {
-        pendingNativeIncomingRequestId.current = decodeURIComponent(match[1]);
+        pendingNativeIncomingRequestId.current = decodeURIComponent(encodedRequestId);
         setNativeIncomingLinkRevision((revision) => revision + 1);
       } catch {
         // Ignore malformed notification deep links.
