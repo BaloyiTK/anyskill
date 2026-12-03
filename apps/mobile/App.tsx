@@ -191,6 +191,8 @@ export default function App() {
   const [pendingAcceptRequestId, setPendingAcceptRequestId] = useState<string | null>(null);
   const [pendingIncomingPushId, setPendingIncomingPushId] = useState<string | null>(null);
   const [activeIncomingRequestId, setActiveIncomingRequestId] = useState<string | null>(null);
+  const pendingNativeIncomingRequestId = useRef<string | null>(null);
+  const [nativeIncomingLinkRevision, setNativeIncomingLinkRevision] = useState(0);
   const [pendingProviderJobId, setPendingProviderJobId] = useState<string | null>(null);
   const [pendingProviderOfferRequestId, setPendingProviderOfferRequestId] = useState<string | null>(null);
   const [providerOfferPreparing, setProviderOfferPreparing] = useState(false);
@@ -603,6 +605,35 @@ export default function App() {
     setPendingAcceptRequestId(requestId);
     setPendingIncomingPushId(requestId);
   };
+
+  // Native Android full-screen notifications launch MainActivity with this URL.
+  // Resolve the request from the authenticated API after session restoration; never
+  // trust the push payload as the source of request state.
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const acceptIncomingUrl = (url: string | null) => {
+      if (!url) return;
+      const match = /^anyskill:\/\/incoming-request\/([^/?#]+)/.exec(url);
+      if (!match) return;
+      try {
+        pendingNativeIncomingRequestId.current = decodeURIComponent(match[1]);
+        setNativeIncomingLinkRevision((revision) => revision + 1);
+      } catch {
+        // Ignore malformed notification deep links.
+      }
+    };
+    void Linking.getInitialURL().then(acceptIncomingUrl).catch(() => undefined);
+    const subscription = Linking.addEventListener("url", ({ url }) => acceptIncomingUrl(url));
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (startupChecking || !account || roleSummary?.providerStatus !== "ACTIVE") return;
+    const requestId = pendingNativeIncomingRequestId.current;
+    if (!requestId) return;
+    pendingNativeIncomingRequestId.current = null;
+    void openMatchedRequest(requestId);
+  }, [nativeIncomingLinkRevision, startupChecking, account?.id, roleSummary?.providerStatus]);
 
   const openProviderOffer = (requestId: string) => {
     if (!requestId) return;
