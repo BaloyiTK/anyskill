@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
+import { useAudioPlayer } from "expo-audio";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest } from "./api";
@@ -70,58 +70,23 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
   const expired = Boolean(request?.responseDeadlineAt && new Date(request.responseDeadlineAt).getTime() <= Date.now());
 
-  // The ringtone belongs to the visible incoming-request screen, not to push
-  // delivery. It repeats while this request is being reviewed and stops as
-  // soon as the screen/request is no longer active.
+  // The ringtone belongs to the visible   // Preserve the previously working ringtone behavior. The incoming screen
+  // starts playback as soon as its loading state begins and keeps looping while
+  // the request remains active. Do not gate playback on audio status polling or
+  // an asynchronous audio-mode transition.
   useEffect(() => {
-    let active = true;
-    const shouldRing = Boolean(requestId) && !action && !expired;
-
-    // The modal is visible as soon as requestId is set. Do not make ringtone
-    // playback depend on the API request being loaded successfully: the alert
-    // must still sound while the request details are loading or retrying.
-    if (!shouldRing) {
+    if (requestId && (loading || Boolean(request)) && !action && !expired) {
+      alertPlayer.loop = true;
+      alertPlayer.play();
+    } else {
       alertPlayer.pause();
       void alertPlayer.seekTo(0);
-      return () => {
-        active = false;
-      };
     }
-
-    // expo-audio loads bundled assets asynchronously. Calling play() before
-    // isLoaded can silently do nothing, so wait for the player's load status.
-    if (alertPlayerStatus.error) {
-      console.warn("[AnySkill incoming request] Ringtone failed to load/play.", alertPlayerStatus.error);
-      return () => {
-        active = false;
-      };
-    }
-    if (!alertPlayerStatus.isLoaded) {
-      return () => {
-        active = false;
-      };
-    }
-
-    void setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "doNotMix" })
-      .then(() => {
-        if (!active) return;
-        alertPlayer.volume = 1;
-        alertPlayer.loop = true;
-        alertPlayer.play();
-      })
-      .catch((error) => {
-        console.warn("[AnySkill incoming request] Could not configure ringtone audio mode.", error);
-      });
-
     return () => {
-      active = false;
       alertPlayer.pause();
       void alertPlayer.seekTo(0);
     };
-  }, [requestId, action, expired, alertPlayer, alertPlayerStatus.isLoaded, alertPlayerStatus.error]);
-
-  useEffect(() => {
-    if (!requestId || !expired || expiredRequestIdRef.current === requestId) return;
+  }, [requestId, loading, request, action, expired, alertPlayer]);|| !expired || expiredRequestIdRef.current === requestId) return;
     expiredRequestIdRef.current = requestId;
     onExpired(requestId);
   }, [requestId, expired, onExpired]);
