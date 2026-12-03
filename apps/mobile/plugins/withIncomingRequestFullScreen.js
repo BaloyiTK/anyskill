@@ -11,7 +11,8 @@ const EXPO_SERVICE_NAME = "expo.modules.notifications.service.ExpoFirebaseMessag
 
 function withIncomingRequestManifest(config) {
   return withAndroidManifest(config, (config) => {
-    const manifest = config.modResults;
+    const androidManifest = config.modResults;
+    const manifest = androidManifest.manifest;
     manifest.$["xmlns:tools"] = manifest.$["xmlns:tools"] || "http://schemas.android.com/tools";
 
     const permissions = manifest["uses-permission"] || (manifest["uses-permission"] = []);
@@ -19,7 +20,7 @@ function withIncomingRequestManifest(config) {
       permissions.push({ $: { "android:name": "android.permission.USE_FULL_SCREEN_INTENT" } });
     }
 
-    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
+    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(androidManifest);
     const services = application.service || (application.service = []);
     if (!services.some((item) => item.$?.["android:name"] === EXPO_SERVICE_NAME && item.$?.["tools:node"] === "remove")) {
       services.push({ $: { "android:name": EXPO_SERVICE_NAME, "tools:node": "remove" } });
