@@ -68,12 +68,13 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   }, [request?.responseDeadlineAt]);
 
   const expired = Boolean(request?.responseDeadlineAt && new Date(request.responseDeadlineAt).getTime() <= Date.now());
+  const hasRequest = Boolean(request);
 
   // The ringtone belongs to the visible incoming-request screen, not to push
   // delivery. It repeats while this request is being reviewed and stops as
   // soon as the screen/request is no longer active.
   useEffect(() => {
-    if (requestId && request && !action && !expired) {
+    if (requestId && hasRequest && !action && !expired) {
       alertPlayer.loop = true;
       alertPlayer.play();
     } else {
@@ -84,7 +85,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       alertPlayer.pause();
       void alertPlayer.seekTo(0);
     };
-  }, [requestId, request, action, expired, alertPlayer]);
+  }, [requestId, hasRequest, action, expired, alertPlayer]);
 
   useEffect(() => {
     if (!requestId || !expired || expiredRequestIdRef.current === requestId) return;
