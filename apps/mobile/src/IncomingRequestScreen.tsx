@@ -87,7 +87,10 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       alertPlayer.pause();
       void alertPlayer.seekTo(0);
     };
-  }, [requestId, loading, hasRequest, action, expired, alertPlayer]);|| !expired || expiredRequestIdRef.current === requestId) return;
+  }, [requestId, loading, hasRequest, action, expired, alertPlayer]);
+
+  useEffect(() => {
+    if (!requestId || !expired || expiredRequestIdRef.current === requestId) return;
     expiredRequestIdRef.current = requestId;
     onExpired(requestId);
   }, [requestId, expired, onExpired]);
