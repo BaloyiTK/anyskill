@@ -30,8 +30,8 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
       return
     }
 
-    // FCM can redeliver a message. Persist a per-request receipt before
-    // delegating or posting so a duplicate never launches a second screen.
+    // FCM can redeliver a message. Serialize receipt checks and persist only
+    // after the message has been handed to Expo or posted natively.
     val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
     val receiptKey = "matched_request_$requestId"
     val now = System.currentTimeMillis()
