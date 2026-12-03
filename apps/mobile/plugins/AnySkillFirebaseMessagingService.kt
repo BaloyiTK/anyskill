@@ -7,8 +7,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ProcessLifecycleOwner
+import android.app.ActivityManager
+import android.media.AudioAttributes
 import com.google.firebase.messaging.RemoteMessage
 import expo.modules.notifications.service.ExpoFirebaseMessagingService
 
@@ -32,8 +32,11 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
     showIncomingRequest(requestId, remoteMessage.data)
   }
 
-  private fun isAppInForeground(): Boolean =
-    ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+  private fun isAppInForeground(): Boolean {
+    val processInfo = ActivityManager.RunningAppProcessInfo()
+    ActivityManager.getMyMemoryState(processInfo)
+    return processInfo.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+  }
 
   private fun showIncomingRequest(requestId: String, data: Map<String, String>) {
     val manager = getSystemService(NotificationManager::class.java)
@@ -65,6 +68,7 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
       .setFullScreenIntent(pendingIntent, true)
       .setOngoing(true)
       .setAutoCancel(true)
+      .setTimeoutAfter(300_000L)
       .build()
 
     manager.notify("anyskill-incoming-$requestId", requestId.hashCode(), notification)
@@ -79,7 +83,12 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
     ).apply {
       description = "Immediate alerts for new AnySkill service requests."
       lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-      setSound(null, null)
+      val ringtone = Uri.parse("android.resource://$packageName/raw/incoming_request")
+      val audioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+      setSound(ringtone, audioAttributes)
       enableVibration(true)
     }
     manager.createNotificationChannel(channel)
