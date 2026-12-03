@@ -2777,7 +2777,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
                 // Android matched requests are data-only so the native FCM
                 // service can create the sole full-screen notification. iOS
                 // keeps its standard visible notification payload.
-                ...(type === "MATCHED_REQUEST" && device.platform === "ANDROID"
+                ...(type === "MATCHED_REQUEST" && device.platform.toLowerCase() === "android"
                   ? {
                       data: {
                         ...(notification.data && typeof notification.data === "object" && !Array.isArray(notification.data)
