@@ -54,13 +54,13 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
     return processInfo.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
   }
 
-  private fun showIncomingRequest(requestId: String, data: Map<String, String>) {
+  private fun showIncomingRequest(requestId: String, payload: Map<String, String>) {
     val manager = getSystemService(NotificationManager::class.java)
     ensureIncomingChannel(manager)
 
     val incomingIntent = Intent(this, MainActivity::class.java).apply {
       action = Intent.ACTION_VIEW
-      data = Uri.parse("anyskill://incoming-request/$requestId")
+      this.data = Uri.parse("anyskill://incoming-request/$requestId")
       flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
     }
     val pendingIntent = PendingIntent.getActivity(
@@ -70,8 +70,8 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    val title = data["requestTitle"]?.takeIf { it.isNotBlank() } ?: "Incoming AnySkill request"
-    val body = data["requestBody"]?.takeIf { it.isNotBlank() } ?: "A new service request is waiting for your response."
+    val title = payload["requestTitle"]?.takeIf { it.isNotBlank() } ?: "Incoming AnySkill request"
+    val body = payload["requestBody"]?.takeIf { it.isNotBlank() } ?: "A new service request is waiting for your response."
     val notification = NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info)
       .setContentTitle(title)
