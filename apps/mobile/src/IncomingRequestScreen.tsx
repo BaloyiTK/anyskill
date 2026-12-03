@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest } from "./api";
@@ -19,6 +19,7 @@ type Props = { platformHeader: ReactNode; requestId: string | null; onClose: () 
 export function IncomingRequestScreen({ platformHeader, requestId, onClose, onExpired, onAccepted }: Props) {
   const insets = useSafeAreaInsets();
   const alertPlayer = useAudioPlayer(require("../assets/sounds/incoming_request.wav"));
+  const alertPlayerStatus = useAudioPlayerStatus(alertPlayer);
 
   const [request, setRequest] = useState<IncomingRequest | null>(null);
   const [loading, setLoading] = useState(false);
@@ -75,28 +76,50 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   // soon as the screen/request is no longer active.
   useEffect(() => {
     let active = true;
-    if (requestId && (loading || hasRequest) && !action && !expired) {
-      // Explicitly acquire notification-style audio focus before starting the
-      // ringtone. Relying on the platform default can leave playback muted on
-      // Android when the incoming screen is opened from a push event.
-      void setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "doNotMix" })
-        .then(() => {
-          if (!active) return;
-          alertPlayer.volume = 1;
-          alertPlayer.loop = true;
-          alertPlayer.play();
-        })
-        .catch((error) => console.warn("[AnySkill incoming request] Could not start ringtone audio mode.", error));
-    } else {
+    const shouldRing = Boolean(requestId) && !action && !expired;
+
+    // The modal is visible as soon as requestId is set. Do not make ringtone
+    // playback depend on the API request being loaded successfully: the alert
+    // must still sound while the request details are loading or retrying.
+    if (!shouldRing) {
       alertPlayer.pause();
       void alertPlayer.seekTo(0);
+      return () => {
+        active = false;
+      };
     }
+
+    // expo-audio loads bundled assets asynchronously. Calling play() before
+    // isLoaded can silently do nothing, so wait for the player's load status.
+    if (alertPlayerStatus.error) {
+      console.warn("[AnySkill incoming request] Ringtone failed to load/play.", alertPlayerStatus.error);
+      return () => {
+        active = false;
+      };
+    }
+    if (!alertPlayerStatus.isLoaded) {
+      return () => {
+        active = false;
+      };
+    }
+
+    void setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "doNotMix" })
+      .then(() => {
+        if (!active) return;
+        alertPlayer.volume = 1;
+        alertPlayer.loop = true;
+        alertPlayer.play();
+      })
+      .catch((error) => {
+        console.warn("[AnySkill incoming request] Could not configure ringtone audio mode.", error);
+      });
+
     return () => {
       active = false;
       alertPlayer.pause();
       void alertPlayer.seekTo(0);
     };
-  }, [requestId, loading, hasRequest, action, expired, alertPlayer]);
+  }, [requestId, action, expired, alertPlayer, alertPlayerStatus.isLoaded, alertPlayerStatus.error]);
 
   useEffect(() => {
     if (!requestId || !expired || expiredRequestIdRef.current === requestId) return;
