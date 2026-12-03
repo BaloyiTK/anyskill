@@ -33,7 +33,9 @@ if (Platform.OS !== "web") {
         shouldShowAlert: !matchedRequest,
         shouldShowBanner: !matchedRequest,
         shouldShowList: true,
-        shouldPlaySound: true,
+        // Foreground incoming-request audio is looped by IncomingRequestScreen.
+        // Background delivery retains the single notification sound.
+        shouldPlaySound: !matchedRequest,
         shouldSetBadge: false,
       };
     },
