@@ -1,0 +1,65 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const {
+  AndroidConfig,
+  withAndroidManifest,
+  withDangerousMod,
+} = require("@expo/config-plugins");
+
+const SERVICE_NAME = "com.anyskill.mobile.AnySkillFirebaseMessagingService";
+const EXPO_SERVICE_NAME = "expo.modules.notifications.service.ExpoFirebaseMessagingService";
+
+function withIncomingRequestManifest(config) {
+  return withAndroidManifest(config, (config) => {
+    const manifest = config.modResults;
+    manifest.$["xmlns:tools"] = manifest.$["xmlns:tools"] || "http://schemas.android.com/tools";
+
+    const permissions = manifest["uses-permission"] || (manifest["uses-permission"] = []);
+    if (!permissions.some((item) => item.$?.["android:name"] === "android.permission.USE_FULL_SCREEN_INTENT")) {
+      permissions.push({ $: { "android:name": "android.permission.USE_FULL_SCREEN_INTENT" } });
+    }
+
+    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
+    const services = application.service || (application.service = []);
+    if (!services.some((item) => item.$?.["android:name"] === EXPO_SERVICE_NAME && item.$?.["tools:node"] === "remove")) {
+      services.push({ $: { "android:name": EXPO_SERVICE_NAME, "tools:node": "remove" } });
+    }
+    if (!services.some((item) => item.$?.["android:name"] === SERVICE_NAME)) {
+      services.push({
+        $: { "android:name": SERVICE_NAME, "android:exported": "false" },
+        "intent-filter": [{
+          action: [{ $: { "android:name": "com.google.firebase.MESSAGING_EVENT" } }],
+        }],
+      });
+    }
+
+    const mainActivity = (application.activity || []).find((item) =>
+      (item.$?.["android:name"] || "").endsWith(".MainActivity")
+    );
+    if (!mainActivity) {
+      throw new Error("AnySkill full-screen incoming requests could not find the generated MainActivity.");
+    }
+    mainActivity.$["android:showWhenLocked"] = "true";
+    mainActivity.$["android:turnScreenOn"] = "true";
+    mainActivity.$["android:showOnLockScreen"] = "true";
+    return config;
+  });
+}
+
+function withIncomingRequestService(config) {
+  return withDangerousMod(config, ["android", async (config) => {
+    const projectRoot = config.modRequest.projectRoot;
+    const source = path.join(__dirname, "AnySkillFirebaseMessagingService.kt");
+    const destination = path.join(
+      projectRoot,
+      "android/app/src/main/java/com/anyskill/mobile/AnySkillFirebaseMessagingService.kt"
+    );
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.copyFileSync(source, destination);
+    return config;
+  }]);
+}
+
+module.exports = function withIncomingRequestFullScreen(config) {
+  return withIncomingRequestService(withIncomingRequestManifest(config));
+};
