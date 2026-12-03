@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useAudioPlayer } from "expo-audio";
+import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest } from "./api";
@@ -74,14 +74,25 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   // delivery. It repeats while this request is being reviewed and stops as
   // soon as the screen/request is no longer active.
   useEffect(() => {
+    let active = true;
     if (requestId && (loading || hasRequest) && !action && !expired) {
-      alertPlayer.loop = true;
-      alertPlayer.play();
+      // Explicitly acquire notification-style audio focus before starting the
+      // ringtone. Relying on the platform default can leave playback muted on
+      // Android when the incoming screen is opened from a push event.
+      void setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "doNotMix" })
+        .then(() => {
+          if (!active) return;
+          alertPlayer.volume = 1;
+          alertPlayer.loop = true;
+          alertPlayer.play();
+        })
+        .catch((error) => console.warn("[AnySkill incoming request] Could not start ringtone audio mode.", error));
     } else {
       alertPlayer.pause();
       void alertPlayer.seekTo(0);
     }
     return () => {
+      active = false;
       alertPlayer.pause();
       void alertPlayer.seekTo(0);
     };
