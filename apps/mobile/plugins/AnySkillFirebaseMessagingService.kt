@@ -54,8 +54,8 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    val title = data["title"]?.takeIf { it.isNotBlank() } ?: "Incoming AnySkill request"
-    val body = data["body"]?.takeIf { it.isNotBlank() } ?: "A new service request is waiting for your response."
+    val title = data["requestTitle"]?.takeIf { it.isNotBlank() } ?: "Incoming AnySkill request"
+    val body = data["requestBody"]?.takeIf { it.isNotBlank() } ?: "A new service request is waiting for your response."
     val notification = NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info)
       .setContentTitle(title)
