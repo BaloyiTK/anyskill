@@ -1,5 +1,6 @@
 package com.anyskill.mobile
 
+import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -38,7 +39,8 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
     if (previousReceipt > 0L && now - previousReceipt < DEDUPE_WINDOW_MS) return
     preferences.edit().putLong(receiptKey, now).apply()
 
-    if (isAppInForeground()) {
+    val keyguard = getSystemService(KeyguardManager::class.java)
+    if (isAppInForeground() && keyguard?.isKeyguardLocked != true) {
       super.onMessageReceived(remoteMessage)
       return
     }
