@@ -25,13 +25,11 @@ const notifications = options("expo-notifications");
 check(Boolean(plugin("expo-notifications")), "expo-notifications config plugin is missing.");
 check(notifications.defaultChannel === "incoming_requests", "Incoming request notification channel must be incoming_requests.");
 check((config.plugins ?? []).includes("./plugins/withIncomingRequestFullScreen"), "Native full-screen incoming-request config plugin is missing.");
-const nativePushService = readFileSync(new URL("../apps/mobile/plugins/AnySkillFirebaseMessagingService.kt", import.meta.url), "utf8");
-const nativePushPlugin = readFileSync(new URL("../apps/mobile/plugins/withIncomingRequestFullScreen.js", import.meta.url), "utf8");
-check(nativePushService.includes(".setFullScreenIntent(") && nativePushService.includes("pendingIntent.takeIf") && nativePushService.includes("manager.canUseFullScreenIntent()"), "Native FCM service must request a full-screen incoming-request intent and respect Android full-screen permission.");
-check(nativePushService.includes('data["type"] != "MATCHED_REQUEST"'), "Native FCM service must scope full-screen handling to matched requests.");
-check(apiMarketplace.includes("requestTitle: notification.title") && apiMarketplace.includes("requestBody: notification.body"), "Android matched-request data must avoid Expo auto-present title/message keys.");
-check(apiMarketplace.includes('device.platform.toLowerCase() === "android"'), "Only Android matched-request pushes may use the data-only native presentation.");
-check(nativePushPlugin.includes("USE_FULL_SCREEN_INTENT"), "Android manifest plugin must declare USE_FULL_SCREEN_INTENT.");
+check(!(config.plugins ?? []).includes("./plugins/withIncomingRequestFullScreen"), "Marketplace notifications must use the standard Expo/FCM notification service, not a custom full-screen-intent service.");
+const androidPermissions = config.android?.permissions ?? [];
+check(!androidPermissions.includes("android.permission.USE_FULL_SCREEN_INTENT"), "AnySkill must not request full-screen intent access for marketplace notifications.");
+check(apiMarketplace.includes("title: notification.title") && apiMarketplace.includes("body: notification.body") && apiMarketplace.includes("data: notification.data ?? {}"), "Android matched-request pushes must include a visible title/body/data payload for system-tray delivery.");
+check(!apiMarketplace.includes('device.platform.toLowerCase() === "android"'), "Matched-request pushes must not use an Android-only data-only delivery branch.");
 check(nativePushPlugin.includes('require("expo/config-plugins")'), "Native config plugin must resolve Expo config plugins from the Expo package entrypoint.");
 check(mobileEntry.includes("incoming-request"), "App must route native incoming-request deep links.");
 const welcomeNativeMap = readFileSync(new URL("../apps/mobile/src/WelcomeMap.native.tsx", import.meta.url), "utf8");
@@ -39,7 +37,7 @@ const pinNativeMap = readFileSync(new URL("../apps/mobile/src/MapPinPicker.nativ
 check(welcomeNativeMap.includes("provider={PROVIDER_GOOGLE}"), "Welcome map must explicitly use Google Maps on native platforms.");
 check(pinNativeMap.includes("provider={PROVIDER_GOOGLE}"), "Location and route map must explicitly use Google Maps on native platforms.");
 check(mobileEntry.includes('setNotificationChannelAsync("incoming_requests"'), "Android app code must create the incoming_requests channel.");
-check(apiMarketplace.includes('channelId: type === "MATCHED_REQUEST" ? "incoming_requests" : "default"'), "iOS and non-matched pushes must retain their existing notification channels.");
+check(apiMarketplace.includes('channelId: type === "MATCHED_REQUEST" ? "incoming_requests" : "default"'), "Incoming request pushes must use the registered incoming_requests notification channel.");
 check(Array.isArray(notifications.sounds) && notifications.sounds.includes("./assets/sounds/incoming_request.wav"), "Incoming request notification sound is not registered.");
 
 check(Boolean(plugin("expo-maps")), "expo-maps config plugin is missing.");
