@@ -9,6 +9,7 @@ const {
 
 const SERVICE_NAME = "com.anyskill.mobile.AnySkillFirebaseMessagingService";
 const EXPO_SERVICE_NAME = "expo.modules.notifications.service.ExpoFirebaseMessagingService";
+const FIREBASE_BASE_SERVICE_NAME = "com.google.firebase.messaging.FirebaseMessagingService";
 
 function withIncomingRequestManifest(config) {
   return withAndroidManifest(config, (config) => {
@@ -23,11 +24,17 @@ function withIncomingRequestManifest(config) {
 
     const application = AndroidConfig.Manifest.getMainApplicationOrThrow(androidManifest);
     const services = application.service || (application.service = []);
-    if (!services.some((item) => item.$?.["android:name"] === EXPO_SERVICE_NAME && item.$?.["tools:node"] === "remove")) {
-      // Target the Expo service by its fully-qualified class name; Android remove directives
-      // must include android:name and remove matching lower-priority declarations.
-      services.push({ $: { "android:name": EXPO_SERVICE_NAME, "tools:node": "remove" } });
+
+    // Expo's service and Firebase's library fallback service must not both be
+    // registered: AnySkill's subclass is the sole MESSAGING_EVENT receiver.
+    for (const serviceName of [EXPO_SERVICE_NAME, FIREBASE_BASE_SERVICE_NAME]) {
+      if (!services.some((item) =>
+        item.$?.["android:name"] === serviceName && item.$?.["tools:node"] === "remove"
+      )) {
+        services.push({ $: { "android:name": serviceName, "tools:node": "remove" } });
+      }
     }
+
     if (!services.some((item) => item.$?.["android:name"] === SERVICE_NAME)) {
       services.push({
         $: { "android:name": SERVICE_NAME, "android:exported": "false" },
