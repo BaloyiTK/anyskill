@@ -24,13 +24,11 @@ check(location.isIosBackgroundLocationEnabled === true, "iOS background location
 const notifications = options("expo-notifications");
 check(Boolean(plugin("expo-notifications")), "expo-notifications config plugin is missing.");
 check(notifications.defaultChannel === "incoming_requests", "Incoming request notification channel must be incoming_requests.");
-check((config.plugins ?? []).includes("./plugins/withIncomingRequestFullScreen"), "Native full-screen incoming-request config plugin is missing.");
 check(!(config.plugins ?? []).includes("./plugins/withIncomingRequestFullScreen"), "Marketplace notifications must use the standard Expo/FCM notification service, not a custom full-screen-intent service.");
 const androidPermissions = config.android?.permissions ?? [];
 check(!androidPermissions.includes("android.permission.USE_FULL_SCREEN_INTENT"), "AnySkill must not request full-screen intent access for marketplace notifications.");
 check(apiMarketplace.includes("title: notification.title") && apiMarketplace.includes("body: notification.body") && apiMarketplace.includes("data: notification.data ?? {}"), "Android matched-request pushes must include a visible title/body/data payload for system-tray delivery.");
 check(!apiMarketplace.includes('device.platform.toLowerCase() === "android"'), "Matched-request pushes must not use an Android-only data-only delivery branch.");
-check(nativePushPlugin.includes('require("expo/config-plugins")'), "Native config plugin must resolve Expo config plugins from the Expo package entrypoint.");
 check(mobileEntry.includes("incoming-request"), "App must route native incoming-request deep links.");
 const welcomeNativeMap = readFileSync(new URL("../apps/mobile/src/WelcomeMap.native.tsx", import.meta.url), "utf8");
 const pinNativeMap = readFileSync(new URL("../apps/mobile/src/MapPinPicker.native.tsx", import.meta.url), "utf8");
