@@ -1502,8 +1502,10 @@ export function ProviderJobScreen(p: Props) {
       && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS"].includes(job.status),
     );
     if (confirmedJourney) {
+      // This is an internal lifecycle transition, not a user-facing status.
+      // The OS task is stopped silently; the service workflow continues normally.
       void stopProviderLocationUpdates().catch((e) => {
-        setError(e instanceof Error ? e.message : "Could not stop live location sharing after arrival confirmation.");
+        console.error("[AnySkill location] Could not stop updates after arrival confirmation", e);
       });
     }
   }, [p.mode, myJobs]);
