@@ -15,14 +15,14 @@ Run these checks on a physical Android device and a physical iPhone using an EAS
 - In Android Settings, confirm AnySkill's **Incoming service requests** channel is enabled and set to High/Default or higher importance; also check Do Not Disturb and lock-screen notification settings.
 
 ## Android
-1. **Foreground:** Keep AnySkill open on Provider Home. Publish a matching request. Confirm the full-screen in-app request modal opens once and no duplicate heads-up banner obscures it.
+1. **Foreground:** Keep AnySkill open on Provider Home. Publish a matching request. Confirm Android displays the normal AnySkill heads-up/banner notification with its sound. The app must not open an in-app modal automatically. Tap the notification and confirm the request screen opens once; Accept / Decline actions must work.
 2. **Another app open:** Put AnySkill in the background and open another app. Publish a matching request. Confirm the high-importance notification can appear as a heads-up alert and exposes Accept / Decline actions.
-3. **Lock screen:** Lock the device with the screen off and publish a matching request. Confirm the display wakes and the full AnySkill incoming-request screen opens automatically without tapping a notification. Confirm the request is refreshed from the authenticated API before Accept / Decline is enabled. If Android does not launch the full-screen Activity, inspect Special app access > Full-screen notifications for AnySkill and confirm the device/installer has granted it.
+3. **Lock screen:** Lock the device and publish a matching request. Confirm a normal visible AnySkill notification appears on the lock screen with the configured sound, subject to device settings. It must not wake the app into a full-screen takeover. Tap the notification to open AnySkill and verify the request is refreshed from the authenticated API before Accept / Decline is enabled.
 4. **App terminated / cold start:** Remove AnySkill from Recents without using Android Settings > Force stop, then publish a matching request. Confirm the OS displays the notification. Tap the notification and separately test Accept / Decline. Confirm the action waits for saved-session restoration, is submitted once, and stale/closed requests are rejected.
 5. **Permission/channel disabled:** Disable AnySkill notifications or the incoming-request channel. Confirm the app does not claim notification delivery succeeded; foreground API reconciliation should still discover pending matches when the Provider returns to AnySkill.
 
 ## iOS
-1. **Foreground:** Keep AnySkill open on Provider Home. Confirm the in-app request modal opens and a duplicate foreground banner is not shown.
+1. **Foreground:** Keep AnySkill open on Provider Home. Confirm the normal incoming-request notification is presented. The in-app request screen opens only after the Provider taps the notification.
 2. **Background:** Open another app and publish a matching request. Confirm the banner/notification displays the registered Accept / Decline actions.
 3. **Lock screen:** Lock the device and publish a matching request. Confirm the notification actions are available according to iOS notification settings and require authentication.
 4. **App terminated:** Terminate AnySkill, then publish a matching request. Confirm tapping a notification or action launches AnySkill and the response is submitted once.
@@ -35,7 +35,7 @@ Run these checks on a physical Android device and a physical iPhone using an EAS
 - A declined Provider must not be selected again for a later matching wave for the same request.
 
 ## Platform expectations
-- Android full-screen presentation requires the `USE_FULL_SCREEN_INTENT` special app access on Android 14+. Sideloaded development builds may receive the platform default grant; Google Play can revoke the default grant for apps outside the calling/alarm eligibility categories. If access is denied, Android falls back to a high-priority notification. The app must never disguise marketplace requests as phone calls.
-- The native FCM service handles only `MATCHED_REQUEST` messages while the app is backgrounded. It posts one stable-ID full-screen notification and opens the app with an `anyskill://incoming-request/{requestId}` link. Foreground matches continue through the existing Expo/React Native modal.
+- Incoming service requests are ordinary high-priority notifications, not calls or alarms. AnySkill must not request or use Android full-screen intent access for marketplace requests.
+- Expo/FCM delivers one visible notification for `MATCHED_REQUEST` in foreground, background, and lock-screen states. The notification tap or Accept / Decline action is the only notification-driven entry point into the in-app request flow.
 - iOS controls banner and lock-screen presentation. AnySkill cannot force a third-party full-screen overlay over other apps.
-- Android full-screen intent access is enabled in the native manifest for explicit user/device authorization. This does not guarantee Google Play auto-grant; distribution must respect Android and Play policy and degrade to a high-priority notification if access is unavailable.
+- Android notification presentation follows the user's channel, lock-screen, Do Not Disturb, and heads-up settings. AnySkill does not override those system preferences.
