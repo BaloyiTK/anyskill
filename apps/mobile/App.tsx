@@ -201,9 +201,14 @@ export default function App() {
   const [initialProviderJobs, setInitialProviderJobs] = useState<ProviderJob[] | null>(null);
   const [initialProviderRequests, setInitialProviderRequests] = useState<ProviderIncomingRequest[] | null>(null);
   const [initialSeekerRequests, setInitialSeekerRequests] = useState<SeekerRequest[] | null>(null);
-  const cacheProviderJobs = useCallback((jobs: ProviderJob[]) => setInitialProviderJobs(jobs), []);
-  const cacheProviderRequests = useCallback((requests: ProviderIncomingRequest[]) => setInitialProviderRequests(requests), []);
-  const cacheSeekerRequests = useCallback((requests: SeekerRequest[]) => setInitialSeekerRequests(requests), []);
+  // Keep one stable in-memory snapshot across marketplace screen remounts.
+  // Poll responses that contain identical data must not trigger parent rerenders.
+  const cacheProviderJobs = useCallback((jobs: ProviderJob[]) => setInitialProviderJobs((current) =>
+    current && JSON.stringify(current) === JSON.stringify(jobs) ? current : jobs), []);
+  const cacheProviderRequests = useCallback((requests: ProviderIncomingRequest[]) => setInitialProviderRequests((current) =>
+    current && JSON.stringify(current) === JSON.stringify(requests) ? current : requests), []);
+  const cacheSeekerRequests = useCallback((requests: SeekerRequest[]) => setInitialSeekerRequests((current) =>
+    current && JSON.stringify(current) === JSON.stringify(requests) ? current : requests), []);
   const dismissedIncomingRequestIds = useRef<Set<string>>(new Set());
   const handledNotificationResponses = useRef<Set<string>>(new Set());
   const pendingNotificationResponse = useRef<Notifications.NotificationResponse | null>(null);
