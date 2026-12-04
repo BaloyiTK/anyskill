@@ -24,7 +24,7 @@ function withIncomingRequestManifest(config) {
     const application = AndroidConfig.Manifest.getMainApplicationOrThrow(androidManifest);
     const services = application.service || (application.service = []);
     if (!services.some((item) => item.$?.["android:name"] === EXPO_SERVICE_NAME && item.$?.["tools:node"] === "remove")) {
-      services.push({ $: { "android:name": EXPO_SERVICE_NAME, "tools:node": "remove" } });
+      services.push({ $: { "android:name": EXPO_SERVICE_NAME, "tools:node": "removeAll" } });
     }
     if (!services.some((item) => item.$?.["android:name"] === SERVICE_NAME)) {
       services.push({
