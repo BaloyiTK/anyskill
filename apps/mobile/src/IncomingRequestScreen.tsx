@@ -21,6 +21,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const alertPlayer = useAudioPlayer(require("../assets/sounds/incoming_request.wav"));
 
   const [request, setRequest] = useState<IncomingRequest | null>(null);
+  const [resolvedRequestId, setResolvedRequestId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState<"accept" | "decline" | null>(null);
   const [error, setError] = useState("");
@@ -31,7 +32,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const expiredRequestIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!requestId) { setRequest(null); setError(""); return; }
+    if (!requestId) { setRequest(null); setResolvedRequestId(null); setError(""); return; }
     let active = true;
     const load = async (showSpinner: boolean) => {
       if (actionInProgressRef.current || pollInFlightRef.current) return;
@@ -42,9 +43,11 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         if (!active || actionInProgressRef.current) return;
         const found = result.items.find((item) => item.id === requestId && item.status === "OPEN" && !item.alreadyResponded);
         setRequest(found ?? null);
+        setResolvedRequestId(requestId);
         setError(found ? "" : "This request is no longer available. AnySkill has refreshed your incoming requests.");
       } catch (e) {
         if (!active || actionInProgressRef.current) return;
+        setResolvedRequestId(requestId);
         setError(e instanceof Error ? e.message : "Could not refresh this request. Please try again.");
       } finally {
         pollInFlightRef.current = false;
@@ -52,6 +55,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       }
     };
     setRequest(null);
+    setResolvedRequestId(null);
     setAction(null);
     setError("");
     void load(true);
@@ -75,7 +79,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   // the request remains active. Do not gate playback on audio status polling or
   // an asynchronous audio-mode transition.
   useEffect(() => {
-    if (requestId && (loading || hasRequest) && !action && !expired) {
+    if (requestId && hasRequest && !action && !expired) {
       alertPlayer.loop = true;
       alertPlayer.play();
     } else {
@@ -119,7 +123,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
     }
   };
 
-  return <Modal visible={Boolean(requestId)} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose} statusBarTranslucent>
+  return <Modal visible={Boolean(requestId && resolvedRequestId === requestId)} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose} statusBarTranslucent>
     <ScrollView contentContainerStyle={[styles.screen, { paddingTop: insets.top + 12 }]}>
       {platformHeader}
       <Text style={styles.eyebrow}>ANYSKILL • INCOMING REQUEST</Text>
