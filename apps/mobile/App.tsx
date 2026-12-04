@@ -574,7 +574,7 @@ export default function App() {
     // All incoming-request entry points (FCM, native deep link and foreground
     // reconciliation) must converge here. Never stack or replace an already
     // presented request while its modal is active.
-    if (!requestId || activeIncomingRequestIdRef.current !== null || openingIncomingRequestIds.current.has(requestId)) return;
+    if (!requestId || activeIncomingRequestIdRef.current !== null || openingIncomingRequestIds.current.size > 0) return;
     openingIncomingRequestIds.current.add(requestId);
     try {
       // Push delivery can be delayed or duplicated. Never reopen an incoming
@@ -611,6 +611,9 @@ export default function App() {
       }
 
       dismissedIncomingRequestIds.current.delete(requestId);
+      // Reserve the single incoming-request slot synchronously so a second
+      // push/deep-link cannot race the React state update and replace this modal.
+      activeIncomingRequestIdRef.current = requestId;
       setActiveIncomingRequestId(requestId);
       setPendingAcceptRequestId(requestId);
       setPendingIncomingPushId(requestId);
@@ -1935,11 +1938,13 @@ export default function App() {
         requestId={activeIncomingRequestId}
         onClose={() => {
           if (activeIncomingRequestId) dismissedIncomingRequestIds.current.add(activeIncomingRequestId);
+          activeIncomingRequestIdRef.current = null;
           setActiveIncomingRequestId(null);
           setPendingAcceptRequestId(null);
         }}
         onExpired={(requestId) => {
           dismissedIncomingRequestIds.current.add(requestId);
+          activeIncomingRequestIdRef.current = null;
           setActiveIncomingRequestId(null);
           setPendingAcceptRequestId(null);
           setPendingIncomingPushId(null);
@@ -1949,6 +1954,7 @@ export default function App() {
           setMessage("This service request's response window expired. You're back on your dashboard while AnySkill continues searching for the Seeker.");
         }}
         onAccepted={(requestId) => {
+          activeIncomingRequestIdRef.current = null;
           setActiveIncomingRequestId(null);
           setPendingAcceptRequestId(null);
           setPendingProviderOfferRequestId(requestId);
