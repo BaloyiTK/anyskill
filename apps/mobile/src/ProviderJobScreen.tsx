@@ -359,8 +359,14 @@ export function ProviderJobScreen(p: Props) {
   }, []);
 
   useEffect(() => {
-    if (p.mode === "seeker") { void loadMyRequests(); void loadHomeLocation(); void searchSkills(""); void loadSavedPaymentMethods(); }
-  }, [p.mode, loadMyRequests, loadSavedPaymentMethods, searchSkills]);
+    if (p.mode !== "seeker") return;
+    // App navigation preloads the authoritative request snapshot before opening
+    // this workspace. Avoid immediately downloading the same full list again.
+    if (p.initialSeekerRequests == null) void loadMyRequests();
+    void loadHomeLocation();
+    void searchSkills("");
+    void loadSavedPaymentMethods();
+  }, [p.mode, p.initialSeekerRequests == null, loadMyRequests, loadSavedPaymentMethods, searchSkills]);
 
   useEffect(() => {
     if (p.mode !== "seeker") return;
@@ -1433,9 +1439,11 @@ export function ProviderJobScreen(p: Props) {
   useEffect(() => {
     if (p.mode !== "provider") return;
     hasLoadedIncomingRequestsRef.current = p.initialProviderRequests != null;
-    void loadRequests();
+    if (p.initialProviderRequests == null) void loadRequests();
     void loadProviderProfile();
-    void loadMyJobs();
+    // The selected engagement was already fetched before navigation when
+    // initialProviderJobs is present; reuse it for the first render.
+    if (p.initialProviderJobs == null) void loadMyJobs();
 
     // One shared refresh loop replaces the former overlapping 3s / 8s / 12s
     // requests. Check more often only while a just-accepted offer is resolving.
@@ -1452,7 +1460,7 @@ export function ProviderJobScreen(p: Props) {
       subscription.remove();
       clearInterval(refreshIncoming);
     };
-  }, [p.mode, loadRequests, loadProviderProfile, loadMyJobs, providerSelectionWatch?.responseId]);
+  }, [p.mode, p.initialProviderRequests == null, p.initialProviderJobs == null, loadRequests, loadProviderProfile, loadMyJobs, providerSelectionWatch?.responseId]);
 
   // Activities can reopen any server-confirmed active engagement. This is a
   // navigation action only; dismissing the modal never changes job status.
