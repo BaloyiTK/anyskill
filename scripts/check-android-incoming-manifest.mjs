@@ -56,5 +56,5 @@ if (xml.includes('android:name="android.permission.USE_FULL_SCREEN_INTENT"')) {
 
 if (failures.length > 0) throw new Error(file + ": " + failures.join("; "));
 console.log("Verified merged Android manifest: " + file);
-console.log("Expo's notification service is the sole Firebase messaging receiver.");
+console.log("Expo's notification service is registered exactly once; the Firebase SDK base service is allowed.");
 console.log("No custom full-screen service or USE_FULL_SCREEN_INTENT permission is registered.");
