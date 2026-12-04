@@ -143,7 +143,7 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON: google-services-ci.json
 
-      - name: Compile native Android incoming-request service
+      - name: Compile native Android notification integration
         run: cd apps/mobile/android && ./gradlew :app:compileDebugKotlin --no-daemon
 
       - name: Verify merged Android incoming-request manifest
