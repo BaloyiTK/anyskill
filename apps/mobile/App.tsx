@@ -15,7 +15,7 @@ import {
   AccountSummary, apiRequest, clearTokens, hasStoredAuthSession, IdentitySummary, saveTokens, signOut,
   AppNotification, fetchNotifications, markNotificationRead,
 } from "./src/api";
-import { ProviderJobScreen, type ProviderJob } from "./src/ProviderJobScreen";
+import { ProviderJobScreen, type ProviderJob, type ProviderIncomingRequest, type SeekerRequest } from "./src/ProviderJobScreen";
 import { IncomingRequestScreen } from "./src/IncomingRequestScreen";
 import { ProviderHomeScreen } from "./src/ProviderHomeScreen";
 import { ProviderActivitiesScreen } from "./src/ProviderActivitiesScreen";
@@ -158,9 +158,9 @@ export default function App() {
   const [navigationPreparing, setNavigationPreparing] = useState(true);
   const [navigationRevision, setNavigationRevision] = useState(0);
   const [screen, setScreenState] = useState<Screen>("welcome");
-  const setScreen = useCallback((nextScreen: Screen) => {
+  const setScreen = useCallback((nextScreen: Screen, options?: { preserveCurrent?: boolean }) => {
     setScreenState(nextScreen);
-    setNavigationPreparing(true);
+    if (!options?.preserveCurrent) setNavigationPreparing(true);
     setNavigationRevision((revision) => revision + 1);
   }, []);
   const [activeTab, setActiveTab] = useState<AppTab>("home");
@@ -197,8 +197,12 @@ export default function App() {
   const [nativeIncomingLinkRevision, setNativeIncomingLinkRevision] = useState(0);
   const [pendingProviderJobId, setPendingProviderJobId] = useState<string | null>(null);
   const [pendingProviderOfferRequestId, setPendingProviderOfferRequestId] = useState<string | null>(null);
-  const [providerOfferPreparing, setProviderOfferPreparing] = useState(false);
   const [initialProviderJobs, setInitialProviderJobs] = useState<ProviderJob[] | null>(null);
+  const [initialProviderRequests, setInitialProviderRequests] = useState<ProviderIncomingRequest[] | null>(null);
+  const [initialSeekerRequests, setInitialSeekerRequests] = useState<SeekerRequest[] | null>(null);
+  const cacheProviderJobs = useCallback((jobs: ProviderJob[]) => setInitialProviderJobs(jobs), []);
+  const cacheProviderRequests = useCallback((requests: ProviderIncomingRequest[]) => setInitialProviderRequests(requests), []);
+  const cacheSeekerRequests = useCallback((requests: SeekerRequest[]) => setInitialSeekerRequests(requests), []);
   const dismissedIncomingRequestIds = useRef<Set<string>>(new Set());
   const handledNotificationResponses = useRef<Set<string>>(new Set());
   const pendingNotificationResponse = useRef<Notifications.NotificationResponse | null>(null);
@@ -340,6 +344,7 @@ export default function App() {
         if (!Array.isArray(jobs)) {
           throw new Error("The active Provider services could not be loaded. Please retry.");
         }
+        setInitialProviderJobs(jobs);
         const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
         const activeJob = jobs.find((job) => activeStatuses.includes(job.status));
         if (activeJob) {
@@ -352,11 +357,8 @@ export default function App() {
           return;
         }
       } else {
-        const requests = await apiRequest<Array<{
-          status: string;
-          jobEngagement?: { status?: string } | null;
-          providerResponses?: Array<{ status: string }>;
-        }>>("/marketplace/my-requests", {}, true);
+        const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
+        setInitialSeekerRequests(requests);
         const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
         const hasActiveRequest = requests.some((request) =>
           request.status === "OPEN"
@@ -364,7 +366,8 @@ export default function App() {
         );
         if (hasActiveRequest) {
           setMode("seeker");
-          setScreen("dashboard");
+          setActiveTab("home");
+          setScreen("seeker-request");
           return;
         }
       }
@@ -393,6 +396,25 @@ export default function App() {
       setProfileComplete(false);
       setError(e instanceof Error ? e.message : "Could not refresh profile status.");
     }
+  };
+
+  const prepareAcceptedProviderOffer = async (requestId: string) => {
+    // Prepare destination data before switching. Keep the incoming request
+    // visible until the Provider offer-review screen is ready.
+    const [jobs, incoming] = await Promise.all([
+      apiRequest<ProviderJob[]>("/marketplace/my-jobs", {}, true),
+      apiRequest<{ items: ProviderIncomingRequest[] }>("/marketplace/incoming-requests", {}, true),
+    ]);
+    const acceptedRequest = incoming.items.find((item) => item.id === requestId && item.myResponse);
+    if (!acceptedRequest?.myResponse) {
+      throw new Error("Your acceptance was received, but the offer details are still syncing. Retry loading the offer.");
+    }
+    setInitialProviderJobs(jobs);
+    setInitialProviderRequests(incoming.items);
+    setPendingProviderOfferRequestId(requestId);
+    setMode("provider");
+    setActiveTab("home");
+    setScreen("provider-job", { preserveCurrent: true });
   };
 
   const loadNotifications = async () => {
@@ -714,17 +736,8 @@ export default function App() {
       if (response.actionIdentifier === "ACCEPT_REQUEST") {
         void apiRequest("/marketplace/requests/" + requestId + "/accept", {
           method: "POST",
-        }, true).then(() => {
-          setActiveIncomingRequestId(null);
-          setPendingAcceptRequestId(null);
-          setPendingProviderOfferRequestId(requestId);
-          setProviderOfferPreparing(true);
-          setMode("provider");
-          setActiveTab("home");
-          setScreen("provider-job");
-        }).catch((e) => {
-          setError(e instanceof Error ? e.message : "Could not accept this request.");
-          openMatchedRequest(requestId);
+        }, true).then(() => prepareAcceptedProviderOffer(requestId)).catch((e) => {
+          setError(e instanceof Error ? e.message : "The request was accepted, but its offer screen could not be prepared.");
         });
         return;
       }
@@ -1697,6 +1710,8 @@ export default function App() {
         mode="seeker"
         verified={verified}
         pendingRequestId={pendingAcceptRequestId}
+        initialSeekerRequests={initialSeekerRequests}
+        onSeekerRequestsUpdated={cacheSeekerRequests}
         onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
         onBack={() => { setActiveTab("home"); setScreen("dashboard"); feedback(); }}
         onIdentityRequired={(requestId) => {
@@ -1719,12 +1734,19 @@ export default function App() {
         onStartVerification={() => { void startIdentityVerification(); }}
         initialProviderJobId={pendingProviderJobId}
         initialProviderJobs={initialProviderJobs}
-        onProviderJobOpened={() => { setPendingProviderJobId(null); setInitialProviderJobs(null); }}
+        initialProviderRequests={initialProviderRequests}
+        onProviderJobsUpdated={cacheProviderJobs}
+        onProviderRequestsUpdated={cacheProviderRequests}
+        onProviderJobOpened={() => { setPendingProviderJobId(null); }}
         pendingOfferRequestId={pendingProviderOfferRequestId}
         onPendingOfferReady={(requestId) => {
           if (pendingProviderOfferRequestId === requestId) {
             setPendingProviderOfferRequestId(null);
-            setProviderOfferPreparing(false);
+            setInitialProviderRequests(null);
+            activeIncomingRequestIdRef.current = null;
+            setActiveIncomingRequestId(null);
+            setPendingAcceptRequestId(null);
+            setPendingIncomingPushId(null);
           }
         }}
       />}
@@ -1953,19 +1975,12 @@ export default function App() {
           setScreen("dashboard");
           setMessage("This service request's response window expired. You're back on your dashboard while AnySkill continues searching for the Seeker.");
         }}
-        onAccepted={(requestId) => {
-          activeIncomingRequestIdRef.current = null;
-          setActiveIncomingRequestId(null);
-          setPendingAcceptRequestId(null);
-          setPendingProviderOfferRequestId(requestId);
-          setProviderOfferPreparing(true);
+        onAccepted={async (requestId) => {
+          await prepareAcceptedProviderOffer(requestId);
           setMessage("Your offer has been sent and is awaiting the Seeker's approval.");
-          setActiveTab("home");
-          setMode("provider");
-          setScreen("provider-job");
         }}
       />
-      {(startupChecking || navigationPreparing || providerOfferPreparing) && <View pointerEvents="auto" style={s.startupOverlay}>
+      {(startupChecking || navigationPreparing) && <View pointerEvents="auto" style={s.startupOverlay}>
         <SafeAreaView style={s.startupScreen}>
           <StatusBar barStyle="dark-content" />
           <Image

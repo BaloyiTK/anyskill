@@ -14,7 +14,7 @@ type IncomingRequest = {
   alreadyResponded: boolean;
   responseDeadlineAt: string | null;
 };
-type Props = { platformHeader: ReactNode; requestId: string | null; onClose: () => void; onExpired: (requestId: string) => void; onAccepted: (requestId: string) => void };
+type Props = { platformHeader: ReactNode; requestId: string | null; onClose: () => void; onExpired: (requestId: string) => void; onAccepted: (requestId: string) => Promise<void> | void };
 
 export function IncomingRequestScreen({ platformHeader, requestId, onClose, onExpired, onAccepted }: Props) {
   const insets = useSafeAreaInsets();
@@ -27,15 +27,17 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const [error, setError] = useState("");
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [secondsRemaining, setSecondsRemaining] = useState(0);
+  const [accepted, setAccepted] = useState(false);
+  const acceptedRef = useRef(false);
   const actionInProgressRef = useRef(false);
   const pollInFlightRef = useRef(false);
   const expiredRequestIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!requestId) { setRequest(null); setResolvedRequestId(null); setError(""); return; }
+    if (!requestId) { acceptedRef.current = false; setAccepted(false); setRequest(null); setResolvedRequestId(null); setError(""); return; }
     let active = true;
     const load = async (showSpinner: boolean) => {
-      if (actionInProgressRef.current || pollInFlightRef.current) return;
+      if (actionInProgressRef.current || pollInFlightRef.current || acceptedRef.current) return;
       pollInFlightRef.current = true;
       if (showSpinner) setLoading(true);
       try {
@@ -57,6 +59,8 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
     setRequest(null);
     setResolvedRequestId(null);
     setAction(null);
+    setAccepted(false);
+    acceptedRef.current = false;
     setError("");
     void load(true);
     const poll = setInterval(() => { void load(false); }, 5000);
@@ -79,7 +83,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   // the request remains active. Do not gate playback on audio status polling or
   // an asynchronous audio-mode transition.
   useEffect(() => {
-    if (requestId && hasRequest && !action && !expired) {
+    if (requestId && hasRequest && !action && !expired && !accepted) {
       alertPlayer.loop = true;
       alertPlayer.play();
     } else {
@@ -90,10 +94,10 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       alertPlayer.pause();
       void alertPlayer.seekTo(0);
     };
-  }, [requestId, loading, hasRequest, action, expired, alertPlayer]);
+  }, [requestId, loading, hasRequest, action, expired, accepted, alertPlayer]);
 
   useEffect(() => {
-    if (!requestId || !expired || expiredRequestIdRef.current === requestId) return;
+    if (!requestId || !expired || acceptedRef.current || expiredRequestIdRef.current === requestId) return;
     expiredRequestIdRef.current = requestId;
     onExpired(requestId);
   }, [requestId, expired, onExpired]);
@@ -106,24 +110,41 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
     if (!requestId || action || expired) return;
     actionInProgressRef.current = true;
     setAction(choice); setError("");
+    let acceptanceSubmitted = false;
     try {
       if (choice === "accept") {
         await apiRequest("/marketplace/requests/" + requestId + "/accept", { method: "POST" }, true);
-        onAccepted(requestId);
+        acceptanceSubmitted = true;
+        acceptedRef.current = true;
+        setAccepted(true);
+        await onAccepted(requestId);
       } else {
         await apiRequest("/marketplace/requests/" + requestId + "/decline", { method: "POST" }, true);
         onClose();
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Your response could not be submitted. Please try again.");
-      setRefreshTrigger((value) => value + 1);
+      if (!acceptanceSubmitted) setRefreshTrigger((value) => value + 1);
     } finally {
       actionInProgressRef.current = false;
       setAction(null);
     }
   };
 
-  return <Modal visible={Boolean(requestId && resolvedRequestId === requestId)} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose} statusBarTranslucent>
+  const retryAcceptedNavigation = async () => {
+    if (!requestId || action) return;
+    setAction("accept");
+    setError("");
+    try {
+      await onAccepted(requestId);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Your accepted request is still loading. Please retry.");
+    } finally {
+      setAction(null);
+    }
+  };
+
+  return <Modal visible={Boolean(requestId && resolvedRequestId === requestId)} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { if (!accepted) onClose(); }} statusBarTranslucent>
     <ScrollView contentContainerStyle={[styles.screen, { paddingTop: insets.top + 12 }]}>
       {platformHeader}
       <Text style={styles.eyebrow}>ANYSKILL • INCOMING REQUEST</Text>
@@ -144,17 +165,26 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
           {request.preferredStartAt ? <Text style={styles.meta}>PREFERRED TIME  {new Date(request.preferredStartAt).toLocaleString()}</Text> : null}
           {request.responseDeadlineAt ? <Text accessibilityLiveRegion="polite" style={[styles.countdown, expired && styles.expired]}>{expired ? "RESPONSE WINDOW EXPIRED" : `RESPOND WITHIN  ${Math.floor(secondsRemaining / 60)}:${String(secondsRemaining % 60).padStart(2, "0")}`}</Text> : null}
         </View>
-        <View style={styles.actions}>
+        {accepted ? <View style={styles.acceptedState}>
+          <ActivityIndicator color="#FFFFFF" />
+          <Text style={styles.acceptedText}>Request accepted. Preparing your Provider workspace…</Text>
+          {error ? <>
+            <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
+            <Pressable accessibilityRole="button" onPress={() => void retryAcceptedNavigation()} disabled={Boolean(action)} style={styles.retry}>
+              <Text style={styles.retryText}>{action ? "LOADING…" : "RETRY LOADING OFFER"}</Text>
+            </Pressable>
+          </> : null}
+        </View> : <View style={styles.actions}>
           <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("accept")} style={[styles.accept, (Boolean(action) || expired) && styles.disabled]}>
             <Text style={styles.acceptText}>{action === "accept" ? "ACCEPTING…" : "ACCEPT REQUEST"}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("decline")} style={[styles.decline, (Boolean(action) || expired) && styles.disabled]}>
             <Text style={styles.declineText}>{action === "decline" ? "DECLINING…" : "DECLINE"}</Text>
           </Pressable>
-        </View>
+        </View>}
       </>}
       {!loading && !request && <Pressable onPress={onClose} style={styles.decline}><Text style={styles.declineText}>CLOSE</Text></Pressable>}
-      {error ? <View style={styles.errorArea}><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Pressable accessibilityRole="button" onPress={() => setRefreshTrigger((value) => value + 1)} style={styles.retry}><Text style={styles.retryText}>RETRY</Text></Pressable></View> : null}
+      {error && !accepted ? <View style={styles.errorArea}><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Pressable accessibilityRole="button" onPress={() => setRefreshTrigger((value) => value + 1)} style={styles.retry}><Text style={styles.retryText}>RETRY</Text></Pressable></View> : null}
       <Text style={styles.footnote}>Only accept if you are available and able to provide this service.</Text>
     </ScrollView>
   </Modal>;
@@ -188,6 +218,10 @@ const styles = StyleSheet.create({
   feeLabel:{color:"#15251E",fontSize:12,fontWeight:"800",marginTop:14},
   feeInput:{borderWidth:1,borderColor:"#DCE7DF",borderRadius:10,minHeight:44,paddingHorizontal:12,color:"#15251E",marginTop:6},
   feeError:{color:"#B42318",fontSize:11,marginTop:5},
+  acceptedState:{alignItems:"center",gap:12,marginTop:20,padding:18,backgroundColor:"#FFFFFF1A",borderRadius:16},
+
+  acceptedText:{color:"#FFFFFF",fontSize:13,fontWeight:"800",textAlign:"center",lineHeight:20},
+
   actions:{gap:12,marginTop:20},
   accept:{minHeight:58,borderRadius:16,backgroundColor:"#65D69A",alignItems:"center",justifyContent:"center"},
   acceptText:{color:"#103B2B",fontSize:14,fontWeight:"900",letterSpacing:1},

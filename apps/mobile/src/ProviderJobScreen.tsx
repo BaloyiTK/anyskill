@@ -15,7 +15,7 @@ import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderL
 type Mode = "seeker" | "provider";
 type SavedPaymentMethod = { id: string; provider: string; cardBrand: string | null; lastFour: string | null; status: string; isDefault: boolean; createdAt: string };
 const isPaymentConfirmed = (status?: string) => status === "SIMULATED_PAID" || status === "PAYFAST_PAID";
-type RequestItem = {
+export type ProviderIncomingRequest = {
   id: string;
   title: string;
   skillCategory: string;
@@ -46,7 +46,7 @@ export type ProviderJob = JobEngagement & {
   seeker?: { firstName: string; lastName: string; profilePhotoUrl: string | null; phone: string | null; identityVerified: boolean };
 };
 type ServiceChatMessage = { id: string; senderId: string; body: string; createdAt: string; isMine: boolean };
-type SeekerRequest = {
+export type SeekerRequest = {
   id: string; title: string; skillCategory: string; description: string;
   deliveryMode: "ONSITE" | "REMOTE" | "EITHER"; location: string | null; latitude: number | null; longitude: number | null;
   status: string; createdAt: string; matchingStartedAt: string; preferredStartAt: string | null; matchingWave: number; matchingNextAt: string | null; matchingExhaustedAt: string | null; _count?: { matches: number }; jobEngagement: JobEngagement | null;
@@ -56,6 +56,41 @@ type SeekerRequest = {
     provider: { phone?: string | null; providerProfile: { publicName: string; hourlyRate: string | number | null; assessmentFee: string | number; skillCategories: string[]; serviceAreas: string[]; deliveryModes: string[]; isAvailable?: boolean; phone?: string | null; liveLatitude?: number | null; liveLongitude?: number | null; liveLocationUpdatedAt?: string | null; identityVerified?: boolean; experience?: string | null; distanceKm?: number | null; ratings?: {overall:number;overallReviewCount:number;overallIsRated:boolean;requestedSkill:number;requestedSkillReviewCount:number;requestedSkillIsRated:boolean} } | null };
   }>;
 };
+type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;location:string|null;latitude:number|null;longitude:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;engagementStatus:string;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
+function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null {
+  if (!request?.jobEngagement) return null;
+  const engagement = request.jobEngagement;
+  const selectedOffer = request.providerResponses.find((offer) => offer.id === engagement.responseId)
+    ?? request.providerResponses.find((offer) => offer.status === "SELECTED");
+  const profile = selectedOffer?.provider.providerProfile;
+  return {
+    requestId: request.id, responseId: selectedOffer?.id ?? engagement.responseId ?? "",
+    title: request.title, location: request.location, latitude: request.latitude, longitude: request.longitude,
+    deliveryMode: request.deliveryMode, assessmentRequired: engagement.assessmentRequired !== false,
+    providerName: profile?.publicName ?? "Your selected Provider", providerSkills: profile?.skillCategories ?? [],
+    phone: selectedOffer?.provider.phone ?? profile?.phone ?? null,
+    liveLatitude: profile?.liveLatitude ?? null, liveLongitude: profile?.liveLongitude ?? null,
+    liveLocationUpdatedAt: profile?.liveLocationUpdatedAt ?? null,
+    providerEnRouteAt: engagement.providerEnRouteAt ?? null, providerArrivedAt: engagement.providerArrivedAt ?? null,
+    seekerArrivalConfirmedAt: engagement.seekerArrivalConfirmedAt ?? null,
+    assessmentStartedAt: engagement.assessmentStartedAt ?? null, assessmentCompletedAt: engagement.assessmentCompletedAt ?? null,
+    completionSubmissions: engagement.completionSubmissions ?? [], engagementStatus: engagement.status ?? "ASSESSMENT_PENDING",
+    estimatedTotal: engagement.estimatedTotal == null ? null : Number(engagement.estimatedTotal),
+    estimatedHours: engagement.estimatedHours == null ? null : Number(engagement.estimatedHours),
+    estimateNotes: engagement.estimateNotes ?? null,
+    hourlyRate: selectedOffer?.hourlyRateAtOffer == null ? Number(engagement.hourlyRate) : Number(selectedOffer.hourlyRateAtOffer),
+    assessmentFee: selectedOffer?.assessmentFeeAtOffer == null ? Number(engagement.assessmentFee) : Number(selectedOffer.assessmentFeeAtOffer),
+  };
+}
+function buildMatchingRequest(request?: SeekerRequest) {
+  if (!request || request.status !== "OPEN") return null;
+  const offered = request.providerResponses.some((offer) => offer.status === "OFFERED");
+  const selected = request.providerResponses.some((offer) => offer.status === "SELECTED");
+  if (request.jobEngagement || (selected && !offered)) return null;
+  return { id: request.id, title: request.title, skillCategory: request.skillCategory, location: request.location,
+    deliveryMode: request.deliveryMode, createdAt: request.matchingStartedAt,
+    notified: request._count?.matches ?? 0, wave: request.matchingWave ?? 1, exhausted: !!request.matchingExhaustedAt };
+}
 type Props = {
   platformHeader: ReactNode;
   mode: Mode;
@@ -68,6 +103,11 @@ type Props = {
   onProviderJobCompleted?: () => void;
   initialProviderJobId?: string | null;
   initialProviderJobs?: ProviderJob[] | null;
+  initialProviderRequests?: ProviderIncomingRequest[] | null;
+  initialSeekerRequests?: SeekerRequest[] | null;
+  onProviderJobsUpdated?: (jobs: ProviderJob[]) => void;
+  onProviderRequestsUpdated?: (requests: ProviderIncomingRequest[]) => void;
+  onSeekerRequestsUpdated?: (requests: SeekerRequest[]) => void;
   onProviderJobOpened?: () => void;
   pendingOfferRequestId?: string | null;
   onPendingOfferReady?: (requestId: string) => void;
@@ -91,8 +131,8 @@ function formatWorkDuration(milliseconds: number) {
 
 export function ProviderJobScreen(p: Props) {
   const insets = useSafeAreaInsets();
-  const [requests, setRequests] = useState<RequestItem[]>([]);
-  const [myRequests, setMyRequests] = useState<SeekerRequest[]>([]);
+  const [requests, setRequests] = useState<ProviderIncomingRequest[]>(p.initialProviderRequests ?? []);
+  const [myRequests, setMyRequests] = useState<SeekerRequest[]>(p.initialSeekerRequests ?? []);
   const [selectingOfferId, setSelectingOfferId] = useState<string | null>(null);
   const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
   const [dismissedOfferIds, setDismissedOfferIds] = useState<string[]>([]);
@@ -102,14 +142,27 @@ export function ProviderJobScreen(p: Props) {
   dismissedOfferIdsRef.current = dismissedOfferIds;
   const [autoOpenedOfferIds, setAutoOpenedOfferIds] = useState<string[]>([]);
   const [showProviderProfile, setShowProviderProfile] = useState(false);
-  const [journeyScreen, setJourneyScreen] = useState<{requestId:string;responseId:string;title:string;location:string|null;latitude:number|null;longitude:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;engagementStatus:string;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]}|null>(null);
-  const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string}|null>(null);
+  const [journeyScreen, setJourneyScreen] = useState<SeekerJourneyScreen | null>(() => {
+    const active = p.initialSeekerRequests?.find((request) => request.jobEngagement
+      && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status));
+    return buildSeekerJourney(active);
+  });
+  const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string}|null>(() => {
+    const request = p.initialProviderRequests?.find((item) => item.id === p.pendingOfferRequestId);
+    const response = request?.myResponse;
+    return request && response ? { requestId: request.id, title: request.title, skillCategory: request.skillCategory,
+      seekerName: [request.seeker?.firstName, request.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker",
+      responseId: response.id, status: response.status } : null;
+  });
   // Keep tracking the exact offer after its review modal is dismissed. Selection can
   // happen later, and the selected job must still take priority over older jobs.
-  const [providerSelectionWatch, setProviderSelectionWatch] = useState<{requestId:string;responseId:string}|null>(null);
+  const [providerSelectionWatch, setProviderSelectionWatch] = useState<{requestId:string;responseId:string}|null>(() => {
+    const request = p.initialProviderRequests?.find((item) => item.id === p.pendingOfferRequestId);
+    return request?.myResponse ? { requestId: request.id, responseId: request.myResponse.id } : null;
+  });
   const [dismissedProviderOfferIds, setDismissedProviderOfferIds] = useState<string[]>([]);
   const [myJobs, setMyJobs] = useState<ProviderJob[]>(p.initialProviderJobs ?? []);
-  const [providerJobsLoaded, setProviderJobsLoaded] = useState(Boolean(p.initialProviderJobs));
+  const [providerJobsLoaded, setProviderJobsLoaded] = useState(p.initialProviderJobs != null);
   const [activeProviderJobId, setActiveProviderJobId] = useState<string | null>(p.initialProviderJobId ?? null);
   const [dismissedActiveJobIds, setDismissedActiveJobIds] = useState<string[]>([]);
   const [serviceChatMessages, setServiceChatMessages] = useState<ServiceChatMessage[]>([]);
@@ -121,7 +174,7 @@ export function ProviderJobScreen(p: Props) {
   const [providerRouteLoading, setProviderRouteLoading] = useState(false);
   const [navigationOpenedRequestIds, setNavigationOpenedRequestIds] = useState<string[]>([]);
   const activeChatRequestIdRef = useRef<string | null>(null);
-  const hasLoadedIncomingRequestsRef = useRef(false);
+  const hasLoadedIncomingRequestsRef = useRef(p.initialProviderRequests != null);
   const incomingRequestsLoadInFlightRef = useRef(false);
   const serviceChatLoadVersionRef = useRef(0);
   const seekerRequestsLoadVersionRef = useRef(0);
@@ -162,8 +215,12 @@ export function ProviderJobScreen(p: Props) {
   const [locationBusy, setLocationBusy] = useState(false);
   const [deliveryMode, setDeliveryMode] = useState<"ONSITE" | "REMOTE" | "EITHER">("ONSITE");
   const [busy, setBusy] = useState(false);
-  const [seekerRequestsLoaded, setSeekerRequestsLoaded] = useState(false);
-  const [matchingRequest, setMatchingRequest] = useState<{id:string;title:string;skillCategory:string;location:string|null;deliveryMode:string;createdAt:string;notified:number;wave:number;exhausted:boolean}|null>(null);
+  const [seekerRequestsLoaded, setSeekerRequestsLoaded] = useState(p.initialSeekerRequests != null);
+  const [matchingRequest, setMatchingRequest] = useState<{id:string;title:string;skillCategory:string;location:string|null;deliveryMode:string;createdAt:string;notified:number;wave:number;exhausted:boolean}|null>(() => {
+    const active = p.initialSeekerRequests?.find((request) => request.status === "OPEN"
+      && (!request.jobEngagement || !["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status)));
+    return buildMatchingRequest(active);
+  });
   const [scheduleDateTime, setScheduleDateTime] = useState(() => new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 16));
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -202,8 +259,9 @@ export function ProviderJobScreen(p: Props) {
     const isInitialLoad = !hasLoadedIncomingRequestsRef.current;
     if (isInitialLoad) { setBusy(true); setError(""); }
     try {
-      const result = await apiRequest<{ items: RequestItem[] }>("/marketplace/incoming-requests", {}, true);
+      const result = await apiRequest<{ items: ProviderIncomingRequest[] }>("/marketplace/incoming-requests", {}, true);
       setRequests(result.items);
+      p.onProviderRequestsUpdated?.(result.items);
     } catch (e) {
       if (isInitialLoad) setError(e instanceof Error ? e.message : "Could not load incoming requests.");
     } finally {
@@ -211,7 +269,7 @@ export function ProviderJobScreen(p: Props) {
       incomingRequestsLoadInFlightRef.current = false;
       if (isInitialLoad) setBusy(false);
     }
-  }, []);
+  }, [p.onProviderRequestsUpdated]);
 
   const loadMyRequests = useCallback(async () => {
     const loadVersion = ++seekerRequestsLoadVersionRef.current;
@@ -224,6 +282,7 @@ export function ProviderJobScreen(p: Props) {
       const serverNow = result.find((item) => item.jobEngagement?.serverNow)?.jobEngagement?.serverNow;
       if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
       setMyRequests(result);
+      p.onSeekerRequestsUpdated?.(result);
       setSeekerRequestsLoaded(true);
 
       // Restore an already-selected service immediately on first load. Do not
@@ -288,7 +347,7 @@ export function ProviderJobScreen(p: Props) {
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [p.onSeekerRequestsUpdated]);
 
   const loadSavedPaymentMethods = useCallback(async () => {
     try {
@@ -732,7 +791,7 @@ export function ProviderJobScreen(p: Props) {
     return () => { active = false; };
   }, [p.mode, activeProviderJobId, activeProviderJobForRoute?.providerEnRouteAt, activeProviderJobForRoute?.seekerArrivalConfirmedAt, activeProviderJobForRoute?.request.latitude, activeProviderJobForRoute?.request.longitude, activeProviderJobForRoute?.request.deliveryMode]);
 
-  const acceptRequest = async (request: RequestItem) => {
+  const acceptRequest = async (request: ProviderIncomingRequest) => {
     if (!p.verified) { p.onIdentityRequired(request.id); return; }
     setBusy(true); setError(""); setNotice("");
     try {
@@ -1167,6 +1226,7 @@ export function ProviderJobScreen(p: Props) {
       const serverNow = result.find((item) => item.serverNow)?.serverNow;
       if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
       setMyJobs(result);
+      p.onProviderJobsUpdated?.(result);
       setProviderJobsLoaded(true);
     } catch (e) {
       // Once a server-confirmed job stage is on screen, a temporary refresh
@@ -1174,7 +1234,7 @@ export function ProviderJobScreen(p: Props) {
       // Keep the last complete snapshot visible and report the refresh error.
       setError(e instanceof Error ? e.message : "Could not refresh selected jobs.");
     }
-  }, []);
+  }, [p.onProviderJobsUpdated]);
 
   const cancelProviderJob = (requestId: string, title: string) => {
     Alert.alert("Cancel selected service?", `Are you sure you want to cancel "${title}"? The Skill Seeker will be notified and can find another Provider.`, [
@@ -1406,7 +1466,7 @@ export function ProviderJobScreen(p: Props) {
 
   useEffect(() => {
     if (p.mode !== "provider") return;
-    hasLoadedIncomingRequestsRef.current = false;
+    hasLoadedIncomingRequestsRef.current = p.initialProviderRequests != null;
     void loadRequests(); void loadProviderProfile(); void loadMyJobs();
     const refreshIncoming = setInterval(() => {
       void loadRequests();
