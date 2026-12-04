@@ -54,8 +54,9 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
         } else if (showIncomingRequest(requestId, remoteMessage.data)) {
           preferences.edit().putLong(receiptKey, now).apply()
         } else {
-          // Do not suppress a later FCM redelivery when Android cannot post it.
-          Log.e(TAG, "MATCHED_REQUEST could not be posted; leaving it eligible for redelivery")
+          // Do not suppress a duplicate delivery if FCM sends one. Foreground
+          // API reconciliation is a separate recovery path; FCM retry is not guaranteed.
+          Log.e(TAG, "MATCHED_REQUEST could not be posted; dedupe record was not written")
         }
       } catch (error: Exception) {
         Log.e(TAG, "MATCHED_REQUEST handling failed; leaving it eligible for redelivery", error)
