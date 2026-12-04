@@ -4,7 +4,7 @@ import * as Notifications from "expo-notifications";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { MapPinPicker } from "./MapPinPicker";
-import { Alert, Linking, Platform } from "react-native";
+import { Alert, AppState, Linking, Platform } from "react-native";
 import {
   ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
@@ -260,7 +260,7 @@ export function ProviderJobScreen(p: Props) {
     if (isInitialLoad) { setBusy(true); setError(""); }
     try {
       const result = await apiRequest<{ items: ProviderIncomingRequest[] }>("/marketplace/incoming-requests", {}, true);
-      setRequests(result.items);
+      setRequests((current) => JSON.stringify(current) === JSON.stringify(result.items) ? current : result.items);
       p.onProviderRequestsUpdated?.(result.items);
     } catch (e) {
       if (isInitialLoad) setError(e instanceof Error ? e.message : "Could not load incoming requests.");
@@ -281,7 +281,7 @@ export function ProviderJobScreen(p: Props) {
       if (loadVersion !== seekerRequestsLoadVersionRef.current) return;
       const serverNow = result.find((item) => item.jobEngagement?.serverNow)?.jobEngagement?.serverNow;
       if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
-      setMyRequests(result);
+      setMyRequests((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
       p.onSeekerRequestsUpdated?.(result);
       setSeekerRequestsLoaded(true);
 
@@ -415,53 +415,34 @@ export function ProviderJobScreen(p: Props) {
   }, []);
 
   useEffect(() => {
+    if (p.mode !== "seeker") return;
     let active = true;
     let refreshing = false;
     const refreshJobState = async () => {
       if (refreshing) return;
       refreshing = true;
       try {
-        if (p.mode === "provider") {
-          const requestStartedAt = Date.now();
-          const result = await apiRequest<ProviderJob[]>("/marketplace/my-jobs", {}, true);
-          const receivedAt = Date.now();
-          const serverNow = result.find((item) => item.serverNow)?.serverNow;
-          if (active) {
-            if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
-            setMyJobs(result);
-            // Restore the server-confirmed active stage after reload/remount.
-            const activeJob = result.find((job) =>
-              ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(job.status),
-            );
-            if (activeJob) {
-              setDismissedActiveJobIds((ids) => ids.filter((id) => id !== activeJob.request.id));
-              setActiveProviderJobId(activeJob.request.id);
-            }
-          }
-        } else {
-          const loadVersion = ++seekerRequestsLoadVersionRef.current;
-          const requestStartedAt = Date.now();
-          const result = await apiRequest<SeekerRequest[]>("/marketplace/my-requests?_=" + Date.now(), {}, true);
-          const receivedAt = Date.now();
-          const serverNow = result.find((item) => item.jobEngagement?.serverNow)?.jobEngagement?.serverNow;
-          if (active && loadVersion === seekerRequestsLoadVersionRef.current) {
-            if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
-            setMyRequests(result);
-            // Rebuild the Seeker's current journey from the persisted engagement.
-            const activeJourney = result.find((item) =>
-              item.jobEngagement
-              && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
-            );
-            if (activeJourney?.jobEngagement) {
-              const engagement = activeJourney.jobEngagement;
-              // The engagement is the authoritative proof of a selected service.
-              // Prefer its responseId, then the SELECTED response status. Do not
-              // hide the Seeker workspace if response status data is temporarily
-              // inconsistent or the response relation is missing from the payload.
-              const selectedOffer = activeJourney.providerResponses.find((offer) => offer.id === engagement.responseId)
-                ?? activeJourney.providerResponses.find((offer) => offer.status === "SELECTED");
-              const profile = selectedOffer?.provider.providerProfile;
-              setJourneyScreen((current) => ({ ...(current?.requestId === activeJourney.id ? current : {}),
+        const loadVersion = ++seekerRequestsLoadVersionRef.current;
+        const requestStartedAt = Date.now();
+        const result = await apiRequest<SeekerRequest[]>("/marketplace/my-requests?_=" + Date.now(), {}, true);
+        const receivedAt = Date.now();
+        const serverNow = result.find((item) => item.jobEngagement?.serverNow)?.jobEngagement?.serverNow;
+        if (active && loadVersion === seekerRequestsLoadVersionRef.current) {
+          if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
+          setMyRequests((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
+          p.onSeekerRequestsUpdated?.(result);
+          const activeJourney = result.find((item) =>
+            item.jobEngagement
+            && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
+          );
+          if (activeJourney?.jobEngagement) {
+            const engagement = activeJourney.jobEngagement;
+            const selectedOffer = activeJourney.providerResponses.find((offer) => offer.id === engagement.responseId)
+              ?? activeJourney.providerResponses.find((offer) => offer.status === "SELECTED");
+            const profile = selectedOffer?.provider.providerProfile;
+            setJourneyScreen((current) => {
+              const next = {
+                ...(current?.requestId === activeJourney.id ? current : {}),
                 requestId: activeJourney.id,
                 responseId: selectedOffer?.id ?? engagement.responseId ?? "",
                 title: activeJourney.title,
@@ -478,7 +459,7 @@ export function ProviderJobScreen(p: Props) {
                 liveLocationUpdatedAt: profile?.liveLocationUpdatedAt ?? null,
                 providerEnRouteAt: engagement.providerEnRouteAt ?? null,
                 providerArrivedAt: engagement.providerArrivedAt ?? null,
-          seekerArrivalConfirmedAt: engagement.seekerArrivalConfirmedAt ?? null,
+                seekerArrivalConfirmedAt: engagement.seekerArrivalConfirmedAt ?? null,
                 assessmentStartedAt: engagement.assessmentStartedAt ?? null,
                 assessmentCompletedAt: engagement.assessmentCompletedAt ?? null,
                 completionSubmissions: engagement.completionSubmissions ?? [],
@@ -488,50 +469,45 @@ export function ProviderJobScreen(p: Props) {
                 estimateNotes: engagement.estimateNotes ?? null,
                 hourlyRate: selectedOffer?.hourlyRateAtOffer == null ? Number(engagement.hourlyRate) : Number(selectedOffer.hourlyRateAtOffer),
                 assessmentFee: selectedOffer?.assessmentFeeAtOffer == null ? Number(engagement.assessmentFee) : Number(selectedOffer.assessmentFeeAtOffer),
-              }));
-            } else {
-              setJourneyScreen(null);
-            }
-            // Keep the offer's own request selected. Otherwise a refresh of a
-            // different open request can hide the offer drawer while its ID is active.
-            const activeOfferRequest = activeOfferIdRef.current
-              ? result.find((item) => item.status === "OPEN" && item.providerResponses.some((offer) => offer.id === activeOfferIdRef.current && offer.status === "OFFERED"))
-              : undefined;
-            const pendingOfferRequest = result.find((item) => item.status === "OPEN" && item.providerResponses.some((offer) =>
-              offer.status === "OFFERED" && !dismissedOfferIdsRef.current.includes(offer.id),
-            ));
-            const active = activeOfferRequest ?? pendingOfferRequest ?? result.find((item) =>
-              item.status === "OPEN" && !item.jobEngagement && !item.providerResponses.some((offer) => offer.status === "SELECTED"),
-            );
-            setMatchingRequest(active ? {
-              id: active.id, title: active.title, skillCategory: active.skillCategory, location: active.location,
-              deliveryMode: active.deliveryMode,
-              createdAt: active.matchingStartedAt, notified: active._count?.matches ?? 0, wave: active.matchingWave ?? 1, exhausted: !!active.matchingExhaustedAt,
-            } : null);
+              } satisfies SeekerJourneyScreen;
+              return current && JSON.stringify(current) === JSON.stringify(next) ? current : next;
+            });
+          } else {
+            setJourneyScreen(null);
           }
+          const activeOfferRequest = activeOfferIdRef.current
+            ? result.find((item) => item.status === "OPEN" && item.providerResponses.some((offer) => offer.id === activeOfferIdRef.current && offer.status === "OFFERED"))
+            : undefined;
+          const pendingOfferRequest = result.find((item) => item.status === "OPEN" && item.providerResponses.some((offer) =>
+            offer.status === "OFFERED" && !dismissedOfferIdsRef.current.includes(offer.id),
+          ));
+          const active = activeOfferRequest ?? pendingOfferRequest ?? result.find((item) =>
+            item.status === "OPEN" && !item.jobEngagement && !item.providerResponses.some((offer) => offer.status === "SELECTED"),
+          );
+          setMatchingRequest(active ? {
+            id: active.id, title: active.title, skillCategory: active.skillCategory, location: active.location,
+            deliveryMode: active.deliveryMode,
+            createdAt: active.matchingStartedAt, notified: active._count?.matches ?? 0, wave: active.matchingWave ?? 1, exhausted: !!active.matchingExhaustedAt,
+          } : null);
         }
       } catch {
-        // Retain the last server-confirmed state during temporary network loss.
+        // Keep the last complete server-confirmed stage visible during network loss.
       } finally {
         refreshing = false;
       }
     };
-    // While an offer is awaiting the Seeker's decision, check the authoritative
-    // engagement list promptly so the Provider moves into the correct job.
-    if ((p.mode === "provider" && providerSelectionWatch) || (p.mode === "seeker" && journeyScreen)) {
-      void refreshJobState();
-    }
-    // Keep an active Seeker journey responsive while the Provider progresses
-    // through arrival, assessment and estimate stages.
-    const refreshMs = p.mode === "seeker"
-      ? 3000
-      : providerSelectionWatch && providerOfferReview?.status === "OFFERED" ? 3000 : 12000;
-    const refresh = setInterval(() => { void refreshJobState(); }, refreshMs);
+    // The initial load already runs in the Seeker workspace mount effect.
+    // Revalidate promptly on resume, then use a calmer cadence while active.
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refreshJobState();
+    });
+    const refresh = setInterval(() => { void refreshJobState(); }, 10000);
     return () => {
       active = false;
+      subscription.remove();
       clearInterval(refresh);
     };
-  }, [p.mode, providerOfferReview?.status, providerSelectionWatch?.responseId, journeyScreen?.requestId]);
+  }, [p.mode, p.onSeekerRequestsUpdated, journeyScreen?.requestId]);
 
   useEffect(() => {
     if (p.mode !== "provider") return;
@@ -563,16 +539,6 @@ export function ProviderJobScreen(p: Props) {
       setProviderOfferReview({ ...providerOfferReview, status: updated.myResponse.status });
     }
   }, [p.mode, p.pendingOfferRequestId, p.onPendingOfferReady, requests, dismissedProviderOfferIds, providerOfferReview]);
-
-  useEffect(() => {
-    if (p.mode !== "provider" || !providerSelectionWatch) return;
-    // The incoming-request endpoint is the authoritative offer-status source.
-    // Poll it while this exact offer awaits a decision, including after the
-    // Seeker closes the request by selecting this Provider.
-    void loadRequests();
-    const timer = setInterval(() => { void loadRequests(); }, 3000);
-    return () => clearInterval(timer);
-  }, [p.mode, providerSelectionWatch?.responseId, loadRequests]);
 
   useEffect(() => {
     if (p.mode !== "provider" || !providerOfferReview || !["WITHDRAWN", "DECLINED"].includes(providerOfferReview.status)) return;
@@ -1225,7 +1191,7 @@ export function ProviderJobScreen(p: Props) {
       const receivedAt = Date.now();
       const serverNow = result.find((item) => item.serverNow)?.serverNow;
       if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
-      setMyJobs(result);
+      setMyJobs((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
       p.onProviderJobsUpdated?.(result);
       setProviderJobsLoaded(true);
     } catch (e) {
@@ -1467,16 +1433,26 @@ export function ProviderJobScreen(p: Props) {
   useEffect(() => {
     if (p.mode !== "provider") return;
     hasLoadedIncomingRequestsRef.current = p.initialProviderRequests != null;
-    void loadRequests(); void loadProviderProfile(); void loadMyJobs();
-    const refreshIncoming = setInterval(() => {
+    void loadRequests();
+    void loadProviderProfile();
+    void loadMyJobs();
+
+    // One shared refresh loop replaces the former overlapping 3s / 8s / 12s
+    // requests. Check more often only while a just-accepted offer is resolving.
+    const refreshMs = providerSelectionWatch ? 5000 : 12000;
+    const refreshWorkspace = () => {
       void loadRequests();
-      // The Seeker confirms arrival from a separate session. Refresh the active
-      // engagement too, otherwise the Provider keeps a stale confirmation flag
-      // and the Start Assessment button remains hidden until a manual reload.
       void loadMyJobs();
-    }, 8000);
-    return () => clearInterval(refreshIncoming);
-  }, [p.mode, loadRequests, loadProviderProfile, loadMyJobs]);
+    };
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshWorkspace();
+    });
+    const refreshIncoming = setInterval(refreshWorkspace, refreshMs);
+    return () => {
+      subscription.remove();
+      clearInterval(refreshIncoming);
+    };
+  }, [p.mode, loadRequests, loadProviderProfile, loadMyJobs, providerSelectionWatch?.responseId]);
 
   // Activities can reopen any server-confirmed active engagement. This is a
   // navigation action only; dismissing the modal never changes job status.
