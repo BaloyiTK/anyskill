@@ -51,7 +51,7 @@ for (const candidate of candidates) {
 
   const mainActivity = [...xml.matchAll(/<activity\\b[\\s\\S]*?<\\/activity>/g)]
     .map((match) => match[0])
-    .find((activity) => activity.includes("com.anyskill.mobile.MainActivity"));
+    .find((activity) => /android:name="(?:com\\.anyskill\\.mobile\\.)?\\.?MainActivity"/.test(activity));
   if (!mainActivity) failures.push(`${file}: generated MainActivity was not found`);
   else {
     if (!/android:showWhenLocked="true"/.test(mainActivity)) failures.push(`${file}: MainActivity is missing showWhenLocked=true`);
