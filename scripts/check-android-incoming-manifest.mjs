@@ -45,7 +45,10 @@ for (const candidate of candidates) {
   );
   const customService = customMessagingServices[0] || "";
 
-  if (messagingServices.length !== 1) failures.push(file + ": expected exactly one Firebase messaging service, found " + messagingServices.length);
+  if (messagingServices.length !== 1) {
+    const serviceNames = messagingServices.map((service) => service.match(/android:name="([^"]+)"/)?.[1] || "<name missing>");
+    failures.push(file + ": expected exactly one Firebase messaging service, found " + messagingServices.length + "; registered services: " + serviceNames.join(", "));
+  }
   if (customMessagingServices.length !== 1) failures.push(file + ": custom AnySkill Firebase messaging service is not uniquely registered");
   if (expoMessagingServices.length !== 0) failures.push(file + ": Expo Firebase messaging service is still registered alongside the custom service");
   if (!/android:exported="false"/.test(customService)) failures.push(file + ": custom Firebase messaging service must be non-exported");
