@@ -32,7 +32,7 @@ if (!finalManifest) {
 const { file, xml } = finalManifest;
 // Include both self-closing and nested service declarations. A simple
 // <service>...</service> expression can accidentally absorb adjacent entries.
-const services = [...xml.matchAll(/<service\\b[^>]*\\/>|<service\\b[^>]*>[\\s\\S]*?<\\/service>/g)]
+const services = [...xml.matchAll(/<service\b[^>]*\/>|<service\b[^>]*>[\s\S]*?<\/service>/g)]
   .map((match) => match[0]);
 const messagingServices = services.filter((service) => service.includes("com.google.firebase.MESSAGING_EVENT"));
 const expoMessagingServices = messagingServices.filter((service) => service.includes(expectedService));
