@@ -192,6 +192,7 @@ export default function App() {
   const [pendingIncomingPushId, setPendingIncomingPushId] = useState<string | null>(null);
   const [activeIncomingRequestId, setActiveIncomingRequestId] = useState<string | null>(null);
   const pendingNativeIncomingRequestId = useRef<string | null>(null);
+  const openingIncomingRequestIds = useRef<Set<string>>(new Set());
   const [nativeIncomingLinkRevision, setNativeIncomingLinkRevision] = useState(0);
   const [pendingProviderJobId, setPendingProviderJobId] = useState<string | null>(null);
   const [pendingProviderOfferRequestId, setPendingProviderOfferRequestId] = useState<string | null>(null);
@@ -565,12 +566,13 @@ export default function App() {
   }, [account?.id, account?.initialMode, screen, activeTab]);
 
   const openMatchedRequest = async (requestId: string) => {
-    if (!requestId) return;
+    if (!requestId || openingIncomingRequestIds.current.has(requestId)) return;
+    openingIncomingRequestIds.current.add(requestId);
+    try {
 
     // Push delivery can be delayed or duplicated. Never reopen an incoming
     // request after this Provider has already responded or the request closed.
     // The persisted API state, not the notification payload, is authoritative.
-    try {
       const availability = await apiRequest<{ isAvailable: boolean }>(
         "/marketplace/provider-profile/availability",
         {},
@@ -604,6 +606,9 @@ export default function App() {
     setActiveIncomingRequestId(requestId);
     setPendingAcceptRequestId(requestId);
     setPendingIncomingPushId(requestId);
+    } finally {
+      openingIncomingRequestIds.current.delete(requestId);
+    }
   };
 
   // Native Android full-screen notifications launch MainActivity with this URL.
