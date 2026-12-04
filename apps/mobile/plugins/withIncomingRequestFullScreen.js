@@ -23,8 +23,10 @@ function withIncomingRequestManifest(config) {
 
     const application = AndroidConfig.Manifest.getMainApplicationOrThrow(androidManifest);
     const services = application.service || (application.service = []);
-    if (!services.some((item) => item.$?.["android:name"] === EXPO_SERVICE_NAME && item.$?.["tools:node"] === "remove")) {
-      services.push({ $: { "android:name": EXPO_SERVICE_NAME, "tools:node": "removeAll" } });
+    if (!services.some((item) => item.$?.["tools:node"] === "removeAll" && item.$?.["tools:selector"] === "expo.modules.notifications")) {
+      // Remove every service contributed by expo-notifications only; the custom AnySkill service is declared below.
+      // removeAll cannot be combined with android:name, so scope it to the Expo notifications manifest.
+      services.push({ $: { "tools:node": "removeAll", "tools:selector": "expo.modules.notifications" } });
     }
     if (!services.some((item) => item.$?.["android:name"] === SERVICE_NAME)) {
       services.push({
