@@ -8,53 +8,48 @@ if (!root || !fs.existsSync(root)) {
 
 const expectedService = "expo.modules.notifications.service.ExpoFirebaseMessagingService";
 const removedCustomService = "com.anyskill.mobile.AnySkillFirebaseMessagingService";
-const candidates = [];
+let finalManifest = null;
 
 function visit(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const fullPath = path.join(directory, entry.name);
     if (entry.isDirectory()) visit(fullPath);
-    else if (entry.isFile() && entry.name === "AndroidManifest.xml") {
-      const xml = fs.readFileSync(fullPath, "utf8");
-      if (xml.includes(expectedService) && xml.includes("com.google.firebase.MESSAGING_EVENT")) {
-        candidates.push({ file: fullPath, xml });
-      }
+    else if (
+      entry.isFile()
+      && entry.name === "AndroidManifest.xml"
+      && fullPath.includes(path.join("merged_manifests", "debug", "processDebugManifest"))
+    ) {
+      finalManifest = { file: fullPath, xml: fs.readFileSync(fullPath, "utf8") };
     }
   }
 }
 
 visit(root);
-if (candidates.length === 0) {
-  throw new Error("No merged Android manifest contains Expo's Firebase notification service.");
+if (!finalManifest) {
+  throw new Error("The final merged Android debug manifest was not generated.");
 }
 
-const allFailures = [];
-for (const candidate of candidates) {
-  const failures = [];
-  const file = candidate.file;
-  const xml = candidate.xml;
-  const services = [...xml.matchAll(/<service\b[\s\S]*?<\/service>/g)].map((match) => match[0]);
-  const messagingServices = services.filter((service) => service.includes("com.google.firebase.MESSAGING_EVENT"));
-  const expoMessagingServices = messagingServices.filter((service) => service.includes(expectedService));
-  const customMessagingServices = messagingServices.filter((service) => service.includes(removedCustomService));
+const { file, xml } = finalManifest;
+// Include both self-closing and nested service declarations. A simple
+// <service>...</service> expression can accidentally absorb adjacent entries.
+const services = [...xml.matchAll(/<service\\b[^>]*\\/>|<service\\b[^>]*>[\\s\\S]*?<\\/service>/g)]
+  .map((match) => match[0]);
+const messagingServices = services.filter((service) => service.includes("com.google.firebase.MESSAGING_EVENT"));
+const expoMessagingServices = messagingServices.filter((service) => service.includes(expectedService));
+const customMessagingServices = messagingServices.filter((service) => service.includes(removedCustomService));
 
-  if (messagingServices.length !== 1) {
-    const names = messagingServices.map((service) => service.match(/android:name="([^"]+)"/)?.[1] || "<name missing>");
-    failures.push(file + ": expected exactly one Firebase messaging service, found " + messagingServices.length + "; registered services: " + names.join(", "));
-  }
-  if (expoMessagingServices.length !== 1) failures.push(file + ": Expo Firebase messaging service is not uniquely registered");
-  if (customMessagingServices.length !== 0) failures.push(file + ": obsolete custom incoming-request service is still registered");
-  if (xml.includes('android:name="android.permission.USE_FULL_SCREEN_INTENT"')) {
-    failures.push(file + ": marketplace notifications must not request full-screen intent access");
-  }
-
-  if (failures.length === 0) {
-    console.log("Verified merged Android manifest: " + file);
-    console.log("Expo's notification service is the sole Firebase messaging receiver.");
-    console.log("No custom full-screen service or USE_FULL_SCREEN_INTENT permission is registered.");
-    process.exit(0);
-  }
-  allFailures.push(...failures);
+const failures = [];
+if (messagingServices.length !== 1) {
+  const names = messagingServices.map((service) => service.match(/android:name="([^"]+)"/)?.[1] || "<name missing>");
+  failures.push("Expected exactly one Firebase messaging service, found " + messagingServices.length + "; registered services: " + names.join(", "));
+}
+if (expoMessagingServices.length !== 1) failures.push("Expo Firebase messaging service is not uniquely registered");
+if (customMessagingServices.length !== 0) failures.push("Obsolete custom incoming-request service is still registered");
+if (xml.includes('android:name="android.permission.USE_FULL_SCREEN_INTENT"')) {
+  failures.push("Marketplace notifications must not request full-screen intent access");
 }
 
-throw new Error(allFailures.join("\n"));
+if (failures.length > 0) throw new Error(file + ": " + failures.join("; "));
+console.log("Verified merged Android manifest: " + file);
+console.log("Expo's notification service is the sole Firebase messaging receiver.");
+console.log("No custom full-screen service or USE_FULL_SCREEN_INTENT permission is registered.");
