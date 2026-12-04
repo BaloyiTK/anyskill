@@ -30,8 +30,9 @@ if (candidates.length === 0) {
 
 const failures = [];
 for (const candidate of candidates) {
-  const { file, xml } = candidate;
-  const services = [...xml.matchAll(/<service\\b[\\s\\S]*?<\\/service>/g)].map((match) => match[0]);
+  const file = candidate.file;
+  const xml = candidate.xml;
+  const services = [...xml.matchAll(/<service\b[\s\S]*?<\/service>/g)].map((match) => match[0]);
   const messagingServices = services.filter((service) =>
     service.includes("com.google.firebase.MESSAGING_EVENT"),
   );
@@ -41,29 +42,29 @@ for (const candidate of candidates) {
   const expoMessagingServices = messagingServices.filter((service) =>
     service.includes(expoService),
   );
-  const customService = customMessagingServices[0] ?? "";
+  const customService = customMessagingServices[0] || "";
 
-  if (messagingServices.length !== 1) failures.push(`${file}: expected exactly one Firebase messaging service, found ${messagingServices.length}`);
-  if (customMessagingServices.length !== 1) failures.push(`${file}: custom AnySkill Firebase messaging service is not uniquely registered`);
-  if (expoMessagingServices.length !== 0) failures.push(`${file}: Expo Firebase messaging service is still registered alongside the custom service`);
-  if (!/android:exported="false"/.test(customService)) failures.push(`${file}: custom Firebase messaging service must be non-exported`);
-  if (!xml.includes('android:name="android.permission.USE_FULL_SCREEN_INTENT"')) failures.push(`${file}: USE_FULL_SCREEN_INTENT permission is missing`);
+  if (messagingServices.length !== 1) failures.push(file + ": expected exactly one Firebase messaging service, found " + messagingServices.length);
+  if (customMessagingServices.length !== 1) failures.push(file + ": custom AnySkill Firebase messaging service is not uniquely registered");
+  if (expoMessagingServices.length !== 0) failures.push(file + ": Expo Firebase messaging service is still registered alongside the custom service");
+  if (!/android:exported="false"/.test(customService)) failures.push(file + ": custom Firebase messaging service must be non-exported");
+  if (!xml.includes('android:name="android.permission.USE_FULL_SCREEN_INTENT"')) failures.push(file + ": USE_FULL_SCREEN_INTENT permission is missing");
 
-  const mainActivity = [...xml.matchAll(/<activity\\b[\\s\\S]*?<\\/activity>/g)]
+  const mainActivity = [...xml.matchAll(/<activity\b[\s\S]*?<\/activity>/g)]
     .map((match) => match[0])
-    .find((activity) => /android:name="(?:com\\.anyskill\\.mobile\\.)?\\.?MainActivity"/.test(activity));
-  if (!mainActivity) failures.push(`${file}: generated MainActivity was not found`);
+    .find((activity) => /android:name="(?:com\.anyskill\.mobile\.)?\.?MainActivity"/.test(activity));
+  if (!mainActivity) failures.push(file + ": generated MainActivity was not found");
   else {
-    if (!/android:showWhenLocked="true"/.test(mainActivity)) failures.push(`${file}: MainActivity is missing showWhenLocked=true`);
-    if (!/android:turnScreenOn="true"/.test(mainActivity)) failures.push(`${file}: MainActivity is missing turnScreenOn=true`);
+    if (!/android:showWhenLocked="true"/.test(mainActivity)) failures.push(file + ": MainActivity is missing showWhenLocked=true");
+    if (!/android:turnScreenOn="true"/.test(mainActivity)) failures.push(file + ": MainActivity is missing turnScreenOn=true");
   }
 
   if (failures.length === 0) {
-    console.log(`Verified merged Android manifest: ${file}`);
+    console.log("Verified merged Android manifest: " + file);
     console.log("Exactly one custom Firebase messaging service is registered; Expo's service is removed.");
     console.log("Full-screen permission and MainActivity lock-screen attributes are present.");
     process.exit(0);
   }
 }
 
-throw new Error(failures.join("\\n"));
+throw new Error(failures.join("\n"));
