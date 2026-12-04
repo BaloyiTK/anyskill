@@ -121,7 +121,7 @@ class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
   }
 
   companion object {
-    private const val CHANNEL_ID = "anyskill_incoming_request_alerts"
+    private const val CHANNEL_ID = "anyskill_incoming_request_alerts_v2"
     private const val PREFERENCES = "anyskill_incoming_requests"
     private const val DEDUPE_WINDOW_MS = 24 * 60 * 60 * 1000L
   }
