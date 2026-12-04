@@ -79,6 +79,17 @@ if (!IS_WEB && !TaskManager.isTaskDefined(PROVIDER_LOCATION_TASK)) {
         console.info("[AnySkill location] Background location API request succeeded", result);
       } catch (requestError) {
         console.error("[AnySkill location] Background location API request failed", requestError);
+        if (requestError instanceof Error && /stops after the Seeker confirms arrival or remote readiness/i.test(requestError.message)) {
+          // The Seeker has confirmed arrival/readiness. The API is authoritative;
+          // stop the persisted OS task as soon as any already-queued GPS event is rejected.
+          console.info("[AnySkill location] Arrival confirmed; stopping background updates");
+          try {
+            await stopProviderLocationUpdates();
+          } catch (stopError) {
+            console.error("[AnySkill location] Could not stop task after arrival confirmation", stopError);
+          }
+          return;
+        }
         if (requestError instanceof Error && /unauthorized|unauthorised|401/i.test(requestError.message)) {
           // An expired/revoked session must not leave an OS GPS task running.
           await clearTokens();
