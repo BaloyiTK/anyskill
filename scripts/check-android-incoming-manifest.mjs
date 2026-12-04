@@ -28,8 +28,9 @@ if (candidates.length === 0) {
   throw new Error("No merged Android manifest contains the custom messaging service and full-screen permission.");
 }
 
-const failures = [];
+const allFailures = [];
 for (const candidate of candidates) {
+  const failures = [];
   const file = candidate.file;
   const xml = candidate.xml;
   const services = [...xml.matchAll(/<service\b[\s\S]*?<\/service>/g)].map((match) => match[0]);
@@ -65,6 +66,7 @@ for (const candidate of candidates) {
     console.log("Full-screen permission and MainActivity lock-screen attributes are present.");
     process.exit(0);
   }
+  allFailures.push(...failures);
 }
 
-throw new Error(failures.join("\n"));
+throw new Error(allFailures.join("\n"));
