@@ -1790,7 +1790,17 @@ export default function App() {
           } else if (profileComplete && verified) {
             void (async () => {
               const switched = await switchMarketplaceMode("seeker");
-              if (switched) setScreen("seeker-request");
+              if (!switched) return;
+              try {
+                // Prepare the Seeker workspace from one authoritative snapshot
+                // before switching away from Home. Optional form data loads after.
+                const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
+                setInitialSeekerRequests(requests);
+                setActiveTab("home");
+                setScreen("seeker-request", { preserveCurrent: true });
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "Could not prepare your Seeker workspace. Please try again.");
+              }
             })();
           } else {
             setScreen("onboarding");
@@ -1803,11 +1813,23 @@ export default function App() {
 
           {screen === "dashboard" && account && activeTab === "activities" && mode === "provider" && roleSummary?.providerStatus === "ACTIVE"
             ? <ProviderActivitiesScreen onOpenJob={(requestId) => {
-                setPendingProviderJobId(requestId);
-                setMode("provider");
-                setActiveTab("activities");
-                setScreen("provider-job");
-                feedback();
+                // Do not replace Activities until the selected job's complete
+                // engagement snapshot is ready for the destination screen.
+                void (async () => {
+                  try {
+                    const jobs = await apiRequest<ProviderJob[]>("/marketplace/my-jobs", {}, true);
+                    const selectedJob = jobs.find((job) => job.request.id === requestId);
+                    if (!selectedJob) throw new Error("This service is no longer active. Refresh Activities and try again.");
+                    setInitialProviderJobs(jobs);
+                    setPendingProviderJobId(requestId);
+                    setMode("provider");
+                    setActiveTab("activities");
+                    setScreen("provider-job", { preserveCurrent: true });
+                    feedback();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : "Could not prepare this service. Please try again.");
+                  }
+                })();
               }} />
             : screen === "dashboard" && account && activeTab === "activities" ? <View style={s.form}>
                 <Text style={s.kicker}>YOUR WORK</Text>
