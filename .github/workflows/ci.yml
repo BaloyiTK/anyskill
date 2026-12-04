@@ -143,15 +143,28 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON: google-services-ci.json
 
-      - name: Compile native Android notification integration
-        run: cd apps/mobile/android && ./gradlew :app:compileDebugKotlin --no-daemon
-
-      - name: Verify merged Android incoming-request manifest
+      - name: Compile and verify Android native notification integration
+        working-directory: apps/mobile/android
+        shell: bash
         run: |
-          cd apps/mobile/android
-          ./gradlew :app:processDebugMainManifest :app:processDebugManifest --no-daemon
-          cd ../../..
-          node scripts/check-android-incoming-manifest.mjs apps/mobile/android/app/build/intermediates
+          # The Gradle Plugin Portal can intermittently fail to resolve the
+          # React Native build's Foojay settings plugin on fresh CI runners.
+          # Retry dependency resolution before treating the native build as failed.
+          for attempt in 1 2 3; do
+            echo "Android Gradle validation attempt ${attempt}/3"
+            if ./gradlew :app:compileDebugKotlin :app:processDebugMainManifest :app:processDebugManifest --no-daemon --refresh-dependencies; then
+              cd ../../..
+              node scripts/check-android-incoming-manifest.mjs apps/mobile/android/app/build/intermediates
+              exit $?
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 20))
+              echo "Gradle dependency resolution/build failed; retrying in ${delay}s."
+              sleep "$delay"
+            fi
+          done
+          echo "Android native validation failed after 3 attempts."
+          exit 1
 
       - name: Type-check all workspaces
         run: pnpm typecheck
