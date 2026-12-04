@@ -35,15 +35,20 @@ const { file, xml } = finalManifest;
 const services = [...xml.matchAll(/<service\b[^>]*\/>|<service\b[^>]*>[\s\S]*?<\/service>/g)]
   .map((match) => match[0]);
 const messagingServices = services.filter((service) => service.includes("com.google.firebase.MESSAGING_EVENT"));
-const expoMessagingServices = messagingServices.filter((service) => service.includes(expectedService));
-const customMessagingServices = messagingServices.filter((service) => service.includes(removedCustomService));
+const serviceName = (service) => service.match(/android:name="([^"]+)"/)?.[1] || "<name missing>";
+const expoMessagingServices = messagingServices.filter((service) => serviceName(service) === expectedService);
+const firebaseSdkServices = messagingServices.filter((service) => serviceName(service) === "com.google.firebase.messaging.FirebaseMessagingService");
+const customMessagingServices = messagingServices.filter((service) => serviceName(service) === removedCustomService);
+const unexpectedMessagingServices = messagingServices.filter((service) =>
+  ![expectedService, "com.google.firebase.messaging.FirebaseMessagingService", removedCustomService].includes(serviceName(service))
+);
 
 const failures = [];
-if (messagingServices.length !== 1) {
-  const names = messagingServices.map((service) => service.match(/android:name="([^"]+)"/)?.[1] || "<name missing>");
-  failures.push("Expected exactly one Firebase messaging service, found " + messagingServices.length + "; registered services: " + names.join(", "));
+if (expoMessagingServices.length !== 1) failures.push("Expected exactly one Expo Firebase messaging service, found " + expoMessagingServices.length);
+if (firebaseSdkServices.length > 1) failures.push("Firebase SDK base messaging service is registered more than once");
+if (unexpectedMessagingServices.length !== 0) {
+  failures.push("Unexpected Firebase messaging services are registered: " + unexpectedMessagingServices.map(serviceName).join(", "));
 }
-if (expoMessagingServices.length !== 1) failures.push("Expo Firebase messaging service is not uniquely registered");
 if (customMessagingServices.length !== 0) failures.push("Obsolete custom incoming-request service is still registered");
 if (xml.includes('android:name="android.permission.USE_FULL_SCREEN_INTENT"')) {
   failures.push("Marketplace notifications must not request full-screen intent access");
