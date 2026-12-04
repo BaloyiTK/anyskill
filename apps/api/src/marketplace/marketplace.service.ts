@@ -2775,9 +2775,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
               body: JSON.stringify({
                 to: device.expoPushToken,
                 // Use a visible notification payload for Android as well as iOS.
-                // Android/FCM reliably posts this in the system tray while the app
-                // is backgrounded or locked; the foreground handler suppresses the
-                // banner and opens the in-app incoming-request screen instead.
+                // The OS presents it in the system tray, heads-up area, and lock
+                // screen according to the user's notification settings. Foreground
+                // presentation is also handled by the standard Expo notification handler.
                 title: notification.title,
                 body: notification.body,
                 data: notification.data ?? {},
