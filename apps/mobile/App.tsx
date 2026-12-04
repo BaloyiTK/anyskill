@@ -1318,7 +1318,7 @@ export default function App() {
     } finally { setBusy(false); }
   };
 
-  const switchMarketplaceMode = async (nextMode: UserMode): Promise<boolean> => {
+  const switchMarketplaceMode = async (nextMode: UserMode, options?: { deferLocalMode?: boolean }): Promise<boolean> => {
     if (busy) return false;
     feedback(); setBusy(true);
     try {
@@ -1327,7 +1327,7 @@ export default function App() {
         body: JSON.stringify({ mode: nextMode.toUpperCase() }),
       }, true);
       setRoleSummary(roles);
-      if (roles.activeMode) setMode(roles.activeMode.toLowerCase() as UserMode);
+      if (roles.activeMode && !options?.deferLocalMode) setMode(roles.activeMode.toLowerCase() as UserMode);
       setMessage(`Switched to ${nextMode === "seeker" ? "Seeker" : "Provider"} mode.`);
       return true;
     } catch (e) {
@@ -1789,13 +1789,14 @@ export default function App() {
             setMessage("Activate your Seeker role to request services. Your existing role remains unchanged.");
           } else if (profileComplete && verified) {
             void (async () => {
-              const switched = await switchMarketplaceMode("seeker");
+              const switched = await switchMarketplaceMode("seeker", { deferLocalMode: true });
               if (!switched) return;
               try {
                 // Prepare the Seeker workspace from one authoritative snapshot
                 // before switching away from Home. Optional form data loads after.
                 const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
                 setInitialSeekerRequests(requests);
+                setMode("seeker");
                 setActiveTab("home");
                 setScreen("seeker-request", { preserveCurrent: true });
               } catch (e) {
