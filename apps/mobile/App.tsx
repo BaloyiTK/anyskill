@@ -26,19 +26,16 @@ import { stopProviderLocationUpdates } from "./src/provider-location";
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
-    handleNotification: async (notification) => {
-      const data = notification.request.content.data as { type?: string };
-      const matchedRequest = data.type === "MATCHED_REQUEST";
-      return {
-        shouldShowAlert: !matchedRequest,
-        shouldShowBanner: !matchedRequest,
-        shouldShowList: !matchedRequest,
-        // Foreground incoming-request audio is looped by IncomingRequestScreen.
-        // Background delivery retains the single notification sound.
-        shouldPlaySound: !matchedRequest,
-        shouldSetBadge: false,
-      };
-    },
+    handleNotification: async () => ({
+      // Incoming matches use the same system notification presentation as
+      // every other AnySkill notification. The request screen opens only
+      // after the Provider taps the notification or an action.
+      shouldShowAlert: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
   });
 }
 
@@ -771,45 +768,6 @@ export default function App() {
     setScreen("dashboard");
   }, [account?.id, roleSummary?.providerStatus, roleSummary?.seekerStatus, pendingIncomingPushId, screen]);
 
-  // Reconcile incoming matches whenever an approved Provider is signed in,
-  // regardless of the current AnySkill screen or selected marketplace mode.
-  // The server-side availability flag is authoritative; polling runs only while
-  // the app is foregrounded, while FCM handles background/lock-screen alerts.
-  useEffect(() => {
-    if (!account || roleSummary?.providerStatus !== "ACTIVE") return;
-    let active = true;
-    let checking = false;
-    const reconcile = async () => {
-      if (!active || AppState.currentState !== "active" || checking || activeIncomingRequestId) return;
-      checking = true;
-      try {
-        const profile = await apiRequest<{ isAvailable: boolean }>("/marketplace/provider-profile/availability", {}, true);
-        if (!active || !profile?.isAvailable) return;
-        const result = await apiRequest<{ items: Array<{ id: string; alreadyResponded: boolean }> }>("/marketplace/incoming-requests", {}, true);
-        if (!active || AppState.currentState !== "active") return;
-        const next = result.items.find((item) =>
-          !item.alreadyResponded && !dismissedIncomingRequestIds.current.has(item.id),
-        );
-        // Do not set modal state directly here: polling must use the same
-        // authoritative validation and in-flight dedupe as push and deep links.
-        if (next) void openMatchedRequest(next.id);
-      } catch {
-        // Retry on the next interval or when the app returns to the foreground.
-      } finally { checking = false; }
-    };
-    void reconcile();
-    const interval = setInterval(() => { void reconcile(); }, 5000);
-    const appStateSubscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void reconcile();
-    });
-    return () => {
-      active = false;
-      clearInterval(interval);
-      appStateSubscription.remove();
-    };
-  }, [account?.id, roleSummary?.providerStatus, activeIncomingRequestId]);
-
-
   useEffect(() => {
     // Push notification listeners are only available in native app runtimes.
     if (Platform.OS === "web") return;
@@ -847,9 +805,8 @@ export default function App() {
         setMessage("The Skill Seeker cancelled the service. You're back on your dashboard.");
         return;
       }
-      if (data.type === "MATCHED_REQUEST" && typeof data.requestId === "string") {
-        void openMatchedRequest(data.requestId);
-      }
+      // Do not open the in-app request screen on receipt. The OS presents the
+      // incoming request as a normal notification; tapping it is handled below.
     });
     const response = Notifications.addNotificationResponseReceivedListener(handleNotificationResponse);
     void Notifications.getLastNotificationResponseAsync().then((lastResponse) => {
