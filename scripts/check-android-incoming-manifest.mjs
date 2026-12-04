@@ -33,7 +33,7 @@ for (const candidate of candidates) {
   const failures = [];
   const file = candidate.file;
   const xml = candidate.xml;
-  const services = [...xml.matchAll(/<service\\b[\\s\\S]*?<\\/service>/g)].map((match) => match[0]);
+  const services = [...xml.matchAll(/<service\b[\s\S]*?<\/service>/g)].map((match) => match[0]);
   const messagingServices = services.filter((service) => service.includes("com.google.firebase.MESSAGING_EVENT"));
   const expoMessagingServices = messagingServices.filter((service) => service.includes(expectedService));
   const customMessagingServices = messagingServices.filter((service) => service.includes(removedCustomService));
@@ -57,4 +57,4 @@ for (const candidate of candidates) {
   allFailures.push(...failures);
 }
 
-throw new Error(allFailures.join("\\n"));
+throw new Error(allFailures.join("\n"));
