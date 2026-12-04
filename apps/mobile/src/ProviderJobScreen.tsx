@@ -1169,8 +1169,10 @@ export function ProviderJobScreen(p: Props) {
       setMyJobs(result);
       setProviderJobsLoaded(true);
     } catch (e) {
-      setProviderJobsLoaded(false);
-      setError(e instanceof Error ? e.message : "Could not load selected jobs.");
+      // Once a server-confirmed job stage is on screen, a temporary refresh
+      // failure must not replace it with the initial restore/loading screen.
+      // Keep the last complete snapshot visible and report the refresh error.
+      setError(e instanceof Error ? e.message : "Could not refresh selected jobs.");
     }
   }, []);
 
