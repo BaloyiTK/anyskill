@@ -566,7 +566,10 @@ export default function App() {
   }, [account?.id, account?.initialMode, screen, activeTab]);
 
   const openMatchedRequest = async (requestId: string) => {
-    if (!requestId || openingIncomingRequestIds.current.has(requestId)) return;
+    // All incoming-request entry points (FCM, native deep link and foreground
+    // reconciliation) must converge here. Never stack or replace an already
+    // presented request while its modal is active.
+    if (!requestId || activeIncomingRequestId === requestId || activeIncomingRequestId !== null || openingIncomingRequestIds.current.has(requestId)) return;
     openingIncomingRequestIds.current.add(requestId);
     try {
       // Push delivery can be delayed or duplicated. Never reopen an incoming
@@ -766,7 +769,9 @@ export default function App() {
         const next = result.items.find((item) =>
           !item.alreadyResponded && !dismissedIncomingRequestIds.current.has(item.id),
         );
-        if (next) setActiveIncomingRequestId(next.id);
+        // Do not set modal state directly here: polling must use the same
+        // authoritative validation and in-flight dedupe as push and deep links.
+        if (next) void openMatchedRequest(next.id);
       } catch {
         // Retry on the next interval or when the app returns to the foreground.
       } finally { checking = false; }
