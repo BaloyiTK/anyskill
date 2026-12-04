@@ -149,7 +149,7 @@ jobs:
       - name: Verify merged Android incoming-request manifest
         run: |
           cd apps/mobile/android
-          ./gradlew :app:processDebugMainManifest --no-daemon
+          ./gradlew :app:processDebugMainManifest :app:processDebugManifest --no-daemon
           cd ../../..
           node scripts/check-android-incoming-manifest.mjs apps/mobile/android/app/build/intermediates
 
