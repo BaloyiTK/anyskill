@@ -32,7 +32,7 @@ if (Platform.OS !== "web") {
       return {
         shouldShowAlert: !matchedRequest,
         shouldShowBanner: !matchedRequest,
-        shouldShowList: true,
+        shouldShowList: !matchedRequest,
         // Foreground incoming-request audio is looped by IncomingRequestScreen.
         // Background delivery retains the single notification sound.
         shouldPlaySound: !matchedRequest,
