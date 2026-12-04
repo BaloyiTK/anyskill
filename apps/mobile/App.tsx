@@ -191,6 +191,7 @@ export default function App() {
   const [pendingAcceptRequestId, setPendingAcceptRequestId] = useState<string | null>(null);
   const [pendingIncomingPushId, setPendingIncomingPushId] = useState<string | null>(null);
   const [activeIncomingRequestId, setActiveIncomingRequestId] = useState<string | null>(null);
+  const activeIncomingRequestIdRef = useRef<string | null>(null);
   const pendingNativeIncomingRequestId = useRef<string | null>(null);
   const openingIncomingRequestIds = useRef<Set<string>>(new Set());
   const [nativeIncomingLinkRevision, setNativeIncomingLinkRevision] = useState(0);
@@ -565,11 +566,15 @@ export default function App() {
     return () => { cancelled = true; clearInterval(interval); };
   }, [account?.id, account?.initialMode, screen, activeTab]);
 
+  useEffect(() => {
+    activeIncomingRequestIdRef.current = activeIncomingRequestId;
+  }, [activeIncomingRequestId]);
+
   const openMatchedRequest = async (requestId: string) => {
     // All incoming-request entry points (FCM, native deep link and foreground
     // reconciliation) must converge here. Never stack or replace an already
     // presented request while its modal is active.
-    if (!requestId || activeIncomingRequestId === requestId || activeIncomingRequestId !== null || openingIncomingRequestIds.current.has(requestId)) return;
+    if (!requestId || activeIncomingRequestIdRef.current !== null || openingIncomingRequestIds.current.has(requestId)) return;
     openingIncomingRequestIds.current.add(requestId);
     try {
       // Push delivery can be delayed or duplicated. Never reopen an incoming
