@@ -68,6 +68,15 @@ function withIncomingRequestService(config) {
     );
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(source, destination);
+
+    // Android notification channels need a native res/raw sound resource.
+    const soundSource = path.join(projectRoot, "assets/sounds/incoming_request.wav");
+    const soundDestination = path.join(projectRoot, "android/app/src/main/res/raw/incoming_request.wav");
+    if (!fs.existsSync(soundSource)) {
+      throw new Error("AnySkill incoming-request notification sound asset is missing.");
+    }
+    fs.mkdirSync(path.dirname(soundDestination), { recursive: true });
+    fs.copyFileSync(soundSource, soundDestination);
     return config;
   }]);
 }
