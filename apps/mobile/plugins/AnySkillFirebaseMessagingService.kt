@@ -20,6 +20,14 @@ import expo.modules.notifications.service.ExpoFirebaseMessagingService
  */
 class AnySkillFirebaseMessagingService : ExpoFirebaseMessagingService() {
   override fun onMessageReceived(remoteMessage: RemoteMessage) {
+    // Notification payloads are displayed by Android itself when the app is
+    // backgrounded or locked. In the foreground, pass them to Expo so its JS
+    // handler can open the in-app incoming-request experience without a banner.
+    if (remoteMessage.notification != null) {
+      super.onMessageReceived(remoteMessage)
+      return
+    }
+
     if (remoteMessage.data["type"] != "MATCHED_REQUEST") {
       super.onMessageReceived(remoteMessage)
       return

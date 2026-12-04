@@ -1455,3 +1455,66 @@ test("reciprocal reviews lock the job row before counting both reviews for close
   assert.equal(providerResult.requestClosed, true);
   assert.deepEqual(calls.slice(0, 3), ["lock", "read-job", "close-request"]);
 });
+
+test("Android MATCHED_REQUEST uses a visible high-priority notification payload", async () => {
+  const originalFetch = globalThis.fetch;
+  let sentMessage;
+  const notification = {
+    id: "notification-1",
+    userId: "provider-1",
+    title: "Incoming AnySkill service request",
+    body: "A new Plumber request is available.",
+    data: { type: "MATCHED_REQUEST", requestId: "request-1", wave: 1 },
+    attempts: 0,
+  };
+  const delivery = {
+    id: "delivery-1",
+    attempts: 0,
+    pushDevice: {
+      id: "device-1",
+      platform: "android",
+      expoPushToken: "ExponentPushToken[android-test-token]",
+    },
+  };
+  const prisma = {
+    appNotification: {
+      findMany: async () => [notification],
+      updateMany: async () => ({ count: 1 }),
+      update: async () => undefined,
+    },
+    pushDevice: {
+      findMany: async () => [delivery.pushDevice],
+    },
+    notificationDeviceDelivery: {
+      createMany: async () => ({ count: 1 }),
+      findMany: async () => [delivery],
+      updateMany: async () => ({ count: 1 }),
+      update: async () => undefined,
+      groupBy: async () => [{ status: "ACCEPTED", _count: { _all: 1 } }],
+    },
+  };
+  globalThis.fetch = async (_url, init) => {
+    sentMessage = JSON.parse(init.body);
+    return {
+      ok: true,
+      text: async () => JSON.stringify({ data: { status: "ok", id: "expo-ticket-1" } }),
+    };
+  };
+  try {
+    const service = new MarketplaceService(prisma, {});
+    await service.dispatchPendingNotifications();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  assert.equal(sentMessage.title, notification.title);
+  assert.equal(sentMessage.body, notification.body);
+  assert.deepEqual(sentMessage.data, notification.data);
+  assert.equal(sentMessage.priority, "high");
+  assert.equal(sentMessage.channelId, "incoming_requests");
+  assert.equal(sentMessage.sound, "incoming_request.wav");
+  assert.equal(sentMessage.categoryId, "incoming_request");
+  assert.ok(sentMessage.ttl > 0);
+  assert.equal(sentMessage.tag, "anyskill-matched-request-request-1");
+  assert.equal(sentMessage.collapseId, "anyskill-matched-request-request-1");
+});

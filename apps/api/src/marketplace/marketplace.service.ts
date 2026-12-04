@@ -2774,36 +2774,25 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
               signal: AbortSignal.timeout(12_000),
               body: JSON.stringify({
                 to: device.expoPushToken,
-                // Android matched requests are data-only so the native FCM
-                // service can create the sole full-screen notification. iOS
-                // keeps its standard visible notification payload.
-                ...(type === "MATCHED_REQUEST" && device.platform.toLowerCase() === "android"
+                // Use a visible notification payload for Android as well as iOS.
+                // Android/FCM reliably posts this in the system tray while the app
+                // is backgrounded or locked; the foreground handler suppresses the
+                // banner and opens the in-app incoming-request screen instead.
+                title: notification.title,
+                body: notification.body,
+                data: notification.data ?? {},
+                sound: type === "MATCHED_REQUEST" ? "incoming_request.wav" : "default",
+                priority: "high",
+                channelId: type === "MATCHED_REQUEST" ? "incoming_requests" : "default",
+                ...(type === "MATCHED_REQUEST"
+                  ? { categoryId: "incoming_request", ttl: Math.ceil(RESPONSE_WINDOW_MS / 1000) }
+                  : {}),
+                ...(type === "MATCHED_REQUEST" && typeof requestId === "string"
                   ? {
-                      data: {
-                        ...(notification.data && typeof notification.data === "object" && !Array.isArray(notification.data)
-                          ? notification.data as Record<string, unknown>
-                          : {}),
-                        requestTitle: notification.title,
-                        requestBody: notification.body,
-                      },
-                      priority: "high",
-                      ttl: Math.ceil(RESPONSE_WINDOW_MS / 1000),
+                      tag: `anyskill-matched-request-${requestId}`,
+                      collapseId: `anyskill-matched-request-${requestId}`,
                     }
-                  : {
-                      title: notification.title,
-                      body: notification.body,
-                      data: notification.data ?? {},
-                      sound: type === "MATCHED_REQUEST" ? "incoming_request.wav" : "default",
-                      priority: "high",
-                      channelId: type === "MATCHED_REQUEST" ? "incoming_requests" : "default",
-                      ...(type === "MATCHED_REQUEST" ? { categoryId: "incoming_request" } : {}),
-                      ...(type === "MATCHED_REQUEST" && typeof requestId === "string"
-                        ? {
-                            tag: `anyskill-matched-request-${requestId}`,
-                            collapseId: `anyskill-matched-request-${requestId}`,
-                          }
-                        : {}),
-                    }),
+                  : {}),
               }),
             });
             const responseText = await response.text();
