@@ -221,7 +221,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   const isOnline = Boolean(profile?.isAvailable);
 
   const serviceAreaLabel = profile?.serviceAreas?.length
-    ? profile.serviceAreas.join(" · ")
+    ? profile.serviceAreas.map((area) => area.trim().replace(/\\b\\p{L}/gu, (letter) => letter.toUpperCase())).join(" · ")
     : "Add your service areas in your profile";
   const formattedEarnings = dailyEarnings
     ? new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 2 }).format(dailyEarnings.amount)
