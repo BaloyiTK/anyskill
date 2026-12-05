@@ -171,19 +171,19 @@ export function ProviderJobScreen(p: Props) {
     requestsRef.current = value;
     setRequests(value);
     p.onProviderRequestsUpdated?.(value);
-  }, [p.onProviderRequestsUpdated]);
+  }, [updateProviderRequests]);
   const updateSeekerRequests = useCallback((next: SeekerRequest[] | ((current: SeekerRequest[]) => SeekerRequest[])) => {
     const value = typeof next === "function" ? next(myRequestsRef.current) : next;
     myRequestsRef.current = value;
     setMyRequests(value);
     p.onSeekerRequestsUpdated?.(value);
-  }, [p.onSeekerRequestsUpdated]);
+  }, [updateSeekerRequests]);
   const updateProviderJobs = useCallback((next: ProviderJob[] | ((current: ProviderJob[]) => ProviderJob[])) => {
     const value = typeof next === "function" ? next(myJobsRef.current) : next;
     myJobsRef.current = value;
     setMyJobs(value);
     p.onProviderJobsUpdated?.(value);
-  }, [p.onProviderJobsUpdated]);
+  }, [updateProviderJobs]);
   const [providerJobsLoaded, setProviderJobsLoaded] = useState(p.initialProviderJobs != null);
   const [activeProviderJobId, setActiveProviderJobId] = useState<string | null>(p.initialProviderJobId ?? null);
   const [dismissedActiveJobIds, setDismissedActiveJobIds] = useState<string[]>([]);
@@ -283,7 +283,7 @@ export function ProviderJobScreen(p: Props) {
     try {
       const result = await fetchMarketplaceData("providerRequests", async () => (await apiRequest<{ items: ProviderIncomingRequest[] }>("/marketplace/incoming-requests", {}, true)).items, 0);
       updateProviderRequests((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
-      p.onProviderRequestsUpdated?.(result.items);
+      
     } catch (e) {
       if (isInitialLoad) setError(e instanceof Error ? e.message : "Could not load incoming requests.");
     } finally {
@@ -304,7 +304,7 @@ export function ProviderJobScreen(p: Props) {
       const serverNow = result.find((item) => item.jobEngagement?.serverNow)?.jobEngagement?.serverNow;
       if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
       updateSeekerRequests((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
-      p.onSeekerRequestsUpdated?.(result);
+      
       setSeekerRequestsLoaded(true);
 
       // Restore an already-selected service immediately on first load. Do not
@@ -452,13 +452,13 @@ export function ProviderJobScreen(p: Props) {
       try {
         const loadVersion = ++seekerRequestsLoadVersionRef.current;
         const requestStartedAt = Date.now();
-        const result = await apiRequest<SeekerRequest[]>("/marketplace/my-requests?_=" + Date.now(), {}, true);
+        const result = await fetchMarketplaceData("seekerRequests", () => apiRequest<SeekerRequest[]>("/marketplace/my-requests?_=" + Date.now(), {}, true), 0);
         const receivedAt = Date.now();
         const serverNow = result.find((item) => item.jobEngagement?.serverNow)?.jobEngagement?.serverNow;
         if (active && loadVersion === seekerRequestsLoadVersionRef.current) {
           if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
-          setMyRequests((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
-          p.onSeekerRequestsUpdated?.(result);
+          updateSeekerRequests((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
+          
           const activeJourney = result.find((item) =>
             item.jobEngagement
             && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
@@ -1220,7 +1220,7 @@ export function ProviderJobScreen(p: Props) {
       const serverNow = result.find((item) => item.serverNow)?.serverNow;
       if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
       updateProviderJobs((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
-      p.onProviderJobsUpdated?.(result);
+      
       setProviderJobsLoaded(true);
     } catch (e) {
       // Once a server-confirmed job stage is on screen, a temporary refresh
@@ -1271,7 +1271,7 @@ export function ProviderJobScreen(p: Props) {
       if (!result.success || result.requestId !== requestId || !result.providerEnRouteAt) {
         throw new Error("AnySkill did not confirm your departure status. Refresh the service and try again.");
       }
-      setMyJobs((jobs) => jobs.map((job) => job.request.id === requestId
+      updateProviderJobs((jobs) => jobs.map((job) => job.request.id === requestId
         ? { ...job, providerEnRouteAt: result.providerEnRouteAt }
         : job));
       setNotice("The Seeker has been notified. Live location sharing is now active for this service.");
@@ -1298,7 +1298,7 @@ export function ProviderJobScreen(p: Props) {
       if (!result.success || result.requestId !== requestId || !result.providerArrivedAt) {
         throw new Error("AnySkill did not confirm your arrival. Refresh the service and try again.");
       }
-      setMyJobs((jobs) => jobs.map((job) => job.request.id === requestId
+      updateProviderJobs((jobs) => jobs.map((job) => job.request.id === requestId
         ? { ...job, providerArrivedAt: result.providerArrivedAt }
         : job));
       const remote = myJobs.find((job) => job.request.id === requestId)?.request.deliveryMode === "REMOTE";
@@ -1324,7 +1324,7 @@ export function ProviderJobScreen(p: Props) {
       if (!result.success || result.requestId !== requestId || !result.assessmentStartedAt) {
         throw new Error("AnySkill did not confirm that the assessment has started. Refresh the service and try again.");
       }
-      setMyJobs((jobs) => jobs.map((job) => job.request.id === requestId
+      updateProviderJobs((jobs) => jobs.map((job) => job.request.id === requestId
         ? { ...job, assessmentStartedAt: result.assessmentStartedAt }
         : job));
       setAssessmentDraftSaveStatus("Not saved yet");
@@ -1396,7 +1396,7 @@ export function ProviderJobScreen(p: Props) {
       if (!result.success || result.requestId !== requestId || (action === "start" ? !result.assessmentStartedAt : !result.assessmentCompletedAt)) {
         throw new Error("The assessment stage was not confirmed. Refresh and try again.");
       }
-      setMyJobs((jobs) => jobs.map((job) => job.request.id !== requestId ? job : {
+      updateProviderJobs((jobs) => jobs.map((job) => job.request.id !== requestId ? job : {
         ...job,
         ...(result.assessmentStartedAt ? { assessmentStartedAt: result.assessmentStartedAt } : {}),
         ...(result.assessmentCompletedAt ? { assessmentCompletedAt: result.assessmentCompletedAt } : {}),
