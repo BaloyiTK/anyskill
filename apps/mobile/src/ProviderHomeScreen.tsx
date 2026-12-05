@@ -309,9 +309,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
             <Text style={styles.earningsLabel}>TODAY'S EARNINGS</Text>
             <Text style={styles.earningsAmount}>{formattedEarnings}</Text>
           </View>
-          <View style={styles.earningsIcon}>
-            <Text style={styles.earningsIconText}>R</Text>
-          </View>
+
         </View>
         <View style={styles.earningsDivider} />
         <View style={styles.earningsFooter}>
