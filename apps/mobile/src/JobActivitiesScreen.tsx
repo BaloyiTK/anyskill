@@ -49,11 +49,10 @@ function timeLabel(value?: string | null) {
 export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
   const [items, setItems] = useState<JobRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
-  const load = useCallback(async (manual = false) => {
-    if (manual) setRefreshing(true); else setLoading(true);
+  const load = useCallback(async () => {
+    setLoading(true);
     setError("");
     try {
       const result = mode === "provider"
@@ -68,7 +67,6 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
       setError(e instanceof Error ? e.message : "Could not load job activities.");
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   }, [mode]);
 
@@ -94,11 +92,6 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
   return (
     <View style={{ width: "100%", paddingTop: 14, paddingBottom: 24 }}>
       <Text style={{ color: C.ink, fontSize: 28, fontWeight: "900", letterSpacing: -0.7 }}>Activities</Text>
-      <Text style={{ color: C.muted, fontSize: 13, marginTop: 5, marginBottom: 12 }}>Your jobs and their latest status</Text>
-      <Pressable accessibilityRole="button" onPress={() => void load(true)} disabled={loading || refreshing}
-        style={{ alignSelf: "flex-start", paddingVertical: 8, opacity: loading || refreshing ? 0.55 : 1 }}>
-        <Text style={{ color: C.primary, fontSize: 12, fontWeight: "800" }}>{refreshing ? "Refreshing…" : "Refresh"}</Text>
-      </Pressable>
       {loading ? <ContentLoader variant="section" rows={4} /> : null}
       {!!error && <Text accessibilityRole="alert" style={{ color: C.danger, fontSize: 12, marginTop: 12 }}>{error}</Text>}
       {!loading && !error && rows.length === 0 ? (
