@@ -2552,6 +2552,20 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         return { notified: 0, wave, timedOut: true };
       }
 
+      // Never dispatch another Provider while the Seeker has an offer awaiting
+      // a decision. This is the server-side one-offer-at-a-time invariant.
+      const pendingSeekerDecision = await tx.providerResponse.findFirst({
+        where: { requestId, status: "OFFERED" },
+        select: { id: true },
+      });
+      if (pendingSeekerDecision) {
+        await tx.serviceRequest.updateMany({
+          where: { id: requestId, status: "OPEN" },
+          data: { matchingNextAt: null },
+        });
+        return { notified: 0, wave: request.matchingWave, awaitingSeekerDecision: true };
+      }
+
       const alreadyMatched = await tx.requestMatch.findMany({
         where: { requestId },
         select: { providerId: true },
