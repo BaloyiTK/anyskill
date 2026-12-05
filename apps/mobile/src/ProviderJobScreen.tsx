@@ -9,7 +9,7 @@ import {
   ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { apiRequest } from "./api";
-import { fetchMarketplaceData } from "./marketplace-cache";
+import { fetchMarketplaceData, readServiceChatCache, writeServiceChatCache } from "./marketplace-cache";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderLocationUpdates } from "./provider-location";
 
@@ -671,6 +671,7 @@ export function ProviderJobScreen(p: Props) {
       const messages = await apiRequest<ServiceChatMessage[]>("/marketplace/requests/" + requestId + "/chat", {}, true);
       // Ignore late responses from a chat that is no longer open.
       if (activeChatRequestIdRef.current === requestId && serviceChatLoadVersionRef.current === loadVersion) {
+        writeServiceChatCache(requestId, messages);
         setServiceChatMessages(messages);
       }
     } catch (e) {
@@ -703,7 +704,7 @@ export function ProviderJobScreen(p: Props) {
     activeChatRequestIdRef.current = activeChatRequestId;
     // Never leave another service's messages or unsent draft visible when
     // switching between selected jobs / seeker journeys.
-    setServiceChatMessages([]);
+    setServiceChatMessages(activeChatRequestId ? readServiceChatCache(activeChatRequestId) ?? [] : []);
     setServiceChatDraft("");
     serviceChatLoadVersionRef.current += 1;
     if (!activeChatRequestId) {
