@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ContentLoader } from "./ContentLoader";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { apiRequest } from "./api";
 
@@ -117,7 +118,7 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
         <Text style={{ color: C.primary, fontSize: 12, fontWeight: "800" }}>{refreshing ? "Refreshing..." : "Refresh activities"}</Text>
       </Pressable>
 
-      {loading ? <ActivityIndicator color={C.primary} style={{ marginTop: 22 }} /> : null}
+      {loading ? <ContentLoader variant="section" rows={4} /> : null}
       {error ? <Text accessibilityRole="alert" style={{ color: C.danger, fontSize: 12, lineHeight: 18, marginTop: 16 }}>{error}</Text> : null}
 
       {!loading && offers.length > 0 ? (
