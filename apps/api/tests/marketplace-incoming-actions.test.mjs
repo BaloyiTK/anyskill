@@ -243,7 +243,7 @@ test("request creation rechecks Seeker identity after locking the user row", asy
   assert.deepEqual(calls, ["lock-user", "read-locked-user"]);
 });
 
-test("cancelling an open request notifies all matched Providers and pending-offer Providers once", async () => {
+test("cancelling an open request silently expires matches and offers without notifying unselected Providers", async () => {
   const calls = [];
   const tx = {
     serviceRequest: {
@@ -251,21 +251,21 @@ test("cancelling an open request notifies all matched Providers and pending-offe
       updateMany: async (args) => { calls.push(["request-update", args]); return { count: 1 }; },
     },
     requestMatch: {
-      findMany: async () => [{ providerId: "provider-1" }, { providerId: "provider-2" }],
       updateMany: async (args) => { calls.push(["matches-expired", args]); return { count: 2 }; },
     },
     providerResponse: {
-      findMany: async () => [{ id: "offer-1", providerId: "provider-2" }, { id: "offer-2", providerId: "provider-3" }],
       updateMany: async (args) => { calls.push(["offers-withdrawn", args]); return { count: 2 }; },
     },
-    appNotification: { createMany: async (args) => { calls.push(["notifications", args]); } },
+    appNotification: {
+      create: async (args) => { calls.push(["notification", args]); },
+      createMany: async (args) => { calls.push(["notifications", args]); },
+    },
   };
   const result = await serviceWith(tx).cancelRequest("seeker-1", "request-1");
   assert.deepEqual(result, { success: true, requestId: "request-1", status: "CANCELLED" });
-  const notifications = calls.find(([name]) => name === "notifications")[1].data;
-  assert.deepEqual(notifications.map((item) => item.userId).sort(), ["provider-1", "provider-2", "provider-3"]);
-  assert.equal(notifications.length, 3);
-  assert.ok(notifications.every((item) => item.data.type === "SERVICE_CANCELLED_BY_SEEKER"));
+  assert.ok(calls.some(([name]) => name === "matches-expired"));
+  assert.ok(calls.some(([name]) => name === "offers-withdrawn"));
+  assert.equal(calls.some(([name]) => name === "notification" || name === "notifications"), false);
 });
 
 test("cancelling an in-progress service stops the work timer and preserves elapsed time", async () => {
