@@ -1769,7 +1769,7 @@ export function ProviderJobScreen(p: Props) {
         {error ? <><Text style={s.error}>{error}</Text><Secondary label="Retry" onPress={() => void loadMyRequests()} /></> : <ContentLoader variant="section" rows={4} />}
       </View> : matchingRequest || journeyScreen || hasActiveSeekerRequest ? <View style={{ paddingVertical: 28 }}>
         <ContentLoader variant="section" rows={3} />
-        <Text style={s.section}>
+        <Text style={s.section}>Restoring your active service</Text>
         <Text style={s.helper}>{matchingRequest ? "Your existing request is being matched. The Matching screen is open." : "Your existing service is being restored. You cannot submit another request while it is active."}</Text>
       </View> : <>
         <Text style={s.section}>Create a service request</Text>
