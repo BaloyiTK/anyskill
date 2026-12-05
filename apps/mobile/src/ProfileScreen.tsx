@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressa
 import { PayFastCheckout } from "./PayFastCheckout";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest } from "./api";
+import { getInitialProviderLocation } from "./provider-location";
 
 type Mode = "seeker" | "provider";
 type ProfileSkill = {
@@ -30,6 +31,8 @@ type ProviderProfile = {
   assessmentFee?: string | number | null;
   assessmentRequired?: boolean;
   serviceAreas?: string[];
+  deliveryModes?: string[];
+  maxTravelDistanceKm?: number;
   isAvailable?: boolean;
   skillCategories?: string[];
   ratings?: {
@@ -83,6 +86,10 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const [paymentNotice, setPaymentNotice] = useState("");
   const [paymentFormVisible, setPaymentFormVisible] = useState(false);
   const [paymentCheckoutUrl, setPaymentCheckoutUrl] = useState<string | null>(null);
+  const [serviceAreaPickerVisible, setServiceAreaPickerVisible] = useState(false);
+  const [serviceAreaDraft, setServiceAreaDraft] = useState<string[]>([]);
+  const [savingServiceAreas, setSavingServiceAreas] = useState(false);
+  const [serviceAreaError, setServiceAreaError] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -106,6 +113,45 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   }, [mode]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  const openServiceAreaPicker = () => {
+    setServiceAreaDraft((provider?.serviceAreas ?? []).filter((area) => ["Johannesburg", "Pretoria"].includes(area)));
+    setServiceAreaError("");
+    setServiceAreaPickerVisible(true);
+  };
+
+  const saveServiceAreas = async () => {
+    if (!provider || savingServiceAreas || serviceAreaDraft.length === 0) return;
+    setSavingServiceAreas(true);
+    setServiceAreaError("");
+    try {
+      const fix = provider.isAvailable ? await getInitialProviderLocation() : null;
+      const updated = await apiRequest<ProviderProfile>("/marketplace/provider-profile", {
+        method: "POST",
+        body: JSON.stringify({
+          publicName: provider.publicName || personName || "Provider",
+          ...(provider.hourlyRate == null ? {} : { hourlyRate: Number(provider.hourlyRate) }),
+          assessmentFee: Number(provider.assessmentFee ?? 0),
+          skillCategories: provider.skillCategories ?? [],
+          serviceAreas: serviceAreaDraft,
+          deliveryModes: provider.deliveryModes?.length ? provider.deliveryModes : ["ONSITE"],
+          isAvailable: provider.isAvailable === true,
+          maxTravelDistanceKm: provider.maxTravelDistanceKm ?? 25,
+          ...(fix ? {
+            latitude: Number(fix.coords.latitude.toFixed(7)),
+            longitude: Number(fix.coords.longitude.toFixed(7)),
+            accuracyM: Number(fix.coords.accuracy?.toFixed(1)),
+          } : {}),
+        }),
+      }, true);
+      setProvider((current) => current ? { ...current, ...updated, serviceAreas: serviceAreaDraft } : { ...updated, serviceAreas: serviceAreaDraft });
+      setServiceAreaPickerVisible(false);
+    } catch (e) {
+      setServiceAreaError(e instanceof Error ? e.message : "Could not update your service areas.");
+    } finally {
+      setSavingServiceAreas(false);
+    }
+  };
 
   const identityValue = identity?.latestCase?.status ?? identity?.status ?? "not_started";
   const identityVerified = ["verified", "approved"].includes(identityValue.toLowerCase());
@@ -374,7 +420,15 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
               <Text style={styles.chevron}>{isExpanded ? "−" : "+"}</Text>
             </Pressable>
             {isExpanded ? <View style={styles.detail}>
-              {!isSkills && !isPayments ? <Text style={styles.detailText}>{item.detail}</Text> : null}
+              {!isSkills && !isPayments && item.id !== "areas" ? <Text style={styles.detailText}>{item.detail}</Text> : null}
+              {item.id === "areas" ? <View style={styles.serviceAreaSettings}>
+                <Text style={styles.detailText}>Choose where you want to receive service requests. You can select one or both areas.</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="Choose service areas" onPress={openServiceAreaPicker} style={styles.serviceAreaDropdown}>
+                  <Text style={styles.serviceAreaDropdownText}>{provider?.serviceAreas?.length ? provider.serviceAreas.join(" · ") : "Select service areas"}</Text>
+                  <Text style={styles.serviceAreaDropdownChevron}>⌄</Text>
+                </Pressable>
+                <Text style={styles.skillLimitHint}>Available areas for now: Johannesburg and Pretoria.</Text>
+              </View> : null}
               {isIdentity && !identityVerified ? <Pressable accessibilityRole="button" onPress={onStartVerification} style={styles.detailAction}><Text style={styles.detailActionText}>Open verification</Text></Pressable> : null}
               {isPayments ? <View style={styles.paymentManager}>
                 <Text style={styles.detailText}>Cards are registered inside AnySkill using PayFast's secure embedded card form. AnySkill stores a protected token and masked card details, never your full card number or CVV.</Text>
@@ -495,6 +549,33 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
               </View>
             </>
           )}
+        </View>
+      </View>
+    </Modal>
+    <Modal visible={serviceAreaPickerVisible} transparent animationType="slide" onRequestClose={() => { if (!savingServiceAreas) setServiceAreaPickerVisible(false); }} statusBarTranslucent>
+      <View style={styles.serviceAreaModalBackdrop}>
+        <View style={styles.serviceAreaModal}>
+          <View style={styles.drawerHeader}>
+            <View style={styles.drawerHeadingCopy}>
+              <Text style={styles.paymentModalTitle}>Service areas</Text>
+              <Text style={styles.paymentModalSubtitle}>Select one or both locations.</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close service area selector" disabled={savingServiceAreas} onPress={() => setServiceAreaPickerVisible(false)} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
+          </View>
+          {["Johannesburg", "Pretoria"].map((area) => {
+            const selected = serviceAreaDraft.includes(area);
+            return <Pressable key={area} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} disabled={savingServiceAreas} onPress={() => setServiceAreaDraft((current) => selected ? current.filter((value) => value !== area) : [...current, area])} style={styles.serviceAreaOption}>
+              <Text style={styles.serviceAreaOptionText}>{area}</Text>
+              <View style={[styles.serviceAreaCheck, selected && styles.serviceAreaCheckSelected]}>{selected ? <Text style={styles.serviceAreaCheckMark}>✓</Text> : null}</View>
+            </Pressable>;
+          })}
+          {!!serviceAreaError && <Text style={styles.skillError}>{serviceAreaError}</Text>}
+          <View style={styles.serviceAreaActions}>
+            <Pressable disabled={savingServiceAreas} onPress={() => setServiceAreaPickerVisible(false)} style={styles.skillCancel}><Text style={styles.skillCancelText}>Cancel</Text></Pressable>
+            <Pressable accessibilityRole="button" disabled={savingServiceAreas || serviceAreaDraft.length === 0} onPress={() => void saveServiceAreas()} style={[styles.detailAction, (savingServiceAreas || serviceAreaDraft.length === 0) && styles.skillDisabled]}>
+              <Text style={styles.detailActionText}>{savingServiceAreas ? "Saving…" : "Save areas"}</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     </Modal>
@@ -744,5 +825,17 @@ const styles = StyleSheet.create({
   settingsTitle: { color: colors.ink, fontSize: 13, fontWeight: "900" },
   settingsCopy: { color: colors.muted, fontSize: 10 },
   settingsArrow: { position: "absolute", right: 15, top: 15, color: colors.primary, fontSize: 24 },
+  serviceAreaSettings: { gap: 10 },
+  serviceAreaDropdown: { minHeight: 46, borderWidth: 1, borderColor: colors.border, borderRadius: 11, backgroundColor: "#FFFFFF", paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  serviceAreaDropdownText: { color: colors.ink, fontSize: 12, fontWeight: "700", flex: 1 },
+  serviceAreaDropdownChevron: { color: colors.primary, fontSize: 20, fontWeight: "900", marginLeft: 8 },
+  serviceAreaModalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(5, 23, 31, 0.52)" },
+  serviceAreaModal: { backgroundColor: colors.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingBottom: 28, overflow: "hidden" },
+  serviceAreaOption: { minHeight: 54, marginHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  serviceAreaOptionText: { color: colors.ink, fontSize: 13, fontWeight: "700" },
+  serviceAreaCheck: { width: 23, height: 23, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  serviceAreaCheckSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  serviceAreaCheckMark: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },
+  serviceAreaActions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 15 },
   loader: { padding: 22 },
 });
