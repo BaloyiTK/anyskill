@@ -362,7 +362,7 @@ export default function App() {
         const activeJob = jobs.find((job) => activeStatuses.includes(job.status));
         if (activeJob) {
           // Preload the full persisted engagement before leaving the launch screen.
-          setInitialProviderJobs(jobs);
+          cacheProviderJobs(jobs);
           setPendingProviderJobId(activeJob.request.id);
           setMode("provider");
           setActiveTab("home");
@@ -422,7 +422,7 @@ export default function App() {
     if (!acceptedRequest?.myResponse) {
       throw new Error("Your acceptance was received, but the offer details are still syncing. Retry loading the offer.");
     }
-    setInitialProviderJobs(jobs);
+    cacheProviderJobs(jobs);
     cacheProviderRequests(incoming.items);
     setPendingProviderOfferRequestId(requestId);
     setMode("provider");
@@ -1802,7 +1802,7 @@ export default function App() {
                 // Prepare the Seeker workspace from one authoritative snapshot
                 // before switching away from Home. Optional form data loads after.
                 const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
-                setInitialSeekerRequests(requests);
+                cacheSeekerRequests(requests);
                 setMode("seeker");
                 setActiveTab("home");
                 setScreen("seeker-request", { preserveCurrent: true });
@@ -1828,7 +1828,7 @@ export default function App() {
                     const jobs = await apiRequest<ProviderJob[]>("/marketplace/my-jobs", {}, true);
                     const selectedJob = jobs.find((job) => job.request.id === requestId);
                     if (!selectedJob) throw new Error("This service is no longer active. Refresh Activities and try again.");
-                    setInitialProviderJobs(jobs);
+                    cacheProviderJobs(jobs);
                     setPendingProviderJobId(requestId);
                     setMode("provider");
                     setActiveTab("activities");
