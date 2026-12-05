@@ -83,6 +83,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   async createRequest(seekerId: string, input: CreateServiceRequestDto) {
     if ((input.latitude == null) !== (input.longitude == null)) throw new BadRequestException("Provide both latitude and longitude for the job location.");
     if (input.deliveryMode !== "REMOTE" && (input.latitude == null || input.longitude == null)) throw new BadRequestException("Choose the job location on the map before publishing an on-site or either-mode request.");
+    if (input.deliveryMode !== "REMOTE" && !input.location?.trim()) throw new BadRequestException("We couldn't identify a readable address for the selected pin. Please choose the location again or search for its address.");
     const seeker = await this.prisma.user.findUnique({
       where: { id: seekerId },
       select: { identityVerification: true },
