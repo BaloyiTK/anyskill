@@ -513,5 +513,5 @@ const styles = StyleSheet.create({
   serviceAreaCopy: { flex: 1, minWidth: 0 },
   serviceAreaName: { color: C.navy, fontSize: 11, lineHeight: 16, fontWeight: "700" },
   serviceAreaDistance: { color: C.muted, fontSize: 10, marginTop: 3 },
-  error: { color: C.danger, fontSize: 12, lineHeight: 18, marginTop: 14, fontWeight: "650" },
-});
+  error: { color: C.danger, fontSize: 12, lineHeight: 18, marginTop: 14, fontWeight: "700" },
+} as const);
