@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import * as Notifications from "expo-notifications";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
+import { resolveJobLocationLabel } from "./job-location-geocoding";
 import { MapPinPicker } from "./MapPinPicker";
 import { Alert, AppState, Linking, Platform } from "react-native";
 import {
@@ -1176,22 +1177,22 @@ export function ProviderJobScreen(p: Props) {
     setReviewingRequest(true);
   };
 
-  const reverseGeocodeLabel = async (latitude: number, longitude: number) => {
+  const selectJobCoordinates = async (latitude: number, longitude: number): Promise<boolean> => {
+    setLocationBusy(true);
+    setError("");
     try {
-      const results = await Location.reverseGeocodeAsync({ latitude, longitude });
-      const place = results[0];
-      if (!place) return "";
-      return [place.name, place.street, place.district || place.subregion, place.city, place.region]
-        .filter((part, index, all): part is string => !!part && all.indexOf(part) === index)
-        .join(", ");
-    } catch { return ""; }
-  };
-
-  const selectJobCoordinates = async (latitude: number, longitude: number) => {
-    setRequestLatitude(latitude);
-    setRequestLongitude(longitude);
-    const readableAddress = await reverseGeocodeLabel(latitude, longitude);
-    setLocation(readableAddress || "Selected map location");
+      const readableAddress = await resolveJobLocationLabel(latitude, longitude);
+      if (!readableAddress.trim()) throw new Error("We couldn't identify a readable address for this pin. Move the pin to a nearby street or search for the address.");
+      setRequestLatitude(latitude);
+      setRequestLongitude(longitude);
+      setLocation(readableAddress);
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not identify the job location.");
+      return false;
+    } finally {
+      setLocationBusy(false);
+    }
   };
 
   const searchJobAddress = async () => {
@@ -1201,7 +1202,8 @@ export function ProviderJobScreen(p: Props) {
     try {
       const matches = await Location.geocodeAsync(query);
       if (!matches.length) throw new Error("We couldn't find that address. Try a nearby suburb or a more specific address.");
-      await selectJobCoordinates(matches[0].latitude, matches[0].longitude);
+      const selected = await selectJobCoordinates(matches[0].latitude, matches[0].longitude);
+      if (!selected) return;
       setAddressSearch("");
       setEditingLocation(false);
       setNotice("Job location updated.");
@@ -1265,8 +1267,8 @@ export function ProviderJobScreen(p: Props) {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) throw new Error("Allow location access or choose your saved Home Location to set the job location.");
       const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      await selectJobCoordinates(current.coords.latitude, current.coords.longitude);
-      setNotice("Your current location is selected for this job.");
+      const selected = await selectJobCoordinates(current.coords.latitude, current.coords.longitude);
+      if (selected) setNotice("Your current location is selected for this job.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not read current location."); }
     finally { setLocationBusy(false); }
   };
