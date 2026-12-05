@@ -75,12 +75,12 @@ const C = {
   soft: "#EEF5FF",
   online: "#03762C",
   onlineSoft: "#EAF7EE",
-  offline: "#64748B",
-  offlineSoft: "#F1F4F8",
+  offline: "#B42318",
+  offlineSoft: "#FDECEC",
   danger: "#B42318",
 };
 
-export function ProviderHomeScreen({ onManageProfile, verified }: Props) {
+export function ProviderHomeScreen({ onManageProfile }: Props) {
   const [profile, setProfile] = useState<ProviderProfile | null>(null);
   const [dailyEarnings, setDailyEarnings] = useState<DailyEarnings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -218,7 +218,6 @@ export function ProviderHomeScreen({ onManageProfile, verified }: Props) {
   const canToggle = Boolean(profile && (profile.isAvailable || hasPricedActiveSkills));
   const isOnline = Boolean(profile?.isAvailable);
 
-  const overallRating = profile?.ratings;
   const serviceAreaLabel = profile?.serviceAreas?.length
     ? profile.serviceAreas.join(" · ")
     : "Add your service areas in your profile";
@@ -230,25 +229,18 @@ export function ProviderHomeScreen({ onManageProfile, verified }: Props) {
     <View style={styles.root}>
       <View style={styles.welcomeRow}>
         <View style={styles.welcomeCopy}>
-          <Text style={styles.eyebrow}>PROVIDER HOME</Text>
           <Text style={styles.title} numberOfLines={1}>
             {loading ? "Welcome back" : "Hello, " + (profile?.publicName || "there")}
           </Text>
           <Text style={styles.subtitle}>Your business at a glance</Text>
         </View>
-        {verified ? (
-          <View style={styles.verifiedBadge}>
-            <Text style={styles.verifiedCheck}>✓</Text>
-            <Text style={styles.verifiedText}>Verified</Text>
-          </View>
-        ) : null}
       </View>
 
-      <View style={styles.availabilityCard}>
+      <View style={styles.availabilitySection}>
         <View style={styles.availabilityCopy}>
           <View style={styles.availabilityTitleRow}>
             <View style={[styles.statusDot, isOnline ? styles.onlineDot : styles.offlineDot]} />
-            <Text style={styles.availabilityTitle}>{loading ? "Checking availability" : isOnline ? "You're online" : "You're offline"}</Text>
+            <Text style={[styles.availabilityTitle, isOnline ? styles.onlineText : styles.offlineText]}>{loading ? "Checking availability" : isOnline ? "You're online" : "You're offline"}</Text>
           </View>
           <Text style={styles.availabilityHint}>
             {loading
@@ -288,7 +280,7 @@ export function ProviderHomeScreen({ onManageProfile, verified }: Props) {
         </Text>
       ) : null}
 
-      <View style={styles.earningsCard}>
+      <View style={styles.earningsSection}>
         <View style={styles.earningsHeader}>
           <View>
             <Text style={styles.earningsLabel}>TODAY'S EARNINGS</Text>
@@ -310,35 +302,6 @@ export function ProviderHomeScreen({ onManageProfile, verified }: Props) {
           <Text style={styles.earningsBasis}>Recorded earnings</Text>
         </View>
         <Text style={styles.earningsNote}>Bank payout status is tracked separately.</Text>
-      </View>
-
-      <View style={styles.reputationSection}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Your reputation</Text>
-          <Text style={styles.sectionCaption}>Customer feedback</Text>
-        </View>
-        <View style={styles.reputationRow}>
-          <View style={styles.reputationMetric}>
-            <View style={styles.ratingLine}>
-              <Text style={styles.reputationValue}>
-                {overallRating?.overallIsRated ? overallRating.overall.toFixed(1) : "—"}
-              </Text>
-              {overallRating?.overallIsRated ? <Text style={styles.ratingStar}>★</Text> : null}
-            </View>
-            <Text style={styles.reputationLabel}>Overall rating</Text>
-            <Text style={styles.reputationDetail}>
-              {overallRating?.overallIsRated
-                ? overallRating.overallReviewCount + (overallRating.overallReviewCount === 1 ? " review" : " reviews")
-                : "No reviews yet"}
-            </Text>
-          </View>
-          <View style={styles.metricDivider} />
-          <View style={styles.reputationMetric}>
-            <Text style={styles.reputationValue}>{activeSkills.length}</Text>
-            <Text style={styles.reputationLabel}>Active skills</Text>
-            <Text style={styles.reputationDetail}>Approved services</Text>
-          </View>
-        </View>
       </View>
 
       <View style={styles.skillsSection}>
@@ -438,16 +401,14 @@ const styles = StyleSheet.create({
   root: { width: "100%", backgroundColor: C.background, paddingTop: 8, paddingBottom: 26 },
   welcomeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingHorizontal: 4, paddingTop: 7, paddingBottom: 17 },
   welcomeCopy: { flex: 1, minWidth: 0 },
-  eyebrow: { color: C.primary, fontSize: 9, fontWeight: "900", letterSpacing: 1.25, marginBottom: 6 },
   title: { color: C.navy, fontSize: 25, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7 },
   subtitle: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 3 },
-  verifiedBadge: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: C.onlineSoft, borderRadius: 18, paddingHorizontal: 9, paddingVertical: 7 },
-  verifiedCheck: { color: C.online, fontSize: 12, fontWeight: "900" },
-  verifiedText: { color: C.online, fontSize: 10, fontWeight: "800" },
-  availabilityCard: { minHeight: 78, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, backgroundColor: C.soft, borderWidth: 1, borderColor: "#D8E8FF", borderRadius: 15, paddingHorizontal: 14, paddingVertical: 13 },
+  availabilitySection: { minHeight: 68, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 4, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border },
   availabilityCopy: { flex: 1, minWidth: 0 },
   availabilityTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  availabilityTitle: { color: C.navy, fontSize: 14, fontWeight: "900" },
+  availabilityTitle: { fontSize: 14, fontWeight: "900" },
+  onlineText: { color: C.online },
+  offlineText: { color: C.offline },
   availabilityHint: { color: C.muted, fontSize: 11, lineHeight: 16, marginTop: 5 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   onlineDot: { backgroundColor: C.online },
@@ -460,29 +421,19 @@ const styles = StyleSheet.create({
   setupButton: { minHeight: 36, justifyContent: "center", paddingHorizontal: 12, borderRadius: 10, backgroundColor: C.primary },
   setupButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
   setupHint: { color: C.muted, fontSize: 11, lineHeight: 17, marginTop: 8, paddingHorizontal: 3 },
-  earningsCard: { marginTop: 15, paddingHorizontal: 15, paddingTop: 15, paddingBottom: 12, borderRadius: 15, backgroundColor: C.navy },
+  earningsSection: { marginTop: 16, paddingHorizontal: 4, paddingTop: 12, paddingBottom: 12, backgroundColor: C.background, borderBottomWidth: 1, borderBottomColor: C.border },
   earningsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  earningsLabel: { color: "#C9D9EE", fontSize: 9, fontWeight: "900", letterSpacing: 1.05 },
-  earningsAmount: { color: "#FFFFFF", fontSize: 29, lineHeight: 36, fontWeight: "900", letterSpacing: -0.9, marginTop: 5 },
-  earningsIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.13)", alignItems: "center", justifyContent: "center" },
-  earningsIconText: { color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
-  earningsDivider: { height: 1, backgroundColor: "rgba(255,255,255,0.18)", marginTop: 12, marginBottom: 10 },
+  earningsLabel: { color: C.muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.05 },
+  earningsAmount: { color: C.navy, fontSize: 29, lineHeight: 36, fontWeight: "900", letterSpacing: -0.9, marginTop: 5 },
+  earningsIcon: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  earningsIconText: { color: C.primary, fontSize: 18, fontWeight: "800" },
+  earningsDivider: { height: 1, backgroundColor: C.border, marginTop: 12, marginBottom: 10 },
   earningsFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  earningsJobs: { color: "#FFFFFF", fontSize: 11, fontWeight: "700", flex: 1 },
-  earningsBasis: { color: "#C9D9EE", fontSize: 9, fontWeight: "700" },
-  earningsNote: { color: "#C9D9EE", fontSize: 9, lineHeight: 14, marginTop: 7 },
-  reputationSection: { marginTop: 19 },
+  earningsJobs: { color: C.ink, fontSize: 11, fontWeight: "700", flex: 1 },
+  earningsBasis: { color: C.muted, fontSize: 9, fontWeight: "700" },
+  earningsNote: { color: C.muted, fontSize: 9, lineHeight: 14, marginTop: 7 },
   sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 },
   sectionTitle: { color: C.navy, fontSize: 16, lineHeight: 21, fontWeight: "900", letterSpacing: -0.3 },
-  sectionCaption: { color: C.muted, fontSize: 10 },
-  reputationRow: { flexDirection: "row", alignItems: "center", paddingVertical: 13, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.border },
-  reputationMetric: { flex: 1, minWidth: 0 },
-  ratingLine: { flexDirection: "row", alignItems: "center", gap: 5 },
-  reputationValue: { color: C.navy, fontSize: 22, lineHeight: 27, fontWeight: "900", letterSpacing: -0.5 },
-  ratingStar: { color: "#D99A22", fontSize: 16 },
-  reputationLabel: { color: C.navy, fontSize: 11, fontWeight: "800", marginTop: 3 },
-  reputationDetail: { color: C.muted, fontSize: 10, marginTop: 2 },
-  metricDivider: { width: 1, height: 42, backgroundColor: C.border, marginHorizontal: 14 },
   skillsSection: { marginTop: 21 },
   sectionSubtitle: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 3 },
   manageButton: { flexDirection: "row", alignItems: "center", gap: 3, minHeight: 34 },
