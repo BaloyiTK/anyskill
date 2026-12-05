@@ -1505,7 +1505,7 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {platformHeader}
-        <ScrollView contentContainerStyle={[s.content, activeTab === "account" && { paddingHorizontal: 0 }]} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[s.content, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }]} keyboardShouldPersistTaps="handled">
           <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={{ flexGrow: 1 }} onLayout={() => setNavigationPreparing(false)}>
           {screen === "profile-check" && <View style={s.form}>
             {error ? (
