@@ -171,19 +171,19 @@ export function ProviderJobScreen(p: Props) {
     requestsRef.current = value;
     setRequests(value);
     p.onProviderRequestsUpdated?.(value);
-  }, [updateProviderRequests]);
+  }, [p.onProviderRequestsUpdated]);
   const updateSeekerRequests = useCallback((next: SeekerRequest[] | ((current: SeekerRequest[]) => SeekerRequest[])) => {
     const value = typeof next === "function" ? next(myRequestsRef.current) : next;
     myRequestsRef.current = value;
     setMyRequests(value);
     p.onSeekerRequestsUpdated?.(value);
-  }, [updateSeekerRequests]);
+  }, [p.onSeekerRequestsUpdated]);
   const updateProviderJobs = useCallback((next: ProviderJob[] | ((current: ProviderJob[]) => ProviderJob[])) => {
     const value = typeof next === "function" ? next(myJobsRef.current) : next;
     myJobsRef.current = value;
     setMyJobs(value);
     p.onProviderJobsUpdated?.(value);
-  }, [updateProviderJobs]);
+  }, [p.onProviderJobsUpdated]);
   const [providerJobsLoaded, setProviderJobsLoaded] = useState(p.initialProviderJobs != null);
   const [activeProviderJobId, setActiveProviderJobId] = useState<string | null>(p.initialProviderJobId ?? null);
   const [dismissedActiveJobIds, setDismissedActiveJobIds] = useState<string[]>([]);
@@ -291,7 +291,7 @@ export function ProviderJobScreen(p: Props) {
       incomingRequestsLoadInFlightRef.current = false;
       if (isInitialLoad) setBusy(false);
     }
-  }, [p.onProviderRequestsUpdated]);
+  }, [updateProviderRequests]);
 
   const loadMyRequests = useCallback(async () => {
     const loadVersion = ++seekerRequestsLoadVersionRef.current;
@@ -369,7 +369,7 @@ export function ProviderJobScreen(p: Props) {
     } finally {
       setBusy(false);
     }
-  }, [p.onSeekerRequestsUpdated]);
+  }, [updateSeekerRequests]);
 
   const loadSavedPaymentMethods = useCallback(async () => {
     try {
@@ -1228,7 +1228,7 @@ export function ProviderJobScreen(p: Props) {
       // Keep the last complete snapshot visible and report the refresh error.
       setError(e instanceof Error ? e.message : "Could not refresh selected jobs.");
     }
-  }, [p.onProviderJobsUpdated]);
+  }, [updateProviderJobs]);
 
   const cancelProviderJob = (requestId: string, title: string) => {
     Alert.alert("Cancel selected service?", `Are you sure you want to cancel "${title}"? The Skill Seeker will be notified and can find another Provider.`, [
