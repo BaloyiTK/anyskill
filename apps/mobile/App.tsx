@@ -1746,6 +1746,8 @@ export default function App() {
         verified={verified}
         pendingRequestId={pendingAcceptRequestId}
         initialSeekerRequests={initialSeekerRequests}
+        initialSeekerRequestId={pendingSeekerRequestId}
+        onSeekerRequestOpened={() => setPendingSeekerRequestId(null)}
         onSeekerRequestsUpdated={cacheSeekerRequests}
         onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
         onBack={() => { setActiveTab("home"); setScreen("dashboard"); feedback(); }}
