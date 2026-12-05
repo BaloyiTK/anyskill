@@ -583,7 +583,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                 <TextInput
                   accessibilityLabel="Working radius in kilometres"
                   value={workingRadiusDraft}
-                  onChangeText={(value) => { setWorkingRadiusDraft(value.replace(/[^0-9.]/g, "")); setServiceAreaError(""); }}
+                  onChangeText={(value) => { const cleaned = value.replace(/[^0-9.]/g, "").replace(/(\\..*)\\./g, "$1").replace(/(\\.\\d).+/g, "$1"); setWorkingRadiusDraft(cleaned); setServiceAreaError(""); }}
                   keyboardType="decimal-pad"
                   placeholder="25"
                   placeholderTextColor="#82949A"
