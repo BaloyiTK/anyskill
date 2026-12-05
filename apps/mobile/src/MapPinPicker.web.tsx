@@ -9,6 +9,7 @@ type Props = {
   selectedLongitude: number | null;
   onSelect: (latitude: number, longitude: number) => void;
   readOnly?: boolean;
+  showCoordinates?: boolean;
   showCenterMarker?: boolean;
   liveLatitude?: number | null;
   liveLongitude?: number | null;
@@ -121,7 +122,7 @@ export function MapPinPicker(p: Props) {
       {mapError ? <View pointerEvents="none" style={styles.error}><Text style={styles.errorTitle}>Map unavailable</Text><Text style={styles.errorText}>{mapError}</Text></View> : null}
     </View>
     <Text style={styles.help}>{p.liveLatitude != null ? "Google Maps · Blue dot: Provider's live location. Pin: service destination." : p.routeCoordinates?.length ? "Google Maps · Green line: driving route. Pin: service destination." : p.readOnly ? "Google Maps · Blue dot: your current location. Pin: the job location." : "Google Maps · Click the map to place the job-location pin."}</Text>
-    {p.selectedLatitude != null && p.selectedLongitude != null
+    {p.showCoordinates === false ? null : p.selectedLatitude != null && p.selectedLongitude != null
       ? <Text style={styles.coords}>Selected pin: {p.selectedLatitude.toFixed(6)}, {p.selectedLongitude.toFixed(6)}</Text>
       : <Text style={styles.coords}>No pin selected yet.</Text>}
   </View>;
