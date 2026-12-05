@@ -1518,3 +1518,52 @@ test("Android MATCHED_REQUEST uses a visible high-priority notification payload"
   assert.equal(sentMessage.tag, "anyskill-matched-request-request-1");
   assert.equal(sentMessage.collapseId, "anyskill-matched-request-request-1");
 });
+
+
+test("Provider withdrawal expires the current match and immediately advances to the next Provider", async () => {
+  const calls = [];
+  const tx = {
+    $queryRaw: async () => [],
+    providerResponse: {
+      findFirst: async () => ({
+        id: "response-1",
+        request: { id: "request-1", seekerId: "seeker-1", status: "OPEN", matchingWave: 4 },
+      }),
+      updateMany: async (args) => { calls.push(["offer-update", args]); return { count: 1 }; },
+    },
+    requestMatch: {
+      updateMany: async (args) => { calls.push(["match-expire", args]); return { count: 1 }; },
+    },
+    appNotification: {
+      create: async (args) => { calls.push(["notification", args]); },
+    },
+    serviceRequest: {
+      updateMany: async (args) => { calls.push(["request-next", args]); return { count: 1 }; },
+    },
+  };
+  const service = new MarketplaceService({ $transaction: async (callback) => callback(tx) }, {});
+  service.dispatchNextWave = async (...args) => {
+    calls.push(["dispatch", args]);
+    return { notified: 1, wave: 5 };
+  };
+
+  const result = await service.withdrawProviderOffer("provider-1", "request-1", "response-1");
+
+  assert.deepEqual(result, {
+    success: true,
+    requestId: "request-1",
+    responseId: "response-1",
+    status: "WITHDRAWN",
+    matching: { notified: 1, wave: 5 },
+  });
+  assert.deepEqual(calls.find(([name]) => name === "match-expire")[1], {
+    where: { requestId: "request-1", providerId: "provider-1", status: { in: ["NOTIFIED", "RESPONDED"] } },
+    data: { status: "EXPIRED" },
+  });
+  assert.deepEqual(calls.find(([name]) => name === "request-next")[1].data, {
+    matchingNextAt: null,
+    matchingExhaustedAt: null,
+  });
+  assert.deepEqual(calls.find(([name]) => name === "dispatch")[1], ["request-1", 5]);
+  assert.ok(calls.findIndex(([name]) => name === "notification") < calls.findIndex(([name]) => name === "dispatch"));
+});
