@@ -1543,7 +1543,7 @@ export default function App() {
                 setError(e instanceof Error ? e.message : "Could not restore your active service. Please try again.");
                 setScreen("service-check");
               } finally { setBusy(false); }
-            }} disabled={busy} /> : <ActivityIndicator color={C.primary} />}
+            }} disabled={busy} /> : null}
             <Secondary label="Sign out" onPress={() => { void logout(); }} />
           </View>}
 
