@@ -100,8 +100,11 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
         </View>
       ) : null}
       {rows.map((job) => {
-        const statusColor = /completed|cancelled/i.test(job.status) ? C.muted : C.primary;
-        const statusBg = /completed|cancelled/i.test(job.status) ? "#F0F2F0" : C.soft;
+        const isCancelled = /cancelled/i.test(job.status);
+        const isCompleted = /completed/i.test(job.status);
+        const isInProgress = /in progress/i.test(job.status);
+        const statusColor = isCancelled ? "#C62828" : isCompleted ? "#16834A" : isInProgress ? "#C56A12" : C.primary;
+        const statusBg = isCancelled ? "#FDECEC" : isCompleted ? "#E8F5EC" : isInProgress ? "#FFF3E0" : C.soft;
         return (
           <Pressable key={job.id} accessibilityRole="button" accessibilityLabel={`${job.title}, ${job.location ?? "Location unavailable"}, ${job.status}. Open job details.`}
             onPress={() => onOpenJob(job.id)}
