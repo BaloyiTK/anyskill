@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { api: "http://localhost:3000/api/v1", accessToken: "", refreshToken: "", staff: null, staffMembers: [], dashboardMetrics: null };
+const state = { api: "http://localhost:3000/api/v1", accessToken: "", refreshToken: "", staff: null, staffMembers: [], dashboardMetrics: null, currentPage: "overview", platformData: {} };
 
 const show = (element) => element.classList.remove("hidden");
 const hide = (element) => element.classList.add("hidden");
@@ -84,13 +84,46 @@ const moduleDefinitions = {
   settings: { group: "ADMINISTRATION", title: "System settings", description: "Manage controlled marketplace configuration.", items: ["Marketplace configuration", "Service categories", "Commission settings", "Operational feature flags"], note: "Settings must be versioned, permission-controlled and audited. Avoid editing production configuration directly from an unprotected browser form." }
 };
 
+const platformDataSections = new Set(["providers","seekers","requests","transactions","payouts","notifications","audit","reviews","media"]);
+function platformRecordTitle(section,row){
+ if(section==="providers"||section==="seekers")return row.providerProfile?.publicName||row.email||row.id;
+ if(section==="requests")return row.title||row.skillCategory||row.id;
+ if(section==="transactions")return (row.transactionType||"Transaction")+" · "+(row.engagement?.request?.title||"");
+ if(section==="payouts")return row.request?.title||row.id;
+ if(section==="notifications")return row.title||row.id;
+ if(section==="audit")return row.action||row.id;
+ if(section==="reviews")return (row.reviewType||"Review")+" · "+(row.engagement?.request?.title||row.id);
+ if(section==="media")return row.originalName||row.id;
+ return row.id||"Platform record";
+}
+function renderPlatformRegister(section,rows){
+ const root=$("#module-content"),records=Array.isArray(rows)?rows:[];
+ const statuses=[...new Set(records.map(row=>row.status||row.providerRoleStatus||row.seekerRoleStatus||row.identityVerification).filter(Boolean))].sort();
+ root.innerHTML='<section class="panel admin-job-register"><div class="admin-job-toolbar"><input id="platform-search" type="search" placeholder="Search live platform records"><select id="platform-status"><option value="">All statuses</option>'+statuses.map(status=>'<option value="'+escapeHtml(status)+'">'+escapeHtml(String(status).replaceAll("_"," "))+'</option>').join("")+'</select><span class="module-state">'+records.length+' records · latest 250</span></div><div id="platform-results"></div></section>';
+ const draw=()=>{
+  const query=$("#platform-search").value.trim().toLowerCase(),status=$("#platform-status").value;
+  const matches=records.filter(row=>{const rowStatus=row.status||row.providerRoleStatus||row.seekerRoleStatus||row.identityVerification||"";return(!query||JSON.stringify(row).toLowerCase().includes(query))&&(!status||rowStatus===status);});
+  $("#platform-results").innerHTML=matches.length?matches.map(row=>{
+   const title=platformRecordTitle(section,row),subtitle=[row.email,row.skillCategory,row.status||row.providerRoleStatus||row.seekerRoleStatus||row.identityVerification,row.createdAt?dateLabel(row.createdAt):""].filter(Boolean).join(" · ");
+   return '<article class="application-row admin-job-card"><div class="admin-job-card-heading"><div><strong>'+escapeHtml(title)+'</strong><div class="applicant-meta">'+escapeHtml(subtitle||row.id||"") + '</div></div><span class="status-pill">'+escapeHtml(String(row.status||row.providerRoleStatus||row.seekerRoleStatus||row.identityVerification||section).replaceAll("_"," "))+'</span></div><details class="platform-record-details"><summary>View complete record</summary><pre>'+escapeHtml(JSON.stringify(row,null,2))+'</pre></details></article>';
+  }).join(""):'<div class="empty-state">No records match this search.</div>';
+ };
+ $("#platform-search").addEventListener("input",draw);$("#platform-status").addEventListener("change",draw);draw();
+}
+async function loadPlatformData(section){
+ const root=$("#module-content");root.innerHTML='<div class="loading-state">Loading live '+escapeHtml(section)+' records…</div>';
+ try{const rows=await request("/admin/platform-data/"+encodeURIComponent(section));state.platformData[section]=Array.isArray(rows)?rows:[];$("#module-status").textContent="Live API records · refreshed "+new Date().toLocaleTimeString("en-ZA");renderPlatformRegister(section,state.platformData[section]);}
+ catch(error){root.innerHTML='<section class="panel"><div class="alert alert-error">'+escapeHtml(error.message||"Could not load platform records.")+'</div><button class="button button-light" id="platform-retry">Retry</button></section>';$("#platform-retry")?.addEventListener("click",()=>loadPlatformData(section));}
+}
+
 function renderModulePage(page) {
   const module = moduleDefinitions[page];
   $("#module-eyebrow").textContent = module.group;
   $("#module-title").textContent = module.title + ".";
   $("#module-description").textContent = module.description;
   if (page === "disputes") { $("#module-status").textContent = "Live dispute queue"; $("#module-content").innerHTML = '<div class="panel"><p>Loading live dispute records…</p></div>'; void loadAdminDisputes(); return; }
-  if (page === "jobs" || page === "reviews") { $("#module-status").textContent = "Live operational records"; void loadAdminJobs(page === "reviews"); return; }
+  if (page === "jobs") { $("#module-status").textContent = "Live operational records"; void loadAdminJobs(false); return; }
+  if (platformDataSections.has(page)) { void loadPlatformData(page); return; }
   $("#module-status").textContent = "API integration required";
   $("#module-content").innerHTML = '<section class="panel module-detail-panel"><div class="module-detail-heading"><strong>Planned administration capabilities</strong><span class="module-state">Not connected to live records</span></div><ul>' +
     module.items.map((item) => '<li>' + escapeHtml(item) + '</li>').join("") +
@@ -261,6 +294,7 @@ async function loadAdminPermissions(){
  ]);
  ["identity","skills","accounts","staff"].forEach((page,i)=>{const nav=document.querySelector('.nav-item[data-page="'+page+'"]');if(nav)checks[i]?show(nav):hide(nav);});
  ["jobs","reviews"].forEach((page)=>{const nav=document.querySelector('.nav-item[data-page="'+page+'"]');if(nav)checks[4]?show(nav):hide(nav);});
+ ["providers","seekers","requests","transactions","payouts","notifications","audit","media","reviews"].forEach(page=>{const nav=document.querySelector('.nav-item[data-page="'+page+'"]');if(nav)checks[4]?show(nav):hide(nav);});
  state.adminPermissions={identity:checks[0],skills:checks[1],accounts:checks[2],staff:checks[3],dashboard:checks[4],jobs:checks[4]};
 }
 function renderIdentityQueue(){
@@ -324,6 +358,7 @@ async function decideSeparateReview(decision){
  }catch(e){error.textContent=e.message;show(error);}finally{buttons.forEach(b=>b.disabled=false);}
 }
 function setPage(page){
+ state.currentPage=page;
  ["overview-page","staff-page","module-page","identity-page","skills-page","accounts-page"].forEach(id=>hide($("#"+id)));
  if(page==="overview")show($("#overview-page"));else if(page==="identity"){show($("#identity-page"));void loadIdentityQueue();}
  else if(page==="skills"){show($("#skills-page"));void loadSkillQueue();}else if(page==="accounts"){show($("#accounts-page"));void loadAdminAccounts();}
@@ -352,7 +387,7 @@ async function loadDashboardMetrics(){
 }
 $("#login-form").addEventListener("submit",login);
 $("#logout-button").addEventListener("click",()=>signOut());
-$("#refresh-button").addEventListener("click",async()=>{await loadDashboardMetrics();if(state.adminPermissions?.identity)await loadIdentityQueue();if(state.adminPermissions?.skills)await loadSkillQueue();toast("Dashboard data refreshed.");});
+$("#refresh-button").addEventListener("click",async()=>{if(platformDataSections.has(state.currentPage))await loadPlatformData(state.currentPage);else if(state.currentPage==="jobs")await loadAdminJobs(false);else if(state.currentPage==="disputes")await loadAdminDisputes();else if(state.currentPage==="accounts")await loadAdminAccounts();else if(state.currentPage==="identity")await loadIdentityQueue();else if(state.currentPage==="skills")await loadSkillQueue();else await loadDashboardMetrics();toast("Live data refreshed.");});
 document.querySelectorAll(".nav-item").forEach(item=>item.addEventListener("click",()=>setPage(item.dataset.page)));
 $("#module-content").addEventListener("click",event=>{
  const resolve=event.target.closest("[data-resolve-dispute]");
