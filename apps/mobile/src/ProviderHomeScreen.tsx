@@ -23,7 +23,10 @@ type ProviderProfile = {
 };
 
 type ProviderSkillReview = { category: string; status: string; isPaused?: boolean };
-type ProviderOnboarding = { skillReviewStatuses?: ProviderSkillReview[] };
+type ProviderOnboarding = {
+  skills?: Array<{ category: string; isPaused?: boolean }>;
+  skillReviewStatuses?: ProviderSkillReview[];
+};
 
 type DailyEarnings = {
   date: string;
@@ -83,6 +86,7 @@ const C = {
 
 export function ProviderHomeScreen({ onManageProfile }: Props) {
   const [profile, setProfile] = useState<ProviderProfile | null>(null);
+  const [hasPausedSkills, setHasPausedSkills] = useState(false);
   const [dailyEarnings, setDailyEarnings] = useState<DailyEarnings | null>(null);
   const [loading, setLoading] = useState(true);
   const [earningsLoading, setEarningsLoading] = useState(true);
@@ -99,6 +103,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
         apiRequest<ProviderProfile | null>("/marketplace/provider-profile", {}, true),
         apiRequest<ProviderOnboarding>("/profile/onboarding", {}, true),
       ]);
+      setHasPausedSkills((onboarding.skills ?? []).some((skill) => skill.isPaused === true));
       if (!providerProfile) {
         setProfile(null);
       } else {
@@ -250,13 +255,15 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
             <>
               <View style={styles.availabilityTitleRow}>
                 <View style={[styles.statusDot, isOnline ? styles.onlineDot : styles.offlineDot]} />
-                <Text style={[styles.availabilityTitle, isOnline ? styles.onlineText : styles.offlineText]}>{isOnline ? "You're online" : "You're offline"}</Text>
+                <Text style={[styles.availabilityTitle, isOnline ? styles.onlineText : styles.offlineText]}>{isOnline ? "You're online" : hasPausedSkills && activeSkills.length === 0 ? "Your skills are paused" : "You're offline"}</Text>
               </View>
               <Text style={styles.availabilityHint}>
                 {isOnline
                   ? "Ready to receive nearby service requests"
                   : activeSkills.length === 0
-                    ? "Submit skills to become eligible for service requests."
+                    ? hasPausedSkills
+                      ? "Reactivate your skills to receive service requests."
+                      : "Submit skills to become eligible for service requests."
                     : "Go online when you're ready for work"}
               </Text>
             </>
@@ -277,7 +284,11 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
               {saving ? <ActivityIndicator size="small" color={C.primary} /> : null}
             </View>
           </Pressable>
-        ) : profile && activeSkills.length === 0 ? null : (
+        ) : profile && activeSkills.length === 0 ? (hasPausedSkills ? (
+          <Pressable accessibilityRole="button" onPress={onManageProfile} style={styles.setupButton}>
+            <Text style={styles.setupButtonText}>Reactivate skills</Text>
+          </Pressable>
+        ) : null) : (
           <Pressable accessibilityRole="button" onPress={onManageProfile} style={styles.setupButton}>
             <Text style={styles.setupButtonText}>Set up</Text>
           </Pressable>
@@ -374,10 +385,10 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
           </>
         ) : (
           <View style={styles.emptySkills}>
-            <Text style={styles.emptySkillsTitle}>No active skills yet</Text>
-            <Text style={styles.emptySkillsText}>Add approved skills to start receiving relevant service requests.</Text>
+            <Text style={styles.emptySkillsTitle}>{hasPausedSkills ? "Your skills are paused" : "No active skills yet"}</Text>
+            <Text style={styles.emptySkillsText}>{hasPausedSkills ? "Reactivate at least one approved skill to start receiving service requests." : "Add approved skills to start receiving relevant service requests."}</Text>
             <Pressable accessibilityRole="button" onPress={onManageProfile} style={styles.emptySkillsAction}>
-              <Text style={styles.manageButtonText}>Manage skills</Text>
+              <Text style={styles.manageButtonText}>{hasPausedSkills ? "Reactivate skills" : "Manage skills"}</Text>
               <Text style={styles.manageArrow}>›</Text>
             </Pressable>
           </View>
