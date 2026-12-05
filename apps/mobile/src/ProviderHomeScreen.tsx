@@ -420,7 +420,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
 
 const styles = StyleSheet.create({
   root: { flexGrow: 1, alignSelf: "stretch", marginHorizontal: -10, paddingHorizontal: 10, backgroundColor: C.background, paddingTop: 8, paddingBottom: 26 },
-  welcomeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 7, marginBottom: 17, marginHorizontal: -10, paddingHorizontal: 15, paddingVertical: 15, backgroundColor: "#E9FBD9", borderWidth: 1, borderColor: "#B8EF8D", borderRadius: 0, shadowColor: "#7EDD1E", shadowOpacity: 0.42, shadowRadius: 15, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
+  welcomeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 7, marginBottom: 17, marginHorizontal: -10, paddingHorizontal: 15, paddingVertical: 15, backgroundColor: "#E9FBD9", borderWidth: 0, borderRadius: 0, shadowColor: "#7EDD1E", shadowOpacity: 0.42, shadowRadius: 15, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
   welcomeCopy: { flex: 1, minWidth: 0 },
   title: { color: C.navy, fontSize: 25, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7 },
   subtitle: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 3 },
