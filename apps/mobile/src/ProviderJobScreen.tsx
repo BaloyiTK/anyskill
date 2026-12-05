@@ -1172,7 +1172,7 @@ export function ProviderJobScreen(p: Props) {
     setError(""); setNotice("");
     if (category.trim().length < 2) { setError("Choose the service you need before continuing."); return; }
     if (description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
-    if (deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null)) { setError("We couldn't select your current location. Allow location access or choose another job location."); return; }
+    if (deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null || !location.trim())) { setError("Choose a job location with a readable address. Use your current location or search for the job address."); return; }
     setTitle(description.trim().replace(/\\s+/g, " ").slice(0, 120));
     setReviewingRequest(true);
   };
@@ -1219,7 +1219,7 @@ export function ProviderJobScreen(p: Props) {
     }
     if (description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
     if (category.trim().length < 2) { setError("Choose a skill from the suggestions or use Add skill before publishing."); return; }
-    if (deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null)) { setError("Choose the exact job location on the map, use your saved Home Location, or use current GPS. Select Remote if the work does not need a physical location."); return; }
+    if (deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null || !location.trim())) { setError("Choose a job location with a readable address. Use your current location or search for the job address."); return; }
     setBusy(true);
     try {
       const published = await apiRequest<{
