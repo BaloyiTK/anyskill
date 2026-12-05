@@ -263,7 +263,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
                   : activeSkills.length === 0
                     ? hasPausedSkills
                       ? "Reactivate your skills to receive service requests."
-                      : "Submit skills to become eligible for service requests."
+                      : "Submit skills to become eligible for service request."
                     : "Go online when you're ready for work"}
               </Text>
             </>
