@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ContentLoader } from "./src/ContentLoader";
 import type { ComponentRef, ReactNode } from "react";
 import { exchangeCodeAsync, ResponseType } from "expo-auth-session";
 import { useAuthRequest } from "expo-auth-session/providers/google";
@@ -1530,10 +1531,8 @@ export default function App() {
           </View>}
 
           {screen === "service-check" && <View style={s.form}>
-            <Text style={s.kicker}>SERVICE RESTORATION</Text>
-            <Text style={s.formTitle}>Checking your active service request</Text>
-            <Text style={s.subtitle}>{error || "Please wait while AnySkill restores your existing request or active job."}</Text>
-            {error ? <Primary label={busy ? "Please wait..." : "Retry loading request"} onPress={async () => {
+            {error ? <><Text style={s.formTitle}>We couldn't restore your service</Text><Text style={s.subtitle}>{error}</Text></> : <ContentLoader variant="section" rows={4} />}
+            {error ? <Primary label={busy ? "Please wait..." : "Retry"} onPress={async () => {
               feedback(); setBusy(true);
               try {
                 await routeAfterAuthentication(
