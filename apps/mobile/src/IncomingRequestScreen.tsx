@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ContentLoader } from "./ContentLoader";
 import { useAudioPlayer } from "expo-audio";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -151,7 +152,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       <View style={styles.pulse}><Text style={styles.pulseIcon}>✦</Text></View>
       <Text style={styles.heading}>A service request is waiting</Text>
       <Text style={styles.subheading}>A Skill Seeker needs a Provider with your skills.</Text>
-      {loading && <ActivityIndicator size="large" color="#FFFFFF" />}
+      {loading && !request ? <ContentLoader variant="section" rows={4} /> : null}
       {request && <>
         <View style={styles.card}>
           <Text style={styles.category}>{request.skillCategory.toUpperCase()}</Text>
@@ -166,12 +167,12 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
           {request.responseDeadlineAt ? <Text accessibilityLiveRegion="polite" style={[styles.countdown, expired && styles.expired]}>{expired ? "RESPONSE WINDOW EXPIRED" : `RESPOND WITHIN  ${Math.floor(secondsRemaining / 60)}:${String(secondsRemaining % 60).padStart(2, "0")}`}</Text> : null}
         </View>
         {accepted ? <View style={styles.acceptedState}>
-          <ActivityIndicator color="#FFFFFF" />
-          <Text style={styles.acceptedText}>Request accepted. Preparing your Provider workspace…</Text>
+          <ContentLoader variant="compact" rows={2} />
+          <Text style={styles.acceptedText}>Request accepted. Your workspace is being prepared.</Text>
           {error ? <>
             <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
             <Pressable accessibilityRole="button" onPress={() => void retryAcceptedNavigation()} disabled={Boolean(action)} style={styles.retry}>
-              <Text style={styles.retryText}>{action ? "LOADING…" : "RETRY LOADING OFFER"}</Text>
+              <Text style={styles.retryText}>{action ? "PLEASE WAIT…" : "RETRY"}</Text>
             </Pressable>
           </> : null}
         </View> : <View style={styles.actions}>
