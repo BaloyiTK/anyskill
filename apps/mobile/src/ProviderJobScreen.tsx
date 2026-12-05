@@ -1839,7 +1839,8 @@ export function ProviderJobScreen(p: Props) {
           const timedOut = elapsedMs >= 30 * 60 * 1000;
           const remainingMs = Math.max(0, 30 * 60 * 1000 - elapsedMs);
           const offers = myRequests.find((item) => item.id === matchingRequest.id)?.providerResponses.filter((offer) => offer.status === "OFFERED" && !dismissedOfferIds.includes(offer.id)) ?? [];
-          const activeOffer = offers.find((offer) => offer.id === activeOfferId) ?? null;
+          const currentOffer = offers[0] ?? null;
+          const activeOffer = currentOffer?.id === activeOfferId ? currentOffer : null;
           const profile = activeOffer?.provider.providerProfile;
           const rating = profile?.ratings;
           return activeOffer ? (
@@ -1908,14 +1909,14 @@ export function ProviderJobScreen(p: Props) {
               <Text style={{ color: "#0B2545", fontSize: 17, fontWeight: "900", marginTop: 7 }}>{matchingRequest.title}</Text>
               <Text style={{ color: "#0066CC", fontSize: 13, fontWeight: "800", marginTop: 5 }}>{matchingRequest.skillCategory}</Text>
               {matchingRequest.location ? <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }}>📍 {matchingRequest.location}</Text> : null}
-              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 8 }}>Matching wave {matchingRequest.wave} · {matchingRequest.notified} Provider(s) notified · {offers.length} offer(s) received</Text>
+              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 8 }}>Matching attempt {matchingRequest.wave} · AnySkill contacts one Provider at a time</Text>
             </View>
-            {offers.map((offer) => <Pressable key={offer.id} onPress={() => { setAutoOpenedOfferIds((ids) => ids.includes(offer.id) ? ids : [...ids, offer.id]); setActiveOfferId(offer.id); setShowProviderProfile(false); }} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#C8DCD1", padding: 15, marginTop: 12 }}>
-              <Text style={{ color: "#15251E", fontWeight: "900", fontSize: 15 }}>{offer.provider.providerProfile?.publicName || "Skill Provider"}</Text>
-              <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800", marginTop: 4 }}>✓ Identity verified · ★ {offer.provider.providerProfile?.ratings?.overallIsRated ? offer.provider.providerProfile.ratings.overall.toFixed(1) : "New Provider"}</Text>
-              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }} numberOfLines={2}>{offer.message || "This Provider is available for your request."}</Text>
-              <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900", marginTop: 10 }}>Review offer →</Text>
-            </Pressable>)}
+            {offers[0] ? <Pressable onPress={() => { const offer = offers[0]; setAutoOpenedOfferIds((ids) => ids.includes(offer.id) ? ids : [...ids, offer.id]); setActiveOfferId(offer.id); setShowProviderProfile(false); }} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#C8DCD1", padding: 15, marginTop: 12 }}>
+              <Text style={{ color: "#15251E", fontWeight: "900", fontSize: 15 }}>{offers[0].provider.providerProfile?.publicName || "Skill Provider"}</Text>
+              <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800", marginTop: 4 }}>✓ Identity verified · ★ {offers[0].provider.providerProfile?.ratings?.overallIsRated ? offers[0].provider.providerProfile.ratings.overall.toFixed(1) : "New Provider"}</Text>
+              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }} numberOfLines={2}>{offers[0].message || "This Provider is available for your request."}</Text>
+              <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900", marginTop: 10 }}>Review current offer →</Text>
+            </Pressable> : null}
             {timedOut ? <>
               <Text style={{ color: "#0B2545", fontSize: 13, fontWeight: "900", marginTop: 20 }}>When do you need the work?</Text>
               <TextInput value={scheduleDateTime} onChangeText={setScheduleDateTime} placeholder="YYYY-MM-DDTHH:mm (local time)" style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D6E0EA", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, marginTop: 8, color: "#0B2545" }} />
