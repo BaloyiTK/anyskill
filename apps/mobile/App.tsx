@@ -19,7 +19,7 @@ import {
 import { ProviderJobScreen, type ProviderJob, type ProviderIncomingRequest, type SeekerRequest } from "./src/ProviderJobScreen";
 import { IncomingRequestScreen } from "./src/IncomingRequestScreen";
 import { ProviderHomeScreen } from "./src/ProviderHomeScreen";
-import { ProviderActivitiesScreen } from "./src/ProviderActivitiesScreen";
+import { JobActivitiesScreen } from "./src/JobActivitiesScreen";
 import { OnboardingScreen } from "./src/OnboardingScreen";
 import { ProfileScreen } from "./src/ProfileScreen";
 import { WelcomeScreen } from "./src/WelcomeScreen";
@@ -200,6 +200,7 @@ export default function App() {
   const openingIncomingRequestIds = useRef<Set<string>>(new Set());
   const [nativeIncomingLinkRevision, setNativeIncomingLinkRevision] = useState(0);
   const [pendingProviderJobId, setPendingProviderJobId] = useState<string | null>(null);
+  const [pendingSeekerRequestId, setPendingSeekerRequestId] = useState<string | null>(null);
   const [pendingProviderOfferRequestId, setPendingProviderOfferRequestId] = useState<string | null>(null);
   const [initialProviderJobs, setInitialProviderJobs] = useState<ProviderJob[] | null>(() => readMarketplaceCache("providerJobs"));
   const [initialProviderRequests, setInitialProviderRequests] = useState<ProviderIncomingRequest[] | null>(() => readMarketplaceCache("providerRequests"));
@@ -1842,43 +1843,47 @@ export default function App() {
         onGoogle={() => {}}
       />}
 
-          {screen === "dashboard" && account && activeTab === "activities" && mode === "provider" && roleSummary?.providerStatus === "ACTIVE"
-            ? <ProviderActivitiesScreen onOpenJob={(requestId) => {
-                // Do not replace Activities until the selected job's complete
-                // engagement snapshot is ready for the destination screen.
-                void (async () => {
-                  try {
-                    const jobs = await apiRequest<ProviderJob[]>("/marketplace/my-jobs", {}, true);
-                    const selectedJob = jobs.find((job) => job.request.id === requestId);
-                    if (!selectedJob) throw new Error("This service is no longer active. Refresh Activities and try again.");
-                    cacheProviderJobs(jobs);
-                    setPendingProviderJobId(requestId);
-                    setMode("provider");
-                    setActiveTab("activities");
-                    setScreen("provider-job", { preserveCurrent: true });
-                    feedback();
-                  } catch (e) {
-                    setError(e instanceof Error ? e.message : "Could not prepare this service. Please try again.");
-                  }
-                })();
-              }} />
-            : screen === "dashboard" && account && activeTab === "activities" ? <View style={s.form}>
-                <Text style={s.kicker}>YOUR WORK</Text>
-                <Text style={s.formTitle}>Activities</Text>
-                <Text style={s.subtitle}>Your service requests and accepted jobs will appear here.</Text>
-                <View style={s.emptyState}>
-                  <Text style={s.emptyStateIcon}>▤</Text>
-                  <Text style={s.emptyStateTitle}>No activities yet</Text>
-                  <Text style={s.emptyStateText}>When you request a service, you will be able to follow its progress here.</Text>
-                </View>
-                <Primary
-                  label="Explore services"
-                  onPress={() => {
-                    if (roleSummary?.seekerStatus === "ACTIVE") goTo("dashboard");
-                    else { setActiveTab("account"); setScreen("dashboard"); setMessage("Activate your Seeker role before opening its workspace."); }
-                  }}
-                />
-              </View> : null}
+          {screen === "dashboard" && account && activeTab === "activities" && account && (
+            (mode === "provider" && roleSummary?.providerStatus === "ACTIVE")
+              ? <JobActivitiesScreen mode="provider" onOpenJob={(requestId) => {
+                  void (async () => {
+                    try {
+                      const jobs = await apiRequest<ProviderJob[]>("/marketplace/my-jobs", {}, true);
+                      const selectedJob = jobs.find((job) => job.request.id === requestId);
+                      if (!selectedJob) throw new Error("This job is no longer available. Refresh Activities and try again.");
+                      cacheProviderJobs(jobs);
+                      setPendingProviderJobId(requestId);
+                      setActiveTab("activities");
+                      setScreen("provider-job", { preserveCurrent: true });
+                      feedback();
+                    } catch (e) {
+                      setError(e instanceof Error ? e.message : "Could not open this job. Please try again.");
+                    }
+                  })();
+                }} />
+              : (mode === "seeker" && roleSummary?.seekerStatus === "ACTIVE")
+                ? <JobActivitiesScreen mode="seeker" onOpenJob={(requestId) => {
+                    void (async () => {
+                      try {
+                        const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
+                        const selectedRequest = requests.find((request) => request.id === requestId);
+                        if (!selectedRequest) throw new Error("This job is no longer available. Refresh Activities and try again.");
+                        cacheSeekerRequests(requests);
+                        setPendingSeekerRequestId(requestId);
+                        setMode("seeker");
+                        setActiveTab("activities");
+                        setScreen("seeker-request", { preserveCurrent: true });
+                        feedback();
+                      } catch (e) {
+                        setError(e instanceof Error ? e.message : "Could not open this job. Please try again.");
+                      }
+                    })();
+                  }} />
+                : <View style={s.form}>
+                    <Text style={s.formTitle}>Activities</Text>
+                    <Text style={s.subtitle}>Activate a marketplace role to view your jobs here.</Text>
+                  </View>
+          )}
 
           {screen === "dashboard" && account && activeTab === "notifications" && <View style={s.form}>
             <Text style={s.kicker}>UPDATES</Text>
