@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ContentLoader } from "./ContentLoader";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { PayFastCheckout } from "./PayFastCheckout";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -411,7 +412,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
         <Text style={styles.sectionHint}>Select a section to view its details</Text>
       </View>
 
-      {loading ? <ActivityIndicator color={colors.primary} style={styles.loader} /> : rows.map((item) => {
+      {loading ? <ContentLoader variant="section" rows={4} /> : rows.map((item) => {
         const isExpanded = expanded === item.id;
         const isIdentity = item.id === "identity";
         const isSkills = item.id === "skills";
