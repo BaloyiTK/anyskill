@@ -1202,6 +1202,7 @@ export function ProviderJobScreen(p: Props) {
       if (!matches.length) throw new Error("We couldn't find that address. Try a nearby suburb or a more specific address.");
       await selectJobCoordinates(matches[0].latitude, matches[0].longitude);
       setAddressSearch("");
+      setEditingLocation(false);
       setNotice("Job location updated.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not find that address."); }
     finally { setLocationBusy(false); }
@@ -1880,7 +1881,7 @@ export function ProviderJobScreen(p: Props) {
           <View style={s.choiceRow}>
             {[5, 10, 20, 50].map((radius) => <Pressable key={radius} onPress={() => setSearchRadiusKm(radius)} style={[s.choice, searchRadiusKm === radius && s.choiceActive]}><Text style={[s.choiceText, searchRadiusKm === radius && s.choiceTextActive]}>{radius} km</Text></Pressable>)}
           </View>
-          <Text style={s.helper}>AnySkill will only match on-site Providers within {searchRadiusKm} km of this job location, and within the Provider's own travel limit.</Text>
+          <Text style={s.helper}>We'll look for available skilled people within {searchRadiusKm} km of this job location, subject to their travel range.</Text>
           {requestLatitude != null && requestLongitude != null ? <MapPinPicker
             latitude={requestLatitude}
             longitude={requestLongitude}
