@@ -240,22 +240,29 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
 
       <View style={styles.availabilitySection}>
         <View style={styles.availabilityCopy}>
-          <View style={styles.availabilityTitleRow}>
-            <View style={[styles.statusDot, isOnline ? styles.onlineDot : styles.offlineDot]} />
-            <Text style={[styles.availabilityTitle, isOnline ? styles.onlineText : styles.offlineText]}>{loading ? "Checking availability" : isOnline ? "You're online" : "You're offline"}</Text>
-          </View>
-          <Text style={styles.availabilityHint}>
-            {loading
-              ? "Checking your service profile"
-              : isOnline
-                ? "Ready to receive nearby service requests"
-                : activeSkills.length === 0
-                  ? "Submit skills to become eligible for service requests."
-                  : "Go online when you're ready for work"}
-          </Text>
+          {loading ? (
+            <View style={styles.availabilitySkeleton} accessibilityLabel="Loading availability">
+              <View style={styles.skeletonTitle} />
+              <View style={styles.skeletonHint} />
+            </View>
+          ) : (
+            <>
+              <View style={styles.availabilityTitleRow}>
+                <View style={[styles.statusDot, isOnline ? styles.onlineDot : styles.offlineDot]} />
+                <Text style={[styles.availabilityTitle, isOnline ? styles.onlineText : styles.offlineText]}>{isOnline ? "You're online" : "You're offline"}</Text>
+              </View>
+              <Text style={styles.availabilityHint}>
+                {isOnline
+                  ? "Ready to receive nearby service requests"
+                  : activeSkills.length === 0
+                    ? "Submit skills to become eligible for service requests."
+                    : "Go online when you're ready for work"}
+              </Text>
+            </>
+          )}
         </View>
         {loading ? (
-          <ActivityIndicator color={C.primary} />
+          <View style={styles.skeletonToggle} />
         ) : canToggle ? (
           <Pressable
             accessibilityRole="switch"
@@ -409,6 +416,10 @@ const styles = StyleSheet.create({
   subtitle: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 3 },
   availabilitySection: { minHeight: 68, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 4, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border },
   availabilityCopy: { flex: 1, minWidth: 0 },
+  availabilitySkeleton: { gap: 8, paddingVertical: 2 },
+  skeletonTitle: { width: 132, height: 13, borderRadius: 7, backgroundColor: "#E8EDF2" },
+  skeletonHint: { width: 190, maxWidth: "90%", height: 10, borderRadius: 6, backgroundColor: "#EEF1F4" },
+  skeletonToggle: { width: 52, height: 30, borderRadius: 18, backgroundColor: "#E8EDF2" },
   availabilityTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   availabilityTitle: { fontSize: 14, fontWeight: "900" },
   onlineText: { color: C.online },
