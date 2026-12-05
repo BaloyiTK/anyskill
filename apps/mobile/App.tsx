@@ -436,7 +436,13 @@ export default function App() {
     if (!account) return;
     setNotificationsLoading(true);
     try {
-      setNotifications(await fetchNotifications());
+      const latestNotifications = await fetchNotifications();
+      setNotifications((current) => latestNotifications.map((notification) => {
+        const currentNotification = current.find((entry) => entry.id === notification.id);
+        return currentNotification?.readAt && !notification.readAt
+          ? { ...notification, readAt: currentNotification.readAt }
+          : notification;
+      }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load notifications.");
     } finally {
@@ -1892,9 +1898,15 @@ export default function App() {
                 accessibilityRole="button"
                 onPress={() => {
                   if (item.readAt) return;
-                  void markNotificationRead(item.id).then(() => {
-                    setNotifications((current) => current.map((entry) => entry.id === item.id ? { ...entry, readAt: new Date().toISOString() } : entry));
-                  }).catch((e) => setError(e instanceof Error ? e.message : "Could not update notification."));
+                  // Update local state immediately so the navigation badge changes
+                  // as soon as the user opens the notification.
+                  setNotifications((current) => current.map((entry) => entry.id === item.id
+                    ? { ...entry, readAt: new Date().toISOString() }
+                    : entry));
+                  void markNotificationRead(item.id).catch((e) => {
+                    setError(e instanceof Error ? e.message : "Could not update notification.");
+                    void loadNotifications();
+                  });
                 }}
                 style={[s.notificationCard, !item.readAt && s.notificationUnread]}
               >
