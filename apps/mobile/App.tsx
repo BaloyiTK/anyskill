@@ -2085,7 +2085,7 @@ function BottomTab(p: { label: string; icon: BottomTabIconName; selected: boolea
     <View style={s.bottomTabIconWrap}>
       <BottomTabIcon name={p.icon} selected={p.selected} />
       {Boolean(p.unreadCount) && <View style={s.notificationBadge}>
-        <Text style={s.notificationBadgeText}>{p.unreadCount! > 99 ? "99+" : p.unreadCount}</Text>
+        <Text style={s.notificationBadgeText}>{p.unreadCount! > 9 ? "9+" : p.unreadCount}</Text>
       </View>}
     </View>
     <Text style={[s.bottomTabLabel, p.selected && s.bottomTabLabelSelected]}>{p.label}</Text>
