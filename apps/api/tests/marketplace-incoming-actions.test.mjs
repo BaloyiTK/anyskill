@@ -1685,7 +1685,16 @@ test("Provider-favour dispute resolution records pending 90/10 ledger obligation
     "job-1:SEEKER_PAYMENT", "job-1:PROVIDER_PAYOUT", "job-1:PLATFORM_COMMISSION",
   ]);
 
-  const notifications = calls.find(([name]) => name === "notifications")[1].data;
-  assert.ok(notifications.some((item) => item.userId === "provider-1" && /awaiting successful confirmation/.test(item.body) && /bank payout has not been processed/.test(item.body)));
-  assert.ok(notifications.some((item) => item.userId === "seeker-1" && item.data.successfulDebit === false));
+  // Dispute resolution writes general outcome notifications and financial-status
+  // notifications in separate createMany calls. Inspect every batch rather than
+  // accidentally asserting against only the first (general) notification batch.
+  const notifications = calls.filter(([name]) => name === "notifications").flatMap(([, args]) => args.data);
+  const providerNotification = notifications.find((item) => item.userId === "provider-1" && item.data.type === "JOB_EARNINGS_RECORDED");
+  assert.ok(providerNotification);
+  assert.match(providerNotification.body, /debit is awaiting successful confirmation/);
+  assert.match(providerNotification.body, /bank payout has not been processed/);
+  assert.equal(providerNotification.data.providerPayoutAmount, "94.50");
+  const seekerNotification = notifications.find((item) => item.userId === "seeker-1" && item.data.type === "JOB_COMPLETED_PAYMENT_PENDING");
+  assert.ok(seekerNotification);
+  assert.equal(seekerNotification.data.successfulDebit, false);
 });
