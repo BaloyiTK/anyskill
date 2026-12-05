@@ -1507,15 +1507,25 @@ export default function App() {
         <ScrollView contentContainerStyle={[s.content, activeTab === "account" && { paddingHorizontal: 0 }]} keyboardShouldPersistTaps="handled">
           <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={{ flexGrow: 1 }} onLayout={() => setNavigationPreparing(false)}>
           {screen === "profile-check" && <View style={s.form}>
-            <Text style={s.kicker}>ACCOUNT CHECK</Text>
-            <Text style={s.formTitle}>Checking your profile</Text>
-            <Text style={s.subtitle}>{error || "Please wait while AnySkill checks your saved profile and registered roles."}</Text>
-            <Primary label={busy ? "Please wait..." : "Retry profile check"} onPress={async () => {
-              feedback(); setBusy(true);
-              try { await loadAccount(); }
-              catch (e) { setError(e instanceof Error ? e.message : "Could not reload your account. Please try again."); }
-              finally { setBusy(false); }
-            }} disabled={busy} />
+            {error ? (
+              <>
+                <Text style={s.formTitle}>We couldn't load your account</Text>
+                <Text style={s.subtitle}>{error}</Text>
+                <Primary label={busy ? "Please wait..." : "Retry"} onPress={async () => {
+                  feedback(); setBusy(true);
+                  try { setError(""); await loadAccount(); }
+                  catch (e) { setError(e instanceof Error ? e.message : "Could not reload your account. Please try again."); }
+                  finally { setBusy(false); }
+                }} disabled={busy} />
+              </>
+            ) : (
+              <View style={s.profileContentSkeleton} accessibilityLabel="Loading account content">
+                <View style={s.profileSkeletonHeading} />
+                <View style={s.profileSkeletonLine} />
+                <View style={s.profileSkeletonLineShort} />
+                <View style={s.profileSkeletonBlock} />
+              </View>
+            )}
             <Secondary label="Sign out" onPress={() => { void logout(); }} />
           </View>}
 
@@ -2120,6 +2130,11 @@ const s = StyleSheet.create({
   heroFootDivider: { color: "#85B69D", fontSize: 14 },
   sectionHeadingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 3 },
   optional: { color: C.muted, fontSize: 8, fontWeight: "800", letterSpacing: 0.8 },
+  profileContentSkeleton: { gap: 13, paddingVertical: 8 },
+  profileSkeletonHeading: { width: "68%", height: 23, borderRadius: 8, backgroundColor: "#E8EDF2", marginBottom: 5 },
+  profileSkeletonLine: { width: "100%", height: 12, borderRadius: 6, backgroundColor: "#EEF1F4" },
+  profileSkeletonLineShort: { width: "72%", height: 12, borderRadius: 6, backgroundColor: "#EEF1F4" },
+  profileSkeletonBlock: { width: "100%", height: 76, borderRadius: 14, backgroundColor: "#E8EDF2", marginTop: 8 },
   formTitle: { color: C.ink, fontSize: 28, lineHeight: 34, fontWeight: "900", letterSpacing: -0.8 },
   subtitle: { color: C.muted, fontSize: 15, lineHeight: 23, marginTop: 12, marginBottom: 22 },
   sectionTitle: { color: C.ink, fontSize: 18, fontWeight: "800", marginBottom: 13, marginTop: 18 },
