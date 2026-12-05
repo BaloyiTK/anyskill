@@ -1854,7 +1854,7 @@ export function ProviderJobScreen(p: Props) {
         <Text style={s.helper}>Your current location is selected automatically. Change it if the job is somewhere else.</Text>
         <View style={s.offerCard}>
           <Text style={s.offerTitle}>Selected job location</Text>
-          <Text style={s.bodyText}>{location || (locationBusy ? "Detecting your current location..." : "Location not selected")}</Text>
+          <Text style={s.body}>{location || (locationBusy ? "Detecting your current location..." : "Location not selected")}</Text>
           <TextInput value={addressSearch} onChangeText={setAddressSearch} maxLength={300} placeholder="Search another address or suburb" style={s.input} />
           <Primary label={locationBusy ? "Searching..." : "Change location"} onPress={() => void searchJobAddress()} disabled={locationBusy || !addressSearch.trim()} />
           <Secondary label="Use current location" onPress={() => void useCurrentJobLocation()} disabled={locationBusy} />
@@ -1887,31 +1887,32 @@ export function ProviderJobScreen(p: Props) {
         <Text style={s.helper}>Check your details before publishing. Nothing has been sent to skilled people yet.</Text>
         <View style={s.offerCard}>
           <Text style={s.offerTitle}>Service</Text>
-          <Text style={s.bodyText}>{displaySkillName(category)}</Text>
+          <Text style={s.body}>{displaySkillName(category)}</Text>
           <Text style={s.helper}>{title}</Text>
           <Secondary label="Edit service details" onPress={() => setReviewingRequest(false)} />
         </View>
         <View style={s.offerCard}>
           <Text style={s.offerTitle}>Work description</Text>
-          <Text style={s.bodyText}>{description.trim() || "No description added"}</Text>
+          <Text style={s.body}>{description.trim() || "No description added"}</Text>
           {instructions.trim() ? <Text style={s.helper}>Notes: {instructions.trim()}</Text> : null}
           <Secondary label="Edit description and notes" onPress={() => setReviewingRequest(false)} />
         </View>
         <View style={s.offerCard}>
           <Text style={s.offerTitle}>Job location</Text>
-          <Text style={s.bodyText}>{deliveryMode === "REMOTE" ? "No physical location required" : location || "Location unavailable"}</Text>
+          <Text style={s.body}>{deliveryMode === "REMOTE" ? "No physical location required" : location || "Location unavailable"}</Text>
           {deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={requestLatitude} selectedLongitude={requestLongitude} readOnly showCoordinates={false} /> : null}
           <Secondary label="Edit location" onPress={() => setReviewingRequest(false)} />
         </View>
         <View style={s.offerCard}>
           <Text style={s.offerTitle}>Service arrangement</Text>
-          <Text style={s.bodyText}>{deliveryMode === "ONSITE" ? "On-site" : deliveryMode === "REMOTE" ? "Remote" : "Either"}</Text>
+          <Text style={s.body}>{deliveryMode === "ONSITE" ? "On-site" : deliveryMode === "REMOTE" ? "Remote" : "Either"}</Text>
           {deliveryMode !== "REMOTE" ? <Text style={s.helper}>Search distance: {searchRadiusKm} km</Text> : null}
           <Secondary label="Edit arrangement" onPress={() => setReviewingRequest(false)} />
         </View>
         {!p.verified && <View style={s.notice}><Text style={s.noticeTitle}>Verification required to publish</Text><Text style={s.noticeText}>You can review your request now, but identity verification is required before it can be published.</Text><Secondary label="Go to identity verification" onPress={p.onStartVerification} /></View>}
         <Primary label={busy ? "Publishing..." : "Publish service request"} onPress={submitRequest} disabled={busy} />
         <Secondary label="Back to edit request" onPress={() => setReviewingRequest(false)} />
+        </>}
         </> : <>
       </>}
       {notice ? <Text style={s.success}>{notice}</Text> : null}
