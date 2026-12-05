@@ -265,14 +265,14 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
               {saving ? <ActivityIndicator size="small" color={C.primary} /> : null}
             </View>
           </Pressable>
-        ) : (
+        ) : profile && activeSkills.length === 0 ? null : (
           <Pressable accessibilityRole="button" onPress={onManageProfile} style={styles.setupButton}>
             <Text style={styles.setupButtonText}>Set up</Text>
           </Pressable>
         )}
       </View>
 
-      {!loading && !canToggle ? (
+      {!loading && !canToggle && (!profile || activeSkills.length > 0) ? (
         <Text style={styles.setupHint}>
           {!profile
             ? "Complete your service profile before going online."
