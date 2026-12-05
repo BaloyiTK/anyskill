@@ -1877,7 +1877,7 @@ export default function App() {
             <Text style={s.kicker}>UPDATES</Text>
             <Text style={s.formTitle}>Notifications</Text>
             <Text style={s.subtitle}>Job updates, verification decisions and important account messages.</Text>
-            {notificationsLoading && <ActivityIndicator color={C.primary} />}
+            {notificationsLoading && <ContentLoader variant="compact" rows={3} />}
             {!notificationsLoading && notifications.length === 0 && (
               <View style={s.emptyState}>
                 <Text style={s.emptyStateIcon}>♧</Text>
