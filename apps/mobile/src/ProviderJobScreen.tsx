@@ -1180,7 +1180,7 @@ export function ProviderJobScreen(p: Props) {
       const results = await Location.reverseGeocodeAsync({ latitude, longitude });
       const place = results[0];
       if (!place) return "";
-      return [place.name, place.street, place.suburb, place.city || place.district, place.region]
+      return [place.name, place.street, place.district || place.subregion, place.city, place.region]
         .filter((part, index, all): part is string => !!part && all.indexOf(part) === index)
         .join(", ");
     } catch { return ""; }
