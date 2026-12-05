@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { ContentLoader } from "./ContentLoader";
 import { apiRequest } from "./api";
 import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderLocationUpdates } from "./provider-location";
 
@@ -328,7 +329,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
         </View>
 
         {loading ? (
-          <ActivityIndicator color={C.primary} style={styles.skillsLoader} />
+          <ContentLoader variant="section" rows={3} />
         ) : activeSkills.length ? (
           <>
             <View style={styles.skillList}>
