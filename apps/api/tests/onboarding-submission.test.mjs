@@ -109,6 +109,13 @@ function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMar
   return { service, events, get savedRoleUpdate() { return savedRoleUpdate; } };
 }
 
+test("profile skill updates accept the required zero assessment fee", () => {
+  const { service } = makeService();
+  assert.doesNotThrow(() => service.validatePayload({
+    skills: [{ category: "Plumbing", hourlyRate: "250", assessmentRequired: true, assessmentFee: "0" }],
+  }));
+});
+
 test("new Provider skills always require assessment and have no separate fee", async () => {
   const { service, events } = makeService({ skillExists: false });
   await service.submit("user-1");
