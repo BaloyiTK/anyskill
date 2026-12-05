@@ -167,6 +167,7 @@ export default function App() {
     setNavigationRevision((revision) => revision + 1);
   }, []);
   const [activeTab, setActiveTab] = useState<AppTab>("home");
+  const [activitiesRefreshKey, setActivitiesRefreshKey] = useState(0);
   const [showAccountSettings, setShowAccountSettings] = useState(false);
   const [mode, setMode] = useState<UserMode>("seeker");
   const [email, setEmail] = useState("");
@@ -1847,7 +1848,7 @@ export default function App() {
 
           {screen === "dashboard" && account && activeTab === "activities" && account && (
             (mode === "provider" && roleSummary?.providerStatus === "ACTIVE")
-              ? <JobActivitiesScreen mode="provider" onOpenJob={(requestId) => {
+              ? <JobActivitiesScreen mode="provider" refreshKey={activitiesRefreshKey} onOpenJob={(requestId) => {
                   void (async () => {
                     try {
                       const jobs = await apiRequest<ProviderJob[]>("/marketplace/my-jobs", {}, true);
@@ -1864,7 +1865,7 @@ export default function App() {
                   })();
                 }} />
               : (mode === "seeker" && roleSummary?.seekerStatus === "ACTIVE")
-                ? <JobActivitiesScreen mode="seeker" onOpenJob={(requestId) => {
+                ? <JobActivitiesScreen mode="seeker" refreshKey={activitiesRefreshKey} onOpenJob={(requestId) => {
                     void (async () => {
                       try {
                         const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
@@ -2022,7 +2023,7 @@ export default function App() {
       </KeyboardAvoidingView>
       {account && <View style={s.bottomTabBar}>
         <BottomTab label="Home" icon="house" selected={activeTab === "home"} onPress={() => { void navigateHome(); }} />
-        <BottomTab label="Activities" icon="clipboard-list" selected={activeTab === "activities"} onPress={() => { setActiveTab("activities"); setScreen("dashboard"); feedback(); }} />
+        <BottomTab label="Activities" icon="clipboard-list" selected={activeTab === "activities"} onPress={() => { setActivitiesRefreshKey((key) => key + 1); setActiveTab("activities"); setScreen("dashboard"); feedback(); }} />
         <BottomTab label="Notifications" icon="bell-ring" selected={activeTab === "notifications"} unreadCount={unreadNotificationCount} onPress={() => { setActiveTab("notifications"); setScreen("dashboard"); feedback(); }} />
         <BottomTab label="Profile" icon="user-round" selected={activeTab === "account"} onPress={() => { setActiveTab("account"); setShowAccountSettings(false); setScreen("dashboard"); feedback(); }} />
       </View>}
