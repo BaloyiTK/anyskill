@@ -32,31 +32,31 @@ type DailyEarnings = {
   earningsBasis: "COMPLETED_JOBS" | string;
 };
 
-type Props = { onManageProfile: () => void };
+type Props = { onManageProfile: () => void; verified: boolean };
 
-function getSkillIcon(category: string): string {
+function getSkillGlyph(category: string): string {
   const value = category.toLowerCase();
   const icons: Array<[string[], string]> = [
-    [["plumb", "pipe"], "🔧"],
-    [["electric", "wiring"], "⚡"],
-    [["clean", "housekeep"], "🧹"],
-    [["garden", "landscap", "lawn"], "🌿"],
-    [["paint", "decorat"], "🖌️"],
-    [["carpenter", "wood", "cabinet"], "🪚"],
-    [["build", "mason", "brick", "construction"], "🧱"],
-    [["hair", "barber", "beaut"], "✂️"],
-    [["makeup", "make-up"], "💄"],
-    [["photo", "video"], "📷"],
-    [["cook", "cater", "chef", "baking"], "🍳"],
-    [["tutor", "teach", "lesson"], "📚"],
-    [["computer", "it support", "software", "web", "tech"], "💻"],
-    [["mechanic", "auto", "vehicle"], "🚗"],
-    [["搬", "moving", "搬运"], "📦"],
-    [["security", "guard"], "🛡️"],
-    [["plaster", "til"], "🧰"],
-    [["delivery", "courier"], "🚚"],
-    [["massage", "wellness"], "💆"],
-    [["sew", "tailor", "fashion"], "🧵"],
+    [["plumb", "pipe"], "⌁"],
+    [["electric", "wiring"], "ϟ"],
+    [["clean", "housekeep"], "✧"],
+    [["garden", "landscap", "lawn"], "❋"],
+    [["paint", "decorat"], "▧"],
+    [["carpenter", "wood", "cabinet"], "⌑"],
+    [["build", "mason", "brick", "construction"], "▦"],
+    [["hair", "barber", "beaut"], "✂"],
+    [["makeup", "make-up"], "◉"],
+    [["photo", "video"], "▣"],
+    [["cook", "cater", "chef", "baking"], "♨"],
+    [["tutor", "teach", "lesson"], "▤"],
+    [["computer", "it support", "software", "web", "tech"], "⌘"],
+    [["mechanic", "auto", "vehicle"], "⚙"],
+    [["moving", "搬运"], "▥"],
+    [["security", "guard"], "⬡"],
+    [["plaster", "til"], "▱"],
+    [["delivery", "courier"], "↗"],
+    [["massage", "wellness"], "✣"],
+    [["sew", "tailor", "fashion"], "⌗"],
   ];
   return icons.find(([keywords]) => keywords.some((keyword) => value.includes(keyword)))?.[1] ?? "✦";
 }
@@ -80,7 +80,7 @@ const C = {
   danger: "#B42318",
 };
 
-export function ProviderHomeScreen({ onManageProfile }: Props) {
+export function ProviderHomeScreen({ onManageProfile, verified }: Props) {
   const [profile, setProfile] = useState<ProviderProfile | null>(null);
   const [dailyEarnings, setDailyEarnings] = useState<DailyEarnings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -218,105 +218,139 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   const canToggle = Boolean(profile && (profile.isAvailable || hasPricedActiveSkills));
   const isOnline = Boolean(profile?.isAvailable);
 
+  const overallRating = profile?.ratings;
+  const serviceAreaLabel = profile?.serviceAreas?.length
+    ? profile.serviceAreas.join(" · ")
+    : "Add your service areas in your profile";
+  const formattedEarnings = dailyEarnings
+    ? new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 2 }).format(dailyEarnings.amount)
+    : earningsLoading ? "Loading…" : "—";
+
   return (
     <View style={styles.root}>
-      <View style={styles.intro}>
-        <Text style={styles.title}>
-          {loading ? "Loading your dashboard…" : isOnline ? "You're online" : "You're offline"}
-        </Text>
-        <Text style={styles.subtitle}>
-          {loading
-            ? "Checking your service profile and availability."
-            : isOnline
-              ? "You’re visible to nearby customers and ready to receive service requests."
-              : "Go online when you're ready to receive service requests from nearby customers."}
-        </Text>
+      <View style={styles.welcomeRow}>
+        <View style={styles.welcomeCopy}>
+          <Text style={styles.eyebrow}>PROVIDER HOME</Text>
+          <Text style={styles.title} numberOfLines={1}>
+            {loading ? "Welcome back" : "Hello, " + (profile?.publicName || "there")}
+          </Text>
+          <Text style={styles.subtitle}>Your business at a glance</Text>
+        </View>
+        {verified ? (
+          <View style={styles.verifiedBadge}>
+            <Text style={styles.verifiedCheck}>✓</Text>
+            <Text style={styles.verifiedText}>Verified</Text>
+          </View>
+        ) : null}
       </View>
 
-      <View style={styles.availability}>
-        <View style={styles.availabilityHeader}>
-          <Text style={styles.availabilityTitle}>Your availability</Text>
-          <View style={[styles.statusPill, isOnline ? styles.onlinePill : styles.offlinePill]}>
+      <View style={styles.availabilityCard}>
+        <View style={styles.availabilityCopy}>
+          <View style={styles.availabilityTitleRow}>
             <View style={[styles.statusDot, isOnline ? styles.onlineDot : styles.offlineDot]} />
-            <Text style={[styles.statusText, isOnline ? styles.onlineText : styles.offlineText]}>
-              {loading ? "CHECKING" : isOnline ? "ONLINE" : "OFFLINE"}
-            </Text>
+            <Text style={styles.availabilityTitle}>{loading ? "Checking availability" : isOnline ? "You're online" : "You're offline"}</Text>
           </View>
+          <Text style={styles.availabilityHint}>
+            {loading
+              ? "Checking your service profile"
+              : isOnline
+                ? "Ready to receive nearby service requests"
+                : "Go online when you're ready for work"}
+          </Text>
         </View>
-
         {loading ? (
-          <ActivityIndicator color={C.primary} style={styles.loader} />
+          <ActivityIndicator color={C.primary} />
         ) : canToggle ? (
-          <View style={styles.switchRow}>
-            <View style={styles.switchCopy}>
-              <Text style={styles.switchTitle}>
-                {saving ? "Updating availability..." : isOnline ? "Go offline" : "Go online"}
-              </Text>
-              <Text style={styles.switchHint}>
-                {isOnline ? "You can stop receiving new requests" : "Start receiving service requests"}
-              </Text>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityLabel="Provider availability"
+            accessibilityState={{ checked: isOnline, disabled: saving }}
+            disabled={saving}
+            onPress={() => { void setAvailability(!isOnline); }}
+            style={[styles.toggleTrack, isOnline && styles.toggleTrackOn, saving && styles.toggleDisabled]}
+          >
+            <View style={[styles.toggleThumb, isOnline && styles.toggleThumbOn]}>
+              {saving ? <ActivityIndicator size="small" color={C.primary} /> : null}
             </View>
-            <Pressable
-              accessibilityRole="switch"
-              accessibilityLabel="Provider availability"
-              accessibilityState={{ checked: isOnline, disabled: saving }}
-              disabled={saving}
-              onPress={() => { void setAvailability(!isOnline); }}
-              style={[styles.toggleTrack, isOnline && styles.toggleTrackOn, saving && styles.toggleDisabled]}
-            >
-              <View style={[styles.toggleThumb, isOnline && styles.toggleThumbOn]}>
-                {saving ? <ActivityIndicator size="small" color={C.primary} /> : null}
-              </View>
-            </Pressable>
-          </View>
+          </Pressable>
         ) : (
-          <View style={styles.setup}>
-            <Text style={styles.setupText}>
-              {!profile
-                ? "Complete your Provider service profile before going online."
-                : "Set an hourly rate for every active skill under Profile → My Skills before going online."}
-            </Text>
-            <Pressable accessibilityRole="button" onPress={onManageProfile} style={styles.setupLink}>
-              <Text style={styles.setupLinkText}>Complete service profile</Text>
-              <Text style={styles.setupArrow}>›</Text>
-            </Pressable>
-          </View>
+          <Pressable accessibilityRole="button" onPress={onManageProfile} style={styles.setupButton}>
+            <Text style={styles.setupButtonText}>Set up</Text>
+          </Pressable>
         )}
       </View>
 
+      {!loading && !canToggle ? (
+        <Text style={styles.setupHint}>
+          {!profile
+            ? "Complete your service profile before going online."
+            : "Set an hourly rate for every active skill under Profile → My Skills before going online."}
+        </Text>
+      ) : null}
+
       <View style={styles.earningsCard}>
-        <View style={styles.earningsTop}>
+        <View style={styles.earningsHeader}>
           <View>
-            <Text style={styles.earningsLabel}>Today's earnings</Text>
-            <Text style={styles.earningsAmount}>
-              {dailyEarnings
-                ? new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR" }).format(dailyEarnings.amount)
-                : earningsLoading ? "Loading…" : "—"}
-            </Text>
+            <Text style={styles.earningsLabel}>TODAY'S EARNINGS</Text>
+            <Text style={styles.earningsAmount}>{formattedEarnings}</Text>
+          </View>
+          <View style={styles.earningsIcon}>
+            <Text style={styles.earningsIconText}>R</Text>
           </View>
         </View>
+        <View style={styles.earningsDivider} />
         <View style={styles.earningsFooter}>
           <Text style={styles.earningsJobs}>
             {dailyEarnings
-              ? `${dailyEarnings.completedJobs} completed ${dailyEarnings.completedJobs === 1 ? "job" : "jobs"} today`
-              : earningsLoading ? "Loading today's earnings…"
-                : earningsUnavailable ? "Earnings unavailable. Please try again shortly."
+              ? dailyEarnings.completedJobs + (dailyEarnings.completedJobs === 1 ? " job completed today" : " jobs completed today")
+              : earningsLoading ? "Updating today's total…"
+                : earningsUnavailable ? "Earnings temporarily unavailable"
                   : "No completed jobs today"}
           </Text>
+          <Text style={styles.earningsBasis}>Recorded earnings</Text>
+        </View>
+        <Text style={styles.earningsNote}>Bank payout status is tracked separately.</Text>
+      </View>
+
+      <View style={styles.reputationSection}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Your reputation</Text>
+          <Text style={styles.sectionCaption}>Customer feedback</Text>
+        </View>
+        <View style={styles.reputationRow}>
+          <View style={styles.reputationMetric}>
+            <View style={styles.ratingLine}>
+              <Text style={styles.reputationValue}>
+                {overallRating?.overallIsRated ? overallRating.overall.toFixed(1) : "—"}
+              </Text>
+              {overallRating?.overallIsRated ? <Text style={styles.ratingStar}>★</Text> : null}
+            </View>
+            <Text style={styles.reputationLabel}>Overall rating</Text>
+            <Text style={styles.reputationDetail}>
+              {overallRating?.overallIsRated
+                ? overallRating.overallReviewCount + (overallRating.overallReviewCount === 1 ? " review" : " reviews")
+                : "No reviews yet"}
+            </Text>
+          </View>
+          <View style={styles.metricDivider} />
+          <View style={styles.reputationMetric}>
+            <Text style={styles.reputationValue}>{activeSkills.length}</Text>
+            <Text style={styles.reputationLabel}>Active skills</Text>
+            <Text style={styles.reputationDetail}>Approved services</Text>
+          </View>
         </View>
       </View>
 
       <View style={styles.skillsSection}>
-        <View style={styles.skillsHeader}>
-          <View style={styles.skillsHeadingCopy}>
+        <View style={styles.sectionHeader}>
+          <View>
             <Text style={styles.sectionTitle}>Active Skills</Text>
-            <Text style={styles.skillsSubtitle}>Services on your Provider profile</Text>
+            <Text style={styles.sectionSubtitle}>Your approved services and ratings</Text>
           </View>
-          {!loading && activeSkills.length > 0 ? (
-            <View style={styles.skillsCount}>
-              <Text style={styles.skillsCountText}>{activeSkills.length}</Text>
-            </View>
-          ) : null}
+          <Pressable accessibilityRole="button" onPress={onManageProfile} hitSlop={8} style={styles.manageButton}>
+            <Text style={styles.manageButtonText}>Manage</Text>
+            <Text style={styles.manageArrow}>›</Text>
+          </Pressable>
         </View>
 
         {loading ? (
@@ -330,23 +364,20 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
                 );
                 return (
                   <View key={skill + index} style={styles.skillRow}>
-                    <View style={styles.skillIdentity}>
-                      <View style={styles.skillIcon}>
-                        <Text style={styles.skillIconText}>{getSkillIcon(skill)}</Text>
-                      </View>
-                      <Text numberOfLines={2} style={styles.skillName}>{skill}</Text>
+                    <View style={styles.skillIcon}>
+                      <Text style={styles.skillIconGlyph}>{getSkillGlyph(skill)}</Text>
                     </View>
-                    <View style={styles.skillRatingInfo}>
-                      {skillRating?.isRated ? (
-                        <>
-                          <Text style={styles.skillRatingValue}>★ {skillRating.displayRating.toFixed(1)}</Text>
-                          <Text style={styles.skillRatingCount}>
-                            {skillRating.reviewCount} {skillRating.reviewCount === 1 ? "review" : "reviews"}
-                          </Text>
-                        </>
-                      ) : (
-                        <Text style={styles.skillNotRated}>Not yet rated</Text>
-                      )}
+                    <View style={styles.skillCopy}>
+                      <Text numberOfLines={2} style={styles.skillName}>{skill}</Text>
+                      <Text style={styles.skillRating}>
+                        {skillRating?.isRated
+                          ? "★ " + skillRating.displayRating.toFixed(1) + "  ·  " + skillRating.reviewCount + (skillRating.reviewCount === 1 ? " review" : " reviews")
+                          : "Not yet rated"}
+                      </Text>
+                    </View>
+                    <View style={styles.activeIndicator}>
+                      <View style={styles.activeIndicatorDot} />
+                      <Text style={styles.activeIndicatorText}>Active</Text>
                     </View>
                   </View>
                 );
@@ -355,29 +386,47 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
             {activeSkills.length > 6 ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={showAllSkills ? "Show fewer active skills" : `View all ${activeSkills.length} active skills`}
+                accessibilityLabel={showAllSkills ? "Show fewer active skills" : "View all " + activeSkills.length + " active skills"}
                 onPress={() => setShowAllSkills((current) => !current)}
-                style={styles.skillsExpand}
+                style={styles.expandSkills}
               >
-                <Text style={styles.skillsExpandText}>
-                  {showAllSkills ? "Show fewer skills" : `View all ${activeSkills.length} skills`}
+                <Text style={styles.expandSkillsText}>
+                  {showAllSkills ? "Show fewer skills" : "View all " + activeSkills.length + " skills"}
                 </Text>
-                <Text style={styles.skillsExpandArrow}>{showAllSkills ? "↑" : "↓"}</Text>
+                <Text style={styles.expandSkillsArrow}>{showAllSkills ? "↑" : "↓"}</Text>
               </Pressable>
             ) : null}
           </>
         ) : (
-          <View style={styles.emptySkillsCard}>
+          <View style={styles.emptySkills}>
             <Text style={styles.emptySkillsTitle}>No active skills yet</Text>
-            <Text style={styles.emptySkills}>
-              Add skills to your Provider profile to start receiving relevant requests.
-            </Text>
-            <Pressable accessibilityRole="button" onPress={onManageProfile} style={styles.skillsManageLink}>
-              <Text style={styles.skillsManageLinkText}>Manage skills</Text>
-              <Text style={styles.skillsExpandArrow}>›</Text>
+            <Text style={styles.emptySkillsText}>Add approved skills to start receiving relevant service requests.</Text>
+            <Pressable accessibilityRole="button" onPress={onManageProfile} style={styles.emptySkillsAction}>
+              <Text style={styles.manageButtonText}>Manage skills</Text>
+              <Text style={styles.manageArrow}>›</Text>
             </Pressable>
           </View>
         )}
+      </View>
+
+      <View style={styles.serviceAreaSection}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Service area</Text>
+          <Pressable accessibilityRole="button" onPress={onManageProfile} hitSlop={8}>
+            <Text style={styles.manageButtonText}>Edit</Text>
+          </Pressable>
+        </View>
+        <View style={styles.serviceAreaRow}>
+          <View style={styles.serviceAreaIcon}>
+            <Text style={styles.serviceAreaGlyph}>⌖</Text>
+          </View>
+          <View style={styles.serviceAreaCopy}>
+            <Text numberOfLines={2} style={styles.serviceAreaName}>{serviceAreaLabel}</Text>
+            <Text style={styles.serviceAreaDistance}>
+              {profile?.maxTravelDistanceKm ? "Up to " + profile.maxTravelDistanceKm + " km travel distance" : "Set your travel distance"}
+            </Text>
+          </View>
+        </View>
       </View>
 
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
@@ -386,189 +435,83 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: {
-    width: "100%",
-    backgroundColor: C.background,
-    paddingTop: 16,
-    paddingBottom: 24,
-  },
-  intro: {
-    paddingHorizontal: 3,
-    paddingTop: 4,
-    paddingBottom: 22,
-  },
-  title: {
-    color: C.ink,
-    fontSize: 35,
-    lineHeight: 42,
-    fontWeight: "800",
-    letterSpacing: -1.5,
-    marginTop: 9,
-  },
-  subtitle: {
-    color: C.muted,
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 8,
-    maxWidth: 330,
-  },
-  availability: {
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: C.border,
-    paddingHorizontal: 2,
-    paddingVertical: 17,
-  },
-  availabilityHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 18,
-  },
-  availabilityTitle: {
-    color: C.ink,
-    fontSize: 15,
-    fontWeight: "800",
-    letterSpacing: -0.2,
-  },
-  statusPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-  onlinePill: { backgroundColor: C.onlineSoft, borderWidth: 1, borderColor: "#CDEBD5" },
-  offlinePill: { backgroundColor: C.offlineSoft, borderWidth: 1, borderColor: "#E2E8F0" },
-  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  root: { width: "100%", backgroundColor: C.background, paddingTop: 8, paddingBottom: 26 },
+  welcomeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingHorizontal: 4, paddingTop: 7, paddingBottom: 17 },
+  welcomeCopy: { flex: 1, minWidth: 0 },
+  eyebrow: { color: C.primary, fontSize: 9, fontWeight: "900", letterSpacing: 1.25, marginBottom: 6 },
+  title: { color: C.navy, fontSize: 25, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7 },
+  subtitle: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 3 },
+  verifiedBadge: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: C.onlineSoft, borderRadius: 18, paddingHorizontal: 9, paddingVertical: 7 },
+  verifiedCheck: { color: C.online, fontSize: 12, fontWeight: "900" },
+  verifiedText: { color: C.online, fontSize: 10, fontWeight: "800" },
+  availabilityCard: { minHeight: 78, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, backgroundColor: C.soft, borderWidth: 1, borderColor: "#D8E8FF", borderRadius: 15, paddingHorizontal: 14, paddingVertical: 13 },
+  availabilityCopy: { flex: 1, minWidth: 0 },
+  availabilityTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  availabilityTitle: { color: C.navy, fontSize: 14, fontWeight: "900" },
+  availabilityHint: { color: C.muted, fontSize: 11, lineHeight: 16, marginTop: 5 },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
   onlineDot: { backgroundColor: C.online },
   offlineDot: { backgroundColor: C.offline },
-  statusText: { fontSize: 10, fontWeight: "900", letterSpacing: 0.8 },
-  onlineText: { color: C.online },
-  offlineText: { color: C.offline },
-  switchRow: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 14,
-  },
-  switchCopy: { flex: 1, gap: 4 },
-  switchTitle: { color: C.ink, fontSize: 16, fontWeight: "800", letterSpacing: -0.2 },
-  switchHint: { color: C.muted, fontSize: 13, lineHeight: 19 },
-  toggleTrack: {
-    width: 66,
-    height: 38,
-    borderRadius: 22,
-    backgroundColor: "#D5DDE8",
-    padding: 4,
-    justifyContent: "center",
-  },
+  toggleTrack: { width: 52, height: 30, borderRadius: 18, backgroundColor: "#C9D4E2", padding: 3, justifyContent: "center" },
   toggleTrackOn: { backgroundColor: C.online },
-  toggleDisabled: { opacity: 0.65 },
-  toggleThumb: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000000",
-    shadowOpacity: 0.12,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 2,
-  },
+  toggleDisabled: { opacity: 0.6 },
+  toggleThumb: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#000000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   toggleThumbOn: { alignSelf: "flex-end" },
-  loader: { paddingVertical: 14 },
-  setup: { gap: 12 },
-  setupText: { color: C.muted, fontSize: 14, lineHeight: 21 },
-  setupLink: { minHeight: 42, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  setupLinkText: { color: C.primary, fontSize: 14, fontWeight: "800" },
-  setupArrow: { color: C.primary, fontSize: 23 },
-  earningsCard: {
-    marginTop: 22,
-    paddingHorizontal: 2,
-    paddingVertical: 17,
-    backgroundColor: "transparent",
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: C.border,
-    gap: 12,
-  },
-  earningsTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  earningsLabel: { color: C.muted, fontSize: 13, fontWeight: "800", letterSpacing: 0.2 },
-  earningsAmount: { color: C.navy, fontSize: 30, fontWeight: "900", marginTop: 6, letterSpacing: -0.9 },
-  earningsFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  earningsJobs: { color: C.muted, fontSize: 12, fontWeight: "700" },
-    skillsSection: { marginTop: 31 },
-  sectionTitle: { color: C.navy, fontSize: 20, fontWeight: "800", letterSpacing: -0.5 },
-  skillsHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
-  skillsHeadingCopy: { gap: 3 },
-  skillsSubtitle: { color: C.muted, fontSize: 13, lineHeight: 19 },
-  skillsCount: { minWidth: 28, height: 28, paddingHorizontal: 8, borderRadius: 14, backgroundColor: C.soft, borderWidth: 1, borderColor: "#D8E8FF", alignItems: "center", justifyContent: "center" },
-  skillsCountText: { color: C.primary, fontSize: 12, fontWeight: "800" },
-  skillsLoader: { marginTop: 12 },
-  skillList: {
-    borderTopWidth: 1,
-    borderTopColor: C.border,
-  },
-  skillRow: {
-    minHeight: 66,
-    paddingVertical: 13,
-    paddingHorizontal: 2,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 16,
-  },
-  skillIdentity: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  skillIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: C.soft,
-    borderWidth: 1,
-    borderColor: "#D8E8FF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  skillIconText: {
-    fontSize: 21,
-    lineHeight: 26,
-  },
-  skillName: {
-    flex: 1,
-    color: C.ink,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "700",
-  },
-  skillRatingInfo: {
-    minWidth: 100,
-    alignItems: "flex-end",
-    justifyContent: "center",
-    gap: 3,
-  },
-  skillRatingValue: { color: C.green, fontSize: 14, fontWeight: "800" },
-  skillRatingCount: { color: C.muted, fontSize: 12, lineHeight: 17 },
-  skillNotRated: { color: C.muted, fontSize: 12, fontWeight: "600" },
-  skillsExpand: { minHeight: 42, marginTop: 4, paddingHorizontal: 2, flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 8 },
-  skillsExpandText: { color: C.primary, fontSize: 13, fontWeight: "800" },
-  skillsExpandArrow: { color: C.primary, fontSize: 15, fontWeight: "800" },
-  emptySkillsCard: { paddingVertical: 16, paddingHorizontal: 2, backgroundColor: "transparent" },
-  emptySkillsTitle: { color: C.ink, fontSize: 15, fontWeight: "800" },
-  emptySkills: { color: C.muted, fontSize: 13, lineHeight: 19, marginTop: 7 },
-  skillsManageLink: { marginTop: 10, minHeight: 32, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  skillsManageLinkText: { color: C.primary, fontSize: 13, fontWeight: "800" },
-  error: { color: C.danger, fontSize: 13, lineHeight: 20, marginTop: 15, fontWeight: "600" },
+  setupButton: { minHeight: 36, justifyContent: "center", paddingHorizontal: 12, borderRadius: 10, backgroundColor: C.primary },
+  setupButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
+  setupHint: { color: C.muted, fontSize: 11, lineHeight: 17, marginTop: 8, paddingHorizontal: 3 },
+  earningsCard: { marginTop: 15, paddingHorizontal: 15, paddingTop: 15, paddingBottom: 12, borderRadius: 15, backgroundColor: C.navy },
+  earningsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  earningsLabel: { color: "#C9D9EE", fontSize: 9, fontWeight: "900", letterSpacing: 1.05 },
+  earningsAmount: { color: "#FFFFFF", fontSize: 29, lineHeight: 36, fontWeight: "900", letterSpacing: -0.9, marginTop: 5 },
+  earningsIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.13)", alignItems: "center", justifyContent: "center" },
+  earningsIconText: { color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
+  earningsDivider: { height: 1, backgroundColor: "rgba(255,255,255,0.18)", marginTop: 12, marginBottom: 10 },
+  earningsFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  earningsJobs: { color: "#FFFFFF", fontSize: 11, fontWeight: "750", flex: 1 },
+  earningsBasis: { color: "#C9D9EE", fontSize: 9, fontWeight: "700" },
+  earningsNote: { color: "#C9D9EE", fontSize: 9, lineHeight: 14, marginTop: 7 },
+  reputationSection: { marginTop: 19 },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 },
+  sectionTitle: { color: C.navy, fontSize: 16, lineHeight: 21, fontWeight: "900", letterSpacing: -0.3 },
+  sectionCaption: { color: C.muted, fontSize: 10 },
+  reputationRow: { flexDirection: "row", alignItems: "center", paddingVertical: 13, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.border },
+  reputationMetric: { flex: 1, minWidth: 0 },
+  ratingLine: { flexDirection: "row", alignItems: "center", gap: 5 },
+  reputationValue: { color: C.navy, fontSize: 22, lineHeight: 27, fontWeight: "900", letterSpacing: -0.5 },
+  ratingStar: { color: "#D99A22", fontSize: 16 },
+  reputationLabel: { color: C.navy, fontSize: 11, fontWeight: "800", marginTop: 3 },
+  reputationDetail: { color: C.muted, fontSize: 10, marginTop: 2 },
+  metricDivider: { width: 1, height: 42, backgroundColor: C.border, marginHorizontal: 14 },
+  skillsSection: { marginTop: 21 },
+  sectionSubtitle: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 3 },
+  manageButton: { flexDirection: "row", alignItems: "center", gap: 3, minHeight: 34 },
+  manageButtonText: { color: C.primary, fontSize: 11, fontWeight: "850" },
+  manageArrow: { color: C.primary, fontSize: 19, lineHeight: 21 },
+  skillsLoader: { marginTop: 16 },
+  skillList: { borderTopWidth: 1, borderTopColor: C.border },
+  skillRow: { minHeight: 62, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.border },
+  skillIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.soft, borderWidth: 1, borderColor: "#D8E8FF", alignItems: "center", justifyContent: "center" },
+  skillIconGlyph: { color: C.primary, fontSize: 21, lineHeight: 25, fontWeight: "700" },
+  skillCopy: { flex: 1, minWidth: 0 },
+  skillName: { color: C.navy, fontSize: 12, lineHeight: 17, fontWeight: "800" },
+  skillRating: { color: C.muted, fontSize: 10, lineHeight: 14, marginTop: 3 },
+  activeIndicator: { flexDirection: "row", alignItems: "center", gap: 5 },
+  activeIndicatorDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.online },
+  activeIndicatorText: { color: C.online, fontSize: 9, fontWeight: "800" },
+  expandSkills: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 7 },
+  expandSkillsText: { color: C.primary, fontSize: 11, fontWeight: "800" },
+  expandSkillsArrow: { color: C.primary, fontSize: 14, fontWeight: "800" },
+  emptySkills: { paddingVertical: 15, borderTopWidth: 1, borderColor: C.border },
+  emptySkillsTitle: { color: C.navy, fontSize: 13, fontWeight: "850" },
+  emptySkillsText: { color: C.muted, fontSize: 11, lineHeight: 17, marginTop: 5 },
+  emptySkillsAction: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 5, marginTop: 8, minHeight: 30 },
+  serviceAreaSection: { marginTop: 18 },
+  serviceAreaRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, borderTopWidth: 1, borderColor: C.border },
+  serviceAreaIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: C.soft, alignItems: "center", justifyContent: "center" },
+  serviceAreaGlyph: { color: C.primary, fontSize: 20 },
+  serviceAreaCopy: { flex: 1, minWidth: 0 },
+  serviceAreaName: { color: C.navy, fontSize: 11, lineHeight: 16, fontWeight: "750" },
+  serviceAreaDistance: { color: C.muted, fontSize: 10, marginTop: 3 },
+  error: { color: C.danger, fontSize: 12, lineHeight: 18, marginTop: 14, fontWeight: "650" },
 });
