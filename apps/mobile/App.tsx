@@ -2225,7 +2225,7 @@ const s = StyleSheet.create({
   bottomTabBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 9, paddingBottom: Platform.OS === "ios" ? 20 : 10, paddingHorizontal: 5 },
   bottomTab: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", gap: 3 },
   bottomTabIconWrap: { width: 34, height: 28, alignItems: "center", justifyContent: "center", position: "relative" },
-  notificationBadge: { position: "absolute", top: -3, right: -1, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: "#E53935", borderWidth: 1.5, borderColor: C.surface, alignItems: "center", justifyContent: "center", zIndex: 2 },
+  notificationBadge: { position: "absolute", top: -3, right: -1, width: 18, height: 18, minWidth: 18, paddingHorizontal: 0, borderRadius: 9, backgroundColor: "#E53935", borderWidth: 1.5, borderColor: C.surface, alignItems: "center", justifyContent: "center", zIndex: 2 },
   notificationBadgeText: { color: "#FFFFFF", fontSize: 9, lineHeight: 11, fontWeight: "900", textAlign: "center", fontVariant: ["tabular-nums"] },
   bottomTabIconFrame: { width: 25, height: 25, alignItems: "center", justifyContent: "center" },
   navHouse: { width: 22, height: 22, alignItems: "center" },
