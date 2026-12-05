@@ -9,6 +9,9 @@ type JobRow = {
   title: string;
   skillCategory?: string;
   location: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  deliveryMode?: "ONSITE" | "REMOTE" | "EITHER";
   status: string;
   createdAt?: string;
   preferredStartAt?: string | null;
@@ -18,6 +21,9 @@ type JobRow = {
     title: string;
     skillCategory?: string;
     location: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    deliveryMode?: "ONSITE" | "REMOTE" | "EITHER";
     createdAt?: string;
     preferredStartAt?: string | null;
   };
@@ -82,7 +88,18 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
     return {
       id: request?.id ?? item.id,
       title: item.skillCategory ?? request?.skillCategory ?? "",
-      location: request?.location ?? item.location,
+      location: (() => {
+        const label = request?.location?.trim() || item.location?.trim();
+        if (label) return label;
+        const latitude = request?.latitude ?? item.latitude;
+        const longitude = request?.longitude ?? item.longitude;
+        const deliveryMode = request?.deliveryMode ?? item.deliveryMode;
+        if (deliveryMode === "REMOTE") return "Remote service";
+        if (latitude != null && longitude != null) {
+          return `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+        }
+        return "Location unavailable";
+      })(),
       dateTime: eventTime,
       status: STATUS[status] ?? status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
     };
