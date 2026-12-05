@@ -1517,7 +1517,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         seekerReview: true,
         request: {
           select: {
-            id: true, title: true, description: true, location: true, latitude: true, longitude: true,
+            id: true, title: true, skillCategory: true, description: true, location: true, latitude: true, longitude: true,
             instructions: true, preferredStartAt: true, deliveryMode: true,
             seeker: { select: { phone: true, identityVerification: true, onboardingDraft: { select: { profile: true } } } },
           },
