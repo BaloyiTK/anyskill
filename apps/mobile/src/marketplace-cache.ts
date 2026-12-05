@@ -11,6 +11,7 @@ type Entry<T> = { value: T; updatedAt: number };
 
 const entries = new Map<CacheKey, Entry<CacheValues[CacheKey]>>();
 const inFlight = new Map<CacheKey, Promise<unknown>>();
+let cacheGeneration = 0;
 
 const DEFAULT_TTL_MS = 5_000;
 
@@ -24,7 +25,8 @@ function isEqual(left: unknown, right: unknown): boolean {
 }
 
 export function readMarketplaceCache<K extends CacheKey>(key: K): CacheValues[K] | null {
-  return entries.get(key)?.value as CacheValues[K] | undefined ?? null;
+  const value = entries.get(key)?.value;
+  return value == null ? null : value as CacheValues[K];
 }
 
 export function writeMarketplaceCache<K extends CacheKey>(key: K, value: CacheValues[K]): CacheValues[K] {
@@ -38,6 +40,7 @@ export function writeMarketplaceCache<K extends CacheKey>(key: K, value: CacheVa
 }
 
 export function clearMarketplaceCache(): void {
+  cacheGeneration += 1;
   entries.clear();
   inFlight.clear();
 }
@@ -55,8 +58,10 @@ export async function fetchMarketplaceData<K extends CacheKey>(
   const pending = inFlight.get(key);
   if (pending) return pending as Promise<CacheValues[K]>;
 
-  const request = loader()
-    .then((value) => writeMarketplaceCache(key, value))
+  const generation = cacheGeneration;
+  let request: Promise<CacheValues[K]>;
+  request = loader()
+    .then((value) => generation === cacheGeneration ? writeMarketplaceCache(key, value) : value)
     .finally(() => {
       if (inFlight.get(key) === request) inFlight.delete(key);
     });
@@ -65,6 +70,7 @@ export async function fetchMarketplaceData<K extends CacheKey>(
 }
 
 export function invalidateMarketplaceCache(key?: CacheKey): void {
+  cacheGeneration += 1;
   if (key) {
     entries.delete(key);
     inFlight.delete(key);
