@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ContentLoader } from "./ContentLoader";
 import type { ReactNode } from "react";
 import * as Notifications from "expo-notifications";
 import * as ImagePicker from "expo-image-picker";
@@ -1758,23 +1759,17 @@ export function ProviderJobScreen(p: Props) {
 
   if (p.mode === "provider" && !providerJobsLoaded) {
     return <View style={[s.container, { flex: 1, justifyContent: "center", padding: 24 }]}>
-      <ActivityIndicator color={C.primary} size="large" />
-      <Text style={{ color: C.ink, fontSize: 17, fontWeight: "900", textAlign: "center", marginTop: 18 }}>Restoring your service</Text>
-      <Text style={{ color: C.muted, fontSize: 13, lineHeight: 20, textAlign: "center", marginTop: 8 }}>{error || "Loading your saved service stage. Please wait."}</Text>
-      {error ? <Primary label="Retry loading service" onPress={() => { setError(""); void loadMyJobs(); }} /> : null}
+      {error ? <><Text style={s.error}>{error}</Text><Primary label="Retry" onPress={() => { setError(""); void loadMyJobs(); }} /></> : <ContentLoader variant="page" rows={4} />}
     </View>;
   }
 
   return <View style={s.container}>
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      {p.mode === "seeker" ? !seekerRequestsLoaded ? <View style={{ alignItems: "center", paddingVertical: 48 }}>
-        <ActivityIndicator size="large" color={C.primary} />
-        <Text style={s.helper}>Checking for your active service request...</Text>
-        {error ? <Text style={s.error}>{error}</Text> : null}
-        <Secondary label="Retry loading request" onPress={() => void loadMyRequests()} />
-      </View> : matchingRequest || journeyScreen || hasActiveSeekerRequest ? <View style={{ alignItems: "center", paddingVertical: 36 }}>
-        <ActivityIndicator size="large" color={C.primary} />
-        <Text style={s.section}>Restoring your active service</Text>
+      {p.mode === "seeker" ? !seekerRequestsLoaded ? <View style={{ paddingVertical: 28 }}>
+        {error ? <><Text style={s.error}>{error}</Text><Secondary label="Retry" onPress={() => void loadMyRequests()} /></> : <ContentLoader variant="section" rows={4} />}
+      </View> : matchingRequest || journeyScreen || hasActiveSeekerRequest ? <View style={{ paddingVertical: 28 }}>
+        <ContentLoader variant="section" rows={3} />
+        <Text style={s.section}>
         <Text style={s.helper}>{matchingRequest ? "Your existing request is being matched. The Matching screen is open." : "Your existing service is being restored. You cannot submit another request while it is active."}</Text>
       </View> : <>
         <Text style={s.section}>Create a service request</Text>
@@ -1997,7 +1992,7 @@ export function ProviderJobScreen(p: Props) {
     <Modal visible={p.mode === "provider" && activeProviderJobId !== null} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { /* Keep the accepted service workspace open; use Cancel service for an explicit exit. */ }}>
       {(() => {
         const job = myJobs.find((item) => item.request.id === activeProviderJobId);
-        if (!job) return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F5F7F5" }}><ActivityIndicator color="#176B55" /><Text style={{ color: "#66756D", marginTop: 12 }}>Loading your accepted service...</Text></View>;
+        if (!job) return <View style={{ flex: 1, justifyContent: "center", backgroundColor: "#F5F7F5", padding: 24 }}><ContentLoader variant="page" rows={4} /></View>;
         const seekerName = [job.seeker?.firstName, job.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker";
         const destinationReady = job.request.latitude != null && job.request.longitude != null;
         return <View style={{ flex: 1, backgroundColor: "#F5F7F5" }}>
@@ -2298,7 +2293,7 @@ export function ProviderJobScreen(p: Props) {
           </View>
           <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900", marginTop: 18, marginBottom: 9 }}>Service chat</Text>
           <ScrollView style={{ maxHeight: 230 }} contentContainerStyle={{ paddingBottom: 8 }}>
-            {serviceChatLoading && serviceChatMessages.length === 0 ? <ActivityIndicator color="#176B55" /> : serviceChatMessages.length === 0 ? <Text style={{ color: "#66756D", fontSize: 12, paddingVertical: 18 }}>No messages yet. Start the conversation to coordinate arrival and access.</Text> : serviceChatMessages.map((message) => <View key={message.id} style={{ alignSelf: message.isMine ? "flex-end" : "flex-start", maxWidth: "88%", backgroundColor: message.isMine ? "#E5F3EA" : "#F1F4F2", borderRadius: 13, padding: 10, marginBottom: 8 }}><Text style={{ color: "#24352C", fontSize: 12, lineHeight: 18 }}>{message.body}</Text><Text style={{ color: "#718078", fontSize: 9, marginTop: 4 }}>{new Date(message.createdAt).toLocaleString()}</Text></View>)}
+            {serviceChatLoading && serviceChatMessages.length === 0 ? <ContentLoader variant="compact" rows={3} /> : serviceChatMessages.length === 0 ? <Text style={{ color: "#66756D", fontSize: 12, paddingVertical: 18 }}>No messages yet. Start the conversation to coordinate arrival and access.</Text> : serviceChatMessages.map((message) => <View key={message.id} style={{ alignSelf: message.isMine ? "flex-end" : "flex-start", maxWidth: "88%", backgroundColor: message.isMine ? "#E5F3EA" : "#F1F4F2", borderRadius: 13, padding: 10, marginBottom: 8 }}><Text style={{ color: "#24352C", fontSize: 12, lineHeight: 18 }}>{message.body}</Text><Text style={{ color: "#718078", fontSize: 9, marginTop: 4 }}>{new Date(message.createdAt).toLocaleString()}</Text></View>)}
           </ScrollView>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 }}>
             <TextInput value={serviceChatDraft} onChangeText={setServiceChatDraft} placeholder="Write a message..." multiline style={{ flex: 1, minHeight: 48, maxHeight: 100, borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: "#15251E" }} />
