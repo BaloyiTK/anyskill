@@ -81,8 +81,7 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
       ?? item.createdAt ?? request?.createdAt;
     return {
       id: request?.id ?? item.id,
-      title: item.skillCategory ?? request?.skillCategory ?? item.title,
-      description: request?.title && request.title !== (item.skillCategory ?? request?.skillCategory ?? item.title) ? request.title : null,
+      title: item.skillCategory ?? request?.skillCategory ?? "Skill not available",
       location: request?.location ?? item.location,
       dateTime: eventTime,
       status: STATUS[status] ?? status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
@@ -108,7 +107,7 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
             onPress={() => onOpenJob(job.id)}
             style={{ paddingVertical: 17, borderBottomWidth: 1, borderBottomColor: C.border }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-              <View style={{ flex: 1 }}><Text numberOfLines={2} style={{ color: C.ink, fontSize: 16, lineHeight: 21, fontWeight: "800" }}>{job.title}</Text>{job.description ? <Text numberOfLines={1} style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>{job.description}</Text> : null}</View>
+              <View style={{ flex: 1 }}><Text numberOfLines={2} style={{ color: C.ink, fontSize: 16, lineHeight: 21, fontWeight: "800" }}>{job.title}</Text></View>
               <View style={{ backgroundColor: statusBg, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 4 }}>
                 <Text style={{ color: statusColor, fontSize: 10, fontWeight: "800" }}>{job.status}</Text>
               </View>
