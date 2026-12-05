@@ -11,9 +11,13 @@ type Entry<T> = { value: T; updatedAt: number };
 
 const entries = new Map<CacheKey, Entry<CacheValues[CacheKey]>>();
 const inFlight = new Map<CacheKey, Promise<unknown>>();
+type CachedChatMessage = { id: string; senderId: string; body: string; createdAt: string; isMine: boolean };
+const chatEntries = new Map<string, Entry<CachedChatMessage[]>>();
 let cacheGeneration = 0;
 
 const DEFAULT_TTL_MS = 5_000;
+const CHAT_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_CACHED_CHATS = 20;
 
 function isEqual(left: unknown, right: unknown): boolean {
   if (left === right) return true;
@@ -39,10 +43,34 @@ export function writeMarketplaceCache<K extends CacheKey>(key: K, value: CacheVa
   return value;
 }
 
+export function readServiceChatCache(requestId: string): CachedChatMessage[] | null {
+  const entry = chatEntries.get(requestId);
+  if (!entry) return null;
+  if (Date.now() - entry.updatedAt > CHAT_CACHE_TTL_MS) {
+    chatEntries.delete(requestId);
+    return null;
+  }
+  // Refresh insertion order so the most recently used conversations survive pruning.
+  chatEntries.delete(requestId);
+  chatEntries.set(requestId, entry);
+  return entry.value;
+}
+
+export function writeServiceChatCache(requestId: string, messages: CachedChatMessage[]): void {
+  chatEntries.delete(requestId);
+  chatEntries.set(requestId, { value: messages, updatedAt: Date.now() });
+  while (chatEntries.size > MAX_CACHED_CHATS) {
+    const oldest = chatEntries.keys().next().value;
+    if (oldest === undefined) break;
+    chatEntries.delete(oldest);
+  }
+}
+
 export function clearMarketplaceCache(): void {
   cacheGeneration += 1;
   entries.clear();
   inFlight.clear();
+  chatEntries.clear();
 }
 
 export async function fetchMarketplaceData<K extends CacheKey>(
