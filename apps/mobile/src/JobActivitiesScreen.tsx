@@ -30,7 +30,7 @@ type JobRow = {
   providerResponses?: unknown[];
 };
 
-type Props = { mode: Mode; onOpenJob: (requestId: string) => void };
+type Props = { mode: Mode; refreshKey: number; onOpenJob: (requestId: string) => void };
 
 const C = { ink: "#15251E", muted: "#66756D", primary: "#176B55", border: "#E1E8E3", soft: "#EAF4EE", danger: "#A12D2D" };
 const STATUS: Record<string, string> = {
@@ -52,7 +52,7 @@ function timeLabel(value?: string | null) {
   return Number.isNaN(date.getTime()) ? "Time not scheduled" : date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
-export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
+export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
   const [items, setItems] = useState<JobRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -62,8 +62,8 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
     setError("");
     try {
       const result = mode === "provider"
-        ? await apiRequest<JobRow[]>("/marketplace/my-jobs", {}, true)
-        : await apiRequest<JobRow[]>("/marketplace/my-requests", {}, true);
+        ? await apiRequest<JobRow[]>("/marketplace/my-jobs", { cache: "no-store" }, true)
+        : await apiRequest<JobRow[]>("/marketplace/my-requests", { cache: "no-store" }, true);
       setItems([...result].sort((a, b) => {
         const aTime = Date.parse(a.createdAt ?? a.request?.createdAt ?? a.preferredStartAt ?? a.request?.preferredStartAt ?? "") || 0;
         const bTime = Date.parse(b.createdAt ?? b.request?.createdAt ?? b.preferredStartAt ?? b.request?.preferredStartAt ?? "") || 0;
@@ -76,11 +76,14 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
     }
   }, [mode]);
 
-  useEffect(() => { void load(); }, [load]);
+  // Re-fetch every time the Activities tab is selected, including when the tab was already open.
+  useEffect(() => { void load(); }, [load, refreshKey]);
 
   const rows = items.map((item) => {
     const request = item.request;
-    const status = item.jobEngagement?.status ?? item.status;
+    const status = item.status === "CANCELLED" || item.jobEngagement?.status === "CANCELLED"
+      ? "CANCELLED"
+      : item.jobEngagement?.status ?? item.status;
     const eventTime = item.preferredStartAt ?? request?.preferredStartAt
       ?? item.jobEngagement?.providerEnRouteAt ?? item.jobEngagement?.providerArrivedAt
       ?? item.jobEngagement?.workStartedAt ?? item.jobEngagement?.workEndedAt
