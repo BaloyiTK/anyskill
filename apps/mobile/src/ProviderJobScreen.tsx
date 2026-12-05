@@ -1911,7 +1911,7 @@ export function ProviderJobScreen(p: Props) {
         <View style={s.offerCard}>
           <Text style={s.offerTitle}>Job location</Text>
           <Text style={s.body}>{deliveryMode === "REMOTE" ? "No physical location required" : location || "Location unavailable"}</Text>
-          {deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={requestLatitude} selectedLongitude={requestLongitude} readOnly showCoordinates={false} /> : null}
+          {deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={requestLatitude} selectedLongitude={requestLongitude} readOnly showCoordinates={false} onSelect={() => undefined} /> : null}
           <Secondary label="Edit location" onPress={() => setReviewingRequest(false)} />
         </View>
         <View style={s.offerCard}>
