@@ -2089,7 +2089,7 @@ const s = StyleSheet.create({
   startupLogo: { width: 280, height: 280 },
   startupSpinner: { width: 28, height: 28, marginTop: -4, borderWidth: 3, borderRadius: 14, borderColor: "#0077C8", borderTopColor: "transparent" },
   content: { flexGrow: 1, paddingHorizontal: 10, paddingTop: 0, paddingBottom: 32 },
-  brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", marginBottom: 20, paddingTop: 14, paddingLeft: 12, paddingRight: 12 },
+  brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingTop: 14, paddingLeft: 12, paddingRight: 12 },
   brandLogo: { width: 150, height: 52, alignSelf: "flex-start" },
   headerAvatarWrap: { width: 46, height: 46, position: "relative", alignItems: "center", justifyContent: "center" },
   headerAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#EAF3FF", borderWidth: 2, borderColor: "#0066CC", alignItems: "center", justifyContent: "center", alignSelf: "flex-end", overflow: "hidden" },
