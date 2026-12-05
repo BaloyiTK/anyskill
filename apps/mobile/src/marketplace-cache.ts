@@ -70,9 +70,7 @@ export function writeServiceChatCache(requestId: string, messages: CachedChatMes
   }
   const orderedMessages = [...uniqueMessages.values()].sort((left, right) => {
     const timeDifference = Date.parse(left.createdAt) - Date.parse(right.createdAt);
-    return Number.isFinite(timeDifference) && timeDifference !== 0
-      ? timeDifference
-      : left.id.localeCompare(right.id);
+    return Number.isFinite(timeDifference) ? timeDifference : 0;
   });
   chatEntries.delete(requestId);
   chatEntries.set(requestId, { value: orderedMessages, updatedAt: Date.now() });
