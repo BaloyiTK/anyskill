@@ -330,6 +330,9 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
           <View>
             <Text style={styles.sectionTitle}>Active Skills</Text>
             <Text style={styles.sectionSubtitle}>Your approved services and ratings</Text>
+            {profile?.ratings?.overallIsRated ? (
+              <Text style={styles.overallRating}>★ {profile.ratings.overall.toFixed(1)} · {profile.ratings.overallReviewCount} {profile.ratings.overallReviewCount === 1 ? "review" : "reviews"} overall</Text>
+            ) : null}
           </View>
           <Pressable accessibilityRole="button" onPress={onManageProfile} hitSlop={8} style={styles.manageButton}>
             <Text style={styles.manageButtonText}>Manage</Text>
@@ -420,7 +423,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
 
 const styles = StyleSheet.create({
   root: { flexGrow: 1, alignSelf: "stretch", paddingHorizontal: 10, backgroundColor: C.background, paddingTop: 8, paddingBottom: 26 },
-  welcomeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 7, marginBottom: 17, marginHorizontal: -10, paddingHorizontal: 15, paddingVertical: 15, backgroundColor: "#E9FBD9", borderWidth: 0, borderRadius: 0, shadowColor: "#7EDD1E", shadowOpacity: 0.42, shadowRadius: 15, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
+  welcomeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 7, marginBottom: 12, marginHorizontal: -10, paddingHorizontal: 15, paddingVertical: 15, backgroundColor: "#E9FBD9", borderWidth: 0, borderRadius: 0, shadowColor: "#7EDD1E", shadowOpacity: 0.42, shadowRadius: 15, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
   welcomeCopy: { flex: 1, minWidth: 0 },
   title: { color: C.navy, fontSize: 25, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7 },
   subtitle: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 3 },
@@ -431,7 +434,7 @@ const styles = StyleSheet.create({
   skeletonHint: { width: 190, maxWidth: "90%", height: 10, borderRadius: 6, backgroundColor: "#EEF1F4" },
   skeletonToggle: { width: 52, height: 30, borderRadius: 18, backgroundColor: "#E8EDF2" },
   availabilityTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  availabilityTitle: { fontSize: 14, fontWeight: "900" },
+  availabilityTitle: { fontSize: 15, fontWeight: "900" },
   onlineText: { color: C.online },
   offlineText: { color: C.offline },
   availabilityHint: { color: C.muted, fontSize: 11, lineHeight: 16, marginTop: 5 },
@@ -446,19 +449,20 @@ const styles = StyleSheet.create({
   setupButton: { minHeight: 36, justifyContent: "center", paddingHorizontal: 12, borderRadius: 10, backgroundColor: C.primary },
   setupButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
   setupHint: { color: C.muted, fontSize: 11, lineHeight: 17, marginTop: 8, paddingHorizontal: 3 },
-  earningsSection: { marginTop: 16, paddingHorizontal: 4, paddingTop: 12, paddingBottom: 12, backgroundColor: C.background, borderBottomWidth: 1, borderBottomColor: C.border },
+  earningsSection: { marginTop: 12, paddingHorizontal: 4, paddingTop: 12, paddingBottom: 12, backgroundColor: C.background, borderBottomWidth: 1, borderBottomColor: C.border },
   earningsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  earningsLabel: { color: C.muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.05 },
+  earningsLabel: { color: C.muted, fontSize: 10, fontWeight: "900", letterSpacing: 1.05 },
   earningsAmount: { color: C.navy, fontSize: 29, lineHeight: 36, fontWeight: "900", letterSpacing: -0.9, marginTop: 5 },
   earningsDivider: { height: 1, backgroundColor: C.border, marginTop: 12, marginBottom: 10 },
   earningsFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  earningsJobs: { color: C.ink, fontSize: 11, fontWeight: "700", flex: 1 },
+  earningsJobs: { color: C.ink, fontSize: 12, fontWeight: "700", flex: 1 },
   earningsBasis: { color: C.muted, fontSize: 9, fontWeight: "700" },
   earningsNote: { color: C.muted, fontSize: 9, lineHeight: 14, marginTop: 7 },
   sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 },
-  sectionTitle: { color: C.navy, fontSize: 16, lineHeight: 21, fontWeight: "900", letterSpacing: -0.3 },
-  skillsSection: { marginTop: 21 },
+  sectionTitle: { color: C.navy, fontSize: 17, lineHeight: 21, fontWeight: "900", letterSpacing: -0.3 },
+  skillsSection: { marginTop: 15 },
   sectionSubtitle: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 3 },
+  overallRating: { color: C.primary, fontSize: 10, lineHeight: 15, fontWeight: "800", marginTop: 3 },
   manageButton: { flexDirection: "row", alignItems: "center", gap: 3, minHeight: 34 },
   manageButtonText: { color: C.primary, fontSize: 11, fontWeight: "800" },
   manageArrow: { color: C.primary, fontSize: 19, lineHeight: 21 },
@@ -468,7 +472,7 @@ const styles = StyleSheet.create({
   skillIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.soft, borderWidth: 1, borderColor: "#D8E8FF", alignItems: "center", justifyContent: "center" },
   skillIconGlyph: { color: C.primary, fontSize: 21, lineHeight: 25, fontWeight: "700" },
   skillCopy: { flex: 1, minWidth: 0 },
-  skillName: { color: C.navy, fontSize: 12, lineHeight: 17, fontWeight: "800" },
+  skillName: { color: C.navy, fontSize: 13, lineHeight: 17, fontWeight: "800" },
   skillRating: { color: C.muted, fontSize: 10, lineHeight: 14, marginTop: 3 },
   activeIndicator: { flexDirection: "row", alignItems: "center", gap: 5 },
   activeIndicatorDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.online },
@@ -480,7 +484,7 @@ const styles = StyleSheet.create({
   emptySkillsTitle: { color: C.navy, fontSize: 13, fontWeight: "800" },
   emptySkillsText: { color: C.muted, fontSize: 11, lineHeight: 17, marginTop: 5 },
   emptySkillsAction: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 5, marginTop: 8, minHeight: 30 },
-  serviceAreaSection: { marginTop: 18 },
+  serviceAreaSection: { marginTop: 14 },
   serviceAreaRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, borderTopWidth: 1, borderColor: C.border },
   serviceAreaIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: C.soft, alignItems: "center", justifyContent: "center" },
   serviceAreaGlyph: { color: C.primary, fontSize: 20 },
