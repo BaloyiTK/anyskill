@@ -16,6 +16,7 @@ type JobRow = {
   request?: {
     id: string;
     title: string;
+    skillCategory?: string;
     location: string | null;
     createdAt?: string;
     preferredStartAt?: string | null;
@@ -59,8 +60,8 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
         ? await apiRequest<JobRow[]>("/marketplace/my-jobs", {}, true)
         : await apiRequest<JobRow[]>("/marketplace/my-requests", {}, true);
       setItems([...result].sort((a, b) => {
-        const aTime = Date.parse(a.preferredStartAt ?? a.createdAt ?? a.request?.preferredStartAt ?? a.request?.createdAt ?? "") || 0;
-        const bTime = Date.parse(b.preferredStartAt ?? b.createdAt ?? b.request?.preferredStartAt ?? b.request?.createdAt ?? "") || 0;
+        const aTime = Date.parse(a.createdAt ?? a.request?.createdAt ?? a.preferredStartAt ?? a.request?.preferredStartAt ?? "") || 0;
+        const bTime = Date.parse(b.createdAt ?? b.request?.createdAt ?? b.preferredStartAt ?? b.request?.preferredStartAt ?? "") || 0;
         return bTime - aTime;
       }));
     } catch (e) {
@@ -82,7 +83,8 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
       ?? item.createdAt ?? request?.createdAt;
     return {
       id: request?.id ?? item.id,
-      title: request?.title ?? item.title,
+      title: item.skillCategory ?? request?.skillCategory ?? item.title,
+      description: request?.title && request.title !== (item.skillCategory ?? request?.skillCategory ?? item.title) ? request.title : null,
       location: request?.location ?? item.location,
       dateTime: eventTime,
       status: STATUS[status] ?? status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
@@ -113,7 +115,7 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
             onPress={() => onOpenJob(job.id)}
             style={{ paddingVertical: 17, borderBottomWidth: 1, borderBottomColor: C.border }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-              <Text numberOfLines={2} style={{ color: C.ink, fontSize: 16, lineHeight: 21, fontWeight: "800", flex: 1 }}>{job.title}</Text>
+              <View style={{ flex: 1 }}><Text numberOfLines={2} style={{ color: C.ink, fontSize: 16, lineHeight: 21, fontWeight: "800" }}>{job.title}</Text>{job.description ? <Text numberOfLines={1} style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>{job.description}</Text> : null}</View>
               <View style={{ backgroundColor: statusBg, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 4 }}>
                 <Text style={{ color: statusColor, fontSize: 10, fontWeight: "800" }}>{job.status}</Text>
               </View>
