@@ -1472,7 +1472,9 @@ export default function App() {
   // One shared platform header is reused by the app shell and full-screen workflows.
   const platformHeader: ReactNode = (
     <View style={s.brandRow}>
-      <Image source={require("./assets/branding/anyskill-logo.png")} style={s.brandLogo} resizeMode="contain" accessibilityLabel="AnySkill logo" />
+      <View style={s.brandLogoWrap}>
+        <Image source={require("./assets/branding/anyskill-logo.png")} style={s.brandLogo} resizeMode="contain" accessibilityLabel="AnySkill logo" />
+      </View>
       {account ? <View style={s.headerAvatarWrap}>
         <Pressable
           accessibilityRole="button"
@@ -2089,8 +2091,9 @@ const s = StyleSheet.create({
   startupLogo: { width: 280, height: 280 },
   startupSpinner: { width: 28, height: 28, marginTop: -4, borderWidth: 3, borderRadius: 14, borderColor: "#0077C8", borderTopColor: "transparent" },
   content: { flexGrow: 1, paddingHorizontal: 10, paddingTop: 0, paddingBottom: 32 },
-  brandRow: { width: "100%", alignSelf: "center", flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingTop: 14, paddingHorizontal: 12 },
-  brandLogo: { width: 150, height: 52, alignSelf: "flex-start" },
+  brandRow: { width: "100%", alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingTop: 14, paddingHorizontal: 12 },
+  brandLogoWrap: { alignItems: "flex-start", justifyContent: "center" },
+  brandLogo: { width: 150, height: 52 },
   headerAvatarWrap: { width: 46, height: 46, position: "relative", alignItems: "center", justifyContent: "center" },
   headerAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#EAF3FF", borderWidth: 2, borderColor: "#0066CC", alignItems: "center", justifyContent: "center", alignSelf: "flex-end", overflow: "hidden" },
   identityAvatarBadge: { position: "absolute", right: -1, bottom: -1, width: 19, height: 19, borderRadius: 10, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", zIndex: 2 },
