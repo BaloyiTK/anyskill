@@ -1201,8 +1201,9 @@ export function ProviderJobScreen(p: Props) {
     setLocationBusy(true); setError("");
     try {
       const matches = await Location.geocodeAsync(query);
-      if (!matches.length) throw new Error("We couldn't find that address. Try a nearby suburb or a more specific address.");
-      const selected = await selectJobCoordinates(matches[0].latitude, matches[0].longitude);
+      const firstMatch = matches[0];
+      if (!firstMatch) throw new Error("We couldn't find that address. Try a nearby suburb or a more specific address.");
+      const selected = await selectJobCoordinates(firstMatch.latitude, firstMatch.longitude);
       if (!selected) return;
       setAddressSearch("");
       setEditingLocation(false);
