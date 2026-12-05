@@ -197,12 +197,14 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
               accuracyM: undefined,
             }),
           }, true);
-          setProfile({ ...updated, isAvailable: false });
+          setProfile((current) => current ? { ...current, ...updated, skillRates: current.skillRates, ratings: current.ratings, isAvailable: false } : { ...updated, isAvailable: false });
           throw startError;
         }
-        setProfile(updated);
+        setProfile((current) => current ? { ...current, ...updated, skillRates: current.skillRates, ratings: current.ratings } : updated);
       } else {
-        setProfile(updated);
+        // Availability updates return only the base profile; preserve the skill-rate
+        // and rating data loaded by GET /provider-profile.
+        setProfile((current) => current ? { ...current, ...updated, skillRates: current.skillRates, ratings: current.ratings } : updated);
         await stopProviderLocationUpdates();
       }
     } catch (e) {
