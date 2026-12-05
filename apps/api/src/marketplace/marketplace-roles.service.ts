@@ -516,4 +516,116 @@ export class MarketplaceRolesService {
   }
 
 
+
+  async listAdminPlatformData(section: string) {
+    const take = 250;
+    switch (section) {
+      case "providers":
+        return this.prisma.user.findMany({
+          where: { deletedAt: null, providerRoleStatus: { not: MarketplaceRoleStatus.NOT_REQUESTED } },
+          orderBy: { createdAt: "desc" }, take,
+          select: {
+            id: true, email: true, phone: true, createdAt: true, identityVerification: true,
+            providerRoleStatus: true, seekerRoleStatus: true,
+            providerProfile: { select: { publicName: true, hourlyRate: true, skillCategories: true, serviceAreas: true, maxTravelDistanceKm: true, isAvailable: true } },
+            providerSkills: { select: { id: true, category: true, status: true, isPaused: true, hourlyRate: true, submittedAt: true, reviewedAt: true } },
+            _count: { select: { providerReviewsReceived: true } },
+          },
+        }).then(rows => rows.map(row => ({
+          ...row,
+          providerProfile: row.providerProfile ? { ...row.providerProfile, hourlyRate: row.providerProfile.hourlyRate?.toString() ?? null } : null,
+          providerSkills: row.providerSkills.map(skill => ({ ...skill, hourlyRate: skill.hourlyRate?.toString() ?? null })),
+        })));
+      case "seekers":
+        return this.prisma.user.findMany({
+          where: { deletedAt: null, seekerRoleStatus: { not: MarketplaceRoleStatus.NOT_REQUESTED } },
+          orderBy: { createdAt: "desc" }, take,
+          select: {
+            id: true, email: true, phone: true, createdAt: true, identityVerification: true,
+            seekerRoleStatus: true, providerRoleStatus: true,
+            _count: { select: { serviceRequests: true, seekerReviewsReceived: true } },
+          },
+        });
+      case "requests":
+        return this.prisma.serviceRequest.findMany({
+          orderBy: { createdAt: "desc" }, take,
+          select: {
+            id: true, title: true, skillCategory: true, description: true, status: true,
+            location: true, searchRadiusKm: true, deliveryMode: true, preferredStartAt: true,
+            matchingWave: true, matchingNextAt: true, matchingExhaustedAt: true, createdAt: true, updatedAt: true,
+            seeker: { select: { id: true, email: true } },
+            matches: { select: { id: true, providerId: true, score: true, wave: true, status: true, notifiedAt: true } },
+            providerResponses: { select: { id: true, status: true, createdAt: true, provider: { select: { id: true, email: true } } } },
+            jobEngagement: { select: { id: true, status: true, finalAmountDue: true, paymentStatus: true, providerPayoutStatus: true } },
+          },
+        }).then(rows => rows.map(row => ({
+          ...row,
+          jobEngagement: row.jobEngagement ? { ...row.jobEngagement, finalAmountDue: row.jobEngagement.finalAmountDue?.toString() ?? null } : null,
+        })));
+      case "transactions":
+        return this.prisma.jobFinancialTransaction.findMany({
+          orderBy: { createdAt: "desc" }, take,
+          select: {
+            id: true, transactionType: true, mode: true, status: true, amount: true, currency: true,
+            externalProvider: true, externalReference: true, initiatedAt: true, completedAt: true, failedAt: true, failureReason: true,
+            engagement: { select: { id: true, status: true, request: { select: { title: true, skillCategory: true, seeker: { select: { email: true } } } }, response: { select: { provider: { select: { email: true } } } } } },
+          },
+        }).then(rows => rows.map(row => ({ ...row, amount: row.amount.toString() })));
+      case "payouts":
+        return this.prisma.jobEngagement.findMany({
+          where: { providerPayoutStatus: { not: "NOT_SENT" } },
+          orderBy: { updatedAt: "desc" }, take,
+          select: {
+            id: true, status: true, finalAmountDue: true, paymentStatus: true, providerPayoutStatus: true,
+            providerPayoutSimulatedAt: true, updatedAt: true,
+            request: { select: { title: true, skillCategory: true, seeker: { select: { email: true } } } },
+            response: { select: { provider: { select: { email: true } } } },
+            financialTransactions: { select: { transactionType: true, status: true, amount: true, currency: true, mode: true } },
+          },
+        }).then(rows => rows.map(row => ({ ...row, finalAmountDue: row.finalAmountDue?.toString() ?? null, financialTransactions: row.financialTransactions.map(tx => ({ ...tx, amount: tx.amount.toString() })) })));
+      case "notifications":
+        return this.prisma.appNotification.findMany({
+          orderBy: { createdAt: "desc" }, take,
+          select: {
+            id: true, title: true, body: true, data: true, deliveryStatus: true, attempts: true,
+            readAt: true, sentAt: true, createdAt: true,
+            user: { select: { id: true, email: true } },
+            deviceDeliveries: { select: { status: true, attempts: true, acceptedAt: true, receiptCheckedAt: true, lastError: true, updatedAt: true } },
+          },
+        });
+      case "audit":
+        return this.prisma.staffAuditLog.findMany({
+          orderBy: { createdAt: "desc" }, take,
+          select: {
+            id: true, action: true, metadata: true, createdAt: true,
+            actor: { select: { id: true, email: true } },
+            targetUser: { select: { id: true, email: true } },
+          },
+        });
+      case "reviews": {
+        const [providerReviews, seekerReviews] = await Promise.all([
+          this.prisma.providerReview.findMany({
+            orderBy: { createdAt: "desc" }, take,
+            select: { id: true, skillCategory: true, skillRating: true, platformRating: true, comment: true, createdAt: true, seeker: { select: { email: true } }, provider: { select: { email: true } }, engagement: { select: { id: true, status: true, request: { select: { title: true } } } } },
+          }),
+          this.prisma.seekerReview.findMany({
+            orderBy: { createdAt: "desc" }, take,
+            select: { id: true, rating: true, comment: true, createdAt: true, seeker: { select: { email: true } }, provider: { select: { email: true } }, engagement: { select: { id: true, status: true, request: { select: { title: true } } } } },
+          }),
+        ]);
+        return [
+          ...providerReviews.map(review => ({ ...review, reviewType: "PROVIDER_REVIEW" })),
+          ...seekerReviews.map(review => ({ ...review, reviewType: "SEEKER_REVIEW" })),
+        ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, take);
+      }
+      case "media":
+        return this.prisma.mediaAsset.findMany({
+          orderBy: { createdAt: "desc" }, take,
+          select: { id: true, originalName: true, contentType: true, sizeBytes: true, purpose: true, status: true, expiresAt: true, uploadedAt: true, createdAt: true, user: { select: { id: true, email: true } } },
+        });
+      default:
+        throw new NotFoundException("This platform data section is not available.");
+    }
+  }
+
 }
