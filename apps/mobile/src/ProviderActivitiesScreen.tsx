@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ContentLoader } from "./ContentLoader";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { apiRequest } from "./api";
 
 type ProviderOffer = {
