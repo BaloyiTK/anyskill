@@ -1686,6 +1686,6 @@ test("Provider-favour dispute resolution records pending 90/10 ledger obligation
   ]);
 
   const notifications = calls.find(([name]) => name === "notifications")[1].data;
-  assert.ok(notifications.some((item) => item.userId === "provider-1" && /awaiting successful confirmation/.test(item.body)));
+  assert.ok(notifications.some((item) => item.userId === "provider-1" && /awaiting successful confirmation/.test(item.body) && /bank payout has not been processed/.test(item.body)));
   assert.ok(notifications.some((item) => item.userId === "seeker-1" && item.data.successfulDebit === false));
 });
