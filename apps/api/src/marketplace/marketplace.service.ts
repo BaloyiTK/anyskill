@@ -752,6 +752,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     }) : [];
     return requests.map((request) => ({
       ...request,
+      skillCategory: request.skillCategory,
       jobEngagement: request.jobEngagement ? (() => {
         const approvedAdjustments = request.jobEngagement.adjustments.filter((item) => item.status === "APPROVED");
         const approvedAdditionalHours = approvedAdjustments.reduce((sum, item) => sum + Number(item.requestedHours), 0);
@@ -1537,6 +1538,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const profilePhotoUrl = typeof seekerProfile.profilePhotoUrl === "string" ? seekerProfile.profilePhotoUrl.trim() : "";
       return {
         ...job,
+        skillCategory: job.request.skillCategory,
         approvedAdditionalHours: job.adjustments.filter((item) => item.status === "APPROVED").reduce((sum, item) => sum + Number(item.requestedHours), 0),
         approvedAdditionalAmount: Number(job.adjustments.filter((item) => item.status === "APPROVED").reduce((sum, item) => sum + Number(item.requestedAmount), 0).toFixed(2)),
         agreedWorkTotal: Number((Number(job.estimatedTotal ?? 0) + job.adjustments.filter((item) => item.status === "APPROVED").reduce((sum, item) => sum + Number(item.requestedAmount), 0)).toFixed(2)),
