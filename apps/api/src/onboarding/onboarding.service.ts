@@ -53,7 +53,7 @@ export class OnboardingService {
       if (item.assessmentRequired !== undefined && typeof item.assessmentRequired !== "boolean") throw new BadRequestException("Assessment required must be Yes or No for each skill.");
       if (item.assessmentFee !== undefined && item.assessmentFee !== null && item.assessmentFee !== "") {
         const fee = Number(item.assessmentFee);
-        if (!Number.isFinite(fee) || fee < 0 || fee > 1000000 || !/^\\d+(\\.\\d{1,2})?$/.test(String(item.assessmentFee))) throw new BadRequestException("Each skill needs a valid assessment fee of R0 or more, with up to two decimal places.");
+        if (!Number.isFinite(fee) || fee < 0 || fee > 1000000 || !/^\d+(\.\d{1,2})?$/.test(String(item.assessmentFee))) throw new BadRequestException("Each skill needs a valid assessment fee of R0 or more, with up to two decimal places.");
       }
       if (item.description !== undefined && (typeof item.description !== "string" || item.description.length > 2000)) throw new BadRequestException("Skill descriptions must be 2,000 characters or fewer.");
       if (item.yearsOfExperience !== undefined && !(typeof item.yearsOfExperience === "string" || (typeof item.yearsOfExperience === "number" && Number.isFinite(item.yearsOfExperience)))) throw new BadRequestException("Years of experience must be text or a number.");
