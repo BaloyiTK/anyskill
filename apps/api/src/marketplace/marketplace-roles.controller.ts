@@ -157,4 +157,11 @@ export class MarketplaceRolesController {
     return this.roles.decideSkill(user.id, skillId, dto.decision, dto.reason ?? "");
   }
 
+  @Get("admin/platform-data/:section")
+  @UseGuards(StaffAccessGuard)
+  @RequireStaffRole(StaffRole.ADMIN)
+  listAdminPlatformData(@Param("section") section: string) {
+    return this.roles.listAdminPlatformData(section);
+  }
+
 }
