@@ -1567,3 +1567,125 @@ test("Provider withdrawal expires the current match and immediately advances to 
   assert.deepEqual(calls.find(([name]) => name === "dispatch")[1], ["request-1", 5]);
   assert.ok(calls.findIndex(([name]) => name === "notification") < calls.findIndex(([name]) => name === "dispatch"));
 });
+
+
+// Regression coverage for the latest marketplace edge-case fixes.
+test("estimate notification reports the hours from the newly submitted estimate", async () => {
+  const notifications = [];
+  const tx = {
+    jobEngagement: {
+      findUnique: async () => ({
+        id: "job-1", requestId: "request-1", providerId: "provider-1",
+        seekerId: "seeker-1", status: "ASSESSMENT_PENDING",
+        assessmentRequired: true, assessmentCompletedAt: new Date(),
+        hourlyRate: new Prisma.Decimal("250.00"),
+      }),
+      updateMany: async () => ({ count: 1 }),
+      findUniqueOrThrow: async () => ({ id: "job-1", status: "ESTIMATE_SUBMITTED" }),
+    },
+    appNotification: { create: async ({ data }) => { notifications.push(data); } },
+  };
+
+  await serviceWith(tx).submitEstimate("provider-1", "request-1", {
+    estimatedHours: 2.5,
+    notes: "Replace the damaged valve and test the connection.",
+  });
+
+  assert.equal(notifications.length, 1);
+  assert.equal(notifications[0].userId, "seeker-1");
+  assert.match(notifications[0].body, /2\.5 hours of work/);
+  assert.match(notifications[0].body, /R 625\.00/);
+});
+
+test("marking a notification read is idempotent and never updates another user's notification", async () => {
+  const calls = [];
+  const service = new MarketplaceService({
+    appNotification: {
+      findFirst: async ({ where }) => {
+        calls.push(["find", where]);
+        return where.id === "already-read"
+          ? { id: "already-read", readAt: new Date("2026-12-01T10:00:00Z") }
+          : where.id === "unread"
+            ? { id: "unread", readAt: null }
+            : null;
+      },
+      updateMany: async (args) => { calls.push(["update", args]); return { count: 1 }; },
+    },
+  }, {});
+
+  assert.deepEqual(await service.markNotificationRead("user-1", "already-read"), { success: true });
+  assert.deepEqual(await service.markNotificationRead("user-1", "unread"), { success: true });
+  assert.equal(calls.filter(([name]) => name === "update").length, 1);
+  assert.deepEqual(calls.find(([name]) => name === "update")[1].where, {
+    id: "unread", userId: "user-1", readAt: null,
+  });
+  await assert.rejects(
+    service.markNotificationRead("user-1", "belongs-to-someone-else"),
+    (error) => error.getStatus?.() === 404,
+  );
+  assert.deepEqual(calls.at(-1), ["find", { id: "belongs-to-someone-else", userId: "user-1" }]);
+});
+
+test("Provider-favour dispute resolution records pending 90/10 ledger obligations without claiming payment", async () => {
+  const calls = [];
+  const dispute = {
+    id: "dispute-1", engagementId: "job-1", status: "UNDER_REVIEW",
+    engagement: {
+      id: "job-1", requestId: "request-1", seekerId: "seeker-1",
+      providerId: "provider-1", status: "DISPUTED",
+      estimatedTotal: new Prisma.Decimal("100.00"),
+      paymentStatus: "UNPAID",
+    },
+  };
+  const tx = {
+    $queryRaw: async () => [],
+    jobDispute: {
+      findUnique: async () => dispute,
+      updateMany: async (args) => { calls.push(["dispute", args]); return { count: 1 }; },
+    },
+    jobCompletionSubmission: {
+      findFirst: async () => ({ id: "submission-1" }),
+      updateMany: async (args) => { calls.push(["submission", args]); return { count: 1 }; },
+    },
+    jobCostAdjustment: {
+      aggregate: async () => ({ _sum: { requestedAmount: new Prisma.Decimal("5.00") } }),
+    },
+    jobEngagement: { updateMany: async (args) => { calls.push(["job", args]); return { count: 1 }; } },
+    serviceRequest: { updateMany: async (args) => { calls.push(["request", args]); return { count: 1 }; } },
+    jobFinancialTransaction: { createMany: async (args) => { calls.push(["ledger", args]); } },
+    appNotification: { createMany: async (args) => { calls.push(["notifications", args]); } },
+    staffAuditLog: { create: async (args) => { calls.push(["audit", args]); } },
+  };
+
+  const result = await serviceWith(tx).resolveJobDispute("staff-1", "dispute-1", {
+    outcome: "PROVIDER",
+    note: "Evidence confirms the agreed work was completed.",
+  });
+
+  assert.equal(result.jobStatus, "COMPLETED");
+  assert.equal(result.finalAmountDue, "105.00");
+  assert.equal(result.providerPayoutAmount, "94.50");
+  assert.equal(result.platformCommissionAmount, "10.50");
+  assert.equal(result.paymentStatus, "UNPAID");
+  assert.equal(result.successfulDebit, false);
+  assert.equal(result.providerPayoutStatus, "NOT_SENT");
+
+  const jobUpdate = calls.find(([name]) => name === "job")[1];
+  assert.equal(jobUpdate.data.status, "COMPLETED");
+  assert.equal(jobUpdate.data.finalAmountDue.toFixed(2), "105.00");
+  assert.ok(jobUpdate.data.finalApprovedAt instanceof Date);
+
+  const ledger = calls.find(([name]) => name === "ledger")[1].data;
+  assert.deepEqual(ledger.map((entry) => entry.transactionType), [
+    "SEEKER_PAYMENT", "PROVIDER_PAYOUT", "PLATFORM_COMMISSION",
+  ]);
+  assert.deepEqual(ledger.map((entry) => entry.status), ["PENDING", "PENDING", "PENDING"]);
+  assert.deepEqual(ledger.map((entry) => entry.amount.toFixed(2)), ["105.00", "94.50", "10.50"]);
+  assert.deepEqual(ledger.map((entry) => entry.idempotencyKey), [
+    "job-1:SEEKER_PAYMENT", "job-1:PROVIDER_PAYOUT", "job-1:PLATFORM_COMMISSION",
+  ]);
+
+  const notifications = calls.find(([name]) => name === "notifications")[1].data;
+  assert.ok(notifications.some((item) => item.userId === "provider-1" && /awaiting successful confirmation/.test(item.body)));
+  assert.ok(notifications.some((item) => item.userId === "seeker-1" && item.data.successfulDebit === false));
+});
