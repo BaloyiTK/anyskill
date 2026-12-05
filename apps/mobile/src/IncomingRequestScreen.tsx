@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ContentLoader } from "./ContentLoader";
 import { useAudioPlayer } from "expo-audio";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest } from "./api";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
