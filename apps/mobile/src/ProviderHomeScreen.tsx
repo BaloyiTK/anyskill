@@ -247,7 +247,9 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
               ? "Checking your service profile"
               : isOnline
                 ? "Ready to receive nearby service requests"
-                : "Go online when you're ready for work"}
+                : activeSkills.length === 0
+                  ? "Submit skills to become eligible for service requests."
+                  : "Go online when you're ready for work"}
           </Text>
         </View>
         {loading ? (
