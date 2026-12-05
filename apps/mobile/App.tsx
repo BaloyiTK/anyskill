@@ -1424,7 +1424,9 @@ export default function App() {
       }
       await signOut();
     } finally {
-      clearMarketplaceCache();\n      setInitialProviderJobs(null); setInitialProviderRequests(null); setInitialSeekerRequests(null);\n      setAccount(null); setRoleSummary(null); setIdentity(null); setPassword(""); setScreen("welcome"); setBusy(false);
+      clearMarketplaceCache();
+      setInitialProviderJobs(null); setInitialProviderRequests(null); setInitialSeekerRequests(null);
+      setAccount(null); setRoleSummary(null); setIdentity(null); setPassword(""); setScreen("welcome"); setBusy(false);
     }
   };
 
@@ -1756,7 +1758,8 @@ export default function App() {
         onPendingOfferReady={(requestId) => {
           if (pendingProviderOfferRequestId === requestId) {
             setPendingProviderOfferRequestId(null);
-            setInitialProviderRequests(null);\n            invalidateMarketplaceCache("providerRequests");
+            setInitialProviderRequests(null);
+            invalidateMarketplaceCache("providerRequests");
             activeIncomingRequestIdRef.current = null;
             setActiveIncomingRequestId(null);
             setPendingAcceptRequestId(null);
