@@ -1472,7 +1472,7 @@ export default function App() {
   const canRequestSkill = profileComplete && verified && roleSummary?.seekerStatus === "ACTIVE";
   // One shared platform header is reused by the app shell and full-screen workflows.
   const platformHeader: ReactNode = (
-    <View style={s.brandRow}>
+    <View style={[s.brandRow, screen === "dashboard" && activeTab === "home" && mode === "provider" && s.providerHomeHeader]}>
       <View style={s.brandLogoWrap}>
         <Image source={require("./assets/branding/anyskill-logo.png")} style={s.brandLogo} resizeMode="contain" accessibilityLabel="AnySkill logo" />
       </View>
@@ -2101,6 +2101,7 @@ const s = StyleSheet.create({
   startupSpinner: { width: 28, height: 28, marginTop: -4, borderWidth: 3, borderRadius: 14, borderColor: "#0077C8", borderTopColor: "transparent" },
   content: { flexGrow: 1, paddingHorizontal: 10, paddingTop: 0, paddingBottom: 32 },
   brandRow: { width: "100%", alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingTop: 14, paddingLeft: 12, paddingRight: 12 },
+  providerHomeHeader: { backgroundColor: "#FFFFFF" },
   brandLogoWrap: { width: "auto", alignSelf: "flex-start", alignItems: "flex-start", justifyContent: "center" },
   brandLogo: { width: 52, height: 52 },
   headerAvatarWrap: { width: 46, height: 46, position: "relative", alignItems: "center", justifyContent: "center" },
