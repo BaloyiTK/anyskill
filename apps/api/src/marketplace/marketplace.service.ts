@@ -1895,7 +1895,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             data: { type: "JOB_EARNINGS_RECORDED", requestId: dispute.engagement.requestId, providerPayoutAmount: providerPayoutAmount!.toFixed(2), platformCommissionAmount: platformCommissionAmount!.toFixed(2) },
           },
           {
-            userId: dispute.engagement.seekerId,
+            userId: dispute.engagement.seekerId!,
             title: "Job completed",
             body: `The dispute resolution completed the job. The job amount is R ${finalAmountDue!.toFixed(2)}. The debit must succeed before AnySkill processes the Provider 90% payout.`,
             data: { type: "JOB_COMPLETED_PAYMENT_PENDING", requestId: dispute.engagement.requestId, amount: finalAmountDue!.toFixed(2), successfulDebit: false },
