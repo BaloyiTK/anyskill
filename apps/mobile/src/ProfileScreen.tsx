@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { PayFastCheckout } from "./PayFastCheckout";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest } from "./api";
@@ -142,6 +142,42 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       setSkillMessage(isPaused ? `${currentSkill.category} has been paused.` : `${currentSkill.category} is active again.`);
     } catch (e) { setSkillError(e instanceof Error ? e.message : "Could not update this skill."); setSkillDraft(cloneSkills()); }
     finally { setSavingSkills(false); }
+  };
+  const removeSkill = (index: number) => {
+    const currentSkill = skills[index];
+    if (!currentSkill || savingSkills) return;
+    Alert.alert(
+      "Remove skill?",
+      `Remove ${currentSkill.category} from your profile? This change will be saved immediately.`,
+      [
+        { text: "Keep skill", style: "cancel" },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: () => {
+            void (async () => {
+              const next = cloneSkills().filter((_, itemIndex) => itemIndex !== index);
+              setSavingSkills(true);
+              setSkillError("");
+              setSkillMessage("");
+              try {
+                const result = await apiRequest<OnboardingProfile>("/profile/onboarding", {
+                  method: "PATCH",
+                  body: JSON.stringify({ skills: next }),
+                }, true);
+                setProfile(result);
+                setSkillDraft(result.skills ?? []);
+                setSkillMessage(`${currentSkill.category} was removed from your profile.`);
+              } catch (e) {
+                setSkillError(e instanceof Error ? e.message : "Could not remove this skill. Please try again.");
+              } finally {
+                setSavingSkills(false);
+              }
+            })();
+          },
+        },
+      ],
+    );
   };
   const updateQualification = (skillIndex: number, qualificationIndex: number, patch: Partial<{ name: string; attachmentUrl: string; attachmentName?: string }>) => setSkillDraft((current) => current.map((skill, index) => index !== skillIndex ? skill : { ...skill, licencesQualifications: (skill.licencesQualifications ?? []).map((item, qIndex) => qIndex === qualificationIndex ? { ...item, ...patch } : item) }));
   const updatePortfolio = (skillIndex: number, portfolioIndex: number, patch: Partial<{ title: string; description: string; links?: string[]; imageUrls?: string[]; linkTitle?: string; linkUrl?: string }>) => setSkillDraft((current) => current.map((skill, index) => index !== skillIndex ? skill : { ...skill, portfolio: (skill.portfolio ?? []).map((item, pIndex) => pIndex === portfolioIndex ? { ...item, ...patch } : item) }));
@@ -375,10 +411,12 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                       <Pressable accessibilityRole="button" accessibilityLabel={`View ${skill.category}`} onPress={() => openSkillDrawer(index, "view")} style={styles.skillIconButton}><Text style={styles.skillViewIcon}>👁</Text></Pressable>
                       <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${skill.category}`} onPress={() => openSkillDrawer(index, "edit")} style={styles.skillIconButton}><Text style={styles.skillEditIcon}>✎</Text></Pressable>
                       <Pressable accessibilityRole="button" accessibilityLabel={`${skill.isPaused ? "Resume" : "Pause"} ${skill.category}`} accessibilityState={{ disabled: savingSkills || reviewStatus !== "APPROVED" }} disabled={savingSkills || reviewStatus !== "APPROVED"} onPress={() => void toggleSkillPaused(index)} style={[styles.skillIconButton, skill.isPaused && styles.skillPausedButton, reviewStatus !== "APPROVED" && styles.skillDisabled]}><Text style={styles.skillPauseIcon}>{skill.isPaused ? "▶" : "Ⅱ"}</Text></Pressable>
-                      <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${skill.category}`} disabled={savingSkills} onPress={() => { const next = cloneSkills().filter((_, itemIndex) => itemIndex !== index); setSkillDraft(next); setRemovedSkillName(skill.category); setSkillError(""); setSkillMessage(""); setEditingSkills(true); setSkillDrawerMode("edit"); setSelectedSkillIndex(null); setSkillDrawerVisible(true); }} style={styles.skillRemoveButton}><Text style={styles.skillRemoveIcon}>×</Text></Pressable>
+                      <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${skill.category}`} accessibilityHint="Deletes this skill after confirmation" disabled={savingSkills} onPress={() => removeSkill(index)} style={styles.skillRemoveButton}><Text style={styles.skillRemoveIcon}>×</Text></Pressable>
                     </View>
                   </View>;
                 }) : <Text style={styles.skillLimitHint}>No skills added yet. Add your first skill to your Provider profile.</Text>}
+                {!!skillMessage && <Text style={styles.skillSuccess}>{skillMessage}</Text>}
+                {!!skillError && <Text style={styles.skillError}>{skillError}</Text>}
                 <Pressable accessibilityRole="button" disabled={skills.length >= 5} onPress={startSkillEditing} style={[styles.detailAction, skills.length >= 5 && styles.skillDisabled]}><Text style={styles.detailActionText}>＋ Add skill</Text></Pressable>
                 <Text style={styles.skillLimitHint}>Up to 5 skills · Manage each skill separately</Text>
               </View> : null}
