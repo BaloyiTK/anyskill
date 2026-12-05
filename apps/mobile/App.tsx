@@ -316,7 +316,7 @@ export default function App() {
     const requiredSectionsComplete = Boolean(
       (onboarding?.submittedAt || hasExistingActiveRole)
       && onboarding.sections?.profile === true
-      && (!providerRequired || onboarding.sections?.skills === true),
+      && (!providerRequired || onboarding.sections?.skills === true || Boolean(onboarding?.submittedAt) || hasExistingActiveRole),
     );
 
     setProfileComplete(requiredSectionsComplete);
