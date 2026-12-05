@@ -199,6 +199,7 @@ export function ProviderJobScreen(p: Props) {
   const hasLoadedIncomingRequestsRef = useRef(p.initialProviderRequests != null);
   const incomingRequestsLoadInFlightRef = useRef(false);
   const serviceChatLoadVersionRef = useRef(0);
+  const serviceChatLoadInFlightRef = useRef(new Set<string>());
   const seekerRequestsLoadVersionRef = useRef(0);
   const [clockNow, setClockNow] = useState(Date.now());
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
@@ -665,6 +666,10 @@ export function ProviderJobScreen(p: Props) {
   }, [p.mode, myJobs, dismissedActiveJobIds, activeProviderJobId, providerSelectionWatch, providerOfferReview?.status, p.onBack]);
 
   const loadServiceChat = useCallback(async (requestId: string) => {
+    // The five-second refresh must not start another request while the same
+    // conversation is still loading (for example on a slow or reconnecting link).
+    if (serviceChatLoadInFlightRef.current.has(requestId)) return;
+    serviceChatLoadInFlightRef.current.add(requestId);
     const loadVersion = ++serviceChatLoadVersionRef.current;
     setServiceChatLoading(true);
     try {
@@ -679,6 +684,7 @@ export function ProviderJobScreen(p: Props) {
         setError(e instanceof Error ? e.message : "Could not load service chat.");
       }
     } finally {
+      serviceChatLoadInFlightRef.current.delete(requestId);
       if (serviceChatLoadVersionRef.current === loadVersion) setServiceChatLoading(false);
     }
   }, []);
