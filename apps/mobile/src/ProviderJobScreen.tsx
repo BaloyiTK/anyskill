@@ -672,7 +672,7 @@ export function ProviderJobScreen(p: Props) {
       // Ignore late responses from a chat that is no longer open.
       if (activeChatRequestIdRef.current === requestId && serviceChatLoadVersionRef.current === loadVersion) {
         writeServiceChatCache(requestId, messages);
-        setServiceChatMessages(messages);
+        setServiceChatMessages(readServiceChatCache(requestId) ?? messages);
       }
     } catch (e) {
       if (activeChatRequestIdRef.current === requestId && serviceChatLoadVersionRef.current === loadVersion) {
