@@ -2091,7 +2091,7 @@ const s = StyleSheet.create({
   startupLogo: { width: 280, height: 280 },
   startupSpinner: { width: 28, height: 28, marginTop: -4, borderWidth: 3, borderRadius: 14, borderColor: "#0077C8", borderTopColor: "transparent" },
   content: { flexGrow: 1, paddingHorizontal: 10, paddingTop: 0, paddingBottom: 32 },
-  brandRow: { width: "100%", alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingTop: 14, paddingHorizontal: 12, backgroundColor: "#FFF1CC" },
+  brandRow: { width: "100%", alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingTop: 14, paddingLeft: 0, paddingRight: 12, backgroundColor: "#FFF1CC" },
   brandLogoWrap: { alignItems: "flex-start", justifyContent: "center", backgroundColor: "#DCEBFF" },
   brandLogo: { width: 150, height: 52 },
   headerAvatarWrap: { width: 46, height: 46, position: "relative", alignItems: "center", justifyContent: "center", backgroundColor: "#FADADD" },
