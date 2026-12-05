@@ -1918,10 +1918,10 @@ export function ProviderJobScreen(p: Props) {
               {matchingRequest.location ? <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }}>📍 {matchingRequest.location}</Text> : null}
               <Text style={{ color: "#66756D", fontSize: 12, marginTop: 8 }}>Matching attempt {matchingRequest.wave} · AnySkill contacts one Provider at a time</Text>
             </View>
-            {offers[0] ? <Pressable onPress={() => { const offer = offers[0]; setAutoOpenedOfferIds((ids) => ids.includes(offer.id) ? ids : [...ids, offer.id]); setActiveOfferId(offer.id); setShowProviderProfile(false); }} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#C8DCD1", padding: 15, marginTop: 12 }}>
-              <Text style={{ color: "#15251E", fontWeight: "900", fontSize: 15 }}>{offers[0].provider.providerProfile?.publicName || "Skill Provider"}</Text>
-              <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800", marginTop: 4 }}>✓ Identity verified · ★ {offers[0].provider.providerProfile?.ratings?.overallIsRated ? offers[0].provider.providerProfile.ratings.overall.toFixed(1) : "New Provider"}</Text>
-              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }} numberOfLines={2}>{offers[0].message || "This Provider is available for your request."}</Text>
+            {currentOffer ? <Pressable onPress={() => { setAutoOpenedOfferIds((ids) => ids.includes(currentOffer.id) ? ids : [...ids, currentOffer.id]); setActiveOfferId(currentOffer.id); setShowProviderProfile(false); }} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#C8DCD1", padding: 15, marginTop: 12 }}>
+              <Text style={{ color: "#15251E", fontWeight: "900", fontSize: 15 }}>{currentOffer.provider.providerProfile?.publicName || "Skill Provider"}</Text>
+              <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800", marginTop: 4 }}>✓ Identity verified · ★ {currentOffer.provider.providerProfile?.ratings?.overallIsRated ? currentOffer.provider.providerProfile.ratings.overall.toFixed(1) : "New Provider"}</Text>
+              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }} numberOfLines={2}>{currentOffer.message || "This Provider is available for your request."}</Text>
               <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900", marginTop: 10 }}>Review current offer →</Text>
             </Pressable> : null}
             {timedOut ? <>
