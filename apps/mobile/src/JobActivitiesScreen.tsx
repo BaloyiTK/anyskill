@@ -7,7 +7,7 @@ type Mode = "seeker" | "provider";
 type JobRow = {
   id: string;
   title: string;
-  skillCategory?: string;
+  skillCategory: string;
   location: string | null;
   status: string;
   createdAt?: string;
@@ -81,7 +81,7 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
       ?? item.createdAt ?? request?.createdAt;
     return {
       id: request?.id ?? item.id,
-      title: (item.skillCategory ?? request?.skillCategory ?? "").trim() || "Skill not recorded",
+      title: item.skillCategory,
       location: request?.location ?? item.location,
       dateTime: eventTime,
       status: STATUS[status] ?? status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
