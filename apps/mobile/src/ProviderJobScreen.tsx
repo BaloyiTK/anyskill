@@ -9,6 +9,7 @@ import {
   ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { apiRequest } from "./api";
+import { fetchMarketplaceData } from "./marketplace-cache";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderLocationUpdates } from "./provider-location";
 
@@ -162,6 +163,27 @@ export function ProviderJobScreen(p: Props) {
   });
   const [dismissedProviderOfferIds, setDismissedProviderOfferIds] = useState<string[]>([]);
   const [myJobs, setMyJobs] = useState<ProviderJob[]>(p.initialProviderJobs ?? []);
+  const requestsRef = useRef(requests);
+  const myRequestsRef = useRef(myRequests);
+  const myJobsRef = useRef(myJobs);
+  const updateProviderRequests = useCallback((next: ProviderIncomingRequest[] | ((current: ProviderIncomingRequest[]) => ProviderIncomingRequest[])) => {
+    const value = typeof next === "function" ? next(requestsRef.current) : next;
+    requestsRef.current = value;
+    setRequests(value);
+    p.onProviderRequestsUpdated?.(value);
+  }, [p.onProviderRequestsUpdated]);
+  const updateSeekerRequests = useCallback((next: SeekerRequest[] | ((current: SeekerRequest[]) => SeekerRequest[])) => {
+    const value = typeof next === "function" ? next(myRequestsRef.current) : next;
+    myRequestsRef.current = value;
+    setMyRequests(value);
+    p.onSeekerRequestsUpdated?.(value);
+  }, [p.onSeekerRequestsUpdated]);
+  const updateProviderJobs = useCallback((next: ProviderJob[] | ((current: ProviderJob[]) => ProviderJob[])) => {
+    const value = typeof next === "function" ? next(myJobsRef.current) : next;
+    myJobsRef.current = value;
+    setMyJobs(value);
+    p.onProviderJobsUpdated?.(value);
+  }, [p.onProviderJobsUpdated]);
   const [providerJobsLoaded, setProviderJobsLoaded] = useState(p.initialProviderJobs != null);
   const [activeProviderJobId, setActiveProviderJobId] = useState<string | null>(p.initialProviderJobId ?? null);
   const [dismissedActiveJobIds, setDismissedActiveJobIds] = useState<string[]>([]);
@@ -259,8 +281,8 @@ export function ProviderJobScreen(p: Props) {
     const isInitialLoad = !hasLoadedIncomingRequestsRef.current;
     if (isInitialLoad) { setBusy(true); setError(""); }
     try {
-      const result = await apiRequest<{ items: ProviderIncomingRequest[] }>("/marketplace/incoming-requests", {}, true);
-      setRequests((current) => JSON.stringify(current) === JSON.stringify(result.items) ? current : result.items);
+      const result = await fetchMarketplaceData("providerRequests", async () => (await apiRequest<{ items: ProviderIncomingRequest[] }>("/marketplace/incoming-requests", {}, true)).items, 0);
+      updateProviderRequests((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
       p.onProviderRequestsUpdated?.(result.items);
     } catch (e) {
       if (isInitialLoad) setError(e instanceof Error ? e.message : "Could not load incoming requests.");
@@ -276,12 +298,12 @@ export function ProviderJobScreen(p: Props) {
     setBusy(true); setError("");
     try {
       const requestStartedAt = Date.now();
-      const result = await apiRequest<SeekerRequest[]>("/marketplace/my-requests?_=" + Date.now(), {}, true);
+      const result = await fetchMarketplaceData("seekerRequests", () => apiRequest<SeekerRequest[]>("/marketplace/my-requests?_=" + Date.now(), {}, true), 0);
       const receivedAt = Date.now();
       if (loadVersion !== seekerRequestsLoadVersionRef.current) return;
       const serverNow = result.find((item) => item.jobEngagement?.serverNow)?.jobEngagement?.serverNow;
       if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
-      setMyRequests((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
+      updateSeekerRequests((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
       p.onSeekerRequestsUpdated?.(result);
       setSeekerRequestsLoaded(true);
 
@@ -1193,11 +1215,11 @@ export function ProviderJobScreen(p: Props) {
   const loadMyJobs = useCallback(async () => {
     try {
       const requestStartedAt = Date.now();
-      const result = await apiRequest<ProviderJob[]>("/marketplace/my-jobs", {}, true);
+      const result = await fetchMarketplaceData("providerJobs", () => apiRequest<ProviderJob[]>("/marketplace/my-jobs", {}, true), 0);
       const receivedAt = Date.now();
       const serverNow = result.find((item) => item.serverNow)?.serverNow;
       if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
-      setMyJobs((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
+      updateProviderJobs((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
       p.onProviderJobsUpdated?.(result);
       setProviderJobsLoaded(true);
     } catch (e) {
@@ -1215,7 +1237,7 @@ export function ProviderJobScreen(p: Props) {
         void apiRequest("/marketplace/requests/" + requestId + "/provider-cancel", { method: "POST" }, true)
           .then(() => {
             setActiveProviderJobId(null);
-            setMyJobs((jobs) => jobs.filter((item) => item.request.id !== requestId));
+            updateProviderJobs((jobs) => jobs.filter((item) => item.request.id !== requestId));
             setNotice("Service cancelled. You are back on your Provider Home screen.");
             p.onBack();
           })
