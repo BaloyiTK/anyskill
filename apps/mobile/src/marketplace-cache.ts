@@ -29,8 +29,13 @@ function isEqual(left: unknown, right: unknown): boolean {
 }
 
 export function readMarketplaceCache<K extends CacheKey>(key: K): CacheValues[K] | null {
-  const value = entries.get(key)?.value;
-  return value == null ? null : value as CacheValues[K];
+  const entry = entries.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.updatedAt >= DEFAULT_TTL_MS) {
+    entries.delete(key);
+    return null;
+  }
+  return entry.value as CacheValues[K];
 }
 
 export function writeMarketplaceCache<K extends CacheKey>(key: K, value: CacheValues[K]): CacheValues[K] {
@@ -57,8 +62,20 @@ export function readServiceChatCache(requestId: string): CachedChatMessage[] | n
 }
 
 export function writeServiceChatCache(requestId: string, messages: CachedChatMessage[]): void {
+  // A refresh can overlap a send or a reconnect. Keep one copy of each server
+  // message and render the conversation in a deterministic oldest-to-newest order.
+  const uniqueMessages = new Map<string, CachedChatMessage>();
+  for (const message of messages) {
+    if (message?.id) uniqueMessages.set(message.id, message);
+  }
+  const orderedMessages = [...uniqueMessages.values()].sort((left, right) => {
+    const timeDifference = Date.parse(left.createdAt) - Date.parse(right.createdAt);
+    return Number.isFinite(timeDifference) && timeDifference !== 0
+      ? timeDifference
+      : left.id.localeCompare(right.id);
+  });
   chatEntries.delete(requestId);
-  chatEntries.set(requestId, { value: messages, updatedAt: Date.now() });
+  chatEntries.set(requestId, { value: orderedMessages, updatedAt: Date.now() });
   while (chatEntries.size > MAX_CACHED_CHATS) {
     const oldest = chatEntries.keys().next().value;
     if (oldest === undefined) break;
