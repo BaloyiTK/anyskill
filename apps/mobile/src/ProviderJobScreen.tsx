@@ -232,6 +232,7 @@ export function ProviderJobScreen(p: Props) {
   const [title, setTitle] = useState("");
   const [reviewingRequest, setReviewingRequest] = useState(false);
   const [addressSearch, setAddressSearch] = useState("");
+  const [editingLocation, setEditingLocation] = useState(false);
   const [category, setCategory] = useState("");
   const [skillSuggestions, setSkillSuggestions] = useState<Array<{name:string;providerCount:number}>>([]);
   const [skillQuery, setSkillQuery] = useState("");
@@ -275,7 +276,7 @@ export function ProviderJobScreen(p: Props) {
   }, []);
 
   const addSkill = async () => {
-    const value = skillQuery.trim();
+    const value = canonicalSkillQuery(skillQuery);
     if (value.length < 2) { setError("Enter at least 2 characters for the skill."); return; }
     setSkillBusy(true); setError(""); setNotice("");
     try {
@@ -283,10 +284,10 @@ export function ProviderJobScreen(p: Props) {
       const match = result.items.find((item) => item.name.trim().toLocaleLowerCase("en-ZA") === value.toLocaleLowerCase("en-ZA"))
         ?? result.items.find((item) => item.name.toLocaleLowerCase("en-ZA").includes(value.toLocaleLowerCase("en-ZA")) || value.toLocaleLowerCase("en-ZA").includes(item.name.toLocaleLowerCase("en-ZA")));
       if (match) {
-        setCategory(match.name); setSkillQuery(match.name);
+        setCategory(match.name); setSkillQuery(displaySkillName(match.name));
         setNotice("This skill already exists in AnySkill. We selected the existing skill instead of creating a duplicate.");
       } else {
-        setCategory(value); setSkillQuery(value);
+        setCategory(value); setSkillQuery(displaySkillName(value));
         setNotice("Skill added to this request. AnySkill will use the entered skill category for matching.");
       }
     } catch (e) { setError(e instanceof Error ? e.message : "Could not check the skill catalogue."); }
@@ -406,7 +407,6 @@ export function ProviderJobScreen(p: Props) {
     void loadHomeLocation();
     void searchSkills("");
     void loadSavedPaymentMethods();
-    if (requestLatitude == null || requestLongitude == null) void useCurrentJobLocation();
   }, [p.mode, p.initialSeekerRequests == null, loadMyRequests, loadSavedPaymentMethods, searchSkills]);
 
   useEffect(() => {
@@ -1225,10 +1225,11 @@ export function ProviderJobScreen(p: Props) {
         method: "POST",
         body: JSON.stringify({
           title: title.trim(), skillCategory: category.trim(), description: description.trim(), ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
-          ...(location.trim() ? { location: location.trim() } : {}),
+          ...(deliveryMode !== "REMOTE" && location.trim() ? { location: location.trim() } : {}),
           ...(deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? { latitude: requestLatitude, longitude: requestLongitude, searchRadiusKm } : {}), deliveryMode,
         }),
       }, true);
+      setReviewingRequest(false);
       setMatchingRequest({
         id: published.id, title: published.title, skillCategory: published.skillCategory,
         location: published.location, deliveryMode, createdAt: published.matchingStartedAt, notified: published.matching?.notified ?? 0, wave: published.matching?.wave ?? 1, exhausted: published.matching?.exhausted ?? false,
@@ -1274,8 +1275,15 @@ export function ProviderJobScreen(p: Props) {
     }
     void selectJobCoordinates(savedHomeLocation.homeLatitude, savedHomeLocation.homeLongitude);
     if (savedHomeLocation.homeLocationLabel) setLocation(savedHomeLocation.homeLocationLabel);
+    setEditingLocation(false);
     setNotice("Saved Home Location selected as this job's location.");
   };
+
+  useEffect(() => {
+    if (p.mode === "seeker" && requestLatitude == null && requestLongitude == null) {
+      void useCurrentJobLocation();
+    }
+  }, [p.mode]);
 
   const loadMyJobs = useCallback(async () => {
     try {
@@ -1839,7 +1847,7 @@ export function ProviderJobScreen(p: Props) {
         <TextInput value={skillQuery} onChangeText={(value) => { setSkillQuery(value); setCategory(""); }} maxLength={100} placeholder="Search for a service..." style={s.input} />
         <Text style={s.helper}>Popular services offered by AnySkill skilled people.</Text>
         <View style={s.skillChipRow}>
-          {skillSuggestions.slice(0, 8).map((skill) => <Pressable key={skill.name} onPress={() => { setCategory(skill.name); setSkillQuery(skill.name); }} style={[s.skillChip, category.toLowerCase() === skill.name.toLowerCase() && s.skillChipActive]}>
+          {skillSuggestions.slice(0, 8).map((skill) => <Pressable key={skill.name} onPress={() => { setCategory(skill.name); setSkillQuery(displaySkillName(skill.name)); }} style={[s.skillChip, category.toLowerCase() === skill.name.toLowerCase() && s.skillChipActive]}>
             <Text style={[s.skillChipText, category.toLowerCase() === skill.name.toLowerCase() && s.skillChipTextActive]}>{displaySkillName(skill.name)}</Text>
           </Pressable>)}
         </View>
@@ -1855,9 +1863,12 @@ export function ProviderJobScreen(p: Props) {
         <View style={s.offerCard}>
           <Text style={s.offerTitle}>Selected job location</Text>
           <Text style={s.body}>{location || (locationBusy ? "Detecting your current location..." : "Location not selected")}</Text>
-          <TextInput value={addressSearch} onChangeText={setAddressSearch} maxLength={300} placeholder="Search another address or suburb" style={s.input} />
-          <Primary label={locationBusy ? "Searching..." : "Change location"} onPress={() => void searchJobAddress()} disabled={locationBusy || !addressSearch.trim()} />
-          <Secondary label="Use current location" onPress={() => void useCurrentJobLocation()} disabled={locationBusy} />
+          <Secondary label={editingLocation ? "Cancel location change" : "Change location"} onPress={() => { setEditingLocation((value) => !value); setAddressSearch(""); }} />
+          {editingLocation ? <>
+            <TextInput value={addressSearch} onChangeText={setAddressSearch} maxLength={300} placeholder="Enter another address or suburb" style={s.input} />
+            <Primary label={locationBusy ? "Searching..." : "Search address"} onPress={() => void searchJobAddress()} disabled={locationBusy || !addressSearch.trim()} />
+            <Secondary label="Use current location instead" onPress={() => { setEditingLocation(false); void useCurrentJobLocation(); }} disabled={locationBusy} />
+          </> : null}
           {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null ? <Secondary label="Use saved Home Location" onPress={useSavedHomeLocation} /> : null}
         </View>
         <Text style={s.label}>Where should the work happen?</Text>
