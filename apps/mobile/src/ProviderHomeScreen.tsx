@@ -230,7 +230,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
     ? profile.serviceAreas.map((area) => area.trim().split(/\\s+/).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")).join(" · ")
     : "Add your service areas in your profile";
   const formattedEarnings = dailyEarnings
-    ? new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 2 }).format(dailyEarnings.amount)
+    ? `ZAR ${new Intl.NumberFormat("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(dailyEarnings.amount)}`
     : earningsLoading ? "Loading…" : "—";
 
   return (
@@ -450,8 +450,6 @@ const styles = StyleSheet.create({
   earningsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   earningsLabel: { color: C.muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.05 },
   earningsAmount: { color: C.navy, fontSize: 29, lineHeight: 36, fontWeight: "900", letterSpacing: -0.9, marginTop: 5 },
-  earningsIcon: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  earningsIconText: { color: C.primary, fontSize: 18, fontWeight: "800" },
   earningsDivider: { height: 1, backgroundColor: C.border, marginTop: 12, marginBottom: 10 },
   earningsFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   earningsJobs: { color: C.ink, fontSize: 11, fontWeight: "700", flex: 1 },
