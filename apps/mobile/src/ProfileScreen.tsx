@@ -88,6 +88,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const [paymentCheckoutUrl, setPaymentCheckoutUrl] = useState<string | null>(null);
   const [serviceAreaPickerVisible, setServiceAreaPickerVisible] = useState(false);
   const [serviceAreaDraft, setServiceAreaDraft] = useState<string[]>([]);
+  const [workingRadiusDraft, setWorkingRadiusDraft] = useState("25");
   const [savingServiceAreas, setSavingServiceAreas] = useState(false);
   const [serviceAreaError, setServiceAreaError] = useState("");
 
@@ -116,12 +117,18 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
 
   const openServiceAreaPicker = () => {
     setServiceAreaDraft((provider?.serviceAreas ?? []).filter((area) => ["Johannesburg", "Pretoria"].includes(area)));
+    setWorkingRadiusDraft(String(provider?.maxTravelDistanceKm ?? 25));
     setServiceAreaError("");
     setServiceAreaPickerVisible(true);
   };
 
   const saveServiceAreas = async () => {
+    const workingRadius = Number(workingRadiusDraft);
     if (!provider || savingServiceAreas || serviceAreaDraft.length === 0) return;
+    if (!Number.isFinite(workingRadius) || workingRadius < 1 || workingRadius > 200) {
+      setServiceAreaError("Working radius must be between 1 and 200 km.");
+      return;
+    }
     setSavingServiceAreas(true);
     setServiceAreaError("");
     try {
@@ -136,7 +143,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
           serviceAreas: serviceAreaDraft,
           deliveryModes: provider.deliveryModes?.length ? provider.deliveryModes : ["ONSITE"],
           isAvailable: provider.isAvailable === true,
-          maxTravelDistanceKm: provider.maxTravelDistanceKm ?? 25,
+          maxTravelDistanceKm: workingRadius,
           ...(fix ? {
             latitude: Number(fix.coords.latitude.toFixed(7)),
             longitude: Number(fix.coords.longitude.toFixed(7)),
@@ -144,7 +151,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
           } : {}),
         }),
       }, true);
-      setProvider((current) => current ? { ...current, ...updated, serviceAreas: serviceAreaDraft } : { ...updated, serviceAreas: serviceAreaDraft });
+      setProvider((current) => current ? { ...current, ...updated, serviceAreas: serviceAreaDraft, maxTravelDistanceKm: workingRadius } : { ...updated, serviceAreas: serviceAreaDraft, maxTravelDistanceKm: workingRadius });
       setServiceAreaPickerVisible(false);
     } catch (e) {
       setServiceAreaError(e instanceof Error ? e.message : "Could not update your service areas.");
@@ -554,29 +561,48 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     </Modal>
     <Modal visible={serviceAreaPickerVisible} transparent animationType="slide" onRequestClose={() => { if (!savingServiceAreas) setServiceAreaPickerVisible(false); }} statusBarTranslucent>
       <View style={styles.serviceAreaModalBackdrop}>
-        <View style={styles.serviceAreaModal}>
-          <View style={styles.drawerHeader}>
-            <View style={styles.drawerHeadingCopy}>
-              <Text style={styles.paymentModalTitle}>Service areas</Text>
-              <Text style={styles.paymentModalSubtitle}>Select one or both locations.</Text>
+        <SafeAreaView edges={["top", "bottom"]} style={styles.serviceAreaSafeArea}>
+          <View style={styles.serviceAreaModal}>
+            <View style={styles.drawerHeader}>
+              <View style={styles.drawerHeadingCopy}>
+                <Text style={styles.paymentModalTitle}>Service areas</Text>
+                <Text style={styles.paymentModalSubtitle}>Choose where you work and how far you are willing to travel.</Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close service area selector" disabled={savingServiceAreas} onPress={() => setServiceAreaPickerVisible(false)} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close service area selector" disabled={savingServiceAreas} onPress={() => setServiceAreaPickerVisible(false)} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
+            {["Johannesburg", "Pretoria"].map((area) => {
+              const selected = serviceAreaDraft.includes(area);
+              return <Pressable key={area} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} disabled={savingServiceAreas} onPress={() => setServiceAreaDraft((current) => selected ? current.filter((value) => value !== area) : [...current, area])} style={styles.serviceAreaOption}>
+                <Text style={styles.serviceAreaOptionText}>{area}</Text>
+                <View style={[styles.serviceAreaCheck, selected && styles.serviceAreaCheckSelected]}>{selected ? <Text style={styles.serviceAreaCheckMark}>✓</Text> : null}</View>
+              </Pressable>;
+            })}
+            <View style={styles.serviceAreaRadius}>
+              <Text style={styles.fieldLabel}>Working radius</Text>
+              <View style={styles.serviceAreaRadiusInputRow}>
+                <TextInput
+                  accessibilityLabel="Working radius in kilometres"
+                  value={workingRadiusDraft}
+                  onChangeText={(value) => { setWorkingRadiusDraft(value.replace(/[^0-9.]/g, "")); setServiceAreaError(""); }}
+                  keyboardType="decimal-pad"
+                  placeholder="25"
+                  placeholderTextColor="#82949A"
+                  editable={!savingServiceAreas}
+                  style={styles.serviceAreaRadiusInput}
+                />
+                <Text style={styles.serviceAreaRadiusUnit}>km</Text>
+              </View>
+              <Text style={styles.helper}>Set a radius from 1 to 200 km around your current working location.</Text>
+            </View>
+            {!!serviceAreaError && <Text accessibilityRole="alert" style={[styles.skillError, { marginHorizontal: 16, marginTop: 8 }]}>{serviceAreaError}</Text>}
+            <View style={styles.serviceAreaActions}>
+              <Pressable disabled={savingServiceAreas} onPress={() => setServiceAreaPickerVisible(false)} style={styles.skillCancel}><Text style={styles.skillCancelText}>Cancel</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={savingServiceAreas || serviceAreaDraft.length === 0} onPress={() => void saveServiceAreas()} style={[styles.detailAction, (savingServiceAreas || serviceAreaDraft.length === 0) && styles.skillDisabled]}>
+                <Text style={styles.detailActionText}>{savingServiceAreas ? "Saving…" : "Save settings"}</Text>
+              </Pressable>
+            </View>
           </View>
-          {["Johannesburg", "Pretoria"].map((area) => {
-            const selected = serviceAreaDraft.includes(area);
-            return <Pressable key={area} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} disabled={savingServiceAreas} onPress={() => setServiceAreaDraft((current) => selected ? current.filter((value) => value !== area) : [...current, area])} style={styles.serviceAreaOption}>
-              <Text style={styles.serviceAreaOptionText}>{area}</Text>
-              <View style={[styles.serviceAreaCheck, selected && styles.serviceAreaCheckSelected]}>{selected ? <Text style={styles.serviceAreaCheckMark}>✓</Text> : null}</View>
-            </Pressable>;
-          })}
-          {!!serviceAreaError && <Text style={styles.skillError}>{serviceAreaError}</Text>}
-          <View style={styles.serviceAreaActions}>
-            <Pressable disabled={savingServiceAreas} onPress={() => setServiceAreaPickerVisible(false)} style={styles.skillCancel}><Text style={styles.skillCancelText}>Cancel</Text></Pressable>
-            <Pressable accessibilityRole="button" disabled={savingServiceAreas || serviceAreaDraft.length === 0} onPress={() => void saveServiceAreas()} style={[styles.detailAction, (savingServiceAreas || serviceAreaDraft.length === 0) && styles.skillDisabled]}>
-              <Text style={styles.detailActionText}>{savingServiceAreas ? "Saving…" : "Save areas"}</Text>
-            </Pressable>
-          </View>
-        </View>
+        </SafeAreaView>
       </View>
     </Modal>
     <Modal visible={skillDrawerVisible} transparent animationType="slide" onRequestClose={closeSkillDrawer} statusBarTranslucent>
@@ -830,7 +856,12 @@ const styles = StyleSheet.create({
   serviceAreaDropdownText: { color: colors.ink, fontSize: 12, fontWeight: "700", flex: 1 },
   serviceAreaDropdownChevron: { color: colors.primary, fontSize: 20, fontWeight: "900", marginLeft: 8 },
   serviceAreaModalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(5, 23, 31, 0.52)" },
-  serviceAreaModal: { backgroundColor: colors.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingBottom: 28, overflow: "hidden" },
+  serviceAreaSafeArea: { flex: 1, justifyContent: "flex-end" },
+  serviceAreaModal: { maxHeight: "92%", backgroundColor: colors.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingBottom: 12, overflow: "hidden" },
+  serviceAreaRadius: { paddingHorizontal: 16, paddingTop: 16, gap: 7 },
+  serviceAreaRadiusInputRow: { minHeight: 46, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 12 },
+  serviceAreaRadiusInput: { flex: 1, color: colors.ink, fontSize: 14, fontWeight: "800", paddingVertical: 9 },
+  serviceAreaRadiusUnit: { color: colors.muted, fontSize: 12, fontWeight: "800" },
   serviceAreaOption: { minHeight: 54, marginHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   serviceAreaOptionText: { color: colors.ink, fontSize: 13, fontWeight: "700" },
   serviceAreaCheck: { width: 23, height: 23, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
