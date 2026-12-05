@@ -1169,9 +1169,10 @@ export function ProviderJobScreen(p: Props) {
 
   const continueToReview = () => {
     setError(""); setNotice("");
-    if (title.trim().length < 5) { setError("Enter a request title with at least 5 characters."); return; }
     if (category.trim().length < 2) { setError("Choose the service you need before continuing."); return; }
+    if (description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
     if (deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null)) { setError("We couldn't select your current location. Allow location access or choose another job location."); return; }
+    setTitle(description.trim().replace(/\\s+/g, " ").slice(0, 120));
     setReviewingRequest(true);
   };
 
@@ -1214,7 +1215,7 @@ export function ProviderJobScreen(p: Props) {
       setError("You already have an active service request. Continue with your existing service instead.");
       return;
     }
-    if (title.trim().length < 5) { setError("Enter a request title with at least 5 characters."); return; }
+    if (description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
     if (category.trim().length < 2) { setError("Choose a skill from the suggestions or use Add skill before publishing."); return; }
     if (deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null)) { setError("Choose the exact job location on the map, use your saved Home Location, or use current GPS. Select Remote if the work does not need a physical location."); return; }
     setBusy(true);
@@ -1225,7 +1226,7 @@ export function ProviderJobScreen(p: Props) {
       }>("/marketplace/requests", {
         method: "POST",
         body: JSON.stringify({
-          title: title.trim(), skillCategory: category.trim(), description: description.trim(), ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+          title: (description.trim().replace(/\\s+/g, " ").slice(0, 120) || displaySkillName(category)), skillCategory: category.trim(), description: description.trim(), ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
           ...(deliveryMode !== "REMOTE" && location.trim() ? { location: location.trim() } : {}),
           ...(deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? { latitude: requestLatitude, longitude: requestLongitude, searchRadiusKm } : {}), deliveryMode,
         }),
@@ -1839,14 +1840,16 @@ export function ProviderJobScreen(p: Props) {
         <Text style={s.helper}>{matchingRequest ? "Your existing request is being matched. The Matching screen is open." : "Your existing service is being restored. You cannot submit another request while it is active."}</Text>
       </View> : <>
         {!reviewingRequest ? <>
-        <Text style={s.section}>Create a service request</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+          <Text style={s.section}>Create service request</Text>
+          <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>STEP 1 OF 4</Text>
+        </View>
         <Text style={s.helper}>Tell us what you need and where the work should happen.</Text>
-        {!p.verified && <View style={s.notice}><Text style={s.noticeTitle}>Verification required to publish</Text><Text style={s.noticeText}>You can complete this request form now. AnySkill will only publish it after your identity is verified.</Text></View>}
-        <Text style={s.label}>What do you need done?</Text>
-        <TextInput value={title} onChangeText={setTitle} maxLength={120} placeholder="e.g. Repair a leaking kitchen tap" style={s.input} />
+        {!p.verified && <View style={s.notice}><Text style={s.noticeTitle}>Verification required to publish</Text><Text style={s.noticeText}>You can prepare your request now. Identity verification is required before it can be published.</Text></View>}
+
         <Text style={s.label}>Which service do you need?</Text>
-        <TextInput value={skillQuery} onChangeText={(value) => { setSkillQuery(value); setCategory(""); }} maxLength={100} placeholder="Search for a service..." style={s.input} />
-        <Text style={s.helper}>Popular services offered by AnySkill skilled people.</Text>
+        <TextInput value={skillQuery} onChangeText={(value) => { setSkillQuery(value); setCategory(""); }} maxLength={100} placeholder="Search services..." style={s.input} />
+        <Text style={s.helper}>Choose the service that best matches the work.</Text>
         <View style={s.skillChipRow}>
           {skillSuggestions.slice(0, 8).map((skill) => <Pressable key={skill.name} onPress={() => { setCategory(skill.name); setSkillQuery(displaySkillName(skill.name)); }} style={[s.skillChip, category.toLowerCase() === skill.name.toLowerCase() && s.skillChipActive]}>
             <Text style={[s.skillChipText, category.toLowerCase() === skill.name.toLowerCase() && s.skillChipTextActive]}>{displaySkillName(skill.name)}</Text>
@@ -1854,74 +1857,78 @@ export function ProviderJobScreen(p: Props) {
         </View>
         {skillQuery.trim().length >= 2 && !skillSuggestions.some((skill) => skill.name.toLowerCase() === skillQuery.trim().toLowerCase()) ?
           <Pressable onPress={() => void addSkill()} disabled={skillBusy} style={s.addSkillButton}><Text style={s.addSkillText}>{skillBusy ? "Adding..." : "Add skill"}</Text></Pressable> : null}
-        {category ? <Text style={s.selectedSkill}>Selected service: {displaySkillName(category)}</Text> : <Text style={s.helper}>Choose an existing service or add a new one.</Text>}
+        {category ? <Text style={s.selectedSkill}>Selected: {displaySkillName(category)}</Text> : null}
+
         <Text style={s.label}>Describe the work</Text>
-        <TextInput value={description} onChangeText={setDescription} maxLength={5000} placeholder="Explain what needs to be done..." multiline style={[s.input, s.multiline]} />
-        <Text style={s.label}>Special notes (optional)</Text>
-        <TextInput value={instructions} onChangeText={setInstructions} maxLength={2000} placeholder="Add access details, preferred times, materials, or anything else the Provider should know..." multiline style={[s.input, s.multiline]} />
+        <TextInput value={description} onChangeText={setDescription} maxLength={5000} placeholder="e.g. Repair a leaking kitchen tap" multiline style={[s.input, s.multiline]} />
+
         <Text style={s.label}>Where is the service needed?</Text>
         <Text style={s.helper}>Your current location is selected automatically. Change it if the job is somewhere else.</Text>
-        <View style={s.offerCard}>
-          <Text style={s.offerTitle}>Selected job location</Text>
-          <Text style={s.body}>{location || (locationBusy ? "Detecting your current location..." : "Location not selected")}</Text>
-          <Secondary label={editingLocation ? "Cancel location change" : "Change location"} onPress={() => { setEditingLocation((value) => !value); setAddressSearch(""); }} />
+        <View style={[s.offerCard, { padding: 14 }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={s.offerTitle}>Your job location</Text>
+            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "800" }}> {locationBusy ? "LOCATING..." : requestLatitude != null ? "LOCATION SELECTED" : "LOCATION NEEDED"}</Text>
+          </View>
+          <Text style={[s.body, { marginTop: 7 }]}>{location || (locationBusy ? "Finding your current location..." : "Current location unavailable")}</Text>
+          <Secondary label={editingLocation ? "Cancel" : "Change location"} onPress={() => { setEditingLocation((value) => !value); setAddressSearch(""); }} />
           {editingLocation ? <>
-            <TextInput value={addressSearch} onChangeText={setAddressSearch} maxLength={300} placeholder="Enter another address or suburb" style={s.input} />
-            <Primary label={locationBusy ? "Searching..." : "Search address"} onPress={() => void searchJobAddress()} disabled={locationBusy || !addressSearch.trim()} />
-            <Secondary label="Use current location instead" onPress={() => { setEditingLocation(false); void useCurrentJobLocation(); }} disabled={locationBusy} />
+            <TextInput value={addressSearch} onChangeText={setAddressSearch} maxLength={300} placeholder="Search another address or suburb" style={[s.input, { marginTop: 10 }]} />
+            <Primary label={locationBusy ? "Searching..." : "Use this address"} onPress={() => void searchJobAddress()} disabled={locationBusy || !addressSearch.trim()} />
+            <Secondary label="Use my current location" onPress={() => { setEditingLocation(false); void useCurrentJobLocation(); }} disabled={locationBusy} />
           </> : null}
-          {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null ? <Secondary label="Use saved Home Location" onPress={useSavedHomeLocation} /> : null}
+          {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null && editingLocation ? <Secondary label="Use saved Home Location" onPress={useSavedHomeLocation} /> : null}
+          {deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? <View style={{ marginTop: 12, borderRadius: 14, overflow: "hidden" }}>
+            <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={requestLatitude} selectedLongitude={requestLongitude} showCoordinates={false} onSelect={(lat, lon) => { void selectJobCoordinates(lat, lon); }} />
+          </View> : null}
         </View>
-        <Text style={s.label}>Where should the work happen?</Text>
+
+        <Text style={s.label}>How should the service happen?</Text>
         <View style={s.choiceRow}>
           {(["ONSITE", "REMOTE", "EITHER"] as const).map((value) => <Pressable key={value} onPress={() => setDeliveryMode(value)} style={[s.choice, deliveryMode === value && s.choiceActive]}><Text style={[s.choiceText, deliveryMode === value && s.choiceTextActive]}>{value === "ONSITE" ? "On-site" : value === "REMOTE" ? "Remote" : "Either"}</Text></Pressable>)}
         </View>
-        {deliveryMode !== "REMOTE" ? <>
-          <Text style={s.label}>How far can a skilled person travel?</Text>
-          <View style={s.choiceRow}>
-            {[5, 10, 20, 50].map((radius) => <Pressable key={radius} onPress={() => setSearchRadiusKm(radius)} style={[s.choice, searchRadiusKm === radius && s.choiceActive]}><Text style={[s.choiceText, searchRadiusKm === radius && s.choiceTextActive]}>{radius} km</Text></Pressable>)}
-          </View>
-          <Text style={s.helper}>We'll look for available skilled people within {searchRadiusKm} km of this job location, subject to their travel range.</Text>
-          {requestLatitude != null && requestLongitude != null ? <MapPinPicker
-            latitude={requestLatitude}
-            longitude={requestLongitude}
-            selectedLatitude={requestLatitude}
-            selectedLongitude={requestLongitude}
-            showCoordinates={false}
-            onSelect={(lat, lon) => { void selectJobCoordinates(lat, lon); }}
-          /> : <Text style={s.helper}>Allow location access or search for the job address to place the map pin.</Text>}
-        </> : <Text style={s.helper}>Remote requests do not need a physical job location or GPS coordinates.</Text>}
+        <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 14, marginTop: 14 }}>
+          <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>You're in control</Text>
+          <Text style={{ color: "#52665B", fontSize: 11, lineHeight: 17, marginTop: 5 }}>Review your request before it is published. Skilled people are only notified after you confirm.</Text>
+        </View>
         <Primary label="Continue to review" onPress={continueToReview} disabled={busy || locationBusy} />
-        <Text style={s.helper}>You can check and edit your details before publishing. On-site and Either requests need a selected job location.</Text>
-        {verificationPrompt && <View style={s.notice}><Text style={s.noticeTitle}>Verify before publishing</Text><Text style={s.noticeText}>Your request details are still on this screen. Start identity verification from your account, then return here to publish.</Text><Secondary label="Go to identity verification" onPress={p.onStartVerification} /></View>}
-        </> : <>
-        <Text style={s.section}>Review your request</Text>
-        <Text style={s.helper}>Check your details before publishing. Nothing has been sent to skilled people yet.</Text>
+        {verificationPrompt && <View style={s.notice}><Text style={s.noticeTitle}>Verify before publishing</Text><Text style={s.noticeText}>Your request details are saved on this screen. Complete identity verification before publishing.</Text><Secondary label="Go to identity verification" onPress={p.onStartVerification} /></View>}
+                </> : <>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+          <Text style={s.section}>Review your request</Text>
+          <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>STEP 2 OF 4</Text>
+        </View>
+        <Text style={s.helper}>Almost there! Check that everything is correct before publishing your service request.</Text>
         <View style={s.offerCard}>
-          <Text style={s.offerTitle}>Service</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={s.offerTitle}>Service</Text>
+            <Pressable onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
+          </View>
           <Text style={s.body}>{displaySkillName(category)}</Text>
-          <Text style={s.helper}>{title}</Text>
-          <Secondary label="Edit service details" onPress={() => setReviewingRequest(false)} />
+          <Text style={s.helper}>{description.trim()}</Text>
         </View>
         <View style={s.offerCard}>
-          <Text style={s.offerTitle}>Work description</Text>
-          <Text style={s.body}>{description.trim() || "No description added"}</Text>
-          {instructions.trim() ? <Text style={s.helper}>Notes: {instructions.trim()}</Text> : null}
-          <Secondary label="Edit description and notes" onPress={() => setReviewingRequest(false)} />
-        </View>
-        <View style={s.offerCard}>
-          <Text style={s.offerTitle}>Job location</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={s.offerTitle}>Job location</Text>
+            <Pressable onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
+          </View>
           <Text style={s.body}>{deliveryMode === "REMOTE" ? "No physical location required" : location || "Location unavailable"}</Text>
-          {deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={requestLatitude} selectedLongitude={requestLongitude} readOnly showCoordinates={false} onSelect={() => undefined} /> : null}
-          <Secondary label="Edit location" onPress={() => setReviewingRequest(false)} />
+          {deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? <View style={{ marginTop: 12, borderRadius: 14, overflow: "hidden" }}>
+            <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={requestLatitude} selectedLongitude={requestLongitude} readOnly showCoordinates={false} onSelect={() => undefined} />
+          </View> : null}
         </View>
         <View style={s.offerCard}>
-          <Text style={s.offerTitle}>Service arrangement</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={s.offerTitle}>Service arrangement</Text>
+            <Pressable onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
+          </View>
           <Text style={s.body}>{deliveryMode === "ONSITE" ? "On-site" : deliveryMode === "REMOTE" ? "Remote" : "Either"}</Text>
-          {deliveryMode !== "REMOTE" ? <Text style={s.helper}>Search distance: {searchRadiusKm} km</Text> : null}
-          <Secondary label="Edit arrangement" onPress={() => setReviewingRequest(false)} />
+          {deliveryMode !== "REMOTE" ? <Text style={s.helper}>Provider search distance: 10 km</Text> : null}
         </View>
-        {!p.verified && <View style={s.notice}><Text style={s.noticeTitle}>Verification required to publish</Text><Text style={s.noticeText}>You can review your request now, but identity verification is required before it can be published.</Text><Secondary label="Go to identity verification" onPress={p.onStartVerification} /></View>}
+        <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 14, marginTop: 14 }}>
+          <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>You're in control</Text>
+          <Text style={{ color: "#52665B", fontSize: 11, lineHeight: 17, marginTop: 5 }}>Nothing has been published or sent to skilled people yet. You decide when to publish.</Text>
+        </View>
+        {!p.verified && <View style={s.notice}><Text style={s.noticeTitle}>Verification required to publish</Text><Text style={s.noticeText}>Identity verification is required before your request can be published.</Text><Secondary label="Go to identity verification" onPress={p.onStartVerification} /></View>}
         <Primary label={busy ? "Publishing..." : "Publish service request"} onPress={submitRequest} disabled={busy} />
         <Secondary label="Back to edit request" onPress={() => setReviewingRequest(false)} />
         </>}
