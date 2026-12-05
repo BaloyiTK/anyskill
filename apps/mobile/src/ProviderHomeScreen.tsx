@@ -39,30 +39,29 @@ type DailyEarnings = {
 type Props = { onManageProfile: () => void; verified: boolean };
 
 function getSkillGlyph(category: string): string {
-  const value = category.toLowerCase();
+  const value = category.trim().toLocaleLowerCase("en-ZA");
   const icons: Array<[string[], string]> = [
-    [["plumb", "pipe"], "⌁"],
-    [["electric", "wiring"], "ϟ"],
-    [["clean", "housekeep"], "✧"],
-    [["garden", "landscap", "lawn"], "❋"],
-    [["paint", "decorat"], "▧"],
-    [["carpenter", "wood", "cabinet"], "⌑"],
-    [["build", "mason", "brick", "construction"], "▦"],
-    [["hair", "barber", "beaut"], "✂"],
-    [["makeup", "make-up"], "◉"],
-    [["photo", "video"], "▣"],
-    [["cook", "cater", "chef", "baking"], "♨"],
-    [["tutor", "teach", "lesson"], "▤"],
-    [["computer", "it support", "software", "web", "tech"], "⌘"],
-    [["mechanic", "auto", "vehicle"], "⚙"],
-    [["moving", "搬运"], "▥"],
-    [["security", "guard"], "⬡"],
-    [["plaster", "til"], "▱"],
-    [["delivery", "courier"], "↗"],
-    [["massage", "wellness"], "✣"],
-    [["sew", "tailor", "fashion"], "⌗"],
+    [["plumb", "pipe"], "🔧"],
+    [["electric", "wiring"], "⚡"],
+    [["clean", "housekeep"], "🧹"],
+    [["garden", "landscap", "lawn"], "🌿"],
+    [["paint", "decorat"], "🎨"],
+    [["carpenter", "wood", "cabinet"], "🪚"],
+    [["build", "mason", "brick", "construction", "plaster", "til"], "🧱"],
+    [["hair", "barber", "beaut"], "✂️"],
+    [["makeup", "make-up"], "💄"],
+    [["photo", "video"], "📷"],
+    [["cook", "cater", "chef", "baking"], "🍳"],
+    [["tutor", "teach", "lesson"], "🎓"],
+    [["computer", "it support", "software", "web", "tech"], "💻"],
+    [["mechanic", "auto", "vehicle"], "🚗"],
+    [["moving", "搬运"], "📦"],
+    [["security", "guard"], "🛡️"],
+    [["delivery", "courier"], "🚚"],
+    [["massage", "wellness"], "💆"],
+    [["sew", "tailor", "fashion"], "🧵"],
   ];
-  return icons.find(([keywords]) => keywords.some((keyword) => value.includes(keyword)))?.[1] ?? "✦";
+  return icons.find(([keywords]) => keywords.some((keyword) => value.includes(keyword)))?.[1] ?? "🧰";
 }
 
 const C = {
@@ -405,7 +404,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
         </View>
         <View style={styles.serviceAreaRow}>
           <View style={styles.serviceAreaIcon}>
-            <Text style={styles.serviceAreaGlyph}>⌖</Text>
+            <Text style={styles.serviceAreaGlyph}>📍</Text>
           </View>
           <View style={styles.serviceAreaCopy}>
             <Text numberOfLines={2} style={styles.serviceAreaName}>{serviceAreaLabel}</Text>
