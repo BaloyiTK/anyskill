@@ -81,7 +81,7 @@ export function JobActivitiesScreen({ mode, onOpenJob }: Props) {
       ?? item.createdAt ?? request?.createdAt;
     return {
       id: request?.id ?? item.id,
-      title: item.skillCategory ?? request?.skillCategory ?? "Skill not available",
+      title: (item.skillCategory ?? request?.skillCategory ?? "").trim() || "Skill not recorded",
       location: request?.location ?? item.location,
       dateTime: eventTime,
       status: STATUS[status] ?? status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
