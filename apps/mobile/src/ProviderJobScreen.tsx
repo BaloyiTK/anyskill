@@ -107,6 +107,8 @@ type Props = {
   initialProviderJobs?: ProviderJob[] | null;
   initialProviderRequests?: ProviderIncomingRequest[] | null;
   initialSeekerRequests?: SeekerRequest[] | null;
+  initialSeekerRequestId?: string | null;
+  onSeekerRequestOpened?: () => void;
   onProviderJobsUpdated?: (jobs: ProviderJob[]) => void;
   onProviderRequestsUpdated?: (requests: ProviderIncomingRequest[]) => void;
   onSeekerRequestsUpdated?: (requests: SeekerRequest[]) => void;
@@ -145,8 +147,11 @@ export function ProviderJobScreen(p: Props) {
   const [autoOpenedOfferIds, setAutoOpenedOfferIds] = useState<string[]>([]);
   const [showProviderProfile, setShowProviderProfile] = useState(false);
   const [journeyScreen, setJourneyScreen] = useState<SeekerJourneyScreen | null>(() => {
-    const active = p.initialSeekerRequests?.find((request) => request.jobEngagement
-      && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status));
+    const selected = p.initialSeekerRequestId
+      ? p.initialSeekerRequests?.find((request) => request.id === p.initialSeekerRequestId)
+      : null;
+    const active = selected ?? p.initialSeekerRequests?.find((request) => request.jobEngagement
+      && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED", "COMPLETED", "CANCELLED"].includes(request.jobEngagement.status));
     return buildSeekerJourney(active);
   });
   const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string}|null>(() => {
@@ -241,10 +246,16 @@ export function ProviderJobScreen(p: Props) {
   const [busy, setBusy] = useState(false);
   const [seekerRequestsLoaded, setSeekerRequestsLoaded] = useState(p.initialSeekerRequests != null);
   const [matchingRequest, setMatchingRequest] = useState<{id:string;title:string;skillCategory:string;location:string|null;deliveryMode:string;createdAt:string;notified:number;wave:number;exhausted:boolean}|null>(() => {
-    const active = p.initialSeekerRequests?.find((request) => request.status === "OPEN"
+    const selected = p.initialSeekerRequestId
+      ? p.initialSeekerRequests?.find((request) => request.id === p.initialSeekerRequestId)
+      : null;
+    const active = selected ?? p.initialSeekerRequests?.find((request) => request.status === "OPEN"
       && (!request.jobEngagement || !["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status)));
     return buildMatchingRequest(active);
   });
+  useEffect(() => {
+    if (p.initialSeekerRequestId) p.onSeekerRequestOpened?.();
+  }, [p.initialSeekerRequestId, p.onSeekerRequestOpened]);
   const [scheduleDateTime, setScheduleDateTime] = useState(() => new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 16));
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
