@@ -188,6 +188,7 @@ export default function App() {
   const [identity, setIdentity] = useState<IdentitySummary | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const unreadNotificationCount = notifications.filter((notification) => !notification.readAt).length;
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [profileComplete, setProfileComplete] = useState(false);
@@ -2003,7 +2004,7 @@ export default function App() {
       {account && <View style={s.bottomTabBar}>
         <BottomTab label="Home" icon="house" selected={activeTab === "home"} onPress={() => { void navigateHome(); }} />
         <BottomTab label="Activities" icon="clipboard-list" selected={activeTab === "activities"} onPress={() => { setActiveTab("activities"); setScreen("dashboard"); feedback(); }} />
-        <BottomTab label="Notifications" icon="bell-ring" selected={activeTab === "notifications"} onPress={() => { setActiveTab("notifications"); setScreen("dashboard"); feedback(); }} />
+        <BottomTab label="Notifications" icon="bell-ring" selected={activeTab === "notifications"} unreadCount={unreadNotificationCount} onPress={() => { setActiveTab("notifications"); setScreen("dashboard"); feedback(); }} />
         <BottomTab label="Profile" icon="user-round" selected={activeTab === "account"} onPress={() => { setActiveTab("account"); setShowAccountSettings(false); setScreen("dashboard"); feedback(); }} />
       </View>}
       <IncomingRequestScreen
@@ -2078,9 +2079,15 @@ function BottomTabIcon(p: { name: BottomTabIconName; selected: boolean }) {
   </View>;
 }
 
-function BottomTab(p: { label: string; icon: BottomTabIconName; selected: boolean; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={p.label} accessibilityState={{ selected: p.selected }} onPress={p.onPress} style={s.bottomTab}>
-    <BottomTabIcon name={p.icon} selected={p.selected} />
+function BottomTab(p: { label: string; icon: BottomTabIconName; selected: boolean; onPress: () => void; unreadCount?: number }) {
+  const badgeLabel = p.unreadCount ? `, ${p.unreadCount} unread notifications` : "";
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${p.label}${badgeLabel}`} accessibilityState={{ selected: p.selected }} onPress={p.onPress} style={s.bottomTab}>
+    <View style={s.bottomTabIconWrap}>
+      <BottomTabIcon name={p.icon} selected={p.selected} />
+      {Boolean(p.unreadCount) && <View style={s.notificationBadge}>
+        <Text style={s.notificationBadgeText}>{p.unreadCount! > 99 ? "99+" : p.unreadCount}</Text>
+      </View>}
+    </View>
     <Text style={[s.bottomTabLabel, p.selected && s.bottomTabLabelSelected]}>{p.label}</Text>
   </Pressable>;
 }
@@ -2217,6 +2224,9 @@ const s = StyleSheet.create({
   emptyStateText: { color: C.muted, fontSize: 12, lineHeight: 19, textAlign: "center" },
   bottomTabBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 9, paddingBottom: Platform.OS === "ios" ? 20 : 10, paddingHorizontal: 5 },
   bottomTab: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", gap: 3 },
+  bottomTabIconWrap: { width: 34, height: 28, alignItems: "center", justifyContent: "center", position: "relative" },
+  notificationBadge: { position: "absolute", top: -3, right: -1, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: "#E53935", borderWidth: 1.5, borderColor: C.surface, alignItems: "center", justifyContent: "center", zIndex: 2 },
+  notificationBadgeText: { color: "#FFFFFF", fontSize: 9, lineHeight: 11, fontWeight: "900", textAlign: "center", fontVariant: ["tabular-nums"] },
   bottomTabIconFrame: { width: 25, height: 25, alignItems: "center", justifyContent: "center" },
   navHouse: { width: 22, height: 22, alignItems: "center" },
   navHouseRoof: { position: "absolute", top: 3, width: 13, height: 13, transform: [{ rotate: "45deg" }], borderRightWidth: 0, borderBottomWidth: 0 },
