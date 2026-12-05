@@ -59,7 +59,7 @@ export type SeekerRequest = {
     provider: { phone?: string | null; providerProfile: { publicName: string; hourlyRate: string | number | null; assessmentFee: string | number; skillCategories: string[]; serviceAreas: string[]; deliveryModes: string[]; isAvailable?: boolean; phone?: string | null; liveLatitude?: number | null; liveLongitude?: number | null; liveLocationUpdatedAt?: string | null; identityVerified?: boolean; experience?: string | null; distanceKm?: number | null; ratings?: {overall:number;overallReviewCount:number;overallIsRated:boolean;requestedSkill:number;requestedSkillReviewCount:number;requestedSkillIsRated:boolean} } | null };
   }>;
 };
-type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;location:string|null;latitude:number|null;longitude:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;engagementStatus:string;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
+type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;engagementStatus:string;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
 function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null {
   if (!request?.jobEngagement) return null;
   const engagement = request.jobEngagement;
@@ -68,7 +68,7 @@ function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null
   const profile = selectedOffer?.provider.providerProfile;
   return {
     requestId: request.id, responseId: selectedOffer?.id ?? engagement.responseId ?? "",
-    title: request.title, location: request.location, latitude: request.latitude, longitude: request.longitude,
+    title: request.title, isCancelled: request.status === "CANCELLED" || engagement.status === "CANCELLED", location: request.location, latitude: request.latitude, longitude: request.longitude,
     deliveryMode: request.deliveryMode, assessmentRequired: engagement.assessmentRequired !== false,
     providerName: profile?.publicName ?? "Your selected Provider", providerSkills: profile?.skillCategories ?? [],
     phone: selectedOffer?.provider.phone ?? profile?.phone ?? null,
@@ -2249,14 +2249,14 @@ export function ProviderJobScreen(p: Props) {
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
           <View style={{ backgroundColor: "#123F32", borderRadius: 24, padding: 21, marginTop: 5, overflow: "hidden" }}>
             <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.13)", borderRadius: 30, paddingHorizontal: 11, paddingVertical: 7 }}>
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#9DE0B8", marginRight: 8 }} />
-              <Text style={{ color: "#D9F2E3", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>{journeyScreen?.engagementStatus === "IN_PROGRESS" ? "SERVICE IN PROGRESS" : journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? "AWAITING YOUR REVIEW" : journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? "ACTION REQUIRED" : journeyScreen?.engagementStatus === "ESTIMATE_APPROVED" ? "ESTIMATE APPROVED" : journeyScreen?.assessmentRequired === false && journeyScreen?.providerArrivedAt ? journeyScreen.seekerArrivalConfirmedAt ? "PROVIDER READY" : "READINESS AWAITING CONFIRMATION" : journeyScreen?.assessmentCompletedAt ? "ASSESSMENT COMPLETE" : journeyScreen?.assessmentStartedAt ? "ASSESSMENT UNDERWAY" : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "PROVIDER READY" : "PROVIDER ARRIVED" : journeyScreen?.providerEnRouteAt ? "PROVIDER ON THE WAY" : "PROVIDER SELECTED"}</Text>
+              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: journeyScreen?.isCancelled ? "#FFB4AE" : "#9DE0B8", marginRight: 8 }} />
+              <Text style={{ color: journeyScreen?.isCancelled ? "#FFD6D2" : "#D9F2E3", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>{journeyScreen?.isCancelled ? "SERVICE CANCELLED" : journeyScreen?.engagementStatus === "IN_PROGRESS" ? "SERVICE IN PROGRESS" : journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? "AWAITING YOUR REVIEW" : journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? "ACTION REQUIRED" : journeyScreen?.engagementStatus === "ESTIMATE_APPROVED" ? "ESTIMATE APPROVED" : journeyScreen?.assessmentRequired === false && journeyScreen?.providerArrivedAt ? journeyScreen.seekerArrivalConfirmedAt ? "PROVIDER READY" : "READINESS AWAITING CONFIRMATION" : journeyScreen?.assessmentCompletedAt ? "ASSESSMENT COMPLETE" : journeyScreen?.assessmentStartedAt ? "ASSESSMENT UNDERWAY" : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "PROVIDER READY" : "PROVIDER ARRIVED" : journeyScreen?.providerEnRouteAt ? "PROVIDER ON THE WAY" : "PROVIDER SELECTED"}</Text>
             </View>
             <Text style={{ color: "#FFFFFF", fontSize: 29, lineHeight: 35, fontWeight: "900", letterSpacing: -0.8, marginTop: 19 }}>
-              {journeyScreen?.engagementStatus === "IN_PROGRESS" ? "Your service is underway" : journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? "Review the completed work" : journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? "Your estimate is ready" : journeyScreen?.engagementStatus === "ESTIMATE_REJECTED" ? "Estimate needs attention" : journeyScreen?.engagementStatus === "ESTIMATE_APPROVED" ? "You're ready to go" : journeyScreen?.assessmentRequired === false && journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready" : "Your Provider has arrived" : journeyScreen?.assessmentCompletedAt ? "Assessment completed" : journeyScreen?.assessmentStartedAt ? "Your assessment is underway" : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready" : "Your Provider has arrived" : journeyScreen?.providerEnRouteAt ? "Your Provider is on the way" : "Waiting for service provider"}
+              {journeyScreen?.isCancelled ? "This service was cancelled" : journeyScreen?.engagementStatus === "IN_PROGRESS" ? "Your service is underway" : journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? "Review the completed work" : journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? "Your estimate is ready" : journeyScreen?.engagementStatus === "ESTIMATE_REJECTED" ? "Estimate needs attention" : journeyScreen?.engagementStatus === "ESTIMATE_APPROVED" ? "You're ready to go" : journeyScreen?.assessmentRequired === false && journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready" : "Your Provider has arrived" : journeyScreen?.assessmentCompletedAt ? "Assessment completed" : journeyScreen?.assessmentStartedAt ? "Your assessment is underway" : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready" : "Your Provider has arrived" : journeyScreen?.providerEnRouteAt ? "Your Provider is on the way" : "Waiting for service provider"}
             </Text>
             <Text style={{ color: "#D5E7DC", fontSize: 13, lineHeight: 21, marginTop: 9 }}>
-              {journeyScreen?.engagementStatus === "IN_PROGRESS" ? "The Provider has started the agreed work." : journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? "Your Provider has submitted the service for review. Check the notes and evidence below." : journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? "Review the assessment and final price below. The Provider can only begin the main work after you approve it." : journeyScreen?.engagementStatus === "ESTIMATE_REJECTED" ? "The Provider needs to review your feedback and submit a revised estimate." : journeyScreen?.engagementStatus === "ESTIMATE_APPROVED" ? "The final estimate is approved. The Provider can now begin the agreed work." : journeyScreen?.assessmentRequired === false ? (journeyScreen?.providerArrivedAt ? journeyScreen.seekerArrivalConfirmedAt ? "You confirmed the Provider is ready. They can now start the agreed service, which is capped at one billable hour." : journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready for the remote service. Confirm readiness before work begins." : "Your Provider has arrived. Confirm arrival before work begins." : "This service does not require an assessment. Confirm the Provider's arrival or remote readiness before the one-hour service starts.") : journeyScreen?.assessmentCompletedAt ? "Your Provider has finished assessing the work and is preparing the final estimate." : journeyScreen?.assessmentStartedAt ? "Your Provider is assessing the work. The final estimate will appear here when it is submitted." : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready for the remote service. Confirm readiness before the assessment starts." : "Your Provider is at the service location and can begin the assessment." : journeyScreen?.providerEnRouteAt ? "Your Provider is travelling to you. We'll keep this screen updated as the service progresses." : journeyScreen?.deliveryMode === "REMOTE" ? "Waiting for your Provider to confirm they are ready for the remote service." : "The assessment has not started yet. We'll let you know when your Provider is on the way."}
+              {journeyScreen?.isCancelled ? "This request was cancelled. Service progress and assessment updates are no longer active." : journeyScreen?.engagementStatus === "IN_PROGRESS" ? "The Provider has started the agreed work." : journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? "Your Provider has submitted the service for review. Check the notes and evidence below." : journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? "Review the assessment and final price below. The Provider can only begin the main work after you approve it." : journeyScreen?.engagementStatus === "ESTIMATE_REJECTED" ? "The Provider needs to review your feedback and submit a revised estimate." : journeyScreen?.engagementStatus === "ESTIMATE_APPROVED" ? "The final estimate is approved. The Provider can now begin the agreed work." : journeyScreen?.assessmentRequired === false ? (journeyScreen?.providerArrivedAt ? journeyScreen.seekerArrivalConfirmedAt ? "You confirmed the Provider is ready. They can now start the agreed service, which is capped at one billable hour." : journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready for the remote service. Confirm readiness before work begins." : "Your Provider has arrived. Confirm arrival before work begins." : "This service does not require an assessment. Confirm the Provider's arrival or remote readiness before the one-hour service starts.") : journeyScreen?.assessmentCompletedAt ? "Your Provider has finished assessing the work and is preparing the final estimate." : journeyScreen?.assessmentStartedAt ? "Your Provider is assessing the work. The final estimate will appear here when it is submitted." : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready for the remote service. Confirm readiness before the assessment starts." : "Your Provider is at the service location and can begin the assessment." : journeyScreen?.providerEnRouteAt ? "Your Provider is travelling to you. We'll keep this screen updated as the service progresses." : journeyScreen?.deliveryMode === "REMOTE" ? "Waiting for your Provider to confirm they are ready for the remote service." : "The assessment has not started yet. We'll let you know when your Provider is on the way."}
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 22, paddingTop: 16, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.18)" }}>
               <Text style={{ color: "#BFE3CC", fontSize: 11, fontWeight: "800" }}>ANY SKILL SERVICE</Text>
@@ -2265,14 +2265,14 @@ export function ProviderJobScreen(p: Props) {
             </View>
           </View>
 
-          {journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? <View style={{ backgroundColor: "#F1F8F3", borderRadius: 18, borderWidth: 2, borderColor: "#75B88F", padding: 17, marginTop: 14 }}>
+          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? <View style={{ backgroundColor: "#F1F8F3", borderRadius: 18, borderWidth: 2, borderColor: "#75B88F", padding: 17, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1 }}>ACTION REQUIRED · APPROVE FINAL PRICE</Text>
             <Text style={{ color: "#172820", fontSize: 27, fontWeight: "900", marginTop: 7 }}>R {Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}</Text>
             <Text style={{ color: "#40584B", fontSize: 12, lineHeight: 18, marginTop: 5 }}>Your Provider has submitted the assessed hours and final price. Review the full breakdown below, then approve to allow the main work to begin.</Text>
             <Primary label={jobActionBusy ? "Processing approval..." : "Approve final estimate"} onPress={() => void decideEstimate(journeyScreen.requestId, true)} disabled={jobActionBusy} />
           </View> : null}
 
-          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 20, padding: 17, marginTop: 14, borderWidth: 1, borderColor: "#E2EAE5" }}>
+          {!journeyScreen?.isCancelled ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 20, padding: 17, marginTop: 14, borderWidth: 1, borderColor: "#E2EAE5" }}>
             <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>YOUR SELECTED PROVIDER</Text>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 14 }}>
               <View style={{ width: 54, height: 54, borderRadius: 18, backgroundColor: "#E5F1E9", alignItems: "center", justifyContent: "center" }}>
@@ -2287,9 +2287,9 @@ export function ProviderJobScreen(p: Props) {
             <Pressable onPress={() => setContactDrawerOpen(true)} style={{ backgroundColor: "#EDF5F0", borderRadius: 13, minHeight: 47, alignItems: "center", justifyContent: "center", marginTop: 16 }}>
               <Text style={{ color: "#176B55", fontWeight: "900", fontSize: 13 }}>Message your Provider</Text>
             </Pressable>
-          </View>
+          </View> : null}
 
-          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 20, padding: 17, marginTop: 14, borderWidth: 1, borderColor: "#E2EAE5" }}>
+          {!journeyScreen?.isCancelled ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 20, padding: 17, marginTop: 14, borderWidth: 1, borderColor: "#E2EAE5" }}>
             <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>SERVICE PROGRESS</Text>
             {(() => {
               const status = journeyScreen?.engagementStatus ?? "";
@@ -2332,26 +2332,26 @@ export function ProviderJobScreen(p: Props) {
                 </View>;
               });
             })()}
-          </View>
+          </View> : null}
 
-          {journeyScreen?.engagementStatus === "COMPLETED" && journeyScreen.latitude != null && journeyScreen.longitude != null ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 18, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 14 }}>
+          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" && journeyScreen.latitude != null && journeyScreen.longitude != null ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 18, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>COMPLETED SERVICE LOCATION</Text>
             <View style={{ marginTop: 12, borderRadius: 14, overflow: "hidden" }}>
               <MapPinPicker latitude={journeyScreen.latitude} longitude={journeyScreen.longitude} selectedLatitude={journeyScreen.latitude} selectedLongitude={journeyScreen.longitude} onSelect={() => undefined} readOnly showCenterMarker={journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null} liveLatitude={journeyScreen.liveLatitude} liveLongitude={journeyScreen.liveLongitude} />
             </View>
           </View> : null}
 
-          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 20, padding: 17, marginTop: 14, borderWidth: 1, borderColor: "#E2EAE5" }}>
+          {!journeyScreen?.isCancelled ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 20, padding: 17, marginTop: 14, borderWidth: 1, borderColor: "#E2EAE5" }}>
             <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>ASSESSMENT</Text>
             <Text style={{ color: "#172820", fontSize: 16, fontWeight: "900", marginTop: 9 }}>Included at no additional charge</Text>
             <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 5 }}>No call-out or assessment fee applies.</Text>
-          </View>
+          </View> : null}
 
           {journeyScreen?.providerArrivedAt && !journeyScreen.seekerArrivalConfirmedAt ? <View style={{ backgroundColor: "#EAF4EE", borderRadius: 16, padding: 15, marginTop: 14 }}>
             <Primary label={jobActionBusy ? "Confirming..." : journeyScreen.deliveryMode === "REMOTE" ? "Confirm Provider is Ready" : "Confirm Provider Arrival"} onPress={() => void confirmProviderArrival(journeyScreen.requestId)} disabled={jobActionBusy} />
           </View> : null}
 
-          {journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? <View style={{ backgroundColor: "#F1F8F3", borderRadius: 20, borderWidth: 1, borderColor: "#B9DCC8", padding: 17, marginTop: 14 }}>
+          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? <View style={{ backgroundColor: "#F1F8F3", borderRadius: 20, borderWidth: 1, borderColor: "#B9DCC8", padding: 17, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>YOUR APPROVAL IS REQUIRED</Text>
             <Text style={{ color: "#172820", fontSize: 24, fontWeight: "900", marginTop: 8 }}>R {Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}</Text>
             <Text style={{ color: "#66756D", fontSize: 11, marginTop: 4 }}>Final assessed price</Text>
@@ -2363,7 +2363,7 @@ export function ProviderJobScreen(p: Props) {
             <Primary label={jobActionBusy ? "Processing approval..." : "Approve final price"} onPress={() => void decideEstimate(journeyScreen.requestId, true)} disabled={jobActionBusy} />
           </View> : null}
 
-          {journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.completionSubmissions.filter((submission) => submission.status === "PENDING").map((submission) => <View key={submission.id} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2EAE5", borderRadius: 20, padding: 17, marginTop: 14 }}>
+          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.completionSubmissions.filter((submission) => submission.status === "PENDING").map((submission) => <View key={submission.id} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2EAE5", borderRadius: 20, padding: 17, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>COMPLETION REVIEW</Text>
             <Text style={{ color: "#172820", fontSize: 19, fontWeight: "900", marginTop: 8 }}>Your Provider says the work is complete</Text>
             <Text style={{ color: "#829087", fontSize: 10, marginTop: 5 }}>Submitted {new Date(submission.submittedAt).toLocaleString()}</Text>
@@ -2377,12 +2377,12 @@ export function ProviderJobScreen(p: Props) {
             <Secondary label="Request corrections" onPress={() => { if (!jobActionBusy && completionReviewNote.trim().length >= 10) void reviewCompletion(journeyScreen.requestId, submission.id, false); }} />
           </View>) : null}
 
-          <Pressable onPress={() => setContactDrawerOpen(true)} style={{ backgroundColor: "#176B55", borderRadius: 15, minHeight: 55, alignItems: "center", justifyContent: "center", marginTop: 16 }}>
+          {!journeyScreen?.isCancelled ? <Pressable onPress={() => setContactDrawerOpen(true)} style={{ backgroundColor: "#176B55", borderRadius: 15, minHeight: 55, alignItems: "center", justifyContent: "center", marginTop: 16 }}>
             <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "900" }}>Open service chat</Text>
           </Pressable>
           <Pressable onPress={() => journeyScreen && cancelSeekerJourney(journeyScreen.requestId, journeyScreen.title)} style={{ borderWidth: 1, borderColor: "#E7C6C3", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 14, backgroundColor: "#FFF9F8" }}>
             <Text style={{ color: "#B42318", fontWeight: "900" }}>Cancel service</Text>
-          </Pressable>
+          </Pressable> : null}
         </ScrollView>
       </View>
     </Modal>
