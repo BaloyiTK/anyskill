@@ -934,36 +934,16 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         data: { status: "CANCELLED", matchingNextAt: null },
       });
       if (changed.count !== 1) throw new ConflictException("The request changed. Refresh and try again.");
-      const notifiedMatches = await tx.requestMatch.findMany({
-        where: { requestId, status: { in: ["NOTIFIED", "RESPONDED"] } },
-        select: { providerId: true },
-      });
+      // An OPEN request has no selected Provider engagement. Expire any
+      // outstanding match/offer records silently; only the selected Provider
+      // is notified when an actual engagement is cancelled (handled above).
       await tx.requestMatch.updateMany({
         where: { requestId, status: { in: ["NOTIFIED", "RESPONDED"] } },
         data: { status: "EXPIRED" },
       });
-      const pendingOffers = await tx.providerResponse.findMany({
-        where: { requestId, status: "OFFERED", providerId: { not: null } },
-        select: { id: true, providerId: true },
-      });
       await tx.providerResponse.updateMany({
         where: { requestId, status: "OFFERED" },
         data: { status: "WITHDRAWN" },
-      });
-      const affectedProviders = new Map<string, { responseId?: string }>();
-      for (const match of notifiedMatches) {
-        if (match.providerId) affectedProviders.set(match.providerId, {});
-      }
-      for (const offer of pendingOffers) {
-        if (offer.providerId) affectedProviders.set(offer.providerId, { responseId: offer.id });
-      }
-      if (affectedProviders.size) await tx.appNotification.createMany({
-        data: [...affectedProviders.entries()].map(([providerId, offer]) => ({
-          userId: providerId,
-          title: "Service request cancelled",
-          body: "The Skill Seeker cancelled this request. You have been returned to Provider Home.",
-          data: { type: "SERVICE_CANCELLED_BY_SEEKER", requestId, ...(offer.responseId ? { responseId: offer.responseId } : {}) },
-        })),
       });
       return { success: true, requestId, status: "CANCELLED" };
     });
