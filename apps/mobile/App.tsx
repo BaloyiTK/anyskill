@@ -1435,6 +1435,8 @@ export default function App() {
     try {
       await apiRequest("/auth/account", { method: "DELETE" }, true);
       await clearTokens();
+      clearMarketplaceCache();
+      setInitialProviderJobs(null); setInitialProviderRequests(null); setInitialSeekerRequests(null);
       setAccount(null);
       setRoleSummary(null);
       setIdentity(null);
