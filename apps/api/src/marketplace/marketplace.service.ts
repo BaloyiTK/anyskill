@@ -569,11 +569,20 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   }
 
   async markNotificationRead(userId: string, notificationId: string) {
-    const result = await this.prisma.appNotification.updateMany({
-      where: { id: notificationId, userId, readAt: null },
-      data: { readAt: new Date() },
+    // Reading is idempotent: a repeat request for an already-read notification
+    // succeeds, while missing notifications and notifications owned by another
+    // user remain indistinguishable.
+    const notification = await this.prisma.appNotification.findFirst({
+      where: { id: notificationId, userId },
+      select: { id: true, readAt: true },
     });
-    if (result.count === 0) throw new NotFoundException("Notification not found.");
+    if (!notification) throw new NotFoundException("Notification not found.");
+    if (notification.readAt === null) {
+      await this.prisma.appNotification.updateMany({
+        where: { id: notification.id, userId, readAt: null },
+        data: { readAt: new Date() },
+      });
+    }
     return { success: true };
   }
 
@@ -1833,10 +1842,16 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const pendingSubmission = await tx.jobCompletionSubmission.findFirst({ where: { engagementId: dispute.engagementId, status: "PENDING" } });
       const nextJobStatus = input.outcome === "PROVIDER" ? "COMPLETED" : input.outcome === "SEEKER" ? "IN_PROGRESS" : "CANCELLED";
       let finalAmountDue: Prisma.Decimal | null = null;
+      let providerPayoutAmount: Prisma.Decimal | null = null;
+      let platformCommissionAmount: Prisma.Decimal | null = null;
       if (input.outcome === "PROVIDER") {
         if (dispute.engagement.estimatedTotal === null) throw new ConflictException("The approved estimate is missing; the dispute cannot close as Provider-completed.");
+        if (!dispute.engagement.providerId) throw new ConflictException("This completed job has no assigned Provider and cannot be settled.");
+        if (dispute.engagement.paymentStatus !== "UNPAID") throw new ConflictException("Payment has already been processed for this job.");
         const approvedAdjustments = await tx.jobCostAdjustment.aggregate({ where: { engagementId: dispute.engagementId, status: "APPROVED" }, _sum: { requestedAmount: true } });
         finalAmountDue = new Prisma.Decimal(dispute.engagement.estimatedTotal).plus(approvedAdjustments._sum.requestedAmount ?? 0).toDecimalPlaces(2);
+        providerPayoutAmount = finalAmountDue.mul(new Prisma.Decimal("0.90")).toDecimalPlaces(2);
+        platformCommissionAmount = finalAmountDue.minus(providerPayoutAmount).toDecimalPlaces(2);
       }
       const jobUpdate = await tx.jobEngagement.updateMany({
         where: { id: dispute.engagementId, status: "DISPUTED", finalAmountDue: null },
@@ -1846,12 +1861,63 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       });
       if (jobUpdate.count !== 1) throw new ConflictException("The job is no longer in the disputed state.");
       if (pendingSubmission) await tx.jobCompletionSubmission.updateMany({ where: { id: pendingSubmission.id, status: "PENDING" }, data: { status: input.outcome === "PROVIDER" ? "APPROVED" : "REJECTED", reviewNote: input.note.trim(), reviewedAt: resolvedAt } });
-      if (input.outcome !== "SEEKER") await tx.serviceRequest.updateMany({ where: { id: dispute.engagement.requestId, status: { not: "CANCELLED" } }, data: { status: input.outcome === "PROVIDER" ? "COMPLETED" : "CANCELLED" } });
+      if (input.outcome !== "SEEKER") await tx.serviceRequest.updateMany({ where: { id: dispute.engagement.requestId, status: { not: "CANCELLED" } }, data: { status: input.outcome === "PROVIDER" ? "CLOSED" : "CANCELLED" } });
+      if (input.outcome === "PROVIDER") {
+        // Match the normal Seeker-approved completion ledger: record all three
+        // obligations as pending, without claiming that a debit or payout succeeded.
+        await tx.jobFinancialTransaction.createMany({
+          data: [
+            { engagementId: dispute.engagementId, transactionType: "SEEKER_PAYMENT", mode: "PAYFAST_SANDBOX", status: "PENDING", amount: finalAmountDue!, currency: "ZAR", externalProvider: "PAYFAST", idempotencyKey: `${dispute.engagementId}:SEEKER_PAYMENT`, initiatedAt: resolvedAt },
+            { engagementId: dispute.engagementId, transactionType: "PROVIDER_PAYOUT", mode: "PAYFAST_SANDBOX", status: "PENDING", amount: providerPayoutAmount!, currency: "ZAR", externalProvider: "PAYFAST", idempotencyKey: `${dispute.engagementId}:PROVIDER_PAYOUT`, initiatedAt: resolvedAt },
+            { engagementId: dispute.engagementId, transactionType: "PLATFORM_COMMISSION", mode: "PAYFAST_SANDBOX", status: "PENDING", amount: platformCommissionAmount!, currency: "ZAR", externalProvider: "PAYFAST", idempotencyKey: `${dispute.engagementId}:PLATFORM_COMMISSION`, initiatedAt: resolvedAt },
+          ],
+        });
+      }
       const partyIds = [dispute.engagement.seekerId, dispute.engagement.providerId].filter((id): id is string => Boolean(id));
-      if (partyIds.length) await tx.appNotification.createMany({ data: partyIds.map((userId) => ({ userId, title: "Job dispute resolved", body: input.outcome === "PROVIDER" ? "AnySkill resolved the dispute in favour of the Provider. Completion is approved." : input.outcome === "SEEKER" ? "AnySkill resolved the dispute in your favour. The Provider must address the outstanding work; the timer remains paused." : "AnySkill resolved the dispute by cancelling the job.", data: { type: "JOB_DISPUTE_RESOLVED", requestId: dispute.engagement.requestId, disputeId, outcome: input.outcome } })) });
+      if (partyIds.length) {
+        await tx.appNotification.createMany({ data: partyIds.map((userId) => ({
+          userId,
+          title: "Job dispute resolved",
+          body: input.outcome === "PROVIDER"
+            ? "AnySkill resolved the dispute in favour of the Provider. Completion is approved."
+            : input.outcome === "SEEKER"
+              ? "AnySkill resolved the dispute in your favour. The Provider must address the outstanding work; the timer remains paused."
+              : "AnySkill resolved the dispute by cancelling the job.",
+          data: { type: "JOB_DISPUTE_RESOLVED", requestId: dispute.engagement.requestId, disputeId, outcome: input.outcome },
+        })) });
+      }
+      if (input.outcome === "PROVIDER") {
+        const financialNotifications = [
+          {
+            userId: dispute.engagement.providerId!,
+            title: "Job earnings recorded",
+            body: `Your job earnings of R ${providerPayoutAmount!.toFixed(2)} (90%) have been recorded. The Seeker debit is awaiting successful confirmation; your bank payout has not been processed.`,
+            data: { type: "JOB_EARNINGS_RECORDED", requestId: dispute.engagement.requestId, providerPayoutAmount: providerPayoutAmount!.toFixed(2), platformCommissionAmount: platformCommissionAmount!.toFixed(2) },
+          },
+          {
+            userId: dispute.engagement.seekerId,
+            title: "Job completed",
+            body: `The dispute resolution completed the job. The job amount is R ${finalAmountDue!.toFixed(2)}. The debit must succeed before AnySkill processes the Provider 90% payout.`,
+            data: { type: "JOB_COMPLETED_PAYMENT_PENDING", requestId: dispute.engagement.requestId, amount: finalAmountDue!.toFixed(2), successfulDebit: false },
+          },
+        ];
+        await tx.appNotification.createMany({ data: financialNotifications });
+      }
       const auditTargetId = dispute.engagement.seekerId ?? dispute.engagement.providerId;
       if (auditTargetId) await tx.staffAuditLog.create({ data: { actorId: staffId, targetUserId: auditTargetId, action: "JOB_DISPUTE_RESOLVED", metadata: { disputeId, engagementId: dispute.engagementId, outcome: input.outcome, note: input.note.trim() } } });
-      return { disputeId, status: resolutionStatus, jobStatus: nextJobStatus, resolvedAt, finalAmountDue: finalAmountDue?.toFixed(2) ?? null, nextStep: input.outcome === "PROVIDER" ? "PAYMENT" : input.outcome === "SEEKER" ? "CORRECTIVE_WORK" : "CLOSED" };
+      return {
+        disputeId,
+        status: resolutionStatus,
+        jobStatus: nextJobStatus,
+        resolvedAt,
+        finalAmountDue: finalAmountDue?.toFixed(2) ?? null,
+        providerPayoutAmount: providerPayoutAmount?.toFixed(2) ?? null,
+        platformCommissionAmount: platformCommissionAmount?.toFixed(2) ?? null,
+        paymentStatus: input.outcome === "PROVIDER" ? "UNPAID" : null,
+        successfulDebit: input.outcome === "PROVIDER" ? false : null,
+        providerPayoutStatus: input.outcome === "PROVIDER" ? "NOT_SENT" : null,
+        nextStep: input.outcome === "PROVIDER" ? "PAYMENT" : input.outcome === "SEEKER" ? "CORRECTIVE_WORK" : "CLOSED",
+      };
     });
   }
 
@@ -1998,7 +2064,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const updated = await tx.jobEngagement.findUniqueOrThrow({ where: { id: job.id } });
       if (job.seekerId) {
         const finalEstimateTotal = total;
-        await tx.appNotification.create({ data: { userId: job.seekerId, title: "Final price ready for approval", body: `Your Provider submitted a final price of R ${finalEstimateTotal.toFixed(2)} for ${job.estimatedHours?.toString() ?? "the assessed"} hours of work at your agreed rate of R ${job.hourlyRate.toFixed(2)}/hour. Review and approve before work starts.`, data: { type: "ESTIMATE_SUBMITTED", requestId } } });
+        await tx.appNotification.create({ data: { userId: job.seekerId, title: "Final price ready for approval", body: `Your Provider submitted a final price of R ${finalEstimateTotal.toFixed(2)} for ${hours.toString()} hours of work at your agreed rate of R ${job.hourlyRate.toFixed(2)}/hour. Review and approve before work starts.`, data: { type: "ESTIMATE_SUBMITTED", requestId } } });
       }
       return updated;
     });
