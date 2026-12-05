@@ -492,7 +492,7 @@ export class MarketplaceRolesService {
       take: 250,
       select: {
         id: true, status: true, createdAt: true, updatedAt: true,
-        assessmentCompletedAt: true, estimateSubmittedAt: true, estimateDecidedAt: true,
+        providerArrivedAt: true, assessmentCompletedAt: true, estimateSubmittedAt: true, estimateDecidedAt: true,
         finalApprovedAt: true, workStartedAt: true, workEndedAt: true,
         finalAmountDue: true, paymentStatus: true, providerPayoutStatus: true,
         request: { select: { id: true, title: true, skillCategory: true, status: true, createdAt: true, preferredStartAt: true, seeker: { select: { id: true, email: true } } } },
