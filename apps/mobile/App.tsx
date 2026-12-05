@@ -23,6 +23,7 @@ import { OnboardingScreen } from "./src/OnboardingScreen";
 import { ProfileScreen } from "./src/ProfileScreen";
 import { WelcomeScreen } from "./src/WelcomeScreen";
 import { stopProviderLocationUpdates } from "./src/provider-location";
+import { clearMarketplaceCache, invalidateMarketplaceCache, readMarketplaceCache, writeMarketplaceCache } from "./src/marketplace-cache";
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
@@ -198,17 +199,23 @@ export default function App() {
   const [nativeIncomingLinkRevision, setNativeIncomingLinkRevision] = useState(0);
   const [pendingProviderJobId, setPendingProviderJobId] = useState<string | null>(null);
   const [pendingProviderOfferRequestId, setPendingProviderOfferRequestId] = useState<string | null>(null);
-  const [initialProviderJobs, setInitialProviderJobs] = useState<ProviderJob[] | null>(null);
-  const [initialProviderRequests, setInitialProviderRequests] = useState<ProviderIncomingRequest[] | null>(null);
-  const [initialSeekerRequests, setInitialSeekerRequests] = useState<SeekerRequest[] | null>(null);
-  // Keep one stable in-memory snapshot across marketplace screen remounts.
-  // Poll responses that contain identical data must not trigger parent rerenders.
-  const cacheProviderJobs = useCallback((jobs: ProviderJob[]) => setInitialProviderJobs((current) =>
-    current && JSON.stringify(current) === JSON.stringify(jobs) ? current : jobs), []);
-  const cacheProviderRequests = useCallback((requests: ProviderIncomingRequest[]) => setInitialProviderRequests((current) =>
-    current && JSON.stringify(current) === JSON.stringify(requests) ? current : requests), []);
-  const cacheSeekerRequests = useCallback((requests: SeekerRequest[]) => setInitialSeekerRequests((current) =>
-    current && JSON.stringify(current) === JSON.stringify(requests) ? current : requests), []);
+  const [initialProviderJobs, setInitialProviderJobs] = useState<ProviderJob[] | null>(() => readMarketplaceCache("providerJobs"));
+  const [initialProviderRequests, setInitialProviderRequests] = useState<ProviderIncomingRequest[] | null>(() => readMarketplaceCache("providerRequests"));
+  const [initialSeekerRequests, setInitialSeekerRequests] = useState<SeekerRequest[] | null>(() => readMarketplaceCache("seekerRequests"));
+  // One account-scoped snapshot cache is shared by Seeker and Provider screens.
+  // Identical poll responses preserve object identity and avoid unnecessary rerenders.
+  const cacheProviderJobs = useCallback((jobs: ProviderJob[]) => {
+    const stable = writeMarketplaceCache("providerJobs", jobs);
+    setInitialProviderJobs((current) => current === stable ? current : stable);
+  }, []);
+  const cacheProviderRequests = useCallback((requests: ProviderIncomingRequest[]) => {
+    const stable = writeMarketplaceCache("providerRequests", requests);
+    setInitialProviderRequests((current) => current === stable ? current : stable);
+  }, []);
+  const cacheSeekerRequests = useCallback((requests: SeekerRequest[]) => {
+    const stable = writeMarketplaceCache("seekerRequests", requests);
+    setInitialSeekerRequests((current) => current === stable ? current : stable);
+  }, []);
   const dismissedIncomingRequestIds = useRef<Set<string>>(new Set());
   const handledNotificationResponses = useRef<Set<string>>(new Set());
   const pendingNotificationResponse = useRef<Notifications.NotificationResponse | null>(null);
@@ -350,7 +357,7 @@ export default function App() {
         if (!Array.isArray(jobs)) {
           throw new Error("The active Provider services could not be loaded. Please retry.");
         }
-        setInitialProviderJobs(jobs);
+        cacheProviderJobs(jobs);
         const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
         const activeJob = jobs.find((job) => activeStatuses.includes(job.status));
         if (activeJob) {
@@ -364,7 +371,7 @@ export default function App() {
         }
       } else {
         const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
-        setInitialSeekerRequests(requests);
+        cacheSeekerRequests(requests);
         const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
         const hasActiveRequest = requests.some((request) =>
           request.status === "OPEN"
@@ -416,7 +423,7 @@ export default function App() {
       throw new Error("Your acceptance was received, but the offer details are still syncing. Retry loading the offer.");
     }
     setInitialProviderJobs(jobs);
-    setInitialProviderRequests(incoming.items);
+    cacheProviderRequests(incoming.items);
     setPendingProviderOfferRequestId(requestId);
     setMode("provider");
     setActiveTab("home");
@@ -1417,7 +1424,7 @@ export default function App() {
       }
       await signOut();
     } finally {
-      setAccount(null); setRoleSummary(null); setIdentity(null); setPassword(""); setScreen("welcome"); setBusy(false);
+      clearMarketplaceCache();\n      setInitialProviderJobs(null); setInitialProviderRequests(null); setInitialSeekerRequests(null);\n      setAccount(null); setRoleSummary(null); setIdentity(null); setPassword(""); setScreen("welcome"); setBusy(false);
     }
   };
 
@@ -1747,7 +1754,7 @@ export default function App() {
         onPendingOfferReady={(requestId) => {
           if (pendingProviderOfferRequestId === requestId) {
             setPendingProviderOfferRequestId(null);
-            setInitialProviderRequests(null);
+            setInitialProviderRequests(null);\n            invalidateMarketplaceCache("providerRequests");
             activeIncomingRequestIdRef.current = null;
             setActiveIncomingRequestId(null);
             setPendingAcceptRequestId(null);
