@@ -2001,10 +2001,10 @@ export default function App() {
         </ScrollView>
       </KeyboardAvoidingView>
       {account && <View style={s.bottomTabBar}>
-        <BottomTab label="Home" icon="⌂" selected={activeTab === "home"} onPress={() => { void navigateHome(); }} />
-        <BottomTab label="Activities" icon="▤" selected={activeTab === "activities"} onPress={() => { setActiveTab("activities"); setScreen("dashboard"); feedback(); }} />
-        <BottomTab label="Notifications" icon="♧" selected={activeTab === "notifications"} onPress={() => { setActiveTab("notifications"); setScreen("dashboard"); feedback(); }} />
-        <BottomTab label="Profile" icon="●" selected={activeTab === "account"} onPress={() => { setActiveTab("account"); setShowAccountSettings(false); setScreen("dashboard"); feedback(); }} />
+        <BottomTab label="Home" icon="house" selected={activeTab === "home"} onPress={() => { void navigateHome(); }} />
+        <BottomTab label="Activities" icon="clipboard-list" selected={activeTab === "activities"} onPress={() => { setActiveTab("activities"); setScreen("dashboard"); feedback(); }} />
+        <BottomTab label="Notifications" icon="bell-ring" selected={activeTab === "notifications"} onPress={() => { setActiveTab("notifications"); setScreen("dashboard"); feedback(); }} />
+        <BottomTab label="Profile" icon="user-round" selected={activeTab === "account"} onPress={() => { setActiveTab("account"); setShowAccountSettings(false); setScreen("dashboard"); feedback(); }} />
       </View>}
       <IncomingRequestScreen
         platformHeader={platformHeader}
@@ -2048,9 +2048,39 @@ export default function App() {
   );
 }
 
-function BottomTab(p: { label: string; icon: string; selected: boolean; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected: p.selected }} onPress={p.onPress} style={s.bottomTab}>
-    <Text style={[s.bottomTabIcon, p.selected && s.bottomTabIconSelected]}>{p.icon}</Text>
+type BottomTabIconName = "house" | "clipboard-list" | "bell-ring" | "user-round";
+
+function BottomTabIcon(p: { name: BottomTabIconName; selected: boolean }) {
+  const stroke = p.selected ? C.primary : C.muted;
+  const line = { borderColor: stroke, borderWidth: p.selected ? 2.2 : 1.8 } as const;
+  return <View style={s.bottomTabIconFrame} accessibilityElementsHidden>
+    {p.name === "house" && <View style={s.navHouse}>
+      <View style={[s.navHouseRoof, line]} />
+      <View style={[s.navHouseBody, line, p.selected && s.navHouseBodySelected]}>
+        <View style={[s.navHouseDoor, { backgroundColor: stroke }]} />
+      </View>
+    </View>}
+    {p.name === "clipboard-list" && <View style={[s.navClipboard, line, p.selected && s.navClipboardSelected]}>
+      <View style={[s.navClipboardClip, line, p.selected && s.navClipboardClipSelected]} />
+      {[0, 1, 2].map((item) => <View key={item} style={[s.navClipboardRow, { backgroundColor: stroke }]} />)}
+    </View>}
+    {p.name === "bell-ring" && <View style={s.navBell}>
+      <View style={[s.navBellDome, line, p.selected && s.navBellDomeSelected]} />
+      <View style={[s.navBellBase, { backgroundColor: stroke }]} />
+      <View style={[s.navBellClapper, { backgroundColor: stroke }]} />
+      <View style={[s.navBellLeftRing, { backgroundColor: stroke }]} />
+      <View style={[s.navBellRightRing, { backgroundColor: stroke }]} />
+    </View>}
+    {p.name === "user-round" && <View style={s.navUser}>
+      <View style={[s.navUserHead, line, p.selected && s.navUserHeadSelected]} />
+      <View style={[s.navUserShoulders, line, p.selected && s.navUserShouldersSelected]} />
+    </View>}
+  </View>;
+}
+
+function BottomTab(p: { label: string; icon: BottomTabIconName; selected: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={p.label} accessibilityState={{ selected: p.selected }} onPress={p.onPress} style={s.bottomTab}>
+    <BottomTabIcon name={p.icon} selected={p.selected} />
     <Text style={[s.bottomTabLabel, p.selected && s.bottomTabLabelSelected]}>{p.label}</Text>
   </Pressable>;
 }
@@ -2187,7 +2217,29 @@ const s = StyleSheet.create({
   emptyStateText: { color: C.muted, fontSize: 12, lineHeight: 19, textAlign: "center" },
   bottomTabBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 9, paddingBottom: Platform.OS === "ios" ? 20 : 10, paddingHorizontal: 5 },
   bottomTab: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", gap: 3 },
-  bottomTabIcon: { color: C.muted, fontSize: 21, lineHeight: 24, fontWeight: "700" }, bottomTabIconSelected: { color: C.primary },
+  bottomTabIconFrame: { width: 25, height: 25, alignItems: "center", justifyContent: "center" },
+  navHouse: { width: 22, height: 22, alignItems: "center" },
+  navHouseRoof: { position: "absolute", top: 3, width: 13, height: 13, transform: [{ rotate: "45deg" }], borderRightWidth: 0, borderBottomWidth: 0 },
+  navHouseBody: { position: "absolute", top: 10, width: 16, height: 11, borderTopWidth: 0, alignItems: "center", justifyContent: "flex-end" },
+  navHouseBodySelected: { backgroundColor: C.soft },
+  navHouseDoor: { width: 4, height: 7, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
+  navClipboard: { width: 16, height: 19, borderRadius: 3, alignItems: "center", justifyContent: "center", gap: 3, paddingTop: 3 },
+  navClipboardSelected: { backgroundColor: C.soft },
+  navClipboardClip: { position: "absolute", top: -3, width: 8, height: 5, borderRadius: 2, backgroundColor: C.surface },
+  navClipboardClipSelected: { backgroundColor: C.soft },
+  navClipboardRow: { width: 8, height: 1.5, borderRadius: 1 },
+  navBell: { width: 23, height: 23, alignItems: "center", justifyContent: "flex-end" },
+  navBellDome: { position: "absolute", top: 4, width: 15, height: 13, borderTopLeftRadius: 9, borderTopRightRadius: 9, borderBottomWidth: 0 },
+  navBellDomeSelected: { backgroundColor: C.soft },
+  navBellBase: { width: 19, height: 2, borderRadius: 2, marginBottom: 4 },
+  navBellClapper: { position: "absolute", bottom: 0, width: 4, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
+  navBellLeftRing: { position: "absolute", top: 7, left: 0, width: 2, height: 5, borderRadius: 2, transform: [{ rotate: "20deg" }] },
+  navBellRightRing: { position: "absolute", top: 7, right: 0, width: 2, height: 5, borderRadius: 2, transform: [{ rotate: "-20deg" }] },
+  navUser: { width: 22, height: 22, alignItems: "center", justifyContent: "flex-end" },
+  navUserHead: { position: "absolute", top: 1, width: 8, height: 8, borderRadius: 5 },
+  navUserHeadSelected: { backgroundColor: C.soft },
+  navUserShoulders: { position: "absolute", bottom: 1, width: 19, height: 10, borderTopLeftRadius: 11, borderTopRightRadius: 11, borderBottomWidth: 0 },
+  navUserShouldersSelected: { backgroundColor: C.soft },
   bottomTabLabel: { color: C.muted, fontSize: 10, fontWeight: "700" }, bottomTabLabelSelected: { color: C.primary, fontWeight: "900" },
   footer: { color: C.muted, fontSize: 11, textAlign: "center", marginTop: 24, letterSpacing: 0.15 },
 });
