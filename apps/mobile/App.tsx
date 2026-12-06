@@ -588,7 +588,7 @@ export default function App() {
     // cadence so Home does not continually re-render while the user is idle.
     const interval = setInterval(() => { void syncProviderApproval(); }, 30000);
     return () => { cancelled = true; clearInterval(interval); };
-  }, [account?.id, account?.initialMode, screen, activeTab]);
+  }, [account?.id, account?.initialMode, screen, activeTab, identity?.status, identity?.latestCase?.status]);
 
   // Header avatars use the authenticated ID selfie preview. Its Cloudinary
   // URL expires after five minutes, so refresh it for every signed-in account
