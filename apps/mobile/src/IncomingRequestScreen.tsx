@@ -165,7 +165,8 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
     }
   };
 
-  return <>\n    <Modal visible={Boolean(requestId && resolvedRequestId === requestId)} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { if (!accepted) onClose(); }} statusBarTranslucent>
+  return <>
+    <Modal visible={Boolean(requestId && resolvedRequestId === requestId)} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { if (!accepted) onClose(); }} statusBarTranslucent>
     <ScrollView contentContainerStyle={[styles.screen, { paddingTop: insets.top + 12 }]}>
       {platformHeader}
       <Text style={styles.eyebrow}>ANYSKILL • INCOMING REQUEST</Text>
@@ -221,7 +222,8 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       </Pressable>
       {selectedRequestImageUrl ? <Image source={{ uri: selectedRequestImageUrl }} style={styles.imageViewerImage} resizeMode="contain" /> : null}
     </View>
-    </Modal>\n  </>;
+    </Modal>
+  </>;
 }
 
 const styles = StyleSheet.create({
