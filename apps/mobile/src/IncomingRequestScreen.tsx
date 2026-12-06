@@ -59,7 +59,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const [secondsRemaining, setSecondsRemaining] = useState(0);
   const [accepted, setAccepted] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [photoFailedForRequestId, setPhotoFailedForRequestId] = useState<string | null>(null);
+  const [photoFailedUrl, setPhotoFailedUrl] = useState<string | null>(null);
   const acceptedRef = useRef(false);
   const actionInProgressRef = useRef(false);
   const pollInFlightRef = useRef(false);
@@ -214,8 +214,8 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
         {request ? <>
           <View style={styles.seekerCard}>
-            {request.seeker.profilePhotoUrl && photoFailedForRequestId !== request.id ? (
-              <Image source={{ uri: request.seeker.profilePhotoUrl }} style={styles.avatar} onError={() => setPhotoFailedForRequestId(request.id)} />
+            {request.seeker.profilePhotoUrl && photoFailedUrl !== request.seeker.profilePhotoUrl ? (
+              <Image key={request.seeker.profilePhotoUrl} source={{ uri: request.seeker.profilePhotoUrl }} style={styles.avatar} onError={() => setPhotoFailedUrl(request.seeker.profilePhotoUrl)} />
             ) : (
               <View style={[styles.avatar, styles.avatarFallback]}>
                 <View style={styles.avatarHead} />
