@@ -712,7 +712,8 @@ export default function App() {
     void openMatchedRequest(requestId);
   }, [nativeIncomingLinkRevision, startupChecking, account?.id, roleSummary?.providerStatus]);
 
-  const openProviderOffer = (requestId: string) => {    if (!requestId) return;
+  const openProviderOffer = (requestId: string) => {
+    if (!requestId) return;
     setActiveTab("home");
     autoSwitchMarketplaceMode("seeker");
     setScreen("dashboard");
@@ -1061,7 +1062,8 @@ export default function App() {
       const result = await apiRequest<{ message: string; resendAfterSeconds?: number }>("/auth/register", {
         method: "POST",
         body: JSON.stringify({ email: email.trim(), mode: mode.toUpperCase() }),
-      });      setMessage(result.message);
+      });
+      setMessage(result.message);
       setOtp("");
       setOtpResendSeconds(result.resendAfterSeconds ?? 60);
       setScreen("verify-otp");
@@ -1410,7 +1412,8 @@ export default function App() {
       // Stop the OS location service immediately. Do not wait for network calls:
       // otherwise GPS events can continue while logout is waiting for the API.
       try {
-        await stopProviderLocationUpdates();      } catch (stopError) {
+        await stopProviderLocationUpdates();
+      } catch (stopError) {
         console.error("[AnySkill location] Could not stop tracking during logout", stopError);
       }
 
@@ -1759,7 +1762,8 @@ export default function App() {
         verified={verified}
         pendingRequestId={pendingAcceptRequestId}
         initialSeekerRequests={initialSeekerRequests}
-        initialSeekerRequestId={pendingSeekerRequestId}        onSeekerRequestOpened={() => setPendingSeekerRequestId(null)}
+        initialSeekerRequestId={pendingSeekerRequestId}
+        onSeekerRequestOpened={() => setPendingSeekerRequestId(null)}
         onSeekerRequestsUpdated={cacheSeekerRequests}
         onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
         onBack={() => { setActiveTab("home"); setScreen("dashboard"); feedback(); }}
