@@ -38,6 +38,14 @@ type Props = {
   onAccepted: (requestId: string) => Promise<void> | void;
 };
 
+function getSkillProviderLabel(category: string) {
+  const labels: Record<string, string> = {
+    plumbing: "Plumber", cleaning: "Cleaner", electrical: "Electrician", carpentry: "Carpenter",
+    painting: "Painter", gardening: "Gardener", tiling: "Tiler", roofing: "Roofer", driving: "Driver",
+  };
+  return labels[category.trim().toLocaleLowerCase("en-ZA")] ?? `${category} Provider`;
+}
+
 export function IncomingRequestScreen({ platformHeader, requestId, onClose, onExpired, onAccepted }: Props) {
   const insets = useSafeAreaInsets();
   const alertPlayer = useAudioPlayer(require("../assets/sounds/incoming_request.wav"));
@@ -187,6 +195,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   };
 
   const seekerName = [request?.seeker.firstName, request?.seeker.lastName].filter(Boolean).join(" ") || "Skill Seeker";
+  const providerSkillLabel = request ? getSkillProviderLabel(request.skillCategory) : "";
   const initials = seekerName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "S";
 
   return <>
@@ -238,7 +247,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
           <View style={styles.requestCard}>
             <Text style={styles.sectionEyebrow}>SERVICE REQUEST</Text>
-            <Text style={styles.requestIntro}>{seekerName} is looking for a {request.skillCategory}</Text>
+            <Text style={styles.requestIntro}>{seekerName} is looking for a {providerSkillLabel}</Text>
             <View style={styles.rule} />
             <Text style={styles.jobTitle}>{request.title}</Text>
             <Text style={styles.description}>{request.description}</Text>
