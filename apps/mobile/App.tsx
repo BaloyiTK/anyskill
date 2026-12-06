@@ -1137,6 +1137,11 @@ export default function App() {
   const getNativeGoogleIdToken = async (): Promise<string | null> => {
     if (Platform.OS === "android") {
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      // Clear only the Google Sign-In session cached by this app so Android
+      // presents the device account chooser instead of silently reusing it.
+      // This does not sign the user out of their AnySkill session or remove
+      // any Google account from the device.
+      await GoogleSignin.signOut();
     }
     const result = await GoogleSignin.signIn();
     if (result.type === "cancelled") {
