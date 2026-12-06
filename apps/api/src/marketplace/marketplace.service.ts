@@ -667,13 +667,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         : {};
       const firstName = typeof seekerProfile.firstName === "string" ? seekerProfile.firstName.trim() : "";
       const lastName = typeof seekerProfile.lastName === "string" ? seekerProfile.lastName.trim() : "";
-      // Reuse the profile photo URL already saved in the Seeker's profile.
-      // The verified identity selfie is only a fallback for older profiles
-      // that do not yet have a saved profilePhotoUrl.
+      // Use the same mandatory identity selfie as the shared home header.
+      // A saved profile URL is only a fallback when no selfie asset is available.
       const savedProfilePhotoUrl = typeof seekerProfile.profilePhotoUrl === "string"
         ? seekerProfile.profilePhotoUrl.trim()
         : "";
-      const selfiePreview = !savedProfilePhotoUrl && request.seekerId && seeker?.identityVerification === "VERIFIED"
+      const selfiePreview = request.seekerId
         ? await this.media.getIdentityPreviewUrl(request.seekerId, "ID_SELFIE")
         : null;
       const distanceKm = providerLocation && request.latitude != null && request.longitude != null
@@ -684,7 +683,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         seeker: {
           firstName,
           lastName,
-          profilePhotoUrl: savedProfilePhotoUrl || selfiePreview?.url || null,
+          profilePhotoUrl: selfiePreview?.url || savedProfilePhotoUrl || null,
           identityVerified: seeker?.identityVerification === "VERIFIED",
           rating: (() => {
             const group = seekerRatingGroups.find((item) => item.seekerId === request.seekerId);
