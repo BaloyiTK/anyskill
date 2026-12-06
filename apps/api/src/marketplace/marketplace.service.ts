@@ -667,13 +667,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         : {};
       const firstName = typeof seekerProfile.firstName === "string" ? seekerProfile.firstName.trim() : "";
       const lastName = typeof seekerProfile.lastName === "string" ? seekerProfile.lastName.trim() : "";
-      // Keep the saved profile photo as the primary avatar, matching the
-      // existing profile and home experience. Use the verified selfie only
-      // when an older profile has no saved photo URL.
-      const savedProfilePhotoUrl = typeof seekerProfile.profilePhotoUrl === "string"
-        ? seekerProfile.profilePhotoUrl.trim()
-        : "";
-      const selfiePreview = !savedProfilePhotoUrl && request.seekerId && seeker?.identityVerification === "VERIFIED"
+      // Incoming requests use the same verified identity selfie as the
+      // Seeker and Provider home avatars. Do not substitute an onboarding
+      // profile-photo value: ID_SELFIE is the established avatar source.
+      const selfiePreview = request.seekerId && seeker?.identityVerification === "VERIFIED"
         ? await this.media.getIdentityPreviewUrl(request.seekerId, "ID_SELFIE")
         : null;
       const distanceKm = providerLocation && request.latitude != null && request.longitude != null
@@ -684,7 +681,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         seeker: {
           firstName,
           lastName,
-          profilePhotoUrl: savedProfilePhotoUrl || selfiePreview?.url || null,
+          profilePhotoUrl: selfiePreview?.url ?? null,
           identityVerified: seeker?.identityVerification === "VERIFIED",
           rating: (() => {
             const group = seekerRatingGroups.find((item) => item.seekerId === request.seekerId);
