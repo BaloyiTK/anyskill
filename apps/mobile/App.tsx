@@ -401,7 +401,7 @@ export default function App() {
   const navigateHome = async () => {
     feedback();
     setActiveTab("home");
-    setScreen("dashboard");
+    setScreen("dashboard", { preserveCurrent: true });
     try {
       await refreshHomeEligibility(
         account?.initialMode,
@@ -1512,7 +1512,7 @@ export default function App() {
           onPress={() => {
             setActiveTab("account");
             setShowAccountSettings(false);
-            setScreen("dashboard");
+            setScreen("dashboard", { preserveCurrent: true });
             feedback();
           }}
           style={s.headerAvatar}
@@ -2043,9 +2043,9 @@ export default function App() {
       </KeyboardAvoidingView>
       {account && <View style={s.bottomTabBar}>
         <BottomTab label="Home" icon="house" selected={activeTab === "home"} onPress={() => { void navigateHome(); }} />
-        <BottomTab label="Activities" icon="clipboard-list" selected={activeTab === "activities"} onPress={() => { setActivitiesRefreshKey((key) => key + 1); setActiveTab("activities"); setScreen("dashboard"); feedback(); }} />
-        <BottomTab label="Notifications" icon="bell-ring" selected={activeTab === "notifications"} unreadCount={unreadNotificationCount} onPress={() => { setActiveTab("notifications"); setScreen("dashboard"); feedback(); }} />
-        <BottomTab label="Profile" icon="user-round" selected={activeTab === "account"} onPress={() => { setActiveTab("account"); setShowAccountSettings(false); setScreen("dashboard"); feedback(); }} />
+        <BottomTab label="Activities" icon="clipboard-list" selected={activeTab === "activities"} onPress={() => { setActivitiesRefreshKey((key) => key + 1); setActiveTab("activities"); setScreen("dashboard", { preserveCurrent: true }); feedback(); }} />
+        <BottomTab label="Notifications" icon="bell-ring" selected={activeTab === "notifications"} unreadCount={unreadNotificationCount} onPress={() => { setActiveTab("notifications"); setScreen("dashboard", { preserveCurrent: true }); feedback(); }} />
+        <BottomTab label="Profile" icon="user-round" selected={activeTab === "account"} onPress={() => { setActiveTab("account"); setShowAccountSettings(false); setScreen("dashboard", { preserveCurrent: true }); feedback(); }} />
       </View>}
       <IncomingRequestScreen
         platformHeader={platformHeader}
