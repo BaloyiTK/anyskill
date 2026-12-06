@@ -1887,7 +1887,7 @@ export function ProviderJobScreen(p: Props) {
         {!reviewingRequest ? <>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
           <Text style={s.section}>Create service request</Text>
-          <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>STEP 1 OF 4</Text>
+          <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>STEP 1 OF 2</Text>
         </View>
         <Text style={s.helper}>Tell us what you need and where the work should happen.</Text>
         {!p.verified && <View style={s.notice}><Text style={s.noticeTitle}>Verification required to publish</Text><Text style={s.noticeText}>You can prepare your request now. Identity verification is required before it can be published.</Text></View>}
@@ -1963,7 +1963,7 @@ export function ProviderJobScreen(p: Props) {
                 </> : <>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
           <Text style={s.section}>Review your request</Text>
-          <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>STEP 2 OF 4</Text>
+          <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>STEP 2 OF 2</Text>
         </View>
         <Text style={s.helper}>Almost there! Check that everything is correct before publishing your service request.</Text>
         <View style={s.offerCard}>
