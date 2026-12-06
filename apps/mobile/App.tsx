@@ -348,7 +348,6 @@ export default function App() {
       setScreen("onboarding");
       return;
     }
-
     // Restore the active marketplace workspace before showing Home. An OPEN
     // Seeker request remains active while Providers are being matched and while
     // offers await the Seeker's decision; it does not need a JobEngagement yet.
@@ -569,26 +568,13 @@ export default function App() {
         setRoleSummary((current) =>
           current && JSON.stringify(current) === JSON.stringify(roles) ? current : roles,
         );
-        setIdentity((current) => {
-          if (!current) return identityStatus;
-
-          // The identity endpoint may return a newly signed preview URL on
-          // every poll. That URL can change while the underlying selfie does
-          // not, which would remount/reload the header image unnecessarily.
-          // Compare the actual verification data separately and keep the
-          // already-loaded preview during background polling.
-          const { previews: currentPreviews, ...currentDetails } = current;
-          const { previews: refreshedPreviews, ...refreshedDetails } = identityStatus;
-          if (JSON.stringify(currentDetails) === JSON.stringify(refreshedDetails)) {
-            return current;
-          }
-
-          const previews = currentPreviews ?? refreshedPreviews;
-          return {
-            ...identityStatus,
-            ...(previews ? { previews } : {}),
-          };
-        });
+        setIdentity((current) => ({
+          ...identityStatus,
+          // The preview URL is a five-minute signed Cloudinary URL. Always
+          // accept the newly signed URL, even when verification metadata is
+          // unchanged, so the shared header avatar never keeps an expired URL.
+          previews: identityStatus.previews ?? current?.previews,
+        }));
         const currentIdentityStatus = (identityStatus.latestCase?.status ?? identityStatus.status).toLowerCase();
         if (roles.providerStatus === "ACTIVE" && roles.seekerStatus !== "ACTIVE" && ["verified", "approved"].includes(currentIdentityStatus)) {
           setMode("provider");
@@ -610,6 +596,35 @@ export default function App() {
     const interval = setInterval(() => { void syncProviderApproval(); }, 30000);
     return () => { cancelled = true; clearInterval(interval); };
   }, [account?.id, account?.initialMode, screen, activeTab]);
+
+  // Header avatars use the authenticated ID selfie preview. Its Cloudinary
+  // URL expires after five minutes, so refresh it for every signed-in account
+  // (Seeker and Provider) and immediately when the app returns to the foreground.
+  useEffect(() => {
+    if (!account) return;
+    let cancelled = false;
+    const refreshIdentityPreview = async () => {
+      try {
+        const latest = await apiRequest<IdentitySummary>("/identity-verification/status", {}, true);
+        if (cancelled) return;
+        setIdentity((current) => ({
+          ...latest,
+          previews: latest.previews ?? current?.previews,
+        }));
+      } catch {
+        // Keep the currently displayed avatar if the preview refresh is unavailable.
+      }
+    };
+    const interval = setInterval(() => { void refreshIdentityPreview(); }, 4 * 60 * 1000);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refreshIdentityPreview();
+    });
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      subscription.remove();
+    };
+  }, [account?.id]);
 
   useEffect(() => {
     activeIncomingRequestIdRef.current = activeIncomingRequestId;
@@ -697,8 +712,7 @@ export default function App() {
     void openMatchedRequest(requestId);
   }, [nativeIncomingLinkRevision, startupChecking, account?.id, roleSummary?.providerStatus]);
 
-  const openProviderOffer = (requestId: string) => {
-    if (!requestId) return;
+  const openProviderOffer = (requestId: string) => {    if (!requestId) return;
     setActiveTab("home");
     autoSwitchMarketplaceMode("seeker");
     setScreen("dashboard");
@@ -1047,8 +1061,7 @@ export default function App() {
       const result = await apiRequest<{ message: string; resendAfterSeconds?: number }>("/auth/register", {
         method: "POST",
         body: JSON.stringify({ email: email.trim(), mode: mode.toUpperCase() }),
-      });
-      setMessage(result.message);
+      });      setMessage(result.message);
       setOtp("");
       setOtpResendSeconds(result.resendAfterSeconds ?? 60);
       setScreen("verify-otp");
@@ -1397,8 +1410,7 @@ export default function App() {
       // Stop the OS location service immediately. Do not wait for network calls:
       // otherwise GPS events can continue while logout is waiting for the API.
       try {
-        await stopProviderLocationUpdates();
-      } catch (stopError) {
+        await stopProviderLocationUpdates();      } catch (stopError) {
         console.error("[AnySkill location] Could not stop tracking during logout", stopError);
       }
 
@@ -1747,8 +1759,7 @@ export default function App() {
         verified={verified}
         pendingRequestId={pendingAcceptRequestId}
         initialSeekerRequests={initialSeekerRequests}
-        initialSeekerRequestId={pendingSeekerRequestId}
-        onSeekerRequestOpened={() => setPendingSeekerRequestId(null)}
+        initialSeekerRequestId={pendingSeekerRequestId}        onSeekerRequestOpened={() => setPendingSeekerRequestId(null)}
         onSeekerRequestsUpdated={cacheSeekerRequests}
         onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
         onBack={() => { setActiveTab("home"); setScreen("dashboard"); feedback(); }}
@@ -2098,7 +2109,6 @@ function BottomTabIcon(p: { name: BottomTabIconName; selected: boolean }) {
     </View>}
   </View>;
 }
-
 function BottomTab(p: { label: string; icon: BottomTabIconName; selected: boolean; onPress: () => void; unreadCount?: number }) {
   const badgeLabel = p.unreadCount ? `, ${p.unreadCount} unread notifications` : "";
   return <Pressable accessibilityRole="button" accessibilityLabel={`${p.label}${badgeLabel}`} accessibilityState={{ selected: p.selected }} onPress={p.onPress} style={s.bottomTab}>
