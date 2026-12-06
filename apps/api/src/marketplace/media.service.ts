@@ -293,7 +293,15 @@ export class MediaService {
       where: { id: assetId, status: "READY", OR: [{ completionSubmissionId: { not: null } }, { disputeMessageId: { not: null } }, { serviceRequestId: { not: null } }] },
       include: {
         completionSubmission: { include: { engagement: { select: { seekerId: true, providerId: true } } } },
-        disputeMessage: { include: { dispute: { include: { engagement: { select: { seekerId: true, providerId: true } } } } },
+        disputeMessage: {
+          include: {
+            dispute: {
+              include: {
+                engagement: { select: { seekerId: true, providerId: true } },
+              },
+            },
+          },
+        },
         serviceRequest: { include: { providerResponses: { select: { providerId: true } }, matches: { select: { providerId: true } } } },
       },
     });
