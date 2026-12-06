@@ -20,6 +20,7 @@ type SavedPaymentMethod = { id: string; provider: string; cardBrand: string | nu
 const isPaymentConfirmed = (status?: string) => status === "SIMULATED_PAID" || status === "PAYFAST_PAID";
 export type ProviderIncomingRequest = {
   id: string;
+  imageAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}>;
   title: string;
   skillCategory: string;
   description: string;
@@ -244,6 +245,8 @@ export function ProviderJobScreen(p: Props) {
   const [requestLatitude, setRequestLatitude] = useState<number | null>(null);
   const [requestLongitude, setRequestLongitude] = useState<number | null>(null);
   const [searchRadiusKm, setSearchRadiusKm] = useState(10);
+  const [requestImageAssets, setRequestImageAssets] = useState<Array<{id:string;name:string;uri:string;contentType:string;sizeBytes:number}>>([]);
+  const [uploadingRequestImages, setUploadingRequestImages] = useState(false);
   const [savedHomeLocation, setSavedHomeLocation] = useState<{homeLocationLabel:string|null;homeLatitude:number|null;homeLongitude:number|null} | null>(null);
   const [locationBusy, setLocationBusy] = useState(false);
   const [deliveryMode, setDeliveryMode] = useState<"ONSITE" | "REMOTE" | "EITHER">("ONSITE");
@@ -1212,6 +1215,40 @@ export function ProviderJobScreen(p: Props) {
     finally { setLocationBusy(false); }
   };
 
+  const pickRequestImages = async () => {
+    if (requestImageAssets.length >= 5) { setError("You can attach up to 5 related images."); return; }
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) { setError("Allow photo-library access to attach request images."); return; }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"], allowsMultipleSelection: true,
+      selectionLimit: 5 - requestImageAssets.length, quality: 0.85,
+    });
+    if (result.canceled) return;
+    setUploadingRequestImages(true); setError(""); setNotice("");
+    try {
+      for (const file of result.assets) {
+        const mime = file.mimeType ?? "image/jpeg";
+        if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) throw new Error("Only JPEG, PNG and WebP images are supported.");
+        const size = file.fileSize ?? 0;
+        if (!size || size > 10 * 1024 * 1024) throw new Error("Each image must be no larger than 10 MB.");
+        const reservation = await apiRequest<{assetId:string;cloudName:string;apiKey:string;timestamp:number;signature:string;publicId:string;assetFolder:string}>("/marketplace/media/uploads", {
+          method: "POST", body: JSON.stringify({ fileName: file.fileName ?? "service-request-image", contentType: mime, sizeBytes: size, purpose: "SERVICE_REQUEST_IMAGE" }),
+        }, true);
+        const body = new FormData();
+        body.append("file", { uri: file.uri, name: file.fileName ?? "service-request-image", type: mime } as unknown as Blob);
+        body.append("api_key", reservation.apiKey); body.append("timestamp", String(reservation.timestamp)); body.append("signature", reservation.signature);
+        body.append("public_id", reservation.publicId); body.append("asset_folder", reservation.assetFolder);
+        body.append("overwrite", "false"); body.append("unique_filename", "false"); body.append("use_filename", "false");
+        const uploaded = await fetch("https://api.cloudinary.com/v1_1/" + reservation.cloudName + "/image/authenticated", { method: "POST", body });
+        if (!uploaded.ok) { const detail = await uploaded.json().catch(() => ({})); throw new Error(detail.error?.message ?? "Cloudinary upload failed."); }
+        await apiRequest("/marketplace/media/uploads/confirm", { method: "POST", body: JSON.stringify({ assetId: reservation.assetId }) }, true);
+        setRequestImageAssets((current) => [...current, { id: reservation.assetId, name: file.fileName ?? "Related image", uri: file.uri, contentType: mime, sizeBytes: size }]);
+      }
+      setNotice("Related images uploaded securely.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not upload request images."); }
+    finally { setUploadingRequestImages(false); }
+  };
+
   const submitRequest = async () => {
     setError(""); setNotice(""); setVerificationPrompt(false);
     if (matchingRequest || journeyScreen || hasActiveSeekerRequest) {
@@ -1221,6 +1258,7 @@ export function ProviderJobScreen(p: Props) {
     if (description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
     if (category.trim().length < 2) { setError("Choose a skill from the suggestions or use Add skill before publishing."); return; }
     if (deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null || !location.trim())) { setError("Choose a job location with a readable address. Use your current location or search for the job address."); return; }
+    if (uploadingRequestImages) { setError("Wait for the images to finish uploading."); return; }
     setBusy(true);
     try {
       const published = await apiRequest<{
@@ -1232,6 +1270,7 @@ export function ProviderJobScreen(p: Props) {
           title: (description.trim().replace(/\\s+/g, " ").slice(0, 120) || displaySkillName(category)), skillCategory: category.trim(), description: description.trim(), ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
           ...(deliveryMode !== "REMOTE" && location.trim() ? { location: location.trim() } : {}),
           ...(deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? { latitude: requestLatitude, longitude: requestLongitude, searchRadiusKm } : {}), deliveryMode,
+          ...(requestImageAssets.length ? { imageAssetIds: requestImageAssets.map((asset) => asset.id) } : {}),
         }),
       }, true);
       setReviewingRequest(false);
@@ -1239,7 +1278,7 @@ export function ProviderJobScreen(p: Props) {
         id: published.id, title: published.title, skillCategory: published.skillCategory,
         location: published.location, deliveryMode, createdAt: published.matchingStartedAt, notified: published.matching?.notified ?? 0, wave: published.matching?.wave ?? 1, exhausted: published.matching?.exhausted ?? false,
       });
-      setTitle(""); setCategory(""); setSkillQuery(""); setDescription(""); setInstructions(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setSearchRadiusKm(10);
+      setTitle(""); setCategory(""); setSkillQuery(""); setDescription(""); setInstructions(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setSearchRadiusKm(10); setRequestImageAssets([]);
       await loadMyRequests();
       setNotice("Your service request has been published.");
     } catch (e) {
@@ -1865,6 +1904,19 @@ export function ProviderJobScreen(p: Props) {
         <Text style={s.label}>Describe the work</Text>
         <TextInput value={description} onChangeText={setDescription} maxLength={5000} placeholder="e.g. Repair a leaking kitchen tap" multiline style={[s.input, s.multiline]} />
 
+        <Text style={s.label}>Related images (optional)</Text>
+        <Text style={s.helper}>Add up to 5 photos to help Providers understand the work. JPEG, PNG or WebP · max 10 MB each.</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9, marginTop: 8 }}>
+          {requestImageAssets.map((asset) => <View key={asset.id} style={{ width: 76 }}>
+            <Image source={{ uri: asset.uri }} style={{ width: 76, height: 76, borderRadius: 10, backgroundColor: "#EAF0EC" }} />
+            <Pressable accessibilityRole="button" onPress={() => setRequestImageAssets((items) => items.filter((item) => item.id !== asset.id))} style={{ position: "absolute", top: -6, right: -6, width: 23, height: 23, borderRadius: 12, backgroundColor: "#15251E", alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>×</Text>
+            </Pressable>
+            <Text numberOfLines={1} style={{ color: "#66756D", fontSize: 9, marginTop: 4 }}>{asset.name}</Text>
+          </View>)}
+        </View>
+        {requestImageAssets.length < 5 ? <Secondary label={uploadingRequestImages ? "Uploading images..." : "＋ Add related images"} onPress={() => void pickRequestImages()} disabled={uploadingRequestImages || busy} /> : <Text style={s.helper}>Maximum of 5 images added.</Text>}
+
         <Text style={s.label}>Where is the service needed?</Text>
         <Text style={s.helper}>Your current location is selected automatically. Change it if the job is somewhere else.</Text>
         <View style={[s.offerCard, { padding: 14 }]}>
@@ -1885,6 +1937,16 @@ export function ProviderJobScreen(p: Props) {
           </View> : null}
         </View>
 
+        {deliveryMode !== "REMOTE" ? <>
+          <Text style={s.label}>Provider search radius</Text>
+          <Text style={s.helper}>Choose how far away Providers may be from the service location.</Text>
+          <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+            {[5, 10, 20, 50].map((radius) => <Pressable key={radius} accessibilityRole="button" accessibilityState={{ selected: searchRadiusKm === radius }} onPress={() => setSearchRadiusKm(radius)} style={{ flex: 1, minHeight: 44, borderRadius: 11, borderWidth: 1.5, borderColor: searchRadiusKm === radius ? "#176B55" : "#DCE7DF", backgroundColor: searchRadiusKm === radius ? "#EAF4EE" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: searchRadiusKm === radius ? "#176B55" : "#53645A", fontSize: 12, fontWeight: "900" }}>{radius} km</Text>
+            </Pressable>)}
+          </View>
+        </> : null}
+
         <Text style={s.label}>How should the service happen?</Text>
         <View style={s.choiceRow}>
           {(["ONSITE", "REMOTE", "EITHER"] as const).map((value) => <Pressable key={value} onPress={() => setDeliveryMode(value)} style={[s.choice, deliveryMode === value && s.choiceActive]}><Text style={[s.choiceText, deliveryMode === value && s.choiceTextActive]}>{value === "ONSITE" ? "On-site" : value === "REMOTE" ? "Remote" : "Either"}</Text></Pressable>)}
@@ -1893,7 +1955,7 @@ export function ProviderJobScreen(p: Props) {
           <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>You're in control</Text>
           <Text style={{ color: "#52665B", fontSize: 11, lineHeight: 17, marginTop: 5 }}>Review your request before it is published. Skilled people are only notified after you confirm.</Text>
         </View>
-        <Primary label="Continue to review" onPress={continueToReview} disabled={busy || locationBusy} />
+        <Primary label={uploadingRequestImages ? "Uploading images..." : "Continue to review"} onPress={continueToReview} disabled={busy || locationBusy || uploadingRequestImages} />
         {verificationPrompt && <View style={s.notice}><Text style={s.noticeTitle}>Verify before publishing</Text><Text style={s.noticeText}>Your request details are saved on this screen. Complete identity verification before publishing.</Text><Secondary label="Go to identity verification" onPress={p.onStartVerification} /></View>}
                 </> : <>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
@@ -1908,6 +1970,7 @@ export function ProviderJobScreen(p: Props) {
           </View>
           <Text style={s.body}>{displaySkillName(category)}</Text>
           <Text style={s.helper}>{description.trim()}</Text>
+          {requestImageAssets.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>{requestImageAssets.map((asset) => <Image key={asset.id} source={{ uri: asset.uri }} style={{ width: 64, height: 64, borderRadius: 9 }} />)}</View> : null}
         </View>
         <View style={s.offerCard}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -1925,14 +1988,14 @@ export function ProviderJobScreen(p: Props) {
             <Pressable onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
           </View>
           <Text style={s.body}>{deliveryMode === "ONSITE" ? "On-site" : deliveryMode === "REMOTE" ? "Remote" : "Either"}</Text>
-          {deliveryMode !== "REMOTE" ? <Text style={s.helper}>Provider search distance: 10 km</Text> : null}
+          {deliveryMode !== "REMOTE" ? <Text style={s.helper}>Provider search radius: {searchRadiusKm} km</Text> : null}
         </View>
         <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 14, marginTop: 14 }}>
           <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>You're in control</Text>
           <Text style={{ color: "#52665B", fontSize: 11, lineHeight: 17, marginTop: 5 }}>Nothing has been published or sent to skilled people yet. You decide when to publish.</Text>
         </View>
         {!p.verified && <View style={s.notice}><Text style={s.noticeTitle}>Verification required to publish</Text><Text style={s.noticeText}>Identity verification is required before your request can be published.</Text><Secondary label="Go to identity verification" onPress={p.onStartVerification} /></View>}
-        <Primary label={busy ? "Publishing..." : "Publish service request"} onPress={submitRequest} disabled={busy} />
+        <Primary label={busy ? "Publishing..." : "Publish service request"} onPress={submitRequest} disabled={busy || uploadingRequestImages} />
         <Secondary label="Back to edit request" onPress={() => setReviewingRequest(false)} />
         </>}
         </> : <>

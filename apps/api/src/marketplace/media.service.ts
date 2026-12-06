@@ -6,7 +6,7 @@ import { PrismaService } from "../database/prisma.service";
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
 const FORMAT_MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
-const FOLDERS: Record<string, string> = { PROVIDER_QUALIFICATION: "anyskill/provider-qualifications", PROVIDER_PORTFOLIO_IMAGE: "anyskill/provider-portfolios", JOB_COMPLETION_EVIDENCE: "anyskill/job-completion-evidence", JOB_DISPUTE_EVIDENCE: "anyskill/job-dispute-evidence", ID_DOCUMENT: "anyskill/identity-verification", ID_DOCUMENT_FRONT: "anyskill/identity-verification", ID_DOCUMENT_BACK: "anyskill/identity-verification", ID_BOOK_PAGE_1: "anyskill/identity-verification", ID_BOOK_PAGE_2: "anyskill/identity-verification", ID_SELFIE: "anyskill/identity-verification" };
+const FOLDERS: Record<string, string> = { SERVICE_REQUEST_IMAGE: "anyskill/service-request-images", PROVIDER_QUALIFICATION: "anyskill/provider-qualifications", PROVIDER_PORTFOLIO_IMAGE: "anyskill/provider-portfolios", JOB_COMPLETION_EVIDENCE: "anyskill/job-completion-evidence", JOB_DISPUTE_EVIDENCE: "anyskill/job-dispute-evidence", ID_DOCUMENT: "anyskill/identity-verification", ID_DOCUMENT_FRONT: "anyskill/identity-verification", ID_DOCUMENT_BACK: "anyskill/identity-verification", ID_BOOK_PAGE_1: "anyskill/identity-verification", ID_BOOK_PAGE_2: "anyskill/identity-verification", ID_SELFIE: "anyskill/identity-verification" };
 
 @Injectable()
 export class MediaService {
@@ -69,7 +69,7 @@ export class MediaService {
     if (!this.configured) throw new ServiceUnavailableException("Photo uploads are not configured yet. Contact support.");
   }
 
-  async createUpload(userId: string, input: { fileName: string; contentType: string; sizeBytes: number; purpose?: "JOB_COMPLETION_EVIDENCE" | "JOB_DISPUTE_EVIDENCE" | "ID_DOCUMENT" | "ID_DOCUMENT_FRONT" | "ID_DOCUMENT_BACK" | "ID_BOOK_PAGE_1" | "ID_BOOK_PAGE_2" | "ID_SELFIE" | "PROVIDER_QUALIFICATION" | "PROVIDER_PORTFOLIO_IMAGE" }) {
+  async createUpload(userId: string, input: { fileName: string; contentType: string; sizeBytes: number; purpose?: "SERVICE_REQUEST_IMAGE" | "JOB_COMPLETION_EVIDENCE" | "JOB_DISPUTE_EVIDENCE" | "ID_DOCUMENT" | "ID_DOCUMENT_FRONT" | "ID_DOCUMENT_BACK" | "ID_BOOK_PAGE_1" | "ID_BOOK_PAGE_2" | "ID_SELFIE" | "PROVIDER_QUALIFICATION" | "PROVIDER_PORTFOLIO_IMAGE" }) {
     this.ensureConfigured();
     const purpose = input.purpose ?? "JOB_COMPLETION_EVIDENCE";
     const folder = FOLDERS[purpose];
@@ -123,7 +123,7 @@ export class MediaService {
   async confirmUpload(userId: string, assetId: string) {
     this.ensureConfigured();
     const asset = await this.prisma.mediaAsset.findFirst({
-      where: { id: assetId, userId, purpose: { in: ["JOB_COMPLETION_EVIDENCE", "JOB_DISPUTE_EVIDENCE", "ID_DOCUMENT", "ID_DOCUMENT_FRONT", "ID_DOCUMENT_BACK", "ID_BOOK_PAGE_1", "ID_BOOK_PAGE_2", "ID_SELFIE", "PROVIDER_QUALIFICATION", "PROVIDER_PORTFOLIO_IMAGE"] } },
+      where: { id: assetId, userId, purpose: { in: ["SERVICE_REQUEST_IMAGE", "JOB_COMPLETION_EVIDENCE", "JOB_DISPUTE_EVIDENCE", "ID_DOCUMENT", "ID_DOCUMENT_FRONT", "ID_DOCUMENT_BACK", "ID_BOOK_PAGE_1", "ID_BOOK_PAGE_2", "ID_SELFIE", "PROVIDER_QUALIFICATION", "PROVIDER_PORTFOLIO_IMAGE"] } },
     });
     if (!asset) throw new NotFoundException("Upload reservation not found.");
     if (asset.status === "READY") return { id: asset.id, status: asset.status };
@@ -290,18 +290,26 @@ export class MediaService {
   async getEvidenceUrl(userId: string, assetId: string) {
     this.ensureConfigured();
     const asset = await this.prisma.mediaAsset.findFirst({
-      where: { id: assetId, status: "READY", OR: [{ completionSubmissionId: { not: null } }, { disputeMessageId: { not: null } }] },
+      where: { id: assetId, status: "READY", OR: [{ completionSubmissionId: { not: null } }, { disputeMessageId: { not: null } }, { serviceRequestId: { not: null } }] },
       include: {
         completionSubmission: { include: { engagement: { select: { seekerId: true, providerId: true } } } },
-        disputeMessage: { include: { dispute: { include: { engagement: { select: { seekerId: true, providerId: true } } } } } },
+        disputeMessage: { include: { dispute: { include: { engagement: { select: { seekerId: true, providerId: true } } } } },
+        serviceRequest: { include: { providerResponses: { select: { providerId: true } }, matches: { select: { providerId: true } } } },
       },
     });
     if (!asset) throw new NotFoundException("Evidence image not found.");
     const job = asset.completionSubmission?.engagement ?? asset.disputeMessage?.dispute.engagement;
-    if (!job) throw new NotFoundException("Evidence image is not linked to an active job record.");
+    const request = asset.serviceRequest;
+    if (!job && !request) throw new NotFoundException("Evidence image is not linked to an active job or service request.");
     const staff = await this.prisma.staffMembership.findUnique({ where: { userId }, select: { role: true, isActive: true } });
     const canReviewEvidence = Boolean(staff?.isActive && ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"].includes(staff.role));
-    if (job.seekerId !== userId && job.providerId !== userId && !canReviewEvidence) {
+    const isJobParticipant = Boolean(job && (job.seekerId === userId || job.providerId === userId));
+    const isRequestParticipant = Boolean(request && (
+      request.seekerId === userId
+      || request.providerResponses.some((response) => response.providerId === userId)
+      || request.matches.some((match) => match.providerId === userId)
+    ));
+    if (!isJobParticipant && !isRequestParticipant && !canReviewEvidence) {
       throw new ForbiddenException("You are not allowed to view this evidence.");
     }
 

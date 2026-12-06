@@ -115,6 +115,16 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         });
       }
 
+      const imageAssetIds = input.imageAssetIds ?? [];
+      if (imageAssetIds.length > 5) throw new BadRequestException("You can attach up to 5 related images.");
+      const requestImageAssets = imageAssetIds.length ? await tx.mediaAsset.findMany({
+        where: { id: { in: imageAssetIds }, userId: seekerId, purpose: "SERVICE_REQUEST_IMAGE", status: "READY", serviceRequestId: null, expiresAt: { gt: new Date() } },
+        select: { id: true },
+      }) : [];
+      if (requestImageAssets.length !== imageAssetIds.length) {
+        throw new BadRequestException("One or more related images are unavailable or expired. Upload them again.");
+      }
+
       const existingRequest = await tx.serviceRequest.findFirst({
         where: {
           seekerId,
@@ -150,7 +160,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         });
       }
 
-      return tx.serviceRequest.create({
+      const createdRequest = await tx.serviceRequest.create({
         data: {
           seekerId,
           title: input.title.trim(),
@@ -176,6 +186,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           preferredStartAt: true, instructions: true, status: true, createdAt: true,
         },
       });
+      if (imageAssetIds.length) {
+        const attached = await tx.mediaAsset.updateMany({
+          where: { id: { in: imageAssetIds }, userId: seekerId, purpose: "SERVICE_REQUEST_IMAGE", status: "READY", serviceRequestId: null, expiresAt: { gt: new Date() } },
+          data: { serviceRequestId: createdRequest.id },
+        });
+        if (attached.count !== imageAssetIds.length) throw new ConflictException("A related image could not be attached. Please upload the images again.");
+      }
+      return createdRequest;
     });
 
     try {
@@ -604,7 +622,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
         select: {
           id: true, seekerId: true, title: true, skillCategory: true, description: true,
-          imageUrls: true, location: true, latitude: true, longitude: true,
+          imageUrls: true, requestImages: { where: { status: "READY" }, select: { id: true, originalName: true, contentType: true, sizeBytes: true } }, location: true, latitude: true, longitude: true,
           deliveryMode: true, preferredStartAt: true, instructions: true,
           status: true, createdAt: true,
           seeker: {
@@ -658,7 +676,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         + Math.cos(radians(latitude)) * Math.cos(radians(targetLatitude)) * Math.sin(dLon / 2) ** 2;
       return 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     };
-    const items = requests.slice(0, 20).map(({ providerResponses, seeker, matches, ...request }) => {
+    const items = requests.slice(0, 20).map(({ providerResponses, seeker, matches, requestImages, ...request }) => {
       const profile = seeker?.onboardingDraft?.profile;
       const seekerProfile = profile && typeof profile === "object" && !Array.isArray(profile)
         ? profile as Record<string, unknown>
@@ -671,6 +689,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         : null;
       return {
         ...request,
+        imageAssets: requestImages,
         seeker: {
           firstName,
           lastName,

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ContentLoader } from "./ContentLoader";
 import { useAudioPlayer } from "expo-audio";
 import type { ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest } from "./api";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,6 +10,8 @@ type IncomingRequest = {
   id: string; title: string; skillCategory: string; description: string; status: "OPEN" | "CLOSED" | "CANCELLED" | "COMPLETED";
   location: string | null; deliveryMode: "ONSITE" | "REMOTE" | "EITHER";
   preferredStartAt: string | null; createdAt: string;
+  imageAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}>;
+  imageUrls?: string[];
   seeker: { firstName: string; lastName: string; identityVerified: boolean };
   distanceKm: number | null;
   alreadyResponded: boolean;
@@ -22,6 +24,8 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const alertPlayer = useAudioPlayer(require("../assets/sounds/incoming_request.wav"));
 
   const [request, setRequest] = useState<IncomingRequest | null>(null);
+  const [requestImageUrls, setRequestImageUrls] = useState<string[]>([]);
+  const requestImageUrlCacheRef = useRef(new Map<string, string>());
   const [resolvedRequestId, setResolvedRequestId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState<"accept" | "decline" | null>(null);
@@ -46,6 +50,20 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         if (!active || actionInProgressRef.current) return;
         const found = result.items.find((item) => item.id === requestId && item.status === "OPEN" && !item.alreadyResponded);
         setRequest(found ?? null);
+        if (found?.imageAssets?.length) {
+          const urls = await Promise.all(found.imageAssets.map(async (asset) => {
+            const cached = requestImageUrlCacheRef.current.get(asset.id);
+            if (cached) return cached;
+            try {
+              const image = await apiRequest<{url:string}>(`/marketplace/media/${asset.id}/url`, {}, true);
+              requestImageUrlCacheRef.current.set(asset.id, image.url);
+              return image.url;
+            } catch { return null; }
+          }));
+          if (active) setRequestImageUrls(urls.filter((url): url is string => Boolean(url)));
+        } else {
+          setRequestImageUrls(found?.imageUrls ?? []);
+        }
         setResolvedRequestId(requestId);
         setError(found ? "" : "This request is no longer available. AnySkill has refreshed your incoming requests.");
       } catch (e) {
@@ -58,6 +76,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       }
     };
     setRequest(null);
+    setRequestImageUrls([]);
     setResolvedRequestId(null);
     setAction(null);
     setAccepted(false);
@@ -158,6 +177,9 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
           <Text style={styles.category}>{request.skillCategory.toUpperCase()}</Text>
           <Text style={styles.title}>{request.title}</Text>
           <Text style={styles.description}>{request.description}</Text>
+          {requestImageUrls.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9, paddingTop: 13 }}>
+            {requestImageUrls.map((url, index) => <Image key={url + index} source={{ uri: url }} style={{ width: 112, height: 96, borderRadius: 11, backgroundColor: "#EAF0EC" }} resizeMode="cover" />)}
+          </ScrollView> : null}
           <View style={styles.rule} />
           <Text style={styles.meta}>FROM  {request.seeker.firstName || "Skill Seeker"} {request.seeker.lastName || ""}</Text>
           <Text style={styles.meta}>TYPE  {request.deliveryMode}</Text>

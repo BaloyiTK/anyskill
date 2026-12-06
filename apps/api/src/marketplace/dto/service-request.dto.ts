@@ -1,6 +1,7 @@
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsDateString,
   IsBoolean,
@@ -38,6 +39,13 @@ export class CreateServiceRequestDto {
   @ArrayMaxSize(8)
   @IsUrl({ require_protocol: true }, { each: true })
   imageUrls?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @ArrayUnique()
+  @IsUUID("4", { each: true })
+  imageAssetIds?: string[];
 
   @IsOptional()
   @IsString()

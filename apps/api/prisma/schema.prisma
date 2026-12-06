@@ -294,6 +294,7 @@ model ServiceRequest {
   matches           RequestMatch[]
   jobEngagement     JobEngagement?
   chatMessages      ServiceChatMessage[]
+  requestImages     MediaAsset[]           @relation("ServiceRequestImages")
 
   @@index([status, createdAt])
   @@index([seekerId, createdAt])
@@ -687,13 +688,16 @@ model MediaAsset {
   uploadedAt              DateTime?                    @map("uploaded_at")
   completionSubmissionId  String?                      @db.Uuid @map("completion_submission_id")
   disputeMessageId        String?                      @db.Uuid @map("dispute_message_id")
+  serviceRequestId        String?                      @db.Uuid @map("service_request_id")
   createdAt               DateTime                     @default(now()) @map("created_at")
   user                    User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
   completionSubmission    JobCompletionSubmission?     @relation(fields: [completionSubmissionId], references: [id], onDelete: SetNull)
   disputeMessage          JobDisputeMessage?           @relation(fields: [disputeMessageId], references: [id], onDelete: SetNull)
+  serviceRequest          ServiceRequest?              @relation("ServiceRequestImages", fields: [serviceRequestId], references: [id], onDelete: SetNull)
   @@index([userId, status, expiresAt])
   @@index([completionSubmissionId])
   @@index([disputeMessageId])
+  @@index([serviceRequestId])
   @@map("media_assets")
 }
 
