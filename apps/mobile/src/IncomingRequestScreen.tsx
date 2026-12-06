@@ -187,7 +187,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   };
 
   const seekerName = [request?.seeker.firstName, request?.seeker.lastName].filter(Boolean).join(" ") || "Skill Seeker";
-  const initials = seekerName.split(/\\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "S";
+  const initials = seekerName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "S";
 
   return <>
     <Modal visible={Boolean(requestId && resolvedRequestId === requestId)} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { if (!accepted) onClose(); }} statusBarTranslucent>
