@@ -14,6 +14,7 @@ import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
+import { MediaService } from "./media.service";
 import {
   CreateServiceRequestDto,
   RegisterPushDeviceDto,
@@ -42,6 +43,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly liveProviderMap: LiveProviderMapService,
     private readonly mail: MailService,
+    private readonly media: MediaService,
   ) {}
 
   onModuleInit() {
@@ -658,14 +660,18 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         + Math.cos(radians(latitude)) * Math.cos(radians(targetLatitude)) * Math.sin(dLon / 2) ** 2;
       return 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     };
-    const items = requests.slice(0, 20).map(({ providerResponses, seeker, matches, ...request }) => {
+    const items = await Promise.all(requests.slice(0, 20).map(async ({ providerResponses, seeker, matches, ...request }) => {
       const profile = seeker?.onboardingDraft?.profile;
       const seekerProfile = profile && typeof profile === "object" && !Array.isArray(profile)
         ? profile as Record<string, unknown>
         : {};
       const firstName = typeof seekerProfile.firstName === "string" ? seekerProfile.firstName.trim() : "";
       const lastName = typeof seekerProfile.lastName === "string" ? seekerProfile.lastName.trim() : "";
-      const photo = typeof seekerProfile.profilePhotoUrl === "string" ? seekerProfile.profilePhotoUrl.trim() : "";
+      // The mandatory live identity selfie is the user's AnySkill avatar.
+      // Return a short-lived signed URL; never expose private identity-document files.
+      const selfiePreview = request.seekerId && seeker?.identityVerification === "VERIFIED"
+        ? await this.media.getIdentityPreviewUrl(request.seekerId, "ID_SELFIE")
+        : null;
       const distanceKm = providerLocation && request.latitude != null && request.longitude != null
         ? Math.round(distanceBetween(providerLocation.latitude, providerLocation.longitude, request.latitude, request.longitude) * 10) / 10
         : null;
@@ -674,7 +680,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         seeker: {
           firstName,
           lastName,
-          profilePhotoUrl: photo || null,
+          profilePhotoUrl: selfiePreview?.url ?? null,
           identityVerified: seeker?.identityVerification === "VERIFIED",
           rating: (() => {
             const group = seekerRatingGroups.find((item) => item.seekerId === request.seekerId);
@@ -698,7 +704,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             : null;
         })(),
       };
-    });
+    }));
     return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
   }
 
