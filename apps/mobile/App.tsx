@@ -560,22 +560,15 @@ export default function App() {
     let cancelled = false;
     const syncProviderApproval = async () => {
       try {
-        const [roles, identityStatus] = await Promise.all([
-          apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true),
-          apiRequest<IdentitySummary>("/identity-verification/status", {}, true),
-        ]);
+        const roles = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
         if (cancelled) return;
         setRoleSummary((current) =>
           current && JSON.stringify(current) === JSON.stringify(roles) ? current : roles,
         );
-        setIdentity((current) => ({
-          ...identityStatus,
-          // The preview URL is a five-minute signed Cloudinary URL. Always
-          // accept the newly signed URL, even when verification metadata is
-          // unchanged, so the shared header avatar never keeps an expired URL.
-          previews: identityStatus.previews ?? current?.previews,
-        }));
-        const currentIdentityStatus = (identityStatus.latestCase?.status ?? identityStatus.status).toLowerCase();
+        // Identity status and its signed avatar preview are refreshed by the
+        // shared account-level identity refresh. Do not fetch a second preview
+        // from the Provider Home poll, which would reload the header avatar.
+        const currentIdentityStatus = (identity?.latestCase?.status ?? identity?.status ?? "not_started").toLowerCase();
         if (roles.providerStatus === "ACTIVE" && roles.seekerStatus !== "ACTIVE" && ["verified", "approved"].includes(currentIdentityStatus)) {
           setMode("provider");
           if (roles.activeMode !== "PROVIDER") {
