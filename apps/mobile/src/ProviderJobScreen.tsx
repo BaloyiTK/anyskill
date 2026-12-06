@@ -1237,58 +1237,76 @@ export function ProviderJobScreen(p: Props) {
       for (const asset of result.assets) {
         // Match the native File upload transport used by onboarding. React
         // Native fetch(FormData) was failing before Cloudinary returned a response.
-        const file = new File(asset.uri);
-        const fileName = asset.fileName ?? file.name ?? "service-request-image.jpg";
+        // Expo's File API is native-only. On web, ImagePicker supplies a
+        // browser File (or a blob URL), so upload that Blob with browser FormData.
+        const browserBlob = Platform.OS === "web"
+          ? (asset.file ?? await (await fetch(asset.uri)).blob())
+          : null;
+        const file = Platform.OS === "web" ? null : new File(asset.uri);
+        const fileName = asset.fileName ?? file?.name ?? "service-request-image.jpg";
+        const fileSize = browserBlob?.size ?? file?.size ?? asset.fileSize ?? 0;
         const extension = fileName.split(".").pop()?.toLowerCase();
         const extensionMime: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
         const mime = [file.type, asset.mimeType, extensionMime[extension ?? ""]]
           .map((value) => value?.toLowerCase().split(";")[0]?.trim())
           .find((value) => value && ["image/jpeg", "image/png", "image/webp"].includes(value));
         if (!mime) throw new Error("Only JPEG, PNG and WebP images are supported.");
-        if (!Number.isFinite(file.size) || file.size < 1) throw new Error("The selected image could not be read.");
-        if (file.size > 10 * 1024 * 1024) throw new Error("Each image must be no larger than 10 MB.");
+        if (!Number.isFinite(fileSize) || fileSize < 1) throw new Error("The selected image could not be read.");
+        if (fileSize > 10 * 1024 * 1024) throw new Error("Each image must be no larger than 10 MB.");
 
         const reservation = await apiRequest<{
           assetId: string; cloudName: string; apiKey: string; timestamp: number;
           signature: string; publicId: string; assetFolder: string; maxBytes: number;
         }>("/marketplace/media/uploads", {
           method: "POST",
-          body: JSON.stringify({ fileName, contentType: mime, sizeBytes: file.size, purpose: "SERVICE_REQUEST_IMAGE" }),
+          body: JSON.stringify({ fileName, contentType: mime, sizeBytes: fileSize, purpose: "SERVICE_REQUEST_IMAGE" }),
         }, true);
-        if (file.size > reservation.maxBytes) throw new Error("The selected image exceeds the 10 MB upload limit.");
+        if (fileSize > reservation.maxBytes) throw new Error("The selected image exceeds the 10 MB upload limit.");
         if (!reservation.cloudName?.trim() || !reservation.apiKey?.trim() || !reservation.signature?.trim()) {
           throw new Error("The secure upload configuration is incomplete. Please contact support.");
         }
 
-        const upload = await file.upload(
-          `https://api.cloudinary.com/v1_1/${reservation.cloudName}/image/upload`,
-          {
+        const uploadUrl = `https://api.cloudinary.com/v1_1/${reservation.cloudName}/image/upload`;
+        const uploadParameters = {
+          api_key: reservation.apiKey,
+          timestamp: String(reservation.timestamp),
+          signature: reservation.signature,
+          public_id: reservation.publicId,
+          folder: reservation.assetFolder,
+          type: "authenticated",
+          overwrite: "false",
+          unique_filename: "false",
+          use_filename: "false",
+        };
+        let uploadStatus: number;
+        let uploadBody: string;
+        if (Platform.OS === "web") {
+          const form = new FormData();
+          form.append("file", browserBlob as Blob, fileName);
+          Object.entries(uploadParameters).forEach(([key, value]) => form.append(key, value));
+          const response = await fetch(uploadUrl, { method: "POST", body: form });
+          uploadStatus = response.status;
+          uploadBody = await response.text();
+        } else {
+          const response = await file!.upload(uploadUrl, {
             httpMethod: "POST",
             uploadType: UploadType.MULTIPART,
             fieldName: "file",
             mimeType: mime,
-            parameters: {
-              api_key: reservation.apiKey,
-              timestamp: String(reservation.timestamp),
-              signature: reservation.signature,
-              public_id: reservation.publicId,
-              folder: reservation.assetFolder,
-              type: "authenticated",
-              overwrite: "false",
-              unique_filename: "false",
-              use_filename: "false",
-            },
-          },
-        );
-        if (upload.status < 200 || upload.status >= 300) {
+            parameters: uploadParameters,
+          });
+          uploadStatus = response.status;
+          uploadBody = response.body;
+        }
+        if (uploadStatus < 200 || uploadStatus >= 300) {
           let detail = "";
           try {
-            const parsed = JSON.parse(upload.body) as { error?: { message?: string } };
+            const parsed = JSON.parse(uploadBody) as { error?: { message?: string } };
             detail = parsed.error?.message ?? "";
           } catch {
-            detail = upload.body;
+            detail = uploadBody;
           }
-          throw new Error(detail || `Cloudinary rejected the upload (HTTP ${upload.status}). Please try again.`);
+          throw new Error(detail || `Cloudinary rejected the upload (HTTP ${uploadStatus}). Please try again.`);
         }
 
         await apiRequest("/marketplace/media/uploads/confirm", {
