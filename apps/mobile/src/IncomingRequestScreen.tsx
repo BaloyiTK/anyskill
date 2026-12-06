@@ -34,6 +34,7 @@ type Props = {
   platformHeader: ReactNode;
   requestId: string | null;
   onClose: () => void;
+  onUnavailable: (requestId: string) => void;
   onExpired: (requestId: string) => void;
   onAccepted: (requestId: string) => Promise<void> | void;
 };
