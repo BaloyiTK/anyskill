@@ -346,6 +346,7 @@ export function ProviderJobScreen(p: Props) {
         const profile = selectedOffer?.provider.providerProfile;
         setJourneyScreen((current) => ({ ...(current?.requestId === activeJourney.id ? current : {}),
           requestId: activeJourney.id,
+          isCancelled: activeJourney.status === "CANCELLED" || engagement.status === "CANCELLED",
           responseId: selectedOffer?.id ?? engagement.responseId ?? "",
           title: activeJourney.title,
           location: activeJourney.location,
@@ -498,6 +499,7 @@ export function ProviderJobScreen(p: Props) {
               const next = {
                 ...(current?.requestId === activeJourney.id ? current : {}),
                 requestId: activeJourney.id,
+                isCancelled: activeJourney.status === "CANCELLED" || engagement.status === "CANCELLED",
                 responseId: selectedOffer?.id ?? engagement.responseId ?? "",
                 title: activeJourney.title,
                 location: activeJourney.location,
@@ -874,6 +876,7 @@ export function ProviderJobScreen(p: Props) {
       const selectedOffer = selectedRequest?.providerResponses.find((offer) => offer.id === responseId);
       setJourneyScreen({
         requestId,
+        isCancelled: selectedRequest?.status === "CANCELLED",
         responseId,
         title: selectedRequest?.title ?? matchingRequest?.title ?? "Your service",
         location: selectedRequest?.location ?? matchingRequest?.location ?? null,
