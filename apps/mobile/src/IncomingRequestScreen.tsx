@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ContentLoader } from "./ContentLoader";
 import { useAudioPlayer } from "expo-audio";
 import type { ReactNode } from "react";
@@ -12,7 +12,7 @@ type IncomingRequest = {
   preferredStartAt: string | null; createdAt: string;
   imageAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}>;
   imageUrls?: string[];
-  seeker: { firstName: string; lastName: string; identityVerified: boolean };
+  seeker: { firstName: string; lastName: string; profilePhotoUrl?: string | null; identityVerified: boolean };
   distanceKm: number | null;
   alreadyResponded: boolean;
   responseDeadlineAt: string | null;
@@ -98,6 +98,14 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
   const expired = Boolean(request?.responseDeadlineAt && new Date(request.responseDeadlineAt).getTime() <= Date.now());
   const hasRequest = Boolean(request);
+  const seekerAvatarUri = request?.seeker.profilePhotoUrl ?? null;
+  const seekerAvatarAssetKey = seekerAvatarUri
+    ? (seekerAvatarUri.split(/[?#]/, 1)[0] ?? "").replace(/\/s--[^/]+--\//g, "")
+    : null;
+  const seekerAvatarImageSource = useMemo(
+    () => (seekerAvatarUri ? { uri: seekerAvatarUri } : null),
+    [seekerAvatarUri],
+  );
 
   // The ringtone belongs to the visible   // Preserve the previously working ringtone behavior. The incoming screen
   // starts playback as soon as its loading state begins and keeps looping while
@@ -185,7 +193,12 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
             </Pressable>)}
           </ScrollView> : null}
           <View style={styles.rule} />
-          <Text style={styles.meta}>FROM  {request.seeker.firstName || "Skill Seeker"} {request.seeker.lastName || ""}</Text>
+          <View style={styles.seekerRow}>
+            {seekerAvatarImageSource
+              ? <Image key={seekerAvatarAssetKey ?? "seeker-profile-photo"} source={seekerAvatarImageSource} style={styles.seekerAvatar} resizeMode="cover" fadeDuration={0} accessibilityLabel="Seeker profile photo" />
+              : <View style={styles.seekerAvatarFallback}><Text style={styles.seekerAvatarFallbackText}>{(request.seeker.firstName?.trim()?.[0] ?? "S").toUpperCase()}</Text></View>}
+            <Text style={styles.meta}>FROM  {request.seeker.firstName || "Skill Seeker"} {request.seeker.lastName || ""}</Text>
+          </View>
           <Text style={styles.meta}>TYPE  {request.deliveryMode}</Text>
           {request.location ? <Text style={styles.meta}>LOCATION  {request.location}</Text> : null}
           {request.distanceKm != null ? <Text style={styles.meta}>DISTANCE  {request.distanceKm} km</Text> : null}
@@ -243,6 +256,10 @@ const styles = StyleSheet.create({
   description:{color:"#53645B",fontSize:14,lineHeight:21,marginTop:10},
   rule:{height:1,backgroundColor:"#E1E8E3",marginVertical:16},
   meta:{color:"#526259",fontSize:11,fontWeight:"700",marginTop:7},
+  seekerRow:{flexDirection:"row",alignItems:"center",gap:10,marginTop:10},
+  seekerAvatar:{width:42,height:42,borderRadius:21,backgroundColor:"#EAF0EC"},
+  seekerAvatarFallback:{width:42,height:42,borderRadius:21,backgroundColor:"#E8F4ED",alignItems:"center",justifyContent:"center"},
+  seekerAvatarFallbackText:{color:"#176B55",fontSize:16,fontWeight:"900"},
   countdown:{color:"#176B55",fontSize:12,fontWeight:"900",letterSpacing:1,marginTop:18},
   expired:{color:"#A12D2D"},
   assessmentChoice:{backgroundColor:"#FFFFFF",borderRadius:18,padding:16,marginTop:14},
