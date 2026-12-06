@@ -2052,6 +2052,17 @@ export default function App() {
           setActiveIncomingRequestId(null);
           setPendingAcceptRequestId(null);
         }}
+        onUnavailable={(requestId) => {
+          dismissedIncomingRequestIds.current.add(requestId);
+          activeIncomingRequestIdRef.current = null;
+          setActiveIncomingRequestId(null);
+          setPendingAcceptRequestId(null);
+          setPendingIncomingPushId(null);
+          setActiveTab("home");
+          setMode("provider");
+          setScreen("dashboard");
+          setMessage("");
+        }}
         onExpired={(requestId) => {
           dismissedIncomingRequestIds.current.add(requestId);
           activeIncomingRequestIdRef.current = null;
