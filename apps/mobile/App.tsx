@@ -602,7 +602,9 @@ export default function App() {
         if (cancelled) return;
         setIdentity((current) => ({
           ...latest,
-          previews: latest.previews ?? current?.previews,
+          ...(latest.previews ?? current?.previews
+            ? { previews: latest.previews ?? current?.previews }
+            : {}),
         }));
       } catch {
         // Keep the currently displayed avatar if the preview refresh is unavailable.
@@ -1485,7 +1487,7 @@ export default function App() {
   // A renewed Cloudinary signature/query is still the same photo. Use the
   // stable asset path (including its version) to identify an actual image change.
   const avatarAssetKey = avatarUri
-    ? avatarUri.split(/[?#]/, 1)[0].replace(/\/s--[^/]+--\//g, "")
+    ? (avatarUri.split(/[?#]/, 1)[0] ?? "").replace(/\/s--[^/]+--\//g, "")
     : null;
   // Keep the latest signed URL for expiry handling, while keeping the native
   // Image instance tied to the underlying asset rather than its signed URL.
