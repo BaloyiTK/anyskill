@@ -2377,12 +2377,16 @@ export function ProviderJobScreen(p: Props) {
             <Secondary label="Request corrections" onPress={() => { if (!jobActionBusy && completionReviewNote.trim().length >= 10) void reviewCompletion(journeyScreen.requestId, submission.id, false); }} />
           </View>) : null}
 
-          {!journeyScreen?.isCancelled ? <Pressable onPress={() => setContactDrawerOpen(true)} style={{ backgroundColor: "#176B55", borderRadius: 15, minHeight: 55, alignItems: "center", justifyContent: "center", marginTop: 16 }}>
-            <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "900" }}>Open service chat</Text>
-          </Pressable>
-          <Pressable onPress={() => journeyScreen && cancelSeekerJourney(journeyScreen.requestId, journeyScreen.title)} style={{ borderWidth: 1, borderColor: "#E7C6C3", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 14, backgroundColor: "#FFF9F8" }}>
-            <Text style={{ color: "#B42318", fontWeight: "900" }}>Cancel service</Text>
-          </Pressable> : null}
+          {!journeyScreen?.isCancelled ? (
+            <>
+              <Pressable onPress={() => setContactDrawerOpen(true)} style={{ backgroundColor: "#176B55", borderRadius: 15, minHeight: 55, alignItems: "center", justifyContent: "center", marginTop: 16 }}>
+                <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "900" }}>Open service chat</Text>
+              </Pressable>
+              <Pressable onPress={() => journeyScreen && cancelSeekerJourney(journeyScreen.requestId, journeyScreen.title)} style={{ borderWidth: 1, borderColor: "#E7C6C3", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 14, backgroundColor: "#FFF9F8" }}>
+                <Text style={{ color: "#B42318", fontWeight: "900" }}>Cancel service</Text>
+              </Pressable>
+            </>
+          ) : null}
         </ScrollView>
       </View>
     </Modal>
