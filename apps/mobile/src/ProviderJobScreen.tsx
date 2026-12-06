@@ -1247,7 +1247,7 @@ export function ProviderJobScreen(p: Props) {
         const fileSize = browserBlob?.size ?? file?.size ?? asset.fileSize ?? 0;
         const extension = fileName.split(".").pop()?.toLowerCase();
         const extensionMime: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
-        const mime = [file.type, asset.mimeType, extensionMime[extension ?? ""]]
+        const mime = [browserBlob?.type, file?.type, asset.mimeType, extensionMime[extension ?? ""]]
           .map((value) => value?.toLowerCase().split(";")[0]?.trim())
           .find((value) => value && ["image/jpeg", "image/png", "image/webp"].includes(value));
         if (!mime) throw new Error("Only JPEG, PNG and WebP images are supported.");
