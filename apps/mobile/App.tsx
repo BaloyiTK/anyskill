@@ -1482,7 +1482,13 @@ export default function App() {
   const identityStatus = identity?.status ?? "not_started";
   const identityCaseStatus = (identity?.latestCase?.status ?? identityStatus).toLowerCase();
   const avatarUri = identity?.previews?.ID_SELFIE ?? null;
-  // Keep the Image source object stable between unrelated app renders.
+  // A renewed Cloudinary signature/query is still the same photo. Use the
+  // stable asset path (including its version) to identify an actual image change.
+  const avatarAssetKey = avatarUri
+    ? avatarUri.split(/[?#]/, 1)[0].replace(/\/s--[^/]+--\//g, "")
+    : null;
+  // Keep the latest signed URL for expiry handling, while keeping the native
+  // Image instance tied to the underlying asset rather than its signed URL.
   const avatarImageSource = useMemo(
     () => (avatarUri ? { uri: avatarUri } : null),
     [avatarUri],
@@ -1511,7 +1517,7 @@ export default function App() {
           style={s.headerAvatar}
         >
           {avatarImageSource
-            ? <Image source={avatarImageSource} style={s.headerAvatarImage} resizeMode="cover" accessibilityLabel="Your profile photo" />
+            ? <Image key={avatarAssetKey ?? "profile-photo"} source={avatarImageSource} style={s.headerAvatarImage} resizeMode="cover" fadeDuration={0} accessibilityLabel="Your profile photo" />
             : <Text style={s.headerAvatarText}>{(account.email?.trim()?.[0] ?? "U").toUpperCase()}</Text>}
         </Pressable>
         <View pointerEvents="none" accessibilityLabel={verified ? "Identity verified" : "Identity not verified"} style={[s.identityAvatarBadge, verified ? s.identityAvatarBadgeVerified : s.identityAvatarBadgeUnverified]}>
