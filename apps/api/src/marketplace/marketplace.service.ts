@@ -667,9 +667,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         : {};
       const firstName = typeof seekerProfile.firstName === "string" ? seekerProfile.firstName.trim() : "";
       const lastName = typeof seekerProfile.lastName === "string" ? seekerProfile.lastName.trim() : "";
-      // The mandatory live identity selfie is the user's AnySkill avatar.
-      // Return a short-lived signed URL; never expose private identity-document files.
-      const selfiePreview = request.seekerId && seeker?.identityVerification === "VERIFIED"
+      // Reuse the profile photo URL already saved in the Seeker's profile.
+      // The verified identity selfie is only a fallback for older profiles
+      // that do not yet have a saved profilePhotoUrl.
+      const savedProfilePhotoUrl = typeof seekerProfile.profilePhotoUrl === "string"
+        ? seekerProfile.profilePhotoUrl.trim()
+        : "";
+      const selfiePreview = !savedProfilePhotoUrl && request.seekerId && seeker?.identityVerification === "VERIFIED"
         ? await this.media.getIdentityPreviewUrl(request.seekerId, "ID_SELFIE")
         : null;
       const distanceKm = providerLocation && request.latitude != null && request.longitude != null
@@ -680,7 +684,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         seeker: {
           firstName,
           lastName,
-          profilePhotoUrl: selfiePreview?.url ?? null,
+          profilePhotoUrl: savedProfilePhotoUrl || selfiePreview?.url || null,
           identityVerified: seeker?.identityVerification === "VERIFIED",
           rating: (() => {
             const group = seekerRatingGroups.find((item) => item.seekerId === request.seekerId);
