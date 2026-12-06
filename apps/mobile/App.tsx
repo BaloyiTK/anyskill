@@ -1845,6 +1845,9 @@ export default function App() {
               const switched = await switchMarketplaceMode("seeker", { deferLocalMode: true });
               if (!switched) return;
               try {
+                // A fresh "Request a skill" action must not reopen a request
+                // previously selected from Activities.
+                setPendingSeekerRequestId(null);
                 // Prepare the Seeker workspace from one authoritative snapshot
                 // before switching away from Home. Optional form data loads after.
                 const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
