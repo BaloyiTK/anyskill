@@ -3,6 +3,7 @@ import { ContentLoader } from "./ContentLoader";
 import type { ReactNode } from "react";
 import * as Notifications from "expo-notifications";
 import * as ImagePicker from "expo-image-picker";
+import { File, UploadType } from "expo-file-system";
 import * as Location from "expo-location";
 import { resolveJobLocationLabel } from "./job-location-geocoding";
 import { MapPinPicker } from "./MapPinPicker";
@@ -1233,23 +1234,69 @@ export function ProviderJobScreen(p: Props) {
     if (result.canceled) return;
     setUploadingRequestImages(true); setError(""); setNotice("");
     try {
-      for (const file of result.assets) {
-        const mime = file.mimeType ?? "image/jpeg";
-        if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) throw new Error("Only JPEG, PNG and WebP images are supported.");
-        const size = file.fileSize ?? 0;
-        if (!size || size > 10 * 1024 * 1024) throw new Error("Each image must be no larger than 10 MB.");
-        const reservation = await apiRequest<{assetId:string;cloudName:string;apiKey:string;timestamp:number;signature:string;publicId:string;assetFolder:string}>("/marketplace/media/uploads", {
-          method: "POST", body: JSON.stringify({ fileName: file.fileName ?? "service-request-image", contentType: mime, sizeBytes: size, purpose: "SERVICE_REQUEST_IMAGE" }),
+      for (const asset of result.assets) {
+        // Match the native File upload transport used by onboarding. React
+        // Native fetch(FormData) was failing before Cloudinary returned a response.
+        const file = new File(asset.uri);
+        const fileName = asset.fileName ?? file.name ?? "service-request-image.jpg";
+        const extension = fileName.split(".").pop()?.toLowerCase();
+        const extensionMime: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+        const mime = [file.type, asset.mimeType, extensionMime[extension ?? ""]]
+          .map((value) => value?.toLowerCase().split(";")[0]?.trim())
+          .find((value) => value && ["image/jpeg", "image/png", "image/webp"].includes(value));
+        if (!mime) throw new Error("Only JPEG, PNG and WebP images are supported.");
+        if (!Number.isFinite(file.size) || file.size < 1) throw new Error("The selected image could not be read.");
+        if (file.size > 10 * 1024 * 1024) throw new Error("Each image must be no larger than 10 MB.");
+
+        const reservation = await apiRequest<{
+          assetId: string; cloudName: string; apiKey: string; timestamp: number;
+          signature: string; publicId: string; assetFolder: string; maxBytes: number;
+        }>("/marketplace/media/uploads", {
+          method: "POST",
+          body: JSON.stringify({ fileName, contentType: mime, sizeBytes: file.size, purpose: "SERVICE_REQUEST_IMAGE" }),
         }, true);
-        const body = new FormData();
-        body.append("file", { uri: file.uri, name: file.fileName ?? "service-request-image", type: mime } as unknown as Blob);
-        body.append("api_key", reservation.apiKey); body.append("timestamp", String(reservation.timestamp)); body.append("signature", reservation.signature);
-        body.append("public_id", reservation.publicId); body.append("asset_folder", reservation.assetFolder);
-        body.append("overwrite", "false"); body.append("unique_filename", "false"); body.append("use_filename", "false");
-        const uploaded = await fetch("https://api.cloudinary.com/v1_1/" + reservation.cloudName + "/image/authenticated", { method: "POST", body });
-        if (!uploaded.ok) { const detail = await uploaded.json().catch(() => ({})); throw new Error(detail.error?.message ?? "Cloudinary upload failed."); }
-        await apiRequest("/marketplace/media/uploads/confirm", { method: "POST", body: JSON.stringify({ assetId: reservation.assetId }) }, true);
-        setRequestImageAssets((current) => [...current, { id: reservation.assetId, name: file.fileName ?? "Related image", uri: file.uri, contentType: mime, sizeBytes: size }]);
+        if (file.size > reservation.maxBytes) throw new Error("The selected image exceeds the 10 MB upload limit.");
+        if (!reservation.cloudName?.trim() || !reservation.apiKey?.trim() || !reservation.signature?.trim()) {
+          throw new Error("The secure upload configuration is incomplete. Please contact support.");
+        }
+
+        const upload = await file.upload(
+          `https://api.cloudinary.com/v1_1/${reservation.cloudName}/image/upload`,
+          {
+            httpMethod: "POST",
+            uploadType: UploadType.MULTIPART,
+            fieldName: "file",
+            mimeType: mime,
+            parameters: {
+              api_key: reservation.apiKey,
+              timestamp: String(reservation.timestamp),
+              signature: reservation.signature,
+              public_id: reservation.publicId,
+              folder: reservation.assetFolder,
+              type: "authenticated",
+              overwrite: "false",
+              unique_filename: "false",
+              use_filename: "false",
+            },
+          },
+        );
+        if (upload.status < 200 || upload.status >= 300) {
+          let detail = "";
+          try {
+            const parsed = JSON.parse(upload.body) as { error?: { message?: string } };
+            detail = parsed.error?.message ?? "";
+          } catch {
+            detail = upload.body;
+          }
+          throw new Error(detail || `Cloudinary rejected the upload (HTTP ${upload.status}). Please try again.`);
+        }
+
+        await apiRequest("/marketplace/media/uploads/confirm", {
+          method: "POST", body: JSON.stringify({ assetId: reservation.assetId }),
+        }, true);
+        setRequestImageAssets((current) => [...current, {
+          id: reservation.assetId, name: fileName, uri: asset.uri, contentType: mime, sizeBytes: file.size,
+        }]);
       }
       setNotice("Related images uploaded securely.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not upload request images."); }
