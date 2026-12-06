@@ -1313,7 +1313,7 @@ export function ProviderJobScreen(p: Props) {
           method: "POST", body: JSON.stringify({ assetId: reservation.assetId }),
         }, true);
         setRequestImageAssets((current) => [...current, {
-          id: reservation.assetId, name: fileName, uri: asset.uri, contentType: mime, sizeBytes: file.size,
+          id: reservation.assetId, name: fileName, uri: asset.uri, contentType: mime, sizeBytes: fileSize,
         }]);
       }
       setNotice("Related images uploaded securely.");
