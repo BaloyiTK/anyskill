@@ -563,7 +563,14 @@ export default function App() {
     const refreshIdentityPreview = async () => {
       try {
         const status = await apiRequest<IdentitySummary>("/identity-verification/status", {}, true);
-        setIdentity(status);
+        setIdentity((current) => {
+          // A background status response must not erase a working avatar when
+          // the preview is temporarily omitted by the identity endpoint.
+          const previews = status.previews?.ID_SELFIE
+            ? status.previews
+            : current?.previews;
+          return { ...status, ...(previews ? { previews } : {}) };
+        });
       } catch {
         // Keep the last working avatar if a background refresh is temporarily unavailable.
       }
