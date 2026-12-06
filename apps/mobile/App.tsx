@@ -606,7 +606,9 @@ export default function App() {
             return current;
           }
 
-          const previews = currentPreviews ?? refreshedPreviews;
+          const previews = refreshedPreviews?.ID_SELFIE
+            ? refreshedPreviews
+            : currentPreviews ?? refreshedPreviews;
           return {
             ...identityStatus,
             ...(previews ? { previews } : {}),
