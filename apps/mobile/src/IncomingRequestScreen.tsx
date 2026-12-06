@@ -25,6 +25,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
   const [request, setRequest] = useState<IncomingRequest | null>(null);
   const [requestImageUrls, setRequestImageUrls] = useState<string[]>([]);
+  const [selectedRequestImageUrl, setSelectedRequestImageUrl] = useState<string | null>(null);
   const requestImageUrlCacheRef = useRef(new Map<string, string>());
   const [resolvedRequestId, setResolvedRequestId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -178,7 +179,9 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
           <Text style={styles.title}>{request.title}</Text>
           <Text style={styles.description}>{request.description}</Text>
           {requestImageUrls.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9, paddingTop: 13 }}>
-            {requestImageUrls.map((url, index) => <Image key={url + index} source={{ uri: url }} style={{ width: 112, height: 96, borderRadius: 11, backgroundColor: "#EAF0EC" }} resizeMode="cover" />)}
+            {requestImageUrls.map((url, index) => <Pressable key={url + index} accessibilityRole="button" accessibilityLabel={`View request image ${index + 1} full screen`} onPress={() => setSelectedRequestImageUrl(url)} style={{ borderRadius: 11, overflow: "hidden" }}>
+              <Image source={{ uri: url }} style={{ width: 112, height: 96, backgroundColor: "#EAF0EC" }} resizeMode="cover" />
+            </Pressable>)}
           </ScrollView> : null}
           <View style={styles.rule} />
           <Text style={styles.meta}>FROM  {request.seeker.firstName || "Skill Seeker"} {request.seeker.lastName || ""}</Text>
@@ -210,11 +213,23 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       {error && !accepted ? <View style={styles.errorArea}><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Pressable accessibilityRole="button" onPress={() => setRefreshTrigger((value) => value + 1)} style={styles.retry}><Text style={styles.retryText}>RETRY</Text></Pressable></View> : null}
       <Text style={styles.footnote}>Only accept if you are available and able to provide this service.</Text>
     </ScrollView>
+  </Modal>
+  <Modal visible={selectedRequestImageUrl !== null} transparent animationType="fade" onRequestClose={() => setSelectedRequestImageUrl(null)} statusBarTranslucent>
+    <View style={styles.imageViewer}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close full-screen image" onPress={() => setSelectedRequestImageUrl(null)} style={styles.imageViewerClose}>
+        <Text style={styles.imageViewerCloseText}>×</Text>
+      </Pressable>
+      {selectedRequestImageUrl ? <Image source={{ uri: selectedRequestImageUrl }} style={styles.imageViewerImage} resizeMode="contain" /> : null}
+    </View>
   </Modal>;
 }
 
 const styles = StyleSheet.create({
   screen:{flex:1,backgroundColor:"#123F32",paddingHorizontal:12,paddingTop:12,paddingBottom:34,justifyContent:"center"},
+  imageViewer:{flex:1,backgroundColor:"rgba(0,0,0,0.96)",alignItems:"center",justifyContent:"center"},
+  imageViewerImage:{width:"100%",height:"100%"},
+  imageViewerClose:{position:"absolute",top:24,right:18,zIndex:2,width:44,height:44,borderRadius:22,backgroundColor:"#FFFFFF24",alignItems:"center",justifyContent:"center"},
+  imageViewerCloseText:{color:"#FFFFFF",fontSize:32,lineHeight:36,fontWeight:"400"},
   eyebrow:{color:"#BFE8D0",fontSize:11,fontWeight:"900",letterSpacing:2,textAlign:"center"},
   pulse:{width:86,height:86,borderRadius:43,backgroundColor:"#FFFFFF1C",alignSelf:"center",alignItems:"center",justifyContent:"center",marginTop:28,marginBottom:24,borderWidth:1,borderColor:"#FFFFFF55"},
   pulseIcon:{color:"#FFFFFF",fontSize:40,fontWeight:"800"},
