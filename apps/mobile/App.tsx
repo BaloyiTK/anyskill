@@ -600,12 +600,13 @@ export default function App() {
       try {
         const latest = await apiRequest<IdentitySummary>("/identity-verification/status", {}, true);
         if (cancelled) return;
-        setIdentity((current) => ({
-          ...latest,
-          ...(latest.previews ?? current?.previews
-            ? { previews: latest.previews ?? current?.previews }
-            : {}),
-        }));
+        setIdentity((current) => {
+          const previews = latest.previews ?? current?.previews;
+          return {
+            ...latest,
+            ...(previews ? { previews } : {}),
+          };
+        });
       } catch {
         // Keep the currently displayed avatar if the preview refresh is unavailable.
       }
