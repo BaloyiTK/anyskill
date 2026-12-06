@@ -84,9 +84,18 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         const result = await apiRequest<{ items: IncomingRequest[] }>("/marketplace/incoming-requests", {}, true);
         if (!active || actionInProgressRef.current) return;
         const found = result.items.find((item) => item.id === requestId && item.status === "OPEN" && !item.alreadyResponded);
-        setRequest(found ?? null);
+        setRequest((current) => {
+          if (!found) return null;
+          // Keep the current signed selfie URL stable between 5-second list polls.
+          // Replace it only when there is no current URL or the current image failed.
+          const currentPhoto = current?.id === found.id ? current.seeker.profilePhotoUrl : null;
+          const keepCurrentPhoto = currentPhoto && photoFailedUrl !== currentPhoto;
+          return keepCurrentPhoto
+            ? { ...found, seeker: { ...found.seeker, profilePhotoUrl: currentPhoto } }
+            : found;
+        });
         setResolvedRequestId(requestId);
-        setError(found ? "" : "This request is no longer available. AnySkill has refreshed your incoming requests.");
+        setError(found ? "" : "This request is no longer open for a response. It may have expired, been cancelled, or been assigned to another Provider. Your incoming requests have been refreshed.");
       } catch (e) {
         if (!active || actionInProgressRef.current) return;
         setResolvedRequestId(requestId);
