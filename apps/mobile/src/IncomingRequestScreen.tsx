@@ -59,6 +59,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const [secondsRemaining, setSecondsRemaining] = useState(0);
   const [accepted, setAccepted] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [photoFailedForRequestId, setPhotoFailedForRequestId] = useState<string | null>(null);
   const acceptedRef = useRef(false);
   const actionInProgressRef = useRef(false);
   const pollInFlightRef = useRef(false);
@@ -214,10 +215,13 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
         {request ? <>
           <View style={styles.seekerCard}>
-            {request.seeker.profilePhotoUrl ? (
-              <Image source={{ uri: request.seeker.profilePhotoUrl }} style={styles.avatar} />
+            {request.seeker.profilePhotoUrl && photoFailedForRequestId !== request.id ? (
+              <Image source={{ uri: request.seeker.profilePhotoUrl }} style={styles.avatar} onError={() => setPhotoFailedForRequestId(request.id)} />
             ) : (
-              <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarInitials}>{initials}</Text></View>
+              <View style={[styles.avatar, styles.avatarFallback]}>
+                <View style={styles.avatarHead} />
+                <View style={styles.avatarBody} />
+              </View>
             )}
             <Text style={styles.seekerName}>{seekerName}</Text>
             {request.seeker.rating?.isRated ? (
@@ -357,8 +361,9 @@ const styles = StyleSheet.create({
   newBadgeText: { color: "#21865B", fontSize: 10, fontWeight: "900", letterSpacing: 0.7 },
   seekerCard: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 20, alignItems: "center", borderWidth: 1, borderColor: "#E8EDE9" },
   avatar: { width: 78, height: 78, borderRadius: 39, backgroundColor: "#DCE9E1" },
-  avatarFallback: { alignItems: "center", justifyContent: "center" },
-  avatarInitials: { color: "#245C46", fontSize: 25, fontWeight: "900" },
+  avatarFallback: { alignItems: "center", justifyContent: "flex-end", overflow: "hidden", paddingTop: 16 },
+  avatarHead: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#8BA99A" },
+  avatarBody: { width: 48, height: 25, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#8BA99A", marginTop: 5 },
   seekerName: { color: "#172B23", fontSize: 19, fontWeight: "900", marginTop: 10 },
   ratingRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 5 },
   star: { color: "#D99A24", fontSize: 17 },
