@@ -294,7 +294,6 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
                   {expired ? "Expired" : `${Math.floor(secondsRemaining / 60)}:${String(secondsRemaining % 60).padStart(2, "0")}`}
                 </Text>
               </View>
-              <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${Math.max(0, Math.min(100, request.responseDeadlineAt ? secondsRemaining / Math.max(1, Math.ceil((new Date(request.responseDeadlineAt).getTime() - new Date(request.createdAt).getTime()) / 1000)) * 100 : 0))}%` }]} /></View>
             </View>
           ) : null}
 
