@@ -241,6 +241,7 @@ export function ProviderJobScreen(p: Props) {
   const [category, setCategory] = useState("");
   const [skillSuggestions, setSkillSuggestions] = useState<Array<{name:string;providerCount:number}>>([]);
   const [skillQuery, setSkillQuery] = useState("");
+  const [skillDropdownOpen, setSkillDropdownOpen] = useState(false);
   const [skillBusy, setSkillBusy] = useState(false);
   const [instructions, setInstructions] = useState("");
   const [description, setDescription] = useState("");
@@ -1893,15 +1894,34 @@ export function ProviderJobScreen(p: Props) {
         {!p.verified && <View style={s.notice}><Text style={s.noticeTitle}>Verification required to publish</Text><Text style={s.noticeText}>You can prepare your request now. Identity verification is required before it can be published.</Text></View>}
 
         <Text style={s.label}>Which service do you need?</Text>
-        <TextInput value={skillQuery} onChangeText={(value) => { setSkillQuery(value); setCategory(""); }} maxLength={100} placeholder="Search services..." style={s.input} />
-        <Text style={s.helper}>Choose the service that best matches the work.</Text>
-        <View style={s.skillChipRow}>
-          {skillSuggestions.slice(0, 8).map((skill) => <Pressable key={skill.name} onPress={() => { setCategory(skill.name); setSkillQuery(displaySkillName(skill.name)); }} style={[s.skillChip, category.toLowerCase() === skill.name.toLowerCase() && s.skillChipActive]}>
-            <Text style={[s.skillChipText, category.toLowerCase() === skill.name.toLowerCase() && s.skillChipTextActive]}>{displaySkillName(skill.name)}</Text>
-          </Pressable>)}
+        <View style={{ position: "relative", zIndex: 5 }}>
+          <TextInput
+            value={skillQuery}
+            onFocus={() => setSkillDropdownOpen(true)}
+            onChangeText={(value) => { setSkillQuery(value); setCategory(""); setSkillDropdownOpen(true); }}
+            maxLength={100}
+            placeholder="Search and select a service..."
+            style={s.input}
+            accessibilityLabel="Search services"
+          />
+          {skillDropdownOpen ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, marginTop: 5, maxHeight: 220, overflow: "hidden" }}>
+            <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+              {skillSuggestions.length ? skillSuggestions.slice(0, 20).map((skill) => <Pressable
+                key={skill.name}
+                onPress={() => { setCategory(skill.name); setSkillQuery(displaySkillName(skill.name)); setSkillDropdownOpen(false); }}
+                style={{ paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+              >
+                <Text style={{ color: "#15251E", fontSize: 13, fontWeight: "700" }}>{displaySkillName(skill.name)}</Text>
+                <Text style={{ color: "#718078", fontSize: 10 }}>{skill.providerCount} {skill.providerCount === 1 ? "Provider" : "Providers"}</Text>
+              </Pressable>) : <Text style={{ color: "#718078", fontSize: 12, padding: 14 }}>{skillQuery.trim().length >= 2 ? "No matching services found." : "Start typing to search services."}</Text>}
+              {skillQuery.trim().length >= 2 && !skillSuggestions.some((skill) => skill.name.toLowerCase() === skillQuery.trim().toLowerCase()) ?
+                <Pressable onPress={() => { setSkillDropdownOpen(false); void addSkill(); }} disabled={skillBusy} style={{ paddingHorizontal: 14, paddingVertical: 12, backgroundColor: "#F3F8F4" }}>
+                  <Text style={s.addSkillText}>{skillBusy ? "Checking skill..." : `＋ Use “${skillQuery.trim()}”`}</Text>
+                </Pressable> : null}
+            </ScrollView>
+          </View> : null}
         </View>
-        {skillQuery.trim().length >= 2 && !skillSuggestions.some((skill) => skill.name.toLowerCase() === skillQuery.trim().toLowerCase()) ?
-          <Pressable onPress={() => void addSkill()} disabled={skillBusy} style={s.addSkillButton}><Text style={s.addSkillText}>{skillBusy ? "Adding..." : "Add skill"}</Text></Pressable> : null}
+        <Text style={s.helper}>Search the skill catalogue and select a matching service from the dropdown.</Text>
         {category ? <Text style={s.selectedSkill}>Selected: {displaySkillName(category)}</Text> : null}
 
         <Text style={s.label}>Describe the work</Text>
