@@ -46,7 +46,7 @@ function getSkillProviderLabel(category: string) {
   return labels[category.trim().toLocaleLowerCase("en-ZA")] ?? `${category} Provider`;
 }
 
-export function IncomingRequestScreen({ platformHeader, requestId, onClose, onExpired, onAccepted }: Props) {
+export function IncomingRequestScreen({ platformHeader, requestId, onClose, onUnavailable, onExpired, onAccepted }: Props) {
   const insets = useSafeAreaInsets();
   const alertPlayer = useAudioPlayer(require("../assets/sounds/incoming_request.wav"));
 
@@ -94,8 +94,12 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
             ? { ...found, seeker: { ...found.seeker, profilePhotoUrl: currentPhoto } }
             : found;
         });
+        if (!found) {
+          onUnavailable(requestId);
+          return;
+        }
         setResolvedRequestId(requestId);
-        setError(found ? "" : "This request is no longer open for a response. It may have expired, been cancelled, or been assigned to another Provider. Your incoming requests have been refreshed.");
+        setError("");
       } catch (e) {
         if (!active || actionInProgressRef.current) return;
         setResolvedRequestId(requestId);
@@ -208,7 +212,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const providerSkillLabel = request ? getSkillProviderLabel(request.skillCategory) : "";
 
   return <>
-    <Modal visible={Boolean(requestId && resolvedRequestId === requestId)} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { if (!accepted) onClose(); }} statusBarTranslucent>
+    <Modal visible={Boolean(requestId && request && resolvedRequestId === requestId)} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { if (!accepted) onClose(); }} statusBarTranslucent>
       <ScrollView style={styles.scroll} contentContainerStyle={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 18) + 24 }]} showsVerticalScrollIndicator={false}>
         {platformHeader}
         <View style={styles.pageHeading}>
