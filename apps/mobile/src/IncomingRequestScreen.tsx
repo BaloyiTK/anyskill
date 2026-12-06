@@ -395,8 +395,6 @@ const styles = StyleSheet.create({
   deadlineHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   deadlineLabel: { color: "#245C46", fontSize: 12, fontWeight: "800" },
   deadlineTime: { color: "#245C46", fontSize: 21, fontWeight: "900", fontVariant: ["tabular-nums"] },
-  progressTrack: { height: 5, borderRadius: 4, backgroundColor: "#D2DFD6", overflow: "hidden", marginTop: 10 },
-  progressFill: { height: 5, borderRadius: 4, backgroundColor: "#27865A" },
   expired: { color: "#A12D2D" },
   acceptedState: { alignItems: "center", gap: 12, marginTop: 16, padding: 18, backgroundColor: "#245C46", borderRadius: 16 },
   acceptedText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800", textAlign: "center", lineHeight: 20 },
