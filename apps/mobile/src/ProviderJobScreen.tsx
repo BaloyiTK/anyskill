@@ -148,11 +148,17 @@ export function ProviderJobScreen(p: Props) {
   const [autoOpenedOfferIds, setAutoOpenedOfferIds] = useState<string[]>([]);
   const [showProviderProfile, setShowProviderProfile] = useState(false);
   const [journeyScreen, setJourneyScreen] = useState<SeekerJourneyScreen | null>(() => {
+    const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
     const selected = p.initialSeekerRequestId
-      ? p.initialSeekerRequests?.find((request) => request.id === p.initialSeekerRequestId)
+      ? p.initialSeekerRequests?.find((request) => request.id === p.initialSeekerRequestId
+        && request.status !== "CANCELLED"
+        && !!request.jobEngagement
+        && activeStatuses.includes(request.jobEngagement.status))
       : null;
-    const active = selected ?? p.initialSeekerRequests?.find((request) => request.jobEngagement
-      && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED", "COMPLETED", "CANCELLED"].includes(request.jobEngagement.status));
+    const active = selected ?? p.initialSeekerRequests?.find((request) =>
+      request.status !== "CANCELLED"
+      && !!request.jobEngagement
+      && activeStatuses.includes(request.jobEngagement.status));
     return buildSeekerJourney(active);
   });
   const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string}|null>(() => {
