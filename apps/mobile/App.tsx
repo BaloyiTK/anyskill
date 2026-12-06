@@ -556,6 +556,22 @@ export default function App() {
   // Provider approvals can be completed by an administrator while the app is
   // already open. Refresh role and identity state on the Home tab so a Provider
   // account moves into its Provider dashboard without requiring sign-out.
+  // Identity selfie URLs are short-lived Cloudinary signatures. Refresh the shared
+  // header avatar before its URL expires for both Seeker and Provider Home.
+  useEffect(() => {
+    if (!account) return;
+    const refreshIdentityPreview = async () => {
+      try {
+        const status = await apiRequest<IdentitySummary>("/identity-verification/status", {}, true);
+        setIdentity(status);
+      } catch {
+        // Keep the last working avatar if a background refresh is temporarily unavailable.
+      }
+    };
+    const interval = setInterval(() => { void refreshIdentityPreview(); }, 4 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [account?.id]);
+
   useEffect(() => {
     if (!account || account.initialMode !== "PROVIDER" || screen !== "dashboard" || activeTab !== "home") return;
     let cancelled = false;
