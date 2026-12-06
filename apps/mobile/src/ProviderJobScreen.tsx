@@ -1935,9 +1935,7 @@ export function ProviderJobScreen(p: Props) {
             <Secondary label="Use my current location" onPress={() => { setEditingLocation(false); void useCurrentJobLocation(); }} disabled={locationBusy} />
           </> : null}
           {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null && editingLocation ? <Secondary label="Use saved Home Location" onPress={useSavedHomeLocation} /> : null}
-          {deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? <View style={{ marginTop: 12, borderRadius: 14, overflow: "hidden" }}>
-            <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={requestLatitude} selectedLongitude={requestLongitude} showCoordinates={false} onSelect={(lat, lon) => { void selectJobCoordinates(lat, lon); }} />
-          </View> : null}
+
         </View>
 
         {deliveryMode !== "REMOTE" ? <>
@@ -1981,9 +1979,7 @@ export function ProviderJobScreen(p: Props) {
             <Pressable onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
           </View>
           <Text style={s.body}>{deliveryMode === "REMOTE" ? "No physical location required" : location || "Location unavailable"}</Text>
-          {deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? <View style={{ marginTop: 12, borderRadius: 14, overflow: "hidden" }}>
-            <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={requestLatitude} selectedLongitude={requestLongitude} readOnly showCoordinates={false} onSelect={() => undefined} />
-          </View> : null}
+
         </View>
         <View style={s.offerCard}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
