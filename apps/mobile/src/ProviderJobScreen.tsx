@@ -152,8 +152,11 @@ export function ProviderJobScreen(p: Props) {
     const selected = p.initialSeekerRequestId
       ? p.initialSeekerRequests?.find((request) => request.id === p.initialSeekerRequestId)
       : null;
-    const active = selected ?? p.initialSeekerRequests?.find((request) => request.jobEngagement
-      && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED", "COMPLETED", "CANCELLED"].includes(request.jobEngagement.status));
+    const active = selected ?? p.initialSeekerRequests?.find((request) =>
+      request.status !== "CANCELLED"
+      && request.jobEngagement
+      && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status),
+    );
     return buildSeekerJourney(active);
   });
   const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string}|null>(() => {
