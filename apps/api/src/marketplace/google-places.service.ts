@@ -127,11 +127,23 @@ export class GooglePlacesService {
     if (!response.ok) throw new BadGatewayException("Google reverse geocoding failed.");
     const payload = await response.json() as {
       status?: string;
-      results?: Array<{ formatted_address?: string }>;
+      results?: Array<{
+        formatted_address?: string;
+        address_components?: Array<{ long_name?: string; types?: string[] }>;
+      }>;
     };
     if (payload.status === "REQUEST_DENIED" || payload.status === "OVER_QUERY_LIMIT" || payload.status === "UNKNOWN_ERROR") {
       throw new BadGatewayException("Google reverse geocoding is temporarily unavailable.");
     }
-    return { label: payload.results?.[0]?.formatted_address ?? null };
+    const result = payload.results?.[0];
+    const components = result?.address_components ?? [];
+    const component = (...types: string[]) =>
+      components.find((item) => types.some((type) => item.types?.includes(type)))?.long_name?.trim() ?? "";
+    // Return only locality-level components. Never expose route, street number,
+    // premise, subpremise, or the full formatted address in the public area label.
+    const suburb = component("sublocality_level_1", "sublocality", "neighborhood");
+    const city = component("locality", "postal_town", "administrative_area_level_2");
+    const areaLabel = [...new Set([suburb, city].filter(Boolean))].join(", ") || null;
+    return { label: result?.formatted_address ?? null, areaLabel };
   }
 }
