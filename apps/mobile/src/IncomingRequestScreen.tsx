@@ -13,13 +13,13 @@ type IncomingRequest = {
   imageAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}>;
   imageUrls?: string[];
   seeker: { firstName: string; lastName: string; profilePhotoUrl?: string | null; identityVerified: boolean; rating?: { overall: number; reviewCount: number; isRated: boolean } | null };
-  distanceLabel: string | null;
+  distanceKm: number | null;
   alreadyResponded: boolean;
   responseDeadlineAt: string | null;
 };
-type Props = { platformHeader: ReactNode; requestId: string | null; onClose: () => void; onExpired: (requestId: string) => void; onAccepted: (requestId: string) => Promise<void> | void };
+type Props = { platformHeader: ReactNode; requestId: string | null; onClose: () => void; onExpired: (requestId: string) => void; onUnavailable: (requestId: string) => void; onAccepted: (requestId: string) => Promise<void> | void };
 
-export function IncomingRequestScreen({ platformHeader, requestId, onClose, onExpired, onAccepted }: Props) {
+export function IncomingRequestScreen({ platformHeader, requestId, onClose, onExpired, onUnavailable, onAccepted }: Props) {
   const insets = useSafeAreaInsets();
   const alertPlayer = useAudioPlayer(require("../assets/sounds/incoming_request.wav"));
 
@@ -52,7 +52,13 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         const result = await apiRequest<{ items: IncomingRequest[] }>("/marketplace/incoming-requests", {}, true);
         if (!active || actionInProgressRef.current) return;
         const found = result.items.find((item) => item.id === requestId && item.status === "OPEN" && !item.alreadyResponded);
-        if (found?.seeker.profilePhotoUrl) {
+        if (!found) {
+          // Cancellation, closure, withdrawal or any other terminal state ends
+          // this incoming offer. Close it instead of presenting an error screen.
+          onUnavailable(requestId);
+          return;
+        }
+        if (found.seeker.profilePhotoUrl) {
           // Identity preview URLs are signed and expire after five minutes.
           // Keep the current URL stable across five-second detail polls, but
           // renew it every four minutes so the Seeker photo never goes stale.
@@ -89,7 +95,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
           setRequestImageUrls(found?.imageUrls ?? []);
         }
         setResolvedRequestId(requestId);
-        setError(found ? "" : "This request is no longer available. AnySkill has refreshed your incoming requests.");
+        setError("");
       } catch (e) {
         if (!active || actionInProgressRef.current) return;
         setResolvedRequestId(requestId);
@@ -307,7 +313,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               ) : <Text style={styles.ratingMeta}>No Seeker ratings yet</Text>}
             </View>
 
-            {request.location || request.distanceLabel != null ? (
+            {request.location || request.distanceKm != null ? (
               <View style={styles.section}>
                 <Text style={styles.sectionLabel}>SERVICE LOCATION</Text>
                 <View style={styles.locationRow}>
@@ -316,10 +322,9 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
                     <Text style={styles.locationText}>{request.location || "Location details unavailable"}</Text>
                     <Text style={styles.locationHint}>Site location</Text>
                   </View>
-                  {request.distanceLabel != null ? (
+                  {request.distanceKm != null ? (
                     <View style={styles.distanceWrap}>
-                      <Text style={styles.distanceValue}>{request.distanceLabel}</Text>
-                      <Text style={styles.distanceCaption}>approximate distance</Text>
+                      <Text style={styles.distanceValue}>{request.distanceKm < 0.1 ? "<0.1 km away" : request.distanceKm.toFixed(1) + " km away"}</Text>
                     </View>
                   ) : null}
                 </View>
