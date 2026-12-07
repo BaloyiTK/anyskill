@@ -52,6 +52,48 @@ function timeLabel(value?: string | null) {
   return Number.isNaN(date.getTime()) ? "Time not scheduled" : date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
+
+type ActivityIconName = "location" | "date" | "time" | "chevron";
+
+function ActivityMetaIcon({ name }: { name: ActivityIconName }) {
+  const stroke = { borderColor: C.muted, borderWidth: 1.4 } as const;
+
+  if (name === "location") {
+    return (
+      <View style={{ width: 18, height: 18, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: 11, height: 11, borderRadius: 7, borderBottomRightRadius: 2, transform: [{ rotate: "45deg" }], ...stroke, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: C.muted }} />
+        </View>
+      </View>
+    );
+  }
+
+  if (name === "date") {
+    return (
+      <View style={{ width: 14, height: 13, borderRadius: 2, ...stroke, overflow: "hidden" }}>
+        <View style={{ height: 3, borderBottomWidth: 1.2, borderBottomColor: C.muted, flexDirection: "row", justifyContent: "space-evenly" }}>
+          <View style={{ width: 1.2, height: 3, backgroundColor: C.muted }} />
+          <View style={{ width: 1.2, height: 3, backgroundColor: C.muted }} />
+        </View>
+        <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", padding: 2, gap: 2 }}>
+          {[0, 1, 2, 3].map((cell) => <View key={cell} style={{ width: 2, height: 2, borderRadius: 1, backgroundColor: C.muted, opacity: 0.75 }} />)}
+        </View>
+      </View>
+    );
+  }
+
+  if (name === "time") {
+    return (
+      <View style={{ width: 14, height: 14, borderRadius: 7, ...stroke, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ position: "absolute", width: 1.2, height: 4, backgroundColor: C.muted, top: 2.5 }} />
+        <View style={{ position: "absolute", width: 3.5, height: 1.2, backgroundColor: C.muted, top: 6, left: 6.2, transform: [{ rotate: "25deg" }] }} />
+      </View>
+    );
+  }
+
+  return <View style={{ width: 7, height: 7, borderRightWidth: 1.5, borderTopWidth: 1.5, borderColor: C.primary, transform: [{ rotate: "45deg" }] }} />;
+}
+
 export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
   const [items, setItems] = useState<JobRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,21 +179,21 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
             </View>
             <View style={{ marginTop: 12, gap: 9 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Text style={{ width: 18, color: C.muted, fontSize: 14 }}>⌖</Text>
+                <ActivityMetaIcon name="location" />
                 <Text numberOfLines={2} style={{ color: C.muted, fontSize: 12, flex: 1 }}>{job.location || "Location not provided"}</Text>
               </View>
               <View style={{ flexDirection: "row", gap: 22 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-                  <Text style={{ color: C.muted, fontSize: 12 }}>▦</Text>
+                  <ActivityMetaIcon name="date" />
                   <Text style={{ color: C.muted, fontSize: 12 }}>{dateLabel(job.dateTime)}</Text>
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-                  <Text style={{ color: C.muted, fontSize: 12 }}>◷</Text>
+                  <ActivityMetaIcon name="time" />
                   <Text style={{ color: C.muted, fontSize: 12 }}>{timeLabel(job.dateTime)}</Text>
                 </View>
               </View>
             </View>
-            <Text style={{ color: C.primary, fontSize: 11, fontWeight: "800", marginTop: 13 }}>View job details  →</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 13 }}><Text style={{ color: C.primary, fontSize: 11, fontWeight: "800" }}>View job details</Text><ActivityMetaIcon name="chevron" /></View>
           </Pressable>
         );
       })}
