@@ -57,7 +57,7 @@ export class IdentityController {
   @Get("media/:assetId/content")
   @Header("Cache-Control", "private, max-age=3600")
   @Header("X-Content-Type-Options", "nosniff")
-  @Header("Vary", "Authorization")
+  @Header("Vary", "Origin, Authorization")
   async getIdentityImage(
     @CurrentUser() user: AuthenticatedUser,
     @Param("assetId", new ParseUUIDPipe()) assetId: string,
