@@ -8,7 +8,7 @@ import * as Notifications from "expo-notifications";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import {
-  ActivityIndicator, Animated, AppState, Easing, Image, ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable,
+  ActivityIndicator, Animated, AppState, Easing, Image, type ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
