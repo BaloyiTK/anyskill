@@ -7,6 +7,8 @@ import {
   Body,
   BadRequestException,
   Param,
+  Header,
+  StreamableFile,
 } from "@nestjs/common";
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 import { CurrentUser, AuthenticatedUser } from "../auth/current-user.decorator";
@@ -49,6 +51,21 @@ export class IdentityController {
   reportUploadFailure(@CurrentUser() _user: AuthenticatedUser, @Body() dto: IdentityUploadFailureDto) {
     this.media.logIdentityUploadFailure(dto);
     return { received: true };
+  }
+
+  @Get("media/:assetId/content")
+  @Header("Cache-Control", "private, max-age=3600")
+  @Header("X-Content-Type-Options", "nosniff")
+  async getIdentityImage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("assetId") assetId: string,
+  ) {
+    const image = await this.media.getIdentityImageContent(user.id, assetId);
+    return new StreamableFile(image.buffer, {
+      type: image.contentType,
+      disposition: "inline",
+      length: image.buffer.length,
+    });
   }
 
   @Get("status")
