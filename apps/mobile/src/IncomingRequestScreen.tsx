@@ -240,7 +240,6 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
                 <Text style={styles.matchText}>MATCHED TO YOUR SKILL</Text>
               </View>
               <Text style={styles.category}>{request.skillCategory}</Text>
-              <Text style={styles.title}>{request.title}</Text>
               <View style={styles.chips}>
                 <View style={styles.chip}>
                   <Text style={styles.chipText}>
@@ -407,8 +406,7 @@ const styles = StyleSheet.create({
   matchLabel: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 9 },
   matchDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#16804E" },
   matchText: { color: "#176B48", fontSize: 10, fontWeight: "900", letterSpacing: 1 },
-  category: { color: "#64756C", fontSize: 13, fontWeight: "800", letterSpacing: 0.3 },
-  title: { color: "#17251E", fontSize: 25, lineHeight: 31, fontWeight: "900", marginTop: 3 },
+  category: { color: "#17251E", fontSize: 27, lineHeight: 33, fontWeight: "900", letterSpacing: -0.5 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 13 },
   chip: { backgroundColor: "#F1F5F2", borderRadius: 7, paddingHorizontal: 10, paddingVertical: 7 },
   chipText: { color: "#45584D", fontSize: 11, fontWeight: "700" },
