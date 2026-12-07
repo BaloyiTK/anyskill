@@ -397,7 +397,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
     <Modal visible={selectedRequestImageSource !== null} transparent animationType="fade" onRequestClose={() => setSelectedRequestImageSource(null)} statusBarTranslucent>
       <View style={styles.imageViewer}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close full-screen image" onPress={() => setSelectedRequestImageUrl(null)} style={styles.imageViewerClose}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close full-screen image" onPress={() => setSelectedRequestImageSource(null)} style={styles.imageViewerClose}>
           <IncomingIcon name="x" color="#FFFFFF" size={20} />
         </Pressable>
         {selectedRequestImageSource ? <Image source={selectedRequestImageSource} style={styles.imageViewerImage} resizeMode="contain" /> : null}
