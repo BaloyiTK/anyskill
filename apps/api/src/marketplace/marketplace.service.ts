@@ -691,18 +691,29 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         + Math.cos(radians(latitude)) * Math.cos(radians(targetLatitude)) * Math.sin(dLon / 2) ** 2;
       return 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     };
-    const items = requests.slice(0, 20).map(({ providerResponses, seeker, matches, requestImages, ...request }) => {
+    const items = requests.slice(0, 20).map(({ providerResponses, seeker, matches, requestImages, location, latitude, longitude, ...request }) => {
       const profile = seeker?.onboardingDraft?.profile;
       const seekerProfile = profile && typeof profile === "object" && !Array.isArray(profile)
         ? profile as Record<string, unknown>
         : {};
       const firstName = typeof seekerProfile.firstName === "string" ? seekerProfile.firstName.trim() : "";
       const lastName = typeof seekerProfile.lastName === "string" ? seekerProfile.lastName.trim() : "";
-      const distanceKm = providerLocation && request.latitude != null && request.longitude != null
-        ? Math.round(distanceBetween(providerLocation.latitude, providerLocation.longitude, request.latitude, request.longitude) * 10) / 10
+      const exactDistanceKm = providerLocation && latitude != null && longitude != null
+        ? distanceBetween(providerLocation.latitude, providerLocation.longitude, latitude, longitude)
         : null;
+      // Keep matching based on precise coordinates, but disclose only a broad
+      // distance band to the Provider before accepting the request.
+      const distanceLabel = exactDistanceKm == null
+        ? null
+        : exactDistanceKm <= 5 ? "Within 5 km"
+          : exactDistanceKm <= 10 ? "5–10 km"
+            : exactDistanceKm <= 20 ? "10–20 km"
+              : "20+ km";
       return {
         ...request,
+        // Never expose the Seeker's formatted street address or exact service
+        // coordinates in the pre-acceptance incoming-request payload.
+        location: location ? "Approximate service area" : null,
         imageAssets: requestImages,
         seeker: {
           firstName,
@@ -720,8 +731,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             };
           })(),
         },
-        providerLocation,
-        distanceKm,
+        distanceLabel,
         alreadyResponded: providerResponses.length > 0,
         myResponse: providerResponses[0] ?? null,
         responseDeadlineAt: (() => {
