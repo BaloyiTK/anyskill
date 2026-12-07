@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ContentLoader } from "./ContentLoader";
 import { useAudioPlayer } from "expo-audio";
 import type { ReactNode } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { apiRequest } from "./api";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -12,7 +12,7 @@ type IncomingRequest = {
   preferredStartAt: string | null; createdAt: string;
   imageAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}>;
   imageUrls?: string[];
-  seeker: { firstName: string; lastName: string; profilePhotoUrl?: string | null; identityVerified: boolean };
+  seeker: { firstName: string; lastName: string; profilePhotoUrl?: string | null; identityVerified: boolean; rating?: { overall: number; reviewCount: number; isRated: boolean } | null };
   distanceKm: number | null;
   alreadyResponded: boolean;
   responseDeadlineAt: string | null;
@@ -34,6 +34,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const [error, setError] = useState("");
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [secondsRemaining, setSecondsRemaining] = useState(0);
+  const countdownDurationRef = useRef(0);
   const [accepted, setAccepted] = useState(false);
   const acceptedRef = useRef(false);
   const actionInProgressRef = useRef(false);
@@ -110,6 +111,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
     if (!request?.responseDeadlineAt) { setSecondsRemaining(0); return; }
     const update = () => setSecondsRemaining(Math.max(0, Math.ceil((new Date(request.responseDeadlineAt!).getTime() - Date.now()) / 1000)));
     update();
+    countdownDurationRef.current = Math.max(1, Math.ceil((new Date(request.responseDeadlineAt).getTime() - Date.now()) / 1000));
     const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
   }, [request?.responseDeadlineAt]);
@@ -191,121 +193,279 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
     }
   };
 
+  const timerProgress = countdownDurationRef.current > 0
+    ? Math.max(0, Math.min(1, secondsRemaining / countdownDurationRef.current))
+    : 0;
+  const activeTimerSegments = Math.ceil(timerProgress * 12);
+  const seekerFullName = [request?.seeker.firstName, request?.seeker.lastName]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" ");
+
   return <>
     <Modal visible={Boolean(requestId && resolvedRequestId === requestId)} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { if (!accepted) onClose(); }} statusBarTranslucent>
-    <ScrollView contentContainerStyle={[styles.screen, { paddingTop: insets.top + 12 }]}>
-      {platformHeader}
-      <Text style={styles.eyebrow}>ANYSKILL • INCOMING REQUEST</Text>
-      <View style={styles.pulse}><Text style={styles.pulseIcon}>✦</Text></View>
-      <Text style={styles.heading}>A service request is waiting</Text>
-      <Text style={styles.subheading}>A Skill Seeker needs a Provider with your skills.</Text>
-      {loading && !request ? <ContentLoader variant="section" rows={4} /> : null}
-      {request && <>
-        <View style={styles.card}>
-          <Text style={styles.category}>{request.skillCategory.toUpperCase()}</Text>
-          <Text style={styles.title}>{request.title}</Text>
-          <Text style={styles.description}>{request.description}</Text>
-          {requestImageUrls.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9, paddingTop: 13 }}>
-            {requestImageUrls.map((url, index) => <Pressable key={url + index} accessibilityRole="button" accessibilityLabel={`View request image ${index + 1} full screen`} onPress={() => setSelectedRequestImageUrl(url)} style={{ borderRadius: 11, overflow: "hidden" }}>
-              <Image source={{ uri: url }} style={{ width: 112, height: 96, backgroundColor: "#EAF0EC" }} resizeMode="cover" />
-            </Pressable>)}
-          </ScrollView> : null}
-          <View style={styles.rule} />
-          <View style={styles.seekerRow}>
-            {seekerAvatarImageSource
-              ? <Image key={seekerAvatarAssetKey ?? "seeker-profile-photo"} source={seekerAvatarImageSource} style={styles.seekerAvatar} resizeMode="cover" fadeDuration={0} accessibilityLabel="Seeker profile photo" />
-              : <View style={styles.seekerAvatarFallback}><Text style={styles.seekerAvatarFallbackText}>{(request.seeker.firstName?.trim()?.[0] ?? "S").toUpperCase()}</Text></View>}
-            <Text style={styles.meta}>FROM  {request.seeker.firstName || "Skill Seeker"} {request.seeker.lastName || ""}</Text>
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          {platformHeader}
+          <View style={styles.topBar}>
+            <View style={styles.topBarCopy}>
+              <Text style={styles.eyebrow}>INCOMING REQUEST</Text>
+              <Text style={styles.subheading}>A new opportunity matched to your skills</Text>
+            </View>
+            {request?.responseDeadlineAt ? (
+              <View style={styles.timerBlock}>
+                <View style={styles.timerRing}>
+                  {Array.from({ length: 12 }, (_, index) => (
+                    <View key={index} style={[styles.timerSegmentTrack, { transform: [{ rotate: String(index * 30) + "deg" }] }]}>
+                      <View style={[styles.timerSegment, { backgroundColor: index < activeTimerSegments ? (secondsRemaining <= 10 ? "#C43D3D" : "#176B48") : "#E4EAE6" }]} />
+                    </View>
+                  ))}
+                  <View style={styles.timerCenter}>
+                    <Text style={[styles.timerValue, secondsRemaining <= 10 && styles.timerUrgent]}>
+                      {Math.floor(secondsRemaining / 60)}:{String(secondsRemaining % 60).padStart(2, "0")}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.timerCaption}>{expired ? "TIME EXPIRED" : "TIME LEFT"}</Text>
+              </View>
+            ) : null}
           </View>
-          <Text style={styles.meta}>TYPE  {request.deliveryMode}</Text>
-          {request.location ? <Text style={styles.meta}>LOCATION  {request.location}</Text> : null}
-          {request.distanceKm != null ? <Text style={styles.meta}>DISTANCE  {request.distanceKm} km</Text> : null}
-          {request.preferredStartAt ? <Text style={styles.meta}>PREFERRED TIME  {new Date(request.preferredStartAt).toLocaleString()}</Text> : null}
-          {request.responseDeadlineAt ? <Text accessibilityLiveRegion="polite" style={[styles.countdown, expired && styles.expired]}>{expired ? "RESPONSE WINDOW EXPIRED" : `RESPOND WITHIN  ${Math.floor(secondsRemaining / 60)}:${String(secondsRemaining % 60).padStart(2, "0")}`}</Text> : null}
-        </View>
-        {accepted ? <View style={styles.acceptedState}>
-          <ContentLoader variant="compact" rows={2} />
-          <Text style={styles.acceptedText}>Request accepted. Your workspace is being prepared.</Text>
-          {error ? <>
-            <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
-            <Pressable accessibilityRole="button" onPress={() => void retryAcceptedNavigation()} disabled={Boolean(action)} style={styles.retry}>
-              <Text style={styles.retryText}>{action ? "PLEASE WAIT…" : "RETRY"}</Text>
-            </Pressable>
+
+          {loading && !request ? <ContentLoader variant="section" rows={4} /> : null}
+
+          {request ? <>
+            <View style={styles.jobSection}>
+              <View style={styles.matchLabel}>
+                <View style={styles.matchDot} />
+                <Text style={styles.matchText}>MATCHED TO YOUR SKILL</Text>
+              </View>
+              <Text style={styles.category}>{request.skillCategory}</Text>
+              <Text style={styles.title}>{request.title}</Text>
+              <View style={styles.chips}>
+                <View style={styles.chip}>
+                  <Text style={styles.chipText}>
+                    {request.deliveryMode === "ONSITE" ? "On-site service" : request.deliveryMode === "REMOTE" ? "Remote service" : "On-site or remote"}
+                  </Text>
+                </View>
+                {request.preferredStartAt ? (
+                  <View style={styles.chip}>
+                    <Text style={styles.chipText}>
+                      {new Date(request.preferredStartAt).toLocaleString("en-ZA", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+              {request.description?.trim() ? (
+                <View style={styles.descriptionBlock}>
+                  <Text style={styles.sectionLabel}>JOB DESCRIPTION</Text>
+                  <Text style={styles.description}>{request.description}</Text>
+                </View>
+              ) : null}
+            </View>
+
+            {requestImageUrls.length > 0 ? (
+              <View style={styles.section}>
+                <View style={styles.sectionHeadingRow}>
+                  <Text style={styles.sectionTitle}>Work photos</Text>
+                  <Text style={styles.sectionMeta}>{requestImageUrls.length} {requestImageUrls.length === 1 ? "attachment" : "attachments"}</Text>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoStrip}>
+                  {requestImageUrls.map((url, index) => (
+                    <Pressable key={url + index} accessibilityRole="button" accessibilityLabel={"View work photo " + (index + 1) + " full screen"} onPress={() => setSelectedRequestImageUrl(url)} style={styles.photoPressable}>
+                      <Image source={{ uri: url }} style={styles.workPhoto} resizeMode="cover" fadeDuration={0} />
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <Text style={styles.photoHint}>Tap a photo to view it full size</Text>
+              </View>
+            ) : null}
+
+            <View style={styles.seekerSection}>
+              <Text style={styles.sectionLabel}>REQUESTED BY</Text>
+              {seekerAvatarImageSource ? (
+                <Image key={seekerAvatarAssetKey ?? "seeker-profile-photo"} source={seekerAvatarImageSource} style={styles.seekerAvatar} resizeMode="cover" fadeDuration={0} accessibilityLabel="Seeker verified profile photo" />
+              ) : (
+                <View style={styles.seekerAvatarFallback}>
+                  <Text style={styles.seekerAvatarFallbackText}>{(request.seeker.firstName?.trim()?.[0] ?? "S").toUpperCase()}</Text>
+                </View>
+              )}
+              <Text style={styles.seekerName}>{seekerFullName || "Skill Seeker"}</Text>
+              {request.seeker.identityVerified ? (
+                <View style={styles.verifiedRow}>
+                  <Text style={styles.verifiedCheck}>✓</Text>
+                  <Text style={styles.verifiedText}>Identity verified</Text>
+                </View>
+              ) : <Text style={styles.unverifiedText}>Identity not verified</Text>}
+              {request.seeker.rating?.isRated ? (
+                <Text style={styles.ratingText}>
+                  <Text style={styles.ratingStar}>★</Text> {request.seeker.rating.overall.toFixed(1)}
+                  <Text style={styles.ratingMeta}>  ·  {request.seeker.rating.reviewCount} {request.seeker.rating.reviewCount === 1 ? "review" : "reviews"}</Text>
+                </Text>
+              ) : <Text style={styles.ratingMeta}>No Seeker ratings yet</Text>}
+            </View>
+
+            {request.location || request.distanceKm != null ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionLabel}>SERVICE LOCATION</Text>
+                <View style={styles.locationRow}>
+                  <View style={styles.locationIconWrap}><Text style={styles.locationIcon}>⌖</Text></View>
+                  <View style={styles.locationCopy}>
+                    <Text style={styles.locationText}>{request.location || "Location details unavailable"}</Text>
+                    <Text style={styles.locationHint}>Site location</Text>
+                  </View>
+                  {request.distanceKm != null ? (
+                    <View style={styles.distanceWrap}>
+                      <Text style={styles.distanceValue}>{request.distanceKm.toFixed(1)} km</Text>
+                      <Text style={styles.distanceCaption}>away</Text>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
           </> : null}
-        </View> : <View style={styles.actions}>
-          <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("accept")} style={[styles.accept, (Boolean(action) || expired) && styles.disabled]}>
-            <Text style={styles.acceptText}>{action === "accept" ? "ACCEPTING…" : "ACCEPT REQUEST"}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("decline")} style={[styles.decline, (Boolean(action) || expired) && styles.disabled]}>
-            <Text style={styles.declineText}>{action === "decline" ? "DECLINING…" : "DECLINE"}</Text>
-          </Pressable>
-        </View>}
-      </>}
-      {!loading && !request && <Pressable onPress={onClose} style={styles.decline}><Text style={styles.declineText}>CLOSE</Text></Pressable>}
-      {error && !accepted ? <View style={styles.errorArea}><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Pressable accessibilityRole="button" onPress={() => setRefreshTrigger((value) => value + 1)} style={styles.retry}><Text style={styles.retryText}>RETRY</Text></Pressable></View> : null}
-      <Text style={styles.footnote}>Only accept if you are available and able to provide this service.</Text>
-    </ScrollView>
-  </Modal>
-  <Modal visible={selectedRequestImageUrl !== null} transparent animationType="fade" onRequestClose={() => setSelectedRequestImageUrl(null)} statusBarTranslucent>
-    <View style={styles.imageViewer}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close full-screen image" onPress={() => setSelectedRequestImageUrl(null)} style={styles.imageViewerClose}>
-        <Text style={styles.imageViewerCloseText}>×</Text>
-      </Pressable>
-      {selectedRequestImageUrl ? <Image source={{ uri: selectedRequestImageUrl }} style={styles.imageViewerImage} resizeMode="contain" /> : null}
-    </View>
+
+          {accepted ? (
+            <View style={styles.acceptedState}>
+              <ContentLoader variant="compact" rows={2} />
+              <Text style={styles.acceptedText}>Request accepted. Your workspace is being prepared.</Text>
+              {error ? <>
+                <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
+                <Pressable accessibilityRole="button" onPress={() => void retryAcceptedNavigation()} disabled={Boolean(action)} style={styles.retry}>
+                  <Text style={styles.retryText}>{action ? "PLEASE WAIT…" : "RETRY"}</Text>
+                </Pressable>
+              </> : null}
+            </View>
+          ) : null}
+
+          {!loading && !request ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyTitle}>Request unavailable</Text>
+              <Text style={styles.emptyDescription}>{error || "This request is no longer available."}</Text>
+              <Pressable accessibilityRole="button" onPress={onClose} style={styles.closeButton}>
+                <Text style={styles.closeButtonText}>CLOSE</Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {error && !accepted && request ? (
+            <View style={styles.errorArea}>
+              <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
+              <Pressable accessibilityRole="button" onPress={() => setRefreshTrigger((value) => value + 1)} style={styles.retry}>
+                <Text style={styles.retryText}>RETRY</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          <View style={styles.bottomSpace} />
+        </ScrollView>
+
+        {request && !accepted ? (
+          <View style={[styles.actionFooter, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+            <Text style={styles.acceptanceNote}>
+              Accepting confirms the quoted rate. Any final estimate after assessment requires the Seeker’s approval.
+            </Text>
+            <View style={styles.actions}>
+              <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("decline")} style={[styles.decline, (Boolean(action) || expired) && styles.disabled]}>
+                <Text style={styles.declineText}>{action === "decline" ? "DECLINING…" : "DECLINE"}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("accept")} style={[styles.accept, (Boolean(action) || expired) && styles.disabled]}>
+                <Text style={styles.acceptText}>{action === "accept" ? "ACCEPTING…" : "ACCEPT REQUEST"}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+      </View>
+    </Modal>
+
+    <Modal visible={selectedRequestImageUrl !== null} transparent animationType="fade" onRequestClose={() => setSelectedRequestImageUrl(null)} statusBarTranslucent>
+      <View style={styles.imageViewer}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close full-screen image" onPress={() => setSelectedRequestImageUrl(null)} style={styles.imageViewerClose}>
+          <Text style={styles.imageViewerCloseText}>×</Text>
+        </Pressable>
+        {selectedRequestImageUrl ? <Image source={{ uri: selectedRequestImageUrl }} style={styles.imageViewerImage} resizeMode="contain" /> : null}
+      </View>
     </Modal>
   </>;
 }
 
 const styles = StyleSheet.create({
-  screen:{flex:1,backgroundColor:"#123F32",paddingHorizontal:12,paddingTop:12,paddingBottom:34,justifyContent:"center"},
-  imageViewer:{flex:1,backgroundColor:"rgba(0,0,0,0.96)",alignItems:"center",justifyContent:"center"},
-  imageViewerImage:{width:"100%",height:"100%"},
-  imageViewerClose:{position:"absolute",top:24,right:18,zIndex:2,width:44,height:44,borderRadius:22,backgroundColor:"#FFFFFF24",alignItems:"center",justifyContent:"center"},
-  imageViewerCloseText:{color:"#FFFFFF",fontSize:32,lineHeight:36,fontWeight:"400"},
-  eyebrow:{color:"#BFE8D0",fontSize:11,fontWeight:"900",letterSpacing:2,textAlign:"center"},
-  pulse:{width:86,height:86,borderRadius:43,backgroundColor:"#FFFFFF1C",alignSelf:"center",alignItems:"center",justifyContent:"center",marginTop:28,marginBottom:24,borderWidth:1,borderColor:"#FFFFFF55"},
-  pulseIcon:{color:"#FFFFFF",fontSize:40,fontWeight:"800"},
-  heading:{color:"#FFFFFF",fontSize:29,lineHeight:35,fontWeight:"900",textAlign:"center"},
-  subheading:{color:"#D6EADF",fontSize:14,lineHeight:21,textAlign:"center",marginTop:10,marginBottom:24},
-  card:{backgroundColor:"#FFFFFF",borderRadius:22,padding:20},
-  category:{color:"#176B55",fontSize:10,fontWeight:"900",letterSpacing:1.5},
-  title:{color:"#15251E",fontSize:23,lineHeight:29,fontWeight:"900",marginTop:8},
-  description:{color:"#53645B",fontSize:14,lineHeight:21,marginTop:10},
-  rule:{height:1,backgroundColor:"#E1E8E3",marginVertical:16},
-  meta:{color:"#526259",fontSize:11,fontWeight:"700",marginTop:7},
-  seekerRow:{flexDirection:"row",alignItems:"center",gap:10,marginTop:10},
-  seekerAvatar:{width:42,height:42,borderRadius:21,backgroundColor:"#EAF0EC"},
-  seekerAvatarFallback:{width:42,height:42,borderRadius:21,backgroundColor:"#E8F4ED",alignItems:"center",justifyContent:"center"},
-  seekerAvatarFallbackText:{color:"#176B55",fontSize:16,fontWeight:"900"},
-  countdown:{color:"#176B55",fontSize:12,fontWeight:"900",letterSpacing:1,marginTop:18},
-  expired:{color:"#A12D2D"},
-  assessmentChoice:{backgroundColor:"#FFFFFF",borderRadius:18,padding:16,marginTop:14},
-  choiceHeading:{color:"#176B55",fontSize:11,fontWeight:"900",letterSpacing:1},
-  choiceDescription:{color:"#53645B",fontSize:12,lineHeight:18,marginTop:7},
-  choiceOption:{flexDirection:"row",alignItems:"flex-start",gap:10,padding:12,borderWidth:1,borderColor:"#DCE7DF",borderRadius:12,marginTop:10},
-  choiceOptionSelected:{borderColor:"#176B55",backgroundColor:"#F0F8F3"},
-  radio:{width:18,height:18,borderRadius:9,borderWidth:2,borderColor:"#829087",marginTop:2},
-  radioSelected:{borderColor:"#176B55",backgroundColor:"#176B55"},
-  choiceCopy:{flex:1},
-  choiceTitle:{color:"#15251E",fontSize:13,fontWeight:"900"},
-  choiceHint:{color:"#66756D",fontSize:11,lineHeight:16,marginTop:4},
-  feeLabel:{color:"#15251E",fontSize:12,fontWeight:"800",marginTop:14},
-  feeInput:{borderWidth:1,borderColor:"#DCE7DF",borderRadius:10,minHeight:44,paddingHorizontal:12,color:"#15251E",marginTop:6},
-  feeError:{color:"#B42318",fontSize:11,marginTop:5},
-  acceptedState:{alignItems:"center",gap:12,marginTop:20,padding:18,backgroundColor:"#FFFFFF1A",borderRadius:16},
-
-  acceptedText:{color:"#FFFFFF",fontSize:13,fontWeight:"800",textAlign:"center",lineHeight:20},
-
-  actions:{gap:12,marginTop:20},
-  accept:{minHeight:58,borderRadius:16,backgroundColor:"#65D69A",alignItems:"center",justifyContent:"center"},
-  acceptText:{color:"#103B2B",fontSize:14,fontWeight:"900",letterSpacing:1},
-  decline:{minHeight:54,borderRadius:16,borderWidth:1,borderColor:"#FFFFFF88",alignItems:"center",justifyContent:"center",marginTop:12},
-  declineText:{color:"#FFFFFF",fontSize:13,fontWeight:"900",letterSpacing:1},
-  disabled:{opacity:.5},
-  errorArea:{alignItems:"center",marginTop:14},
-  error:{color:"#FFD3D3",fontSize:12,lineHeight:18,textAlign:"center"},
-  retry:{paddingHorizontal:24,paddingVertical:10,marginTop:8,borderRadius:12,borderWidth:1,borderColor:"#FFFFFF88"},
-  retryText:{color:"#FFFFFF",fontSize:11,fontWeight:"900",letterSpacing:1},
-  footnote:{color:"#BFD9CA",fontSize:11,lineHeight:17,textAlign:"center",marginTop:24}
+  screen: { flex: 1, backgroundColor: "#FFFFFF" },
+  scroll: { flex: 1 },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
+  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#E6ECE8" },
+  topBarCopy: { flex: 1 },
+  eyebrow: { color: "#176B48", fontSize: 11, fontWeight: "900", letterSpacing: 1.4 },
+  subheading: { color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 },
+  timerBlock: { alignItems: "center", minWidth: 76 },
+  timerRing: { width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center" },
+  timerSegmentTrack: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center" },
+  timerSegment: { width: 5, height: 9, borderRadius: 3, marginTop: 2 },
+  timerCenter: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  timerValue: { color: "#163D2D", fontSize: 14, fontWeight: "900", fontVariant: ["tabular-nums"] },
+  timerUrgent: { color: "#C43D3D" },
+  timerCaption: { color: "#66756D", fontSize: 9, fontWeight: "800", letterSpacing: 0.8, marginTop: 4 },
+  jobSection: { paddingTop: 20, paddingBottom: 18 },
+  matchLabel: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 9 },
+  matchDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#16804E" },
+  matchText: { color: "#176B48", fontSize: 10, fontWeight: "900", letterSpacing: 1 },
+  category: { color: "#64756C", fontSize: 13, fontWeight: "800", letterSpacing: 0.3 },
+  title: { color: "#17251E", fontSize: 25, lineHeight: 31, fontWeight: "900", marginTop: 3 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 13 },
+  chip: { backgroundColor: "#F1F5F2", borderRadius: 7, paddingHorizontal: 10, paddingVertical: 7 },
+  chipText: { color: "#45584D", fontSize: 11, fontWeight: "700" },
+  descriptionBlock: { borderTopWidth: 1, borderTopColor: "#E6ECE8", marginTop: 17, paddingTop: 14 },
+  sectionLabel: { color: "#78867E", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 },
+  description: { color: "#34483C", fontSize: 14, lineHeight: 21, marginTop: 8 },
+  section: { borderTopWidth: 1, borderTopColor: "#E6ECE8", paddingVertical: 16 },
+  sectionHeadingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  sectionTitle: { color: "#17251E", fontSize: 15, fontWeight: "800" },
+  sectionMeta: { color: "#78867E", fontSize: 11, fontWeight: "600" },
+  photoStrip: { gap: 9, paddingTop: 11 },
+  photoPressable: { borderRadius: 8, overflow: "hidden" },
+  workPhoto: { width: 104, height: 104, backgroundColor: "#EEF2EF" },
+  photoHint: { color: "#78867E", fontSize: 10, marginTop: 7 },
+  seekerSection: { borderTopWidth: 1, borderTopColor: "#E6ECE8", paddingVertical: 19, alignItems: "center" },
+  seekerAvatar: { width: 82, height: 82, borderRadius: 41, backgroundColor: "#EAF0EC", marginTop: 13, borderWidth: 2, borderColor: "#E6ECE8" },
+  seekerAvatarFallback: { width: 82, height: 82, borderRadius: 41, backgroundColor: "#E8F4ED", alignItems: "center", justifyContent: "center", marginTop: 13 },
+  seekerAvatarFallbackText: { color: "#176B48", fontSize: 28, fontWeight: "900" },
+  seekerName: { color: "#17251E", fontSize: 17, fontWeight: "900", textAlign: "center", marginTop: 10 },
+  verifiedRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 },
+  verifiedCheck: { color: "#176B48", fontSize: 13, fontWeight: "900" },
+  verifiedText: { color: "#176B48", fontSize: 11, fontWeight: "700" },
+  unverifiedText: { color: "#A33B35", fontSize: 11, marginTop: 4 },
+  ratingText: { color: "#263D30", fontSize: 13, fontWeight: "800", marginTop: 6 },
+  ratingStar: { color: "#D99A21", fontSize: 15 },
+  ratingMeta: { color: "#78867E", fontSize: 11, fontWeight: "500", marginTop: 6 },
+  locationRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 },
+  locationIconWrap: { width: 38, height: 38, borderRadius: 8, backgroundColor: "#F1F5F2", alignItems: "center", justifyContent: "center" },
+  locationIcon: { color: "#176B48", fontSize: 23, fontWeight: "700" },
+  locationCopy: { flex: 1 },
+  locationText: { color: "#263D30", fontSize: 13, lineHeight: 19, fontWeight: "700" },
+  locationHint: { color: "#78867E", fontSize: 10, marginTop: 3 },
+  distanceWrap: { alignItems: "flex-end", marginLeft: 5 },
+  distanceValue: { color: "#17251E", fontSize: 16, fontWeight: "900" },
+  distanceCaption: { color: "#78867E", fontSize: 10, marginTop: 2 },
+  acceptedState: { alignItems: "center", gap: 12, marginTop: 20, padding: 18, backgroundColor: "#F1F7F3", borderRadius: 12 },
+  acceptedText: { color: "#176B48", fontSize: 13, fontWeight: "800", textAlign: "center", lineHeight: 20 },
+  actionFooter: { borderTopWidth: 1, borderTopColor: "#E6ECE8", backgroundColor: "#FFFFFF", paddingHorizontal: 16, paddingTop: 11 },
+  acceptanceNote: { color: "#78867E", fontSize: 10, lineHeight: 15, textAlign: "center", marginBottom: 10 },
+  actions: { flexDirection: "row", gap: 10 },
+  accept: { flex: 1.4, minHeight: 52, borderRadius: 9, backgroundColor: "#176B48", alignItems: "center", justifyContent: "center" },
+  acceptText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.5 },
+  decline: { flex: 0.8, minHeight: 52, borderRadius: 9, borderWidth: 1, borderColor: "#D6DFD9", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
+  declineText: { color: "#A83B3B", fontSize: 12, fontWeight: "900", letterSpacing: 0.5 },
+  disabled: { opacity: 0.45 },
+  errorArea: { alignItems: "center", marginTop: 14 },
+  error: { color: "#B42318", fontSize: 12, lineHeight: 18, textAlign: "center" },
+  retry: { paddingHorizontal: 24, paddingVertical: 10, marginTop: 8, borderRadius: 9, borderWidth: 1, borderColor: "#176B48" },
+  retryText: { color: "#176B48", fontSize: 11, fontWeight: "900", letterSpacing: 1 },
+  emptyState: { alignItems: "center", paddingVertical: 40 },
+  emptyTitle: { color: "#17251E", fontSize: 18, fontWeight: "900" },
+  emptyDescription: { color: "#66756D", fontSize: 13, lineHeight: 20, textAlign: "center", marginTop: 8 },
+  closeButton: { marginTop: 18, paddingHorizontal: 28, paddingVertical: 12, borderRadius: 9, backgroundColor: "#176B48" },
+  closeButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
+  bottomSpace: { height: 12 },
+  imageViewer: { flex: 1, backgroundColor: "rgba(0,0,0,0.96)", alignItems: "center", justifyContent: "center" },
+  imageViewerImage: { width: "100%", height: "100%" },
+  imageViewerClose: { position: "absolute", top: 24, right: 18, zIndex: 2, width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF24", alignItems: "center", justifyContent: "center" },
+  imageViewerCloseText: { color: "#FFFFFF", fontSize: 32, lineHeight: 36, fontWeight: "400" },
 });
