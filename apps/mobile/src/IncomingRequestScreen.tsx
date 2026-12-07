@@ -96,10 +96,11 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         }
         setResolvedRequestId(requestId);
         setError("");
-      } catch (e) {
+      } catch {
         if (!active || actionInProgressRef.current) return;
-        setResolvedRequestId(requestId);
-        setError(e instanceof Error ? e.message : "Could not refresh this request. Please try again.");
+        // If the request cannot be validated, fail closed and return Home.
+        // Never leave the Provider on an unavailable-request modal.
+        onUnavailable(requestId);
       } finally {
         pollInFlightRef.current = false;
         if (active && showSpinner) setLoading(false);
@@ -342,16 +343,6 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
                   <Text style={styles.retryText}>{action ? "PLEASE WAIT…" : "RETRY"}</Text>
                 </Pressable>
               </> : null}
-            </View>
-          ) : null}
-
-          {!loading && !request ? (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyTitle}>Request unavailable</Text>
-              <Text style={styles.emptyDescription}>{error || "This request is no longer available."}</Text>
-              <Pressable accessibilityRole="button" onPress={onClose} style={styles.closeButton}>
-                <Text style={styles.closeButtonText}>CLOSE</Text>
-              </Pressable>
             </View>
           ) : null}
 
