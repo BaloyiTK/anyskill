@@ -601,7 +601,7 @@ export default function App() {
         const latest = await apiRequest<IdentitySummary>("/identity-verification/status", {}, true);
         if (!cancelled) setIdentity((current) => ({
           ...latest,
-          previewAssetIds: latest.previewAssetIds ?? current?.previewAssetIds,
+          previewAssetIds: latest.previewAssetIds ?? current?.previewAssetIds ?? {},
         }));
       } catch {
         // Preserve the last known identity status and currently loaded image.
