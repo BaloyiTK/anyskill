@@ -476,7 +476,6 @@ const styles = StyleSheet.create({
   locationHint: { color: "#78867E", fontSize: 10, marginTop: 3 },
   distanceWrap: { alignItems: "flex-end", marginLeft: 5 },
   distanceValue: { color: "#17251E", fontSize: 16, fontWeight: "900" },
-  distanceCaption: { color: "#78867E", fontSize: 10, marginTop: 2 },
   distanceCaption: { color: "#78867E", fontSize: 9, fontWeight: "800", letterSpacing: 0.7, marginTop: 3 },
   acceptedState: { alignItems: "center", gap: 12, marginTop: 20, padding: 18, backgroundColor: "#F1F7F3", borderRadius: 12 },
   acceptedText: { color: "#176B48", fontSize: 13, fontWeight: "800", textAlign: "center", lineHeight: 20 },
