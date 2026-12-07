@@ -292,12 +292,14 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               <Text style={styles.category}>{request.skillCategory}</Text>
               <View style={styles.chips}>
                 <View style={styles.chip}>
+                  <IncomingIcon name={request.deliveryMode === "REMOTE" ? "monitor" : "map-pin"} size={14} color="#45584D" />
                   <Text style={styles.chipText}>
                     {request.deliveryMode === "ONSITE" ? "On-site service" : request.deliveryMode === "REMOTE" ? "Remote service" : "On-site or remote"}
                   </Text>
                 </View>
                 {request.preferredStartAt ? (
                   <View style={styles.chip}>
+                    <IncomingIcon name="calendar-clock" size={14} color="#45584D" />
                     <Text style={styles.chipText}>
                       {new Date(request.preferredStartAt).toLocaleString("en-ZA", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                     </Text>
@@ -315,7 +317,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
             {requestImageUrls.length > 0 ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeadingRow}>
-                  <Text style={styles.sectionTitle}>Work photos</Text>
+                  <View style={styles.inlineIconLabel}><IncomingIcon name="images" size={17} /><Text style={styles.sectionTitle}>Work photos</Text></View>
                   <Text style={styles.sectionMeta}>{requestImageUrls.length} {requestImageUrls.length === 1 ? "attachment" : "attachments"}</Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoStrip}>
