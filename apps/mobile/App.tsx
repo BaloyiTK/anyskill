@@ -2060,6 +2060,10 @@ export default function App() {
           activeIncomingRequestIdRef.current = null;
           setActiveIncomingRequestId(null);
           setPendingAcceptRequestId(null);
+          setPendingIncomingPushId(null);
+          setActiveTab("home");
+          setMode("provider");
+          setScreen("dashboard");
         }}
         onExpired={(requestId) => {
           dismissedIncomingRequestIds.current.add(requestId);
