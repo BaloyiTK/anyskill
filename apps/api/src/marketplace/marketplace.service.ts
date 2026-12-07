@@ -672,13 +672,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     ]);
     // Resolve the public suburb/city from the service-site coordinates, never
     // from the Seeker's device location. Cache lookups to avoid geocoding on each poll.
-    const publicAreaEntries = await Promise.all(requests.map(async (request) => [
-      request.id,
-      request.latitude != null && request.longitude != null
+    const publicAreaByRequestId = new Map<string, string | null>();
+    await Promise.all(requests.map(async (request) => {
+      const areaLabel = request.latitude != null && request.longitude != null
         ? await this.getPublicServiceArea(request.latitude, request.longitude)
-        : null,
-    ] as const));
-    const publicAreaByRequestId = new Map(publicAreaEntries);
+        : null;
+      publicAreaByRequestId.set(request.id, areaLabel);
+    }));
     const seekerIds = [...new Set(
       requests.map((request) => request.seekerId).filter((id): id is string => Boolean(id)),
     )]);
