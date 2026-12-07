@@ -7,6 +7,9 @@ import {
   Body,
   BadRequestException,
   Param,
+  ParseUUIDPipe,
+  Header,
+  StreamableFile,
 } from "@nestjs/common";
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 import { CurrentUser, AuthenticatedUser } from "../auth/current-user.decorator";
@@ -51,6 +54,22 @@ export class IdentityController {
     return { received: true };
   }
 
+  @Get("media/:assetId/content")
+  @Header("Cache-Control", "private, max-age=3600")
+  @Header("X-Content-Type-Options", "nosniff")
+  @Header("Vary", "Origin, Authorization")
+  async getIdentityImage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("assetId", new ParseUUIDPipe()) assetId: string,
+  ) {
+    const image = await this.media.getIdentityImageContent(user.id, assetId);
+    return new StreamableFile(image.buffer, {
+      type: image.contentType,
+      disposition: "inline",
+      length: image.buffer.length,
+    });
+  }
+
   @Get("status")
   async status(@CurrentUser() user: AuthenticatedUser) {
     const [account, latestCase, idFront, idBack, bookPage1, bookPage2, legacyId, selfie] = await Promise.all([
@@ -74,15 +93,7 @@ export class IdentityController {
       this.prisma.mediaAsset.findFirst({ where: { userId: user.id, purpose: "ID_BOOK_PAGE_1", status: "READY" }, orderBy: { uploadedAt: "desc" }, select: { id: true } }),
       this.prisma.mediaAsset.findFirst({ where: { userId: user.id, purpose: "ID_BOOK_PAGE_2", status: "READY" }, orderBy: { uploadedAt: "desc" }, select: { id: true } }),
       this.prisma.mediaAsset.findFirst({ where: { userId: user.id, purpose: "ID_DOCUMENT", status: "READY" }, orderBy: { uploadedAt: "desc" }, select: { id: true } }),
-      this.prisma.mediaAsset.findFirst({ where: { userId: user.id, purpose: "ID_SELFIE", status: "READY" }, select: { id: true } }),
-    ]);
-
-    const [idFrontPreview, idBackPreview, bookPage1Preview, bookPage2Preview, selfiePreview] = await Promise.all([
-      this.media.getIdentityPreviewUrl(user.id, "ID_DOCUMENT_FRONT"),
-      this.media.getIdentityPreviewUrl(user.id, "ID_DOCUMENT_BACK"),
-      this.media.getIdentityPreviewUrl(user.id, "ID_BOOK_PAGE_1"),
-      this.media.getIdentityPreviewUrl(user.id, "ID_BOOK_PAGE_2"),
-      this.media.getIdentityPreviewUrl(user.id, "ID_SELFIE"),
+      this.prisma.mediaAsset.findFirst({ where: { userId: user.id, purpose: "ID_SELFIE", status: "READY" }, orderBy: { uploadedAt: "desc" }, select: { id: true } }),
     ]);
 
     return {
@@ -94,13 +105,14 @@ export class IdentityController {
       idFrontUploaded: Boolean(idFront), idBackUploaded: Boolean(idBack),
       bookPage1Uploaded: Boolean(bookPage1), bookPage2Uploaded: Boolean(bookPage2),
       selfieUploaded: Boolean(selfie),
-      previews: {
-        ID_DOCUMENT_FRONT: idFrontPreview?.url ?? null,
-        ID_DOCUMENT_BACK: idBackPreview?.url ?? null,
-        ID_BOOK_PAGE_1: bookPage1Preview?.url ?? null,
-        ID_BOOK_PAGE_2: bookPage2Preview?.url ?? null,
-        ID_SELFIE: selfiePreview?.url ?? null,
+      previewAssetIds: {
+        ID_DOCUMENT_FRONT: idFront?.id ?? null,
+        ID_DOCUMENT_BACK: idBack?.id ?? null,
+        ID_BOOK_PAGE_1: bookPage1?.id ?? null,
+        ID_BOOK_PAGE_2: bookPage2?.id ?? null,
+        ID_SELFIE: selfie?.id ?? null,
       },
+
     };
   }
 

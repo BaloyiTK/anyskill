@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ContentLoader } from "./ContentLoader";
 import { useAudioPlayer } from "expo-audio";
 import type { ReactNode } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { apiRequest } from "./api";
+import { Image, type ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { apiRequest, authenticatedImageSource } from "./api";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type IncomingRequest = {
@@ -12,7 +12,7 @@ type IncomingRequest = {
   preferredStartAt: string | null; createdAt: string;
   imageAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}>;
   imageUrls?: string[];
-  seeker: { firstName: string; lastName: string; profilePhotoUrl?: string | null; identityVerified: boolean; rating?: { overall: number; reviewCount: number; isRated: boolean } | null };
+  seeker: { firstName: string; lastName: string; profilePhotoAssetId?: string | null; identityVerified: boolean; rating?: { overall: number; reviewCount: number; isRated: boolean } | null };
   distanceKm: number | null;
   alreadyResponded: boolean;
   responseDeadlineAt: string | null;
@@ -63,10 +63,11 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const alertPlayer = useAudioPlayer(require("../assets/sounds/incoming_request.wav"));
 
   const [request, setRequest] = useState<IncomingRequest | null>(null);
-  const [requestImageUrls, setRequestImageUrls] = useState<string[]>([]);
-  const [selectedRequestImageUrl, setSelectedRequestImageUrl] = useState<string | null>(null);
-  const requestImageUrlCacheRef = useRef(new Map<string, string>());
-  const seekerAvatarUrlCacheRef = useRef(new Map<string, { url: string; refreshedAt: number }>());
+  const [requestImageSources, setRequestImageSources] = useState<Array<{ assetId: string; source: ImageSourcePropType }>>([]);
+  const [selectedRequestImageSource, setSelectedRequestImageSource] = useState<ImageSourcePropType | null>(null);
+  const requestImageSourceCacheRef = useRef(new Map<string, ImageSourcePropType>());
+  const seekerAvatarSourceCacheRef = useRef(new Map<string, ImageSourcePropType>());
+  const [seekerAvatarImageSource, setSeekerAvatarImageSource] = useState<ImageSourcePropType | null>(null);
   const [resolvedRequestId, setResolvedRequestId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState<"accept" | "decline" | null>(null);
@@ -97,41 +98,38 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
           onUnavailable(requestId);
           return;
         }
-        if (found.seeker.profilePhotoUrl) {
-          // Identity preview URLs are signed and expire after five minutes.
-          // Keep the current URL stable across five-second detail polls, but
-          // renew it every four minutes so the Seeker photo never goes stale.
-          const cachedAvatar = seekerAvatarUrlCacheRef.current.get(found.id);
-          if (!cachedAvatar || Date.now() - cachedAvatar.refreshedAt >= 4 * 60 * 1000) {
-            seekerAvatarUrlCacheRef.current.set(found.id, {
-              url: found.seeker.profilePhotoUrl,
-              refreshedAt: Date.now(),
-            });
-          }
-        }
-        const stableFound = found
-          ? {
-              ...found,
-              seeker: {
-                ...found.seeker,
-                profilePhotoUrl: seekerAvatarUrlCacheRef.current.get(found.id)?.url ?? found.seeker.profilePhotoUrl ?? null,
-              },
-            }
-          : null;
-        setRequest(stableFound);
-        if (found?.imageAssets?.length) {
-          const urls = await Promise.all(found.imageAssets.map(async (asset) => {
-            const cached = requestImageUrlCacheRef.current.get(asset.id);
-            if (cached) return cached;
+        const selfieAssetId = found.seeker.profilePhotoAssetId ?? null;
+        if (selfieAssetId) {
+          let avatarSource = seekerAvatarSourceCacheRef.current.get(selfieAssetId);
+          if (!avatarSource) {
             try {
-              const image = await apiRequest<{url:string}>(`/marketplace/media/${asset.id}/url`, {}, true);
-              requestImageUrlCacheRef.current.set(asset.id, image.url);
-              return image.url;
-            } catch { return null; }
+              avatarSource = await authenticatedImageSource(`/marketplace/media/${selfieAssetId}/content`);
+              seekerAvatarSourceCacheRef.current.set(selfieAssetId, avatarSource);
+            } catch {
+              avatarSource = undefined;
+            }
+          }
+          if (active) setSeekerAvatarImageSource(avatarSource ?? null);
+        } else if (active) {
+          setSeekerAvatarImageSource(null);
+        }
+        setRequest(found);
+        if (found.imageAssets?.length) {
+          const sources = await Promise.all(found.imageAssets.map(async (asset) => {
+            let source = requestImageSourceCacheRef.current.get(asset.id);
+            if (!source) {
+              try {
+                source = await authenticatedImageSource(`/marketplace/media/${asset.id}/content`);
+                requestImageSourceCacheRef.current.set(asset.id, source);
+              } catch {
+                source = undefined;
+              }
+            }
+            return source ? { assetId: asset.id, source } : null;
           }));
-          if (active) setRequestImageUrls(urls.filter((url): url is string => Boolean(url)));
+          if (active) setRequestImageSources(sources.filter((item): item is { assetId: string; source: ImageSourcePropType } => item !== null));
         } else {
-          setRequestImageUrls(found?.imageUrls ?? []);
+          if (active) setRequestImageSources((found.imageUrls ?? []).map((uri, index) => ({ assetId: `legacy-${index}`, source: { uri } })));
         }
         setResolvedRequestId(requestId);
         setError("");
@@ -146,7 +144,9 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       }
     };
     setRequest(null);
-    setRequestImageUrls([]);
+    setRequestImageSources([]);
+    setSeekerAvatarImageSource(null);
+    setSelectedRequestImageSource(null);
     setResolvedRequestId(null);
     setAction(null);
     setAccepted(false);
@@ -168,14 +168,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
   const expired = Boolean(request?.responseDeadlineAt && new Date(request.responseDeadlineAt).getTime() <= Date.now());
   const hasRequest = Boolean(request);
-  const seekerAvatarUri = request?.seeker.profilePhotoUrl ?? null;
-  const seekerAvatarAssetKey = seekerAvatarUri
-    ? (seekerAvatarUri.split(/[?#]/, 1)[0] ?? "").replace(/\/s--[^/]+--\//g, "")
-    : null;
-  const seekerAvatarImageSource = useMemo(
-    () => (seekerAvatarUri ? { uri: seekerAvatarUri } : null),
-    [seekerAvatarUri],
-  );
+  const seekerAvatarAssetKey = request?.seeker.profilePhotoAssetId ?? "seeker-profile-photo";
 
   // The ringtone belongs to the visible   // Preserve the previously working ringtone behavior. The incoming screen
   // starts playback as soon as its loading state begins and keeps looping while
@@ -304,16 +297,16 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               ) : null}
             </View>
 
-            {requestImageUrls.length > 0 ? (
+            {requestImageSources.length > 0 ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeadingRow}>
                   <View style={styles.inlineIconLabel}><IncomingIcon name="images" size={17} /><Text style={styles.sectionTitle}>Request photos</Text></View>
-                  <Text style={styles.sectionMeta}>{requestImageUrls.length} {requestImageUrls.length === 1 ? "photo" : "photos"}</Text>
+                  <Text style={styles.sectionMeta}>{requestImageSources.length} {requestImageSources.length === 1 ? "photo" : "photos"}</Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoStrip}>
-                  {requestImageUrls.map((url, index) => (
-                    <Pressable key={url + index} accessibilityRole="button" accessibilityLabel={"View work photo " + (index + 1) + " full screen"} onPress={() => setSelectedRequestImageUrl(url)} style={styles.photoPressable}>
-                      <Image source={{ uri: url }} style={styles.workPhoto} resizeMode="cover" fadeDuration={0} />
+                  {requestImageSources.map(({ assetId, source }, index) => (
+                    <Pressable key={assetId} accessibilityRole="button" accessibilityLabel={"View work photo " + (index + 1) + " full screen"} onPress={() => setSelectedRequestImageSource(source)} style={styles.photoPressable}>
+                      <Image source={source} style={styles.workPhoto} resizeMode="cover" fadeDuration={0} />
                     </Pressable>
                   ))}
                 </ScrollView>
@@ -402,12 +395,12 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       </View>
     </Modal>
 
-    <Modal visible={selectedRequestImageUrl !== null} transparent animationType="fade" onRequestClose={() => setSelectedRequestImageUrl(null)} statusBarTranslucent>
+    <Modal visible={selectedRequestImageSource !== null} transparent animationType="fade" onRequestClose={() => setSelectedRequestImageSource(null)} statusBarTranslucent>
       <View style={styles.imageViewer}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close full-screen image" onPress={() => setSelectedRequestImageUrl(null)} style={styles.imageViewerClose}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close full-screen image" onPress={() => setSelectedRequestImageSource(null)} style={styles.imageViewerClose}>
           <IncomingIcon name="x" color="#FFFFFF" size={20} />
         </Pressable>
-        {selectedRequestImageUrl ? <Image source={{ uri: selectedRequestImageUrl }} style={styles.imageViewerImage} resizeMode="contain" /> : null}
+        {selectedRequestImageSource ? <Image source={selectedRequestImageSource} style={styles.imageViewerImage} resizeMode="contain" /> : null}
       </View>
     </Modal>
   </>;

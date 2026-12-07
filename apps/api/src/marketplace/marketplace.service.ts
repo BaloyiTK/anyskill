@@ -690,19 +690,18 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           _count: { _all: true },
         })
       : [];
-    // Use the same private, signed ID_SELFIE preview as the working account
-    // avatar. Resolve once per Seeker and keep this isolated from the app header.
-    const seekerSelfieUrls = new Map<string, string | null>();
-    await Promise.all(seekerIds.map(async (seekerId) => {
-      try {
-        const preview = await this.media.getIdentityPreviewUrl(seekerId, "ID_SELFIE");
-        seekerSelfieUrls.set(seekerId, preview?.url ?? null);
-      } catch {
-        // A missing selfie or temporary media configuration issue must not
-        // prevent incoming service requests from loading.
-        seekerSelfieUrls.set(seekerId, null);
-      }
-    }));
+    // Return the stable media asset ID, not a five-minute Cloudinary URL.
+    // The image endpoint independently verifies that this Provider is matched
+    // to an open request from the Seeker before returning the private selfie.
+    const seekerSelfieAssetIds = new Map<string, string>();
+    const seekerSelfieAssets = seekerIds.length ? await this.prisma.mediaAsset.findMany({
+      where: { userId: { in: seekerIds }, purpose: "ID_SELFIE", status: "READY" },
+      orderBy: [{ uploadedAt: "desc" }, { createdAt: "desc" }],
+      select: { id: true, userId: true },
+    }) : [];
+    for (const asset of seekerSelfieAssets) {
+      if (!seekerSelfieAssetIds.has(asset.userId)) seekerSelfieAssetIds.set(asset.userId, asset.id);
+    }
     const hasMore = requests.length > 20;
     const now = Date.now();
     const hasFreshProviderLocation = providerProfile?.liveLatitude != null
@@ -746,7 +745,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         seeker: {
           firstName,
           lastName,
-          profilePhotoUrl: request.seekerId ? seekerSelfieUrls.get(request.seekerId) ?? null : null,
+          profilePhotoAssetId: request.seekerId ? seekerSelfieAssetIds.get(request.seekerId) ?? null : null,
           identityVerified: seeker?.identityVerification === "VERIFIED",
           rating: (() => {
             const group = seekerRatingGroups.find((item) => item.seekerId === request.seekerId);

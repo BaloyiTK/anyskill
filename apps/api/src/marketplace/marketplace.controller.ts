@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards,
+  BadRequestException, Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query, StreamableFile, UseGuards,
 } from "@nestjs/common";
 import { IsBoolean, IsOptional, IsUUID } from "class-validator";
 import { CurrentUser, AuthenticatedUser } from "../auth/current-user.decorator";
@@ -73,6 +73,22 @@ export class MarketplaceController {
 
   @Post("marketplace/media/uploads/confirm")
   confirmMediaUpload(@CurrentUser() user: AuthenticatedUser, @Body() dto: ConfirmMediaUploadDto) { return this.media.confirmUpload(user.id, dto.assetId); }
+
+  @Get("marketplace/media/:assetId/content")
+  @Header("Cache-Control", "private, max-age=3600")
+  @Header("X-Content-Type-Options", "nosniff")
+  @Header("Vary", "Origin, Authorization")
+  async getMarketplaceImage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("assetId", new ParseUUIDPipe()) assetId: string,
+  ) {
+    const image = await this.media.getMarketplaceImageContent(user.id, assetId);
+    return new StreamableFile(image.buffer, {
+      type: image.contentType,
+      disposition: "inline",
+      length: image.buffer.length,
+    });
+  }
 
   @Get("marketplace/media/:assetId/url")
   getEvidenceUrl(@CurrentUser() user: AuthenticatedUser, @Param("assetId") assetId: string) { return this.media.getEvidenceUrl(user.id, assetId); }

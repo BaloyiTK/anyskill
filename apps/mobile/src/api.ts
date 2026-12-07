@@ -144,6 +144,25 @@ export async function apiRequest<T>(
   return (await readJson(response)) as T;
 }
 
+export type AuthenticatedImageSource = {
+  uri: string;
+  headers: { Authorization: string };
+};
+
+export async function authenticatedImageSource(path: string): Promise<AuthenticatedImageSource> {
+  let accessToken = await getStoredItem(ACCESS_TOKEN_KEY);
+  if (!accessToken) {
+    const refreshed = await refreshSessionOnce();
+    accessToken = refreshed?.accessToken ?? null;
+  }
+  if (!accessToken) throw new Error("Your session has expired. Sign in again to view this image.");
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return {
+    uri: `${API_BASE_URL}${normalizedPath}`,
+    headers: { Authorization: `Bearer ${accessToken}` },
+  };
+}
+
 export async function signOut(): Promise<void> {
   const refreshToken = await getStoredItem(REFRESH_TOKEN_KEY);
   if (refreshToken) {
@@ -184,7 +203,11 @@ export type IdentitySummary = {
     reviewedAt: string | null;
     decisionReason: string | null;
   } | null;
-  previews?: {
+  previewAssetIds?: {
+    ID_DOCUMENT_FRONT?: string | null;
+    ID_DOCUMENT_BACK?: string | null;
+    ID_BOOK_PAGE_1?: string | null;
+    ID_BOOK_PAGE_2?: string | null;
     ID_SELFIE?: string | null;
   };
 };

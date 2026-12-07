@@ -8,12 +8,12 @@ import * as Notifications from "expo-notifications";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import {
-  ActivityIndicator, Animated, AppState, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable,
+  ActivityIndicator, Animated, AppState, Easing, Image, type ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import {
-  AccountSummary, apiRequest, clearTokens, hasStoredAuthSession, IdentitySummary, saveTokens, signOut,
+  AccountSummary, apiRequest, authenticatedImageSource, clearTokens, hasStoredAuthSession, IdentitySummary, saveTokens, signOut,
   AppNotification, fetchNotifications, markNotificationRead,
 } from "./src/api";
 import { ProviderJobScreen, type ProviderJob, type ProviderIncomingRequest, type SeekerRequest } from "./src/ProviderJobScreen";
@@ -187,6 +187,7 @@ export default function App() {
   const [providerApplicationPortfolio, setProviderApplicationPortfolio] = useState("");
   const [providerApplicationQualifications, setProviderApplicationQualifications] = useState("");
   const [identity, setIdentity] = useState<IdentitySummary | null>(null);
+  const [avatarImageSource, setAvatarImageSource] = useState<ImageSourcePropType | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const unreadNotificationCount = notifications.filter((notification) => !notification.readAt).length;
@@ -590,37 +591,40 @@ export default function App() {
     return () => { cancelled = true; clearInterval(interval); };
   }, [account?.id, account?.initialMode, screen, activeTab, identity?.status, identity?.latestCase?.status]);
 
-  // Header avatars use the authenticated ID selfie preview. Its Cloudinary
-  // URL expires after five minutes, so refresh it for every signed-in account
-  // (Seeker and Provider) and immediately when the app returns to the foreground.
+  // Identity status may change while the app is backgrounded. Refresh it
+  // only on foreground; the avatar now uses a stable authenticated API path.
   useEffect(() => {
     if (!account) return;
     let cancelled = false;
-    const refreshIdentityPreview = async () => {
+    const refreshIdentityStatus = async () => {
       try {
         const latest = await apiRequest<IdentitySummary>("/identity-verification/status", {}, true);
-        if (cancelled) return;
-        setIdentity((current) => {
-          const previews = latest.previews ?? current?.previews;
-          return {
-            ...latest,
-            ...(previews ? { previews } : {}),
-          };
-        });
+        if (!cancelled) setIdentity((current) => ({
+          ...latest,
+          previewAssetIds: latest.previewAssetIds ?? current?.previewAssetIds ?? {},
+        }));
       } catch {
-        // Keep the currently displayed avatar if the preview refresh is unavailable.
+        // Preserve the last known identity status and currently loaded image.
       }
     };
-    const interval = setInterval(() => { void refreshIdentityPreview(); }, 4 * 60 * 1000);
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void refreshIdentityPreview();
+      if (state === "active") void refreshIdentityStatus();
     });
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-      subscription.remove();
-    };
+    return () => { cancelled = true; subscription.remove(); };
   }, [account?.id]);
+
+  const avatarAssetId = identity?.previewAssetIds?.ID_SELFIE ?? null;
+  useEffect(() => {
+    if (!account || !avatarAssetId) {
+      setAvatarImageSource(null);
+      return;
+    }
+    let cancelled = false;
+    void authenticatedImageSource(`/identity-verification/media/${avatarAssetId}/content`)
+      .then((source) => { if (!cancelled) setAvatarImageSource(source); })
+      .catch(() => { if (!cancelled) setAvatarImageSource(null); });
+    return () => { cancelled = true; };
+  }, [account?.id, avatarAssetId]);
 
   useEffect(() => {
     activeIncomingRequestIdRef.current = activeIncomingRequestId;
@@ -1484,18 +1488,8 @@ export default function App() {
 
   const identityStatus = identity?.status ?? "not_started";
   const identityCaseStatus = (identity?.latestCase?.status ?? identityStatus).toLowerCase();
-  const avatarUri = identity?.previews?.ID_SELFIE ?? null;
-  // A renewed Cloudinary signature/query is still the same photo. Use the
-  // stable asset path (including its version) to identify an actual image change.
-  const avatarAssetKey = avatarUri
-    ? (avatarUri.split(/[?#]/, 1)[0] ?? "").replace(/\/s--[^/]+--\//g, "")
-    : null;
-  // Keep the latest signed URL for expiry handling, while keeping the native
-  // Image instance tied to the underlying asset rather than its signed URL.
-  const avatarImageSource = useMemo(
-    () => (avatarUri ? { uri: avatarUri } : null),
-    [avatarUri],
-  );
+  // Keep the native Image keyed to the stored asset ID, never a signed URL.
+  const avatarAssetKey = avatarAssetId ?? "profile-photo";
   // The latest verification case is authoritative when the account-level
   // summary has not yet caught up with an administrator's decision.
   const verified = identityStatus.toLowerCase() === "verified" || identityCaseStatus === "verified" || identityCaseStatus === "approved";
