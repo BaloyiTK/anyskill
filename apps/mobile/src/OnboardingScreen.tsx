@@ -4,8 +4,8 @@ import { File, UploadType } from "expo-file-system";
 import { CameraView, useCameraPermissions } from "expo-camera";
 type CountryOption = { name: string; code: string; dialCode: string };
 type AddressSuggestion = { label: string; latitude: number; longitude: number };
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { apiRequest } from "./api";
+import { ActivityIndicator, Alert, Image, ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { apiRequest, authenticatedImageSource } from "./api";
 
 type Section = "Profile" | "Verification" | "Skills" | "Portfolio" | "Submit";
 type AccountType = "INDIVIDUAL" | "BUSINESS";
@@ -93,7 +93,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [bookPage1Ready, setBookPage1Ready] = useState(false);
   const [bookPage2Ready, setBookPage2Ready] = useState(false);
   const [selfieReady, setSelfieReady] = useState(false);
-  const [identityPreviews, setIdentityPreviews] = useState<Record<string, string>>({});
+  const [identityPreviews, setIdentityPreviews] = useState<Record<string, ImageSourcePropType>>({});
   const [uploadingIdentityPurpose, setUploadingIdentityPurpose] = useState<string | null>(null);
   const [identityUploadPercent, setIdentityUploadPercent] = useState(0);
   const [identityUploadPhase, setIdentityUploadPhase] = useState<"uploading" | "finalising">("uploading");
@@ -118,8 +118,18 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     try {
       const result = await apiRequest<Payload>("/profile/onboarding", {}, true);
       const home = await apiRequest<{homeLocationLabel:string|null;homeLatitude:number|null;homeLongitude:number|null}>("/profile/location/home", {}, true).catch(() => null);
-      const verification = await apiRequest<{status:string;latestCase:{status:string}|null;idDocumentUploaded:boolean;idType:"SMART_ID_CARD"|"GREEN_ID_BOOK"|null;idFrontUploaded:boolean;idBackUploaded:boolean;bookPage1Uploaded:boolean;bookPage2Uploaded:boolean;selfieUploaded:boolean;previews?:Record<string,string|null>}>("/identity-verification/status", {}, true).catch(() => null);
-      if (verification) { setIdentityStatus(verification.latestCase?.status ?? verification.status); if (verification.idType) setIdType(verification.idType); setIdentityPreviews(Object.fromEntries(Object.entries(verification.previews ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === "string"))); setIdDocumentReady(verification.idDocumentUploaded); setIdFrontReady(verification.idFrontUploaded); setIdBackReady(verification.idBackUploaded); setBookPage1Ready(verification.bookPage1Uploaded); setBookPage2Ready(verification.bookPage2Uploaded); setSelfieReady(verification.selfieUploaded); }
+      const verification = await apiRequest<{status:string;latestCase:{status:string}|null;idDocumentUploaded:boolean;idType:"SMART_ID_CARD"|"GREEN_ID_BOOK"|null;idFrontUploaded:boolean;idBackUploaded:boolean;bookPage1Uploaded:boolean;bookPage2Uploaded:boolean;selfieUploaded:boolean;previewAssetIds?:Record<string,string|null>}>("/identity-verification/status", {}, true).catch(() => null);
+      if (verification) {
+        setIdentityStatus(verification.latestCase?.status ?? verification.status);
+        if (verification.idType) setIdType(verification.idType);
+        const stablePreviewEntries = await Promise.all(Object.entries(verification.previewAssetIds ?? {}).map(async ([purpose, assetId]) => {
+          if (!assetId) return null;
+          try { return [purpose, await authenticatedImageSource(`/identity-verification/media/${assetId}/content`)] as const; }
+          catch { return null; }
+        }));
+        setIdentityPreviews(Object.fromEntries(stablePreviewEntries.filter((entry): entry is readonly [string, ImageSourcePropType] => entry !== null)));
+        setIdDocumentReady(verification.idDocumentUploaded); setIdFrontReady(verification.idFrontUploaded); setIdBackReady(verification.idBackUploaded); setBookPage1Ready(verification.bookPage1Uploaded); setBookPage2Ready(verification.bookPage2Uploaded); setSelfieReady(verification.selfieUploaded);
+      }
       setData(result);
       setOnboardingSubmitted(Boolean(result.submittedAt));
       const profile = result.profile ?? {};
@@ -350,7 +360,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       setIdentityUploadPhase("finalising");
       stage = "confirm";
       await apiRequest("/identity-verification/uploads/confirm", { method: "POST", body: JSON.stringify({ assetId: reservation.assetId }) }, true);
-      setIdentityPreviews((current) => ({ ...current, [purpose]: uri }));
+      setIdentityPreviews((current) => ({ ...current, [purpose]: { uri } }));
       if (purpose === "ID_DOCUMENT_FRONT") setIdFrontReady(true);
       if (purpose === "ID_DOCUMENT_BACK") setIdBackReady(true);
       if (purpose === "ID_BOOK_PAGE_1") setBookPage1Ready(true);
@@ -721,7 +731,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           return <View key={item.purpose} style={st.card}>
             <Text style={st.label}>{item.label} <Text style={st.requiredStar}>*</Text></Text>
             <Pressable style={st.identityImageFrame} onPress={() => openIdentityUploadOptions(item.purpose)} disabled={busy}>
-              {identityPreviews[item.purpose] ? <Image source={{ uri: identityPreviews[item.purpose] }} style={st.identityImage} resizeMode="contain" /> : <View style={st.identityImagePlaceholder}><Text style={st.identityPlaceholderText}>Your document image will appear here</Text></View>}
+              {identityPreviews[item.purpose] ? <Image source={identityPreviews[item.purpose]} style={st.identityImage} resizeMode="contain" /> : <View style={st.identityImagePlaceholder}><Text style={st.identityPlaceholderText}>Your document image will appear here</Text></View>}
               <View style={st.identityStatusBadge}><Text style={[st.identityStatusBadgeText, isRejected ? st.identityRejectedText : isVerified ? st.identityVerifiedText : st.identityPendingText]}>{isUploading ? "Uploading" : statusLabel}</Text></View>
               <View style={st.identityGlassControl}>
                 <View style={st.identityCameraCircle}><Text style={st.identityCameraIcon}>📷</Text></View>
@@ -754,7 +764,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             <Pressable style={st.cameraButton} onPress={() => void captureSelfie()} disabled={busy}><Text style={st.cameraButtonText}>{busy ? "Please wait..." : "Take selfie"}</Text></Pressable>
           </View>
         </View> : <Pressable style={st.identityImageFrame} onPress={() => void openSelfieCamera()} disabled={busy}>
-          {identityPreviews.ID_SELFIE ? <Image source={{ uri: identityPreviews.ID_SELFIE }} style={st.identityImage} resizeMode="contain" /> : <View style={st.identityImagePlaceholder}><Text style={st.identityPlaceholderText}>Your live selfie will appear here</Text></View>}
+          {identityPreviews.ID_SELFIE ? <Image source={identityPreviews.ID_SELFIE} style={st.identityImage} resizeMode="contain" /> : <View style={st.identityImagePlaceholder}><Text style={st.identityPlaceholderText}>Your live selfie will appear here</Text></View>}
           <View style={st.identityStatusBadge}><Text style={[st.identityStatusBadgeText, identityStatus.toLowerCase().includes("reject") ? st.identityRejectedText : ["verified", "approved", "identity_verified"].includes(identityStatus.toLowerCase()) ? st.identityVerifiedText : st.identityPendingText]}>{uploadingIdentityPurpose === "ID_SELFIE" ? "Uploading" : identityStatus.toLowerCase().includes("reject") ? "Rejected" : ["verified", "approved", "identity_verified"].includes(identityStatus.toLowerCase()) ? "Verified" : selfieReady ? (identitySubmitted ? "Pending verification" : "Not submitted") : "Not submitted"}</Text></View>
           <View style={st.identityGlassControl}>
             <View style={st.identityCameraCircle}><Text style={st.identityCameraIcon}>📷</Text></View>
