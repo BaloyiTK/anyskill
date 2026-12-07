@@ -14,6 +14,7 @@ import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
+import { MediaService } from "./media.service";
 import {
   CreateServiceRequestDto,
   RegisterPushDeviceDto,
@@ -42,6 +43,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly liveProviderMap: LiveProviderMapService,
     private readonly mail: MailService,
+    private readonly media: MediaService,
   ) {}
 
   onModuleInit() {
@@ -657,6 +659,19 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           _count: { _all: true },
         })
       : [];
+    // Use the same private, signed ID_SELFIE preview as the working account
+    // avatar. Resolve once per Seeker and keep this isolated from the app header.
+    const seekerSelfieUrls = new Map<string, string | null>();
+    await Promise.all(seekerIds.map(async (seekerId) => {
+      try {
+        const preview = await this.media.getIdentityPreviewUrl(seekerId, "ID_SELFIE");
+        seekerSelfieUrls.set(seekerId, preview?.url ?? null);
+      } catch {
+        // A missing selfie or temporary media configuration issue must not
+        // prevent incoming service requests from loading.
+        seekerSelfieUrls.set(seekerId, null);
+      }
+    }));
     const hasMore = requests.length > 20;
     const now = Date.now();
     const hasFreshProviderLocation = providerProfile?.liveLatitude != null
@@ -683,7 +698,6 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         : {};
       const firstName = typeof seekerProfile.firstName === "string" ? seekerProfile.firstName.trim() : "";
       const lastName = typeof seekerProfile.lastName === "string" ? seekerProfile.lastName.trim() : "";
-      const photo = typeof seekerProfile.profilePhotoUrl === "string" ? seekerProfile.profilePhotoUrl.trim() : "";
       const distanceKm = providerLocation && request.latitude != null && request.longitude != null
         ? Math.round(distanceBetween(providerLocation.latitude, providerLocation.longitude, request.latitude, request.longitude) * 10) / 10
         : null;
@@ -693,7 +707,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         seeker: {
           firstName,
           lastName,
-          profilePhotoUrl: photo || null,
+          profilePhotoUrl: seekerSelfieUrls.get(request.seekerId) ?? null,
           identityVerified: seeker?.identityVerification === "VERIFIED",
           rating: (() => {
             const group = seekerRatingGroups.find((item) => item.seekerId === request.seekerId);
