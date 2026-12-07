@@ -2070,7 +2070,16 @@ export default function App() {
           setActiveTab("home");
           setMode("provider");
           setScreen("dashboard");
-          setMessage("This service request's response window expired. You're back on your dashboard while AnySkill continues searching for the Seeker.");
+        }}
+        onUnavailable={(requestId) => {
+          dismissedIncomingRequestIds.current.add(requestId);
+          activeIncomingRequestIdRef.current = null;
+          setActiveIncomingRequestId(null);
+          setPendingAcceptRequestId(null);
+          setPendingIncomingPushId(null);
+          setActiveTab("home");
+          setMode("provider");
+          setScreen("dashboard");
         }}
         onAccepted={async (requestId) => {
           await prepareAcceptedProviderOffer(requestId);
