@@ -27,6 +27,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const [requestImageUrls, setRequestImageUrls] = useState<string[]>([]);
   const [selectedRequestImageUrl, setSelectedRequestImageUrl] = useState<string | null>(null);
   const requestImageUrlCacheRef = useRef(new Map<string, string>());
+  const seekerAvatarUrlCacheRef = useRef(new Map<string, string>());
   const [resolvedRequestId, setResolvedRequestId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState<"accept" | "decline" | null>(null);
@@ -50,7 +51,24 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         const result = await apiRequest<{ items: IncomingRequest[] }>("/marketplace/incoming-requests", {}, true);
         if (!active || actionInProgressRef.current) return;
         const found = result.items.find((item) => item.id === requestId && item.status === "OPEN" && !item.alreadyResponded);
-        setRequest(found ?? null);
+        if (found?.seeker.profilePhotoUrl) {
+          // The API returns a newly signed preview URL on each five-second poll.
+          // Keep the first valid URL for this request so the avatar does not reload
+          // while the incoming-request screen refreshes its other details.
+          if (!seekerAvatarUrlCacheRef.current.has(found.id)) {
+            seekerAvatarUrlCacheRef.current.set(found.id, found.seeker.profilePhotoUrl);
+          }
+        }
+        const stableFound = found
+          ? {
+              ...found,
+              seeker: {
+                ...found.seeker,
+                profilePhotoUrl: seekerAvatarUrlCacheRef.current.get(found.id) ?? found.seeker.profilePhotoUrl ?? null,
+              },
+            }
+          : null;
+        setRequest(stableFound);
         if (found?.imageAssets?.length) {
           const urls = await Promise.all(found.imageAssets.map(async (asset) => {
             const cached = requestImageUrlCacheRef.current.get(asset.id);
