@@ -13,7 +13,7 @@ type IncomingRequest = {
   imageAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}>;
   imageUrls?: string[];
   seeker: { firstName: string; lastName: string; profilePhotoUrl?: string | null; identityVerified: boolean; rating?: { overall: number; reviewCount: number; isRated: boolean } | null };
-  distanceKm: number | null;
+  distanceLabel: string | null;
   alreadyResponded: boolean;
   responseDeadlineAt: string | null;
 };
@@ -303,7 +303,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               ) : <Text style={styles.ratingMeta}>No Seeker ratings yet</Text>}
             </View>
 
-            {request.location || request.distanceKm != null ? (
+            {request.location || request.distanceLabel != null ? (
               <View style={styles.section}>
                 <Text style={styles.sectionLabel}>SERVICE LOCATION</Text>
                 <View style={styles.locationRow}>
@@ -312,10 +312,10 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
                     <Text style={styles.locationText}>{request.location || "Location details unavailable"}</Text>
                     <Text style={styles.locationHint}>Site location</Text>
                   </View>
-                  {request.distanceKm != null ? (
+                  {request.distanceLabel != null ? (
                     <View style={styles.distanceWrap}>
-                      <Text style={styles.distanceValue}>{request.distanceKm.toFixed(1)} km</Text>
-                      <Text style={styles.distanceCaption}>away</Text>
+                      <Text style={styles.distanceValue}>{request.distanceLabel}</Text>
+                      <Text style={styles.distanceCaption}>approximate distance</Text>
                     </View>
                   ) : null}
                 </View>
