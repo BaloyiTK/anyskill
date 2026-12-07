@@ -210,9 +210,6 @@ export type IdentitySummary = {
     ID_BOOK_PAGE_2?: string | null;
     ID_SELFIE?: string | null;
   };
-  previews?: {
-    ID_SELFIE?: string | null;
-  };
 };
 
 
