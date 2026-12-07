@@ -7,6 +7,7 @@ import {
   Body,
   BadRequestException,
   Param,
+  ParseUUIDPipe,
   Header,
   StreamableFile,
 } from "@nestjs/common";
@@ -58,7 +59,7 @@ export class IdentityController {
   @Header("X-Content-Type-Options", "nosniff")
   async getIdentityImage(
     @CurrentUser() user: AuthenticatedUser,
-    @Param("assetId") assetId: string,
+    @Param("assetId", new ParseUUIDPipe()) assetId: string,
   ) {
     const image = await this.media.getIdentityImageContent(user.id, assetId);
     return new StreamableFile(image.buffer, {
