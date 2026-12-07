@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ContentLoader } from "./ContentLoader";
 import { useAudioPlayer } from "expo-audio";
 import type { ReactNode } from "react";
-import { Image, ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, type ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -301,7 +301,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               <View style={styles.section}>
                 <View style={styles.sectionHeadingRow}>
                   <View style={styles.inlineIconLabel}><IncomingIcon name="images" size={17} /><Text style={styles.sectionTitle}>Request photos</Text></View>
-                  <Text style={styles.sectionMeta}>{requestImageUrls.length} {requestImageUrls.length === 1 ? "photo" : "photos"}</Text>
+                  <Text style={styles.sectionMeta}>{requestImageSources.length} {requestImageSources.length === 1 ? "photo" : "photos"}</Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoStrip}>
                   {requestImageSources.map(({ assetId, source }, index) => (
