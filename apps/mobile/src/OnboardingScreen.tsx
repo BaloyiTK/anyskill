@@ -127,7 +127,11 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           try { return [purpose, await authenticatedImageSource(`/identity-verification/media/${assetId}/content`)] as const; }
           catch { return null; }
         }));
-        setIdentityPreviews(Object.fromEntries(stablePreviewEntries.filter((entry): entry is readonly [string, ImageSourcePropType] => entry !== null)));
+        const stablePreviewMap: Record<string, ImageSourcePropType> = {};
+        for (const entry of stablePreviewEntries) {
+          if (entry) stablePreviewMap[entry[0]] = entry[1];
+        }
+        setIdentityPreviews(stablePreviewMap);
         setIdDocumentReady(verification.idDocumentUploaded); setIdFrontReady(verification.idFrontUploaded); setIdBackReady(verification.idBackUploaded); setBookPage1Ready(verification.bookPage1Uploaded); setBookPage2Ready(verification.bookPage2Uploaded); setSelfieReady(verification.selfieUploaded);
       }
       setData(result);
