@@ -91,7 +91,7 @@ export class IdentityController {
       this.prisma.mediaAsset.findFirst({ where: { userId: user.id, purpose: "ID_BOOK_PAGE_1", status: "READY" }, orderBy: { uploadedAt: "desc" }, select: { id: true } }),
       this.prisma.mediaAsset.findFirst({ where: { userId: user.id, purpose: "ID_BOOK_PAGE_2", status: "READY" }, orderBy: { uploadedAt: "desc" }, select: { id: true } }),
       this.prisma.mediaAsset.findFirst({ where: { userId: user.id, purpose: "ID_DOCUMENT", status: "READY" }, orderBy: { uploadedAt: "desc" }, select: { id: true } }),
-      this.prisma.mediaAsset.findFirst({ where: { userId: user.id, purpose: "ID_SELFIE", status: "READY" }, select: { id: true } }),
+      this.prisma.mediaAsset.findFirst({ where: { userId: user.id, purpose: "ID_SELFIE", status: "READY" }, orderBy: { uploadedAt: "desc" }, select: { id: true } }),
     ]);
 
     const [idFrontPreview, idBackPreview, bookPage1Preview, bookPage2Preview, selfiePreview] = await Promise.all([
@@ -111,6 +111,13 @@ export class IdentityController {
       idFrontUploaded: Boolean(idFront), idBackUploaded: Boolean(idBack),
       bookPage1Uploaded: Boolean(bookPage1), bookPage2Uploaded: Boolean(bookPage2),
       selfieUploaded: Boolean(selfie),
+      previewAssetIds: {
+        ID_DOCUMENT_FRONT: idFront?.id ?? null,
+        ID_DOCUMENT_BACK: idBack?.id ?? null,
+        ID_BOOK_PAGE_1: bookPage1?.id ?? null,
+        ID_BOOK_PAGE_2: bookPage2?.id ?? null,
+        ID_SELFIE: selfie?.id ?? null,
+      },
       previews: {
         ID_DOCUMENT_FRONT: idFrontPreview?.url ?? null,
         ID_DOCUMENT_BACK: idBackPreview?.url ?? null,
