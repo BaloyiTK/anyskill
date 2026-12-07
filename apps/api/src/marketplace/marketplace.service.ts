@@ -732,14 +732,11 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const exactDistanceKm = providerLocation && latitude != null && longitude != null
         ? distanceBetween(providerLocation.latitude, providerLocation.longitude, latitude, longitude)
         : null;
-      // Keep matching based on precise coordinates, but disclose only a broad
-      // distance band to the Provider before accepting the request.
-      const distanceLabel = exactDistanceKm == null
+      // Show the actual distance from the Provider's live location to the
+      // service site. The exact service coordinates remain private.
+      const distanceKm = exactDistanceKm == null
         ? null
-        : exactDistanceKm <= 5 ? "Within 5 km"
-          : exactDistanceKm <= 10 ? "5–10 km"
-            : exactDistanceKm <= 20 ? "10–20 km"
-              : "20+ km";
+        : Math.round(exactDistanceKm * 10) / 10;
       return {
         ...request,
         // Never expose the Seeker's formatted street address or exact service
@@ -762,7 +759,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             };
           })(),
         },
-        distanceLabel,
+        distanceKm,
         alreadyResponded: providerResponses.length > 0,
         myResponse: providerResponses[0] ?? null,
         responseDeadlineAt: (() => {
