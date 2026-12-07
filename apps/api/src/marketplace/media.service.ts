@@ -260,6 +260,98 @@ export class MediaService {
     return { url, expiresAt: new Date(expiresAt * 1000).toISOString() };
   }
 
+  private async downloadReadyAsset(asset: { objectKey: string; contentType: string; purpose: string }) {
+    const formatByMime: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+    const format = formatByMime[asset.contentType];
+    const folder = FOLDERS[asset.purpose];
+    if (!format || !folder) throw new BadRequestException("Image has an unsupported format or purpose.");
+
+    const publicId = await this.resolveStoredPublicId(asset.objectKey, folder);
+    // The Cloudinary signature is generated only inside the API. The client
+    // receives bytes from this authenticated endpoint, never an expiring URL.
+    const expiresAt = Math.floor(Date.now() / 1000) + 5 * 60;
+    const privateUrl = cloudinary.utils.private_download_url(publicId, format, {
+      resource_type: "image",
+      type: "authenticated",
+      expires_at: expiresAt,
+      attachment: false,
+    });
+    let response: Response;
+    try {
+      response = await fetch(privateUrl, { signal: AbortSignal.timeout(15_000) });
+    } catch {
+      throw new ServiceUnavailableException("The image storage service is temporarily unavailable.");
+    }
+    if (!response.ok) {
+      throw new ServiceUnavailableException("The stored image could not be retrieved. Please try again.");
+    }
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (bytes.length < 1 || bytes.length > MAX_BYTES) {
+      throw new ServiceUnavailableException("The stored image has an invalid size.");
+    }
+    return { buffer: bytes, contentType: asset.contentType };
+  }
+
+  async getIdentityImageContent(userId: string, assetId: string) {
+    this.ensureConfigured();
+    const asset = await this.prisma.mediaAsset.findFirst({
+      where: {
+        id: assetId,
+        userId,
+        status: "READY",
+        purpose: { in: ["ID_DOCUMENT_FRONT", "ID_DOCUMENT_BACK", "ID_BOOK_PAGE_1", "ID_BOOK_PAGE_2", "ID_SELFIE"] },
+      },
+      select: { objectKey: true, contentType: true, purpose: true },
+    });
+    if (!asset) throw new NotFoundException("Identity image not found.");
+    return this.downloadReadyAsset(asset);
+  }
+
+  async getMarketplaceImageContent(userId: string, assetId: string) {
+    this.ensureConfigured();
+    const asset = await this.prisma.mediaAsset.findFirst({
+      where: { id: assetId, status: "READY", purpose: { in: ["ID_SELFIE", "SERVICE_REQUEST_IMAGE"] } },
+      select: { id: true, userId: true, objectKey: true, contentType: true, purpose: true, serviceRequestId: true },
+    });
+    if (!asset) throw new NotFoundException("Image not found.");
+
+    if (asset.purpose === "ID_SELFIE") {
+      if (asset.userId !== userId) {
+        const matchedRequest = await this.prisma.serviceRequest.findFirst({
+          where: {
+            seekerId: asset.userId,
+            status: "OPEN",
+            matches: { some: { providerId: userId, status: { in: ["NOTIFIED", "RESPONDED"] } } },
+          },
+          select: { id: true },
+        });
+        if (!matchedRequest) throw new ForbiddenException("You are not allowed to view this identity photo.");
+      }
+    } else {
+      if (!asset.serviceRequestId) throw new NotFoundException("Request image is not attached to a service request.");
+      const request = await this.prisma.serviceRequest.findUnique({
+        where: { id: asset.serviceRequestId },
+        select: {
+          seekerId: true,
+          providerResponses: { select: { providerId: true } },
+          matches: { select: { providerId: true } },
+        },
+      });
+      if (!request) throw new NotFoundException("Service request not found.");
+      const staff = await this.prisma.staffMembership.findUnique({
+        where: { userId },
+        select: { role: true, isActive: true },
+      });
+      const canReview = Boolean(staff?.isActive && ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"].includes(staff.role));
+      const isParticipant = request.seekerId === userId
+        || request.providerResponses.some((response) => response.providerId === userId)
+        || request.matches.some((match) => match.providerId === userId);
+      if (!isParticipant && !canReview) throw new ForbiddenException("You are not allowed to view this request image.");
+    }
+
+    return this.downloadReadyAsset(asset);
+  }
+
   async deleteUserAssets(userId: string) {
     const assets = await this.prisma.mediaAsset.findMany({
       where: { userId },
