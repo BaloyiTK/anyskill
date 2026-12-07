@@ -679,9 +679,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         : null;
       publicAreaByRequestId.set(request.id, areaLabel);
     }));
-    const seekerIds = [...new Set(
-      requests.map((request) => request.seekerId).filter((id): id is string => Boolean(id)),
-    )]);
+    const seekerIds = Array.from(
+      new Set(requests.map((request) => request.seekerId).filter(Boolean)),
+    ) as string[];
     const seekerRatingGroups = seekerIds.length
       ? await this.prisma.seekerReview.groupBy({
           by: ["seekerId"],
