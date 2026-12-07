@@ -259,8 +259,9 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
           {platformHeader}
           <View style={styles.topBar}>
             <View style={styles.topBarCopy}>
-              <Text style={styles.eyebrow}>INCOMING REQUEST</Text>
-              <Text style={styles.subheading}>A new opportunity matched to your skills</Text>
+              <Text style={styles.newMatchBadge}>NEW MATCH</Text>
+              <Text style={styles.headerTitle}>Incoming request</Text>
+              <Text style={styles.subheading}>A service opportunity is waiting for your response.</Text>
             </View>
             {request?.responseDeadlineAt ? (
               <View style={styles.timerBlock}>
@@ -276,7 +277,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
                     </Text>
                   </View>
                 </View>
-                <Text style={styles.timerCaption}>{expired ? "TIME EXPIRED" : "TIME LEFT"}</Text>
+                <Text style={styles.timerCaption}>{expired ? "TIME EXPIRED" : "RESPONSE TIME"}</Text>
               </View>
             ) : null}
           </View>
@@ -286,29 +287,18 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
           {request ? <>
             <View style={styles.jobSection}>
               <View style={styles.matchLabel}>
-                <View style={styles.matchDot} />
-                <Text style={styles.matchText}>MATCHED TO YOUR SKILL</Text>
+                <View style={styles.matchBadge}><View style={styles.matchDot} /><Text style={styles.matchText}>SKILL MATCH</Text></View>
               </View>
               <Text style={styles.category}>{request.skillCategory}</Text>
-              <View style={styles.chips}>
-                <View style={styles.chip}>
-                  <IncomingIcon name={request.deliveryMode === "REMOTE" ? "monitor" : "map-pin"} size={14} color="#45584D" />
-                  <Text style={styles.chipText}>
-                    {request.deliveryMode === "ONSITE" ? "On-site service" : request.deliveryMode === "REMOTE" ? "Remote service" : "On-site or remote"}
-                  </Text>
-                </View>
-                {request.preferredStartAt ? (
-                  <View style={styles.chip}>
-                    <IncomingIcon name="calendar-clock" size={14} color="#45584D" />
-                    <Text style={styles.chipText}>
-                      {new Date(request.preferredStartAt).toLocaleString("en-ZA", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                    </Text>
-                  </View>
-                ) : null}
+              <Text style={styles.matchDescription}>This request matches your registered skill.</Text>
+              <View style={styles.serviceDetailsBlock}>
+                <Text style={styles.sectionLabel}>SERVICE ARRANGEMENT</Text>
+                <View style={styles.detailRow}><IncomingIcon name={request.deliveryMode === "REMOTE" ? "monitor" : "map-pin"} size={17} color="#176B48" /><Text style={styles.detailText}>{request.deliveryMode === "ONSITE" ? "On-site" : request.deliveryMode === "REMOTE" ? "Remote" : "On-site or remote"}</Text></View>
+                {request.preferredStartAt ? <View style={styles.detailRow}><IncomingIcon name="calendar-clock" size={17} color="#176B48" /><Text style={styles.detailText}>{new Date(request.preferredStartAt).toLocaleString("en-ZA", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</Text></View> : null}
               </View>
               {request.description?.trim() ? (
                 <View style={styles.descriptionBlock}>
-                  <Text style={styles.sectionLabel}>JOB DESCRIPTION</Text>
+                  <Text style={styles.sectionLabel}>WHAT NEEDS TO BE DONE</Text>
                   <Text style={styles.description}>{request.description}</Text>
                 </View>
               ) : null}
@@ -317,8 +307,8 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
             {requestImageUrls.length > 0 ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeadingRow}>
-                  <View style={styles.inlineIconLabel}><IncomingIcon name="images" size={17} /><Text style={styles.sectionTitle}>Work photos</Text></View>
-                  <Text style={styles.sectionMeta}>{requestImageUrls.length} {requestImageUrls.length === 1 ? "attachment" : "attachments"}</Text>
+                  <View style={styles.inlineIconLabel}><IncomingIcon name="images" size={17} /><Text style={styles.sectionTitle}>Request photos</Text></View>
+                  <Text style={styles.sectionMeta}>{requestImageUrls.length} {requestImageUrls.length === 1 ? "photo" : "photos"}</Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoStrip}>
                   {requestImageUrls.map((url, index) => (
@@ -327,7 +317,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
                     </Pressable>
                   ))}
                 </ScrollView>
-                <Text style={styles.photoHint}>Tap a photo to view it full size</Text>
+                <Text style={styles.photoHint}>View photos · Full-screen gallery</Text>
               </View>
             ) : null}
 
@@ -357,16 +347,17 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
             {request.location || request.distanceKm != null ? (
               <View style={styles.section}>
-                <Text style={styles.sectionLabel}>SERVICE LOCATION</Text>
+                <View style={styles.locationHeadingRow}><Text style={styles.sectionTitle}>Service site</Text><Text style={styles.sectionLabel}>LOCATION</Text></View>
                 <View style={styles.locationRow}>
                   <View style={styles.locationIconWrap}><IncomingIcon name="map-pin" size={21} /></View>
                   <View style={styles.locationCopy}>
                     <Text style={styles.locationText}>{request.location || "Location details unavailable"}</Text>
-                    <Text style={styles.locationHint}>Site location</Text>
+                    <Text style={styles.locationHint}>Service area</Text>
                   </View>
                   {request.distanceKm != null ? (
                     <View style={styles.distanceWrap}>
-                      <Text style={styles.distanceValue}>{request.distanceKm < 0.1 ? "<0.1 km away" : request.distanceKm.toFixed(1) + " km away"}</Text>
+                      <Text style={styles.distanceValue}>{request.distanceKm < 0.1 ? "<0.1 km" : request.distanceKm.toFixed(1) + " km"}</Text>
+                      <Text style={styles.distanceCaption}>AWAY FROM YOUR LOCATION</Text>
                     </View>
                   ) : null}
                 </View>
@@ -400,16 +391,11 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
         {request && !accepted ? (
           <View style={[styles.actionFooter, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-            <Text style={styles.acceptanceNote}>
-              Accepting confirms the quoted rate. Any final estimate after assessment requires the Seeker’s approval.
-            </Text>
+            <Text style={styles.footerTitle}>Ready to take this job?</Text>
+            <Text style={styles.acceptanceNote}>Accept the quoted rate. Any additional final estimate requires the Seeker’s approval.</Text>
             <View style={styles.actions}>
-              <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("decline")} style={[styles.decline, (Boolean(action) || expired) && styles.disabled]}>
-                <Text style={styles.declineText}>{action === "decline" ? "DECLINING…" : "DECLINE"}</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("accept")} style={[styles.accept, (Boolean(action) || expired) && styles.disabled]}>
-                <Text style={styles.acceptText}>{action === "accept" ? "ACCEPTING…" : "ACCEPT REQUEST"}</Text>
-              </Pressable>
+              <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("accept")} style={[styles.accept, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.acceptText}>{action === "accept" ? "ACCEPTING…" : "ACCEPT REQUEST"}</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("decline")} style={[styles.decline, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.declineText}>{action === "decline" ? "DECLINING…" : "DECLINE"}</Text></Pressable>
             </View>
           </View>
         ) : null}
@@ -433,6 +419,8 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#E6ECE8" },
   topBarCopy: { flex: 1 },
+  newMatchBadge: { alignSelf: "flex-start", color: "#176B48", backgroundColor: "#EAF4EE", fontSize: 9, fontWeight: "900", letterSpacing: 0.9, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 5 },
+  headerTitle: { color: "#17251E", fontSize: 21, lineHeight: 27, fontWeight: "900", letterSpacing: -0.35, marginTop: 6 },
   eyebrow: { color: "#176B48", fontSize: 11, fontWeight: "900", letterSpacing: 1.4 },
   subheading: { color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 },
   timerBlock: { alignItems: "center", minWidth: 76 },
@@ -444,11 +432,15 @@ const styles = StyleSheet.create({
   timerUrgent: { color: "#C43D3D" },
   timerCaption: { color: "#66756D", fontSize: 9, fontWeight: "800", letterSpacing: 0.8, marginTop: 4 },
   jobSection: { paddingTop: 20, paddingBottom: 18 },
-  matchLabel: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 9 },
+  matchLabel: { flexDirection: "row", alignItems: "center", marginBottom: 9 },
+  matchBadge: { flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#EAF4EE", borderRadius: 5, paddingHorizontal: 8, paddingVertical: 5 },
+  matchDescription: { color: "#66756D", fontSize: 11, lineHeight: 16, marginTop: 5 },
   matchDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#16804E" },
   matchText: { color: "#176B48", fontSize: 10, fontWeight: "900", letterSpacing: 1 },
   category: { color: "#17251E", fontSize: 27, lineHeight: 33, fontWeight: "900", letterSpacing: -0.5 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 13 },
+  serviceDetailsBlock: { borderTopWidth: 1, borderTopColor: "#E6ECE8", marginTop: 15, paddingTop: 13, gap: 10 },
+  detailRow: { flexDirection: "row", alignItems: "center", gap: 9 },
+  detailText: { color: "#263D30", fontSize: 13, fontWeight: "700" },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#F1F5F2", borderRadius: 7, paddingHorizontal: 10, paddingVertical: 7 },
   inlineIconLabel: { flexDirection: "row", alignItems: "center", gap: 8 },
   chipText: { color: "#45584D", fontSize: 11, fontWeight: "700" },
@@ -475,6 +467,7 @@ const styles = StyleSheet.create({
   ratingText: { color: "#263D30", fontSize: 13, fontWeight: "800", marginTop: 6 },
   ratingStar: { color: "#D99A21", fontSize: 15 },
   ratingMeta: { color: "#78867E", fontSize: 11, fontWeight: "500", marginTop: 6 },
+  locationHeadingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   locationRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 },
   locationIconWrap: { width: 38, height: 38, borderRadius: 8, backgroundColor: "#F1F5F2", alignItems: "center", justifyContent: "center" },
   locationIcon: { color: "#176B48", fontSize: 23, fontWeight: "700" },
@@ -484,9 +477,11 @@ const styles = StyleSheet.create({
   distanceWrap: { alignItems: "flex-end", marginLeft: 5 },
   distanceValue: { color: "#17251E", fontSize: 16, fontWeight: "900" },
   distanceCaption: { color: "#78867E", fontSize: 10, marginTop: 2 },
+  distanceCaption: { color: "#78867E", fontSize: 9, fontWeight: "800", letterSpacing: 0.7, marginTop: 3 },
   acceptedState: { alignItems: "center", gap: 12, marginTop: 20, padding: 18, backgroundColor: "#F1F7F3", borderRadius: 12 },
   acceptedText: { color: "#176B48", fontSize: 13, fontWeight: "800", textAlign: "center", lineHeight: 20 },
   actionFooter: { borderTopWidth: 1, borderTopColor: "#E6ECE8", backgroundColor: "#FFFFFF", paddingHorizontal: 16, paddingTop: 11 },
+  footerTitle: { color: "#17251E", fontSize: 15, lineHeight: 20, fontWeight: "900", textAlign: "center", marginBottom: 4 },
   acceptanceNote: { color: "#78867E", fontSize: 10, lineHeight: 15, textAlign: "center", marginBottom: 10 },
   actions: { flexDirection: "row", gap: 10 },
   accept: { flex: 1.4, minHeight: 52, borderRadius: 9, backgroundColor: "#176B48", alignItems: "center", justifyContent: "center" },
