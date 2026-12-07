@@ -27,7 +27,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const [requestImageUrls, setRequestImageUrls] = useState<string[]>([]);
   const [selectedRequestImageUrl, setSelectedRequestImageUrl] = useState<string | null>(null);
   const requestImageUrlCacheRef = useRef(new Map<string, string>());
-  const seekerAvatarUrlCacheRef = useRef(new Map<string, string>());
+  const seekerAvatarUrlCacheRef = useRef(new Map<string, { url: string; refreshedAt: number }>());
   const [resolvedRequestId, setResolvedRequestId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState<"accept" | "decline" | null>(null);
@@ -53,11 +53,15 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         if (!active || actionInProgressRef.current) return;
         const found = result.items.find((item) => item.id === requestId && item.status === "OPEN" && !item.alreadyResponded);
         if (found?.seeker.profilePhotoUrl) {
-          // The API returns a newly signed preview URL on each five-second poll.
-          // Keep the first valid URL for this request so the avatar does not reload
-          // while the incoming-request screen refreshes its other details.
-          if (!seekerAvatarUrlCacheRef.current.has(found.id)) {
-            seekerAvatarUrlCacheRef.current.set(found.id, found.seeker.profilePhotoUrl);
+          // Identity preview URLs are signed and expire after five minutes.
+          // Keep the current URL stable across five-second detail polls, but
+          // renew it every four minutes so the Seeker photo never goes stale.
+          const cachedAvatar = seekerAvatarUrlCacheRef.current.get(found.id);
+          if (!cachedAvatar || Date.now() - cachedAvatar.refreshedAt >= 4 * 60 * 1000) {
+            seekerAvatarUrlCacheRef.current.set(found.id, {
+              url: found.seeker.profilePhotoUrl,
+              refreshedAt: Date.now(),
+            });
           }
         }
         const stableFound = found
@@ -65,7 +69,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               ...found,
               seeker: {
                 ...found.seeker,
-                profilePhotoUrl: seekerAvatarUrlCacheRef.current.get(found.id) ?? found.seeker.profilePhotoUrl ?? null,
+                profilePhotoUrl: seekerAvatarUrlCacheRef.current.get(found.id)?.url ?? found.seeker.profilePhotoUrl ?? null,
               },
             }
           : null;
