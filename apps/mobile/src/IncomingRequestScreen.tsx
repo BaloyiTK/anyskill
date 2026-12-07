@@ -17,6 +17,45 @@ type IncomingRequest = {
   alreadyResponded: boolean;
   responseDeadlineAt: string | null;
 };
+
+type IncomingIconName = "map-pin" | "shield-check" | "star" | "calendar-clock" | "images" | "monitor" | "x";
+
+function IncomingIcon({ name, color = "#176B48", size = 18 }: { name: IncomingIconName; color?: string; size?: number }) {
+  const stroke = Math.max(1.5, size * 0.095);
+  if (name === "map-pin") return <View style={{ width: size, height: size, alignItems: "center", justifyContent: "flex-start" }}>
+    <View style={{ width: size * 0.62, height: size * 0.62, borderWidth: stroke, borderColor: color, borderRadius: size, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: size * 0.18, height: size * 0.18, borderRadius: size, backgroundColor: color }} />
+    </View>
+    <View style={{ position: "absolute", top: size * 0.43, width: size * 0.34, height: size * 0.34, borderRightWidth: stroke, borderBottomWidth: stroke, borderColor: color, transform: [{ rotate: "45deg" }], backgroundColor: "#F1F5F2" }} />
+  </View>;
+  if (name === "shield-check") return <View style={{ width: size * 0.82, height: size, borderWidth: stroke, borderColor: color, borderTopLeftRadius: size * 0.18, borderTopRightRadius: size * 0.18, borderBottomLeftRadius: size * 0.42, borderBottomRightRadius: size * 0.42, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: size * 0.34, height: size * 0.18, borderLeftWidth: stroke, borderBottomWidth: stroke, borderColor: color, transform: [{ rotate: "-45deg" }], marginTop: -size * 0.06 }} />
+  </View>;
+  if (name === "star") return <Text style={{ color, fontSize: size * 1.05, lineHeight: size * 1.15 }}>☆</Text>;
+  if (name === "calendar-clock") return <View style={{ width: size, height: size * 0.88, borderWidth: stroke, borderColor: color, borderRadius: size * 0.12 }}>
+    <View style={{ height: stroke, backgroundColor: color, marginTop: size * 0.25 }} />
+    <View style={{ position: "absolute", top: -size * 0.12, left: size * 0.2, width: stroke, height: size * 0.25, backgroundColor: color }} />
+    <View style={{ position: "absolute", top: -size * 0.12, right: size * 0.2, width: stroke, height: size * 0.25, backgroundColor: color }} />
+    <View style={{ position: "absolute", top: size * 0.39, left: size * 0.38, width: size * 0.34, height: size * 0.34, borderWidth: stroke, borderColor: color, borderRadius: size, backgroundColor: "#F1F5F2" }} />
+    <View style={{ position: "absolute", top: size * 0.45, left: size * 0.54, width: stroke, height: size * 0.13, backgroundColor: color }} />
+  </View>;
+  if (name === "images") return <View style={{ width: size, height: size * 0.8 }}>
+    <View style={{ position: "absolute", top: 0, left: size * 0.2, width: size * 0.72, height: size * 0.62, borderWidth: stroke, borderColor: color, borderRadius: size * 0.1 }} />
+    <View style={{ position: "absolute", bottom: 0, left: 0, width: size * 0.72, height: size * 0.62, borderWidth: stroke, borderColor: color, borderRadius: size * 0.1, backgroundColor: "#F1F5F2" }} />
+    <View style={{ position: "absolute", bottom: size * 0.12, left: size * 0.12, width: size * 0.16, height: size * 0.16, borderRadius: size, backgroundColor: color }} />
+    <View style={{ position: "absolute", bottom: size * 0.12, right: size * 0.12, width: size * 0.32, height: size * 0.25, borderTopWidth: stroke, borderLeftWidth: stroke, borderColor: color, transform: [{ rotate: "45deg" }] }} />
+  </View>;
+  if (name === "monitor") return <View style={{ width: size, height: size * 0.82, alignItems: "center" }}>
+    <View style={{ width: size, height: size * 0.6, borderWidth: stroke, borderColor: color, borderRadius: size * 0.1 }} />
+    <View style={{ width: size * 0.08, height: size * 0.12, backgroundColor: color }} />
+    <View style={{ width: size * 0.42, height: stroke, backgroundColor: color }} />
+  </View>;
+  return <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ position: "absolute", width: size * 0.9, height: stroke, backgroundColor: color, transform: [{ rotate: "45deg" }] }} />
+    <View style={{ position: "absolute", width: size * 0.9, height: stroke, backgroundColor: color, transform: [{ rotate: "-45deg" }] }} />
+  </View>;
+}
+
 type Props = { platformHeader: ReactNode; requestId: string | null; onClose: () => void; onExpired: (requestId: string) => void; onUnavailable: (requestId: string) => void; onAccepted: (requestId: string) => Promise<void> | void };
 
 export function IncomingRequestScreen({ platformHeader, requestId, onClose, onExpired, onUnavailable, onAccepted }: Props) {
@@ -302,13 +341,13 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               <Text style={styles.seekerName}>{seekerFullName || "Skill Seeker"}</Text>
               {request.seeker.identityVerified ? (
                 <View style={styles.verifiedRow}>
-                  <Text style={styles.verifiedCheck}>✓</Text>
+                  <IncomingIcon name="shield-check" size={15} />
                   <Text style={styles.verifiedText}>Identity verified</Text>
                 </View>
               ) : <Text style={styles.unverifiedText}>Identity not verified</Text>}
               {request.seeker.rating?.isRated ? (
                 <Text style={styles.ratingText}>
-                  <Text style={styles.ratingStar}>★</Text> {request.seeker.rating.overall.toFixed(1)}
+                  <IncomingIcon name="star" size={15} color="#D99A21" /> {request.seeker.rating.overall.toFixed(1)}
                   <Text style={styles.ratingMeta}>  ·  {request.seeker.rating.reviewCount} {request.seeker.rating.reviewCount === 1 ? "review" : "reviews"}</Text>
                 </Text>
               ) : <Text style={styles.ratingMeta}>No Seeker ratings yet</Text>}
@@ -318,7 +357,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               <View style={styles.section}>
                 <Text style={styles.sectionLabel}>SERVICE LOCATION</Text>
                 <View style={styles.locationRow}>
-                  <View style={styles.locationIconWrap}><Text style={styles.locationIcon}>⌖</Text></View>
+                  <View style={styles.locationIconWrap}><IncomingIcon name="map-pin" size={21} /></View>
                   <View style={styles.locationCopy}>
                     <Text style={styles.locationText}>{request.location || "Location details unavailable"}</Text>
                     <Text style={styles.locationHint}>Site location</Text>
@@ -378,7 +417,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
     <Modal visible={selectedRequestImageUrl !== null} transparent animationType="fade" onRequestClose={() => setSelectedRequestImageUrl(null)} statusBarTranslucent>
       <View style={styles.imageViewer}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close full-screen image" onPress={() => setSelectedRequestImageUrl(null)} style={styles.imageViewerClose}>
-          <Text style={styles.imageViewerCloseText}>×</Text>
+          <IncomingIcon name="x" color="#FFFFFF" size={20} />
         </Pressable>
         {selectedRequestImageUrl ? <Image source={{ uri: selectedRequestImageUrl }} style={styles.imageViewerImage} resizeMode="contain" /> : null}
       </View>
@@ -408,7 +447,7 @@ const styles = StyleSheet.create({
   matchText: { color: "#176B48", fontSize: 10, fontWeight: "900", letterSpacing: 1 },
   category: { color: "#17251E", fontSize: 27, lineHeight: 33, fontWeight: "900", letterSpacing: -0.5 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 13 },
-  chip: { backgroundColor: "#F1F5F2", borderRadius: 7, paddingHorizontal: 10, paddingVertical: 7 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#F1F5F2", borderRadius: 7, paddingHorizontal: 10, paddingVertical: 7 },\n  inlineIconLabel: { flexDirection: "row", alignItems: "center", gap: 8 },
   chipText: { color: "#45584D", fontSize: 11, fontWeight: "700" },
   descriptionBlock: { borderTopWidth: 1, borderTopColor: "#E6ECE8", marginTop: 17, paddingTop: 14 },
   sectionLabel: { color: "#78867E", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 },
@@ -465,5 +504,5 @@ const styles = StyleSheet.create({
   imageViewer: { flex: 1, backgroundColor: "rgba(0,0,0,0.96)", alignItems: "center", justifyContent: "center" },
   imageViewerImage: { width: "100%", height: "100%" },
   imageViewerClose: { position: "absolute", top: 24, right: 18, zIndex: 2, width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF24", alignItems: "center", justifyContent: "center" },
-  imageViewerCloseText: { color: "#FFFFFF", fontSize: 32, lineHeight: 36, fontWeight: "400" },
+
 });
