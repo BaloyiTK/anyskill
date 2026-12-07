@@ -15,6 +15,7 @@ import { PrismaService } from "../database/prisma.service";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
 import { MediaService } from "./media.service";
+import { GooglePlacesService } from "./google-places.service";
 import {
   CreateServiceRequestDto,
   RegisterPushDeviceDto,
@@ -38,12 +39,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MarketplaceService.name);
   private worker: ReturnType<typeof setInterval> | undefined;
   private workerRunning = false;
+  private readonly publicServiceAreaCache = new Map<string, Promise<string | null>>();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly liveProviderMap: LiveProviderMapService,
     private readonly mail: MailService,
     private readonly media: MediaService,
+    private readonly googlePlaces: GooglePlacesService,
   ) {}
 
   onModuleInit() {
@@ -607,6 +610,25 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     return { success: true };
   }
 
+  private getPublicServiceArea(latitude: number, longitude: number): Promise<string | null> {
+    const key = `${latitude.toFixed(5)},${longitude.toFixed(5)}`;
+    const cached = this.publicServiceAreaCache.get(key);
+    if (cached) return cached;
+    const lookup = this.googlePlaces.reverseGeocode(String(latitude), String(longitude))
+      .then((result) => result.areaLabel ?? null)
+      .catch((error: unknown) => {
+        this.publicServiceAreaCache.delete(key);
+        this.logger.warn("Could not resolve a privacy-safe service area label.", error instanceof Error ? error.message : String(error));
+        return null;
+      });
+    this.publicServiceAreaCache.set(key, lookup);
+    if (this.publicServiceAreaCache.size > 500) {
+      const oldestKey = this.publicServiceAreaCache.keys().next().value;
+      if (oldestKey) this.publicServiceAreaCache.delete(oldestKey);
+    }
+    return lookup;
+  }
+
   async listIncomingRequests(providerId: string, cursor?: string) {
     const [requests, providerProfile] = await Promise.all([
       this.prisma.serviceRequest.findMany({
@@ -648,9 +670,18 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         select: { liveLatitude: true, liveLongitude: true, liveAccuracyM: true, liveLocationUpdatedAt: true },
       }),
     ]);
+    // Resolve the public suburb/city from the service-site coordinates, never
+    // from the Seeker's device location. Cache lookups to avoid geocoding on each poll.
+    const publicAreaEntries = await Promise.all(requests.map(async (request) => [
+      request.id,
+      request.latitude != null && request.longitude != null
+        ? await this.getPublicServiceArea(request.latitude, request.longitude)
+        : null,
+    ] as const));
+    const publicAreaByRequestId = new Map(publicAreaEntries);
     const seekerIds = [...new Set(
       requests.map((request) => request.seekerId).filter((id): id is string => Boolean(id)),
-    )];
+    )]);
     const seekerRatingGroups = seekerIds.length
       ? await this.prisma.seekerReview.groupBy({
           by: ["seekerId"],
@@ -713,7 +744,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         ...request,
         // Never expose the Seeker's formatted street address or exact service
         // coordinates in the pre-acceptance incoming-request payload.
-        location: location ? "Approximate service area" : null,
+        location: publicAreaByRequestId.get(request.id) ?? null,
         imageAssets: requestImages,
         seeker: {
           firstName,
