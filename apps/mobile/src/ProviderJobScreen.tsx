@@ -2315,6 +2315,7 @@ export function ProviderJobScreen(p: Props) {
                 )}
               </View>
 
+              {!providerOfferResolution ? (
               <Pressable onPress={() => Alert.alert(
                 "Withdraw this offer?",
                 "The Seeker will no longer be able to accept this offer.",
@@ -2325,7 +2326,8 @@ export function ProviderJobScreen(p: Props) {
               )} accessibilityRole="button" accessibilityLabel="Withdraw offer" accessibilityHint="Withdraw your submitted offer from this request" disabled={jobActionBusy} style={{ width: "100%", minHeight: 53, borderWidth: 1, borderColor: "#B42318", borderRadius: 14, alignItems: "center", justifyContent: "center", alignSelf: "stretch", marginTop: 14, paddingHorizontal: 15, backgroundColor: "#B42318", opacity: jobActionBusy ? 0.55 : 1, shadowColor: "#7F1D1D", shadowOpacity: 0.12, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}>
                 {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 13 }}>Withdraw offer</Text>}
               </Pressable>
-              {error ? <Text style={{ color: "#B42318", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 10 }}>{error}</Text> : null}
+              ) : null}
+              {error && !providerOfferResolution ? <Text style={{ color: "#B42318", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 10 }}>{error}</Text> : null}
           </>
         </ScrollView>
       </View>
