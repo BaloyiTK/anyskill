@@ -2241,28 +2241,7 @@ export function ProviderJobScreen(p: Props) {
       <View style={{ flex: 1, backgroundColor: "#F5F7F5", paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
           {p.platformHeader}
-          {providerOfferResolution ? (
-            <View style={{ flex: 1, minHeight: 360, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 }}>
-              <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: providerOfferResolution === "SELECTED" ? "#E7F4EB" : "#FFF0EF", alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ color: providerOfferResolution === "SELECTED" ? "#176B55" : "#B42318", fontSize: 25, fontWeight: "900" }}>✓</Text>
-              </View>
-              <Text style={{ color: "#15251E", fontSize: 22, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 20 }}>Updated</Text>
-              <Text style={{ color: "#66756D", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 8 }}>
-                {providerOfferResolution === "SELECTED"
-                  ? "Your offer has been accepted. Opening your service workspace."
-                  : providerOfferResolution === "CANCELLED"
-                    ? "The Skill Seeker cancelled the request. Returning you to Provider Home."
-                    : "The Skill Seeker declined your offer. Returning you to Provider Home."}
-              </Text>
-            </View>
-          ) : providerOfferReview?.status === "SELECTED" ? (
-            <View style={{ flex: 1, minHeight: 360, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 }}>
-              <ActivityIndicator size="large" color="#176B55" />
-              <Text style={{ color: "#15251E", fontSize: 22, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 20 }}>Preparing your next stage</Text>
-              <Text style={{ color: "#66756D", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 8 }}>Your offer has been accepted. AnySkill is preparing the next stage.</Text>
-            </View>
-          ) : (
-            <>
+          <>
               <View style={{ alignItems: "center", paddingTop: 12, paddingBottom: 12 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 }}>
                   <Text style={{ color: "#176B55", fontSize: 15, lineHeight: 18, fontWeight: "900" }}>✓</Text>
@@ -2302,21 +2281,44 @@ export function ProviderJobScreen(p: Props) {
                     <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>Your offer was sent successfully.</Text>
                   </View>
                 </View>
-                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, backgroundColor: "#FFF8EB", borderWidth: 1, borderColor: "#F3D9A8", borderRadius: 12, padding: 12 }}>
-                  <View style={{ width: 22, alignItems: "center", paddingTop: 4 }}>
-                    <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: "#D97706", backgroundColor: "#FFF8EB", alignItems: "center", justifyContent: "center" }}>
-                      <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: "#D97706" }} />
+                {providerOfferResolution ? (
+                  <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, backgroundColor: providerOfferResolution === "SELECTED" ? "#EAF5ED" : "#FFF0EF", borderWidth: 1, borderColor: providerOfferResolution === "SELECTED" ? "#B8DCC3" : "#F2C5C1", borderRadius: 12, padding: 12 }}>
+                    <View style={{ width: 22, alignItems: "center", paddingTop: 1 }}>
+                      <Text style={{ color: providerOfferResolution === "SELECTED" ? "#176B55" : "#B42318", fontSize: 19, lineHeight: 23, fontWeight: "900" }}>{providerOfferResolution === "SELECTED" ? "✓" : "×"}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: providerOfferResolution === "SELECTED" ? "#176B55" : "#B42318", fontSize: 14, fontWeight: "900" }}>
+                        {providerOfferResolution === "SELECTED" ? "OFFER ACCEPTED" : providerOfferResolution === "CANCELLED" ? "REQUEST CANCELLED" : "OFFER DECLINED"}
+                      </Text>
+                      <Text style={{ color: "#15251E", fontSize: 12, lineHeight: 18, fontWeight: "700", marginTop: 5 }}>
+                        {providerOfferResolution === "SELECTED"
+                          ? `${providerOfferReview?.seekerName || "The Seeker"} accepted your offer.`
+                          : providerOfferResolution === "CANCELLED"
+                            ? `${providerOfferReview?.seekerName || "The Seeker"} cancelled the request.`
+                            : `${providerOfferReview?.seekerName || "The Seeker"} declined your offer.`}
+                      </Text>
+                      <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>
+                        {providerOfferResolution === "SELECTED" ? "Opening your service workspace..." : "Returning to Provider Home..."}
+                      </Text>
                     </View>
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Seeker decision</Text>
-                    <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>The Seeker can accept or decline your offer.</Text>
-                    <View style={{ flexDirection: "row", alignItems: "center", marginTop: 7 }}>
-                      <Text style={{ color: "#A85C00", fontSize: 10, fontWeight: "700" }}>Waiting for a response</Text>
-                      <Text accessibilityLabel={`Waiting for a response, ${pendingDotCount} of 3 dots`} style={{ color: "#D97706", fontSize: 13, fontWeight: "900", letterSpacing: 1.5, marginLeft: 3 }}>{ ".".repeat(pendingDotCount) }</Text>
-                    </View>
-                  </View>
-                </View>
+                ) : (
+                                  <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, backgroundColor: "#FFF8EB", borderWidth: 1, borderColor: "#F3D9A8", borderRadius: 12, padding: 12 }}>
+                                    <View style={{ width: 22, alignItems: "center", paddingTop: 4 }}>
+                                      <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: "#D97706", backgroundColor: "#FFF8EB", alignItems: "center", justifyContent: "center" }}>
+                                        <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: "#D97706" }} />
+                                      </View>
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                      <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Seeker decision</Text>
+                                      <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>The Seeker can accept or decline your offer.</Text>
+                                      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 7 }}>
+                                        <Text style={{ color: "#A85C00", fontSize: 10, fontWeight: "700" }}>Waiting for a response</Text>
+                                        <Text accessibilityLabel={`Waiting for a response, ${pendingDotCount} of 3 dots`} style={{ color: "#D97706", fontSize: 13, fontWeight: "900", letterSpacing: 1.5, marginLeft: 3 }}>{ ".".repeat(pendingDotCount) }</Text>
+                                      </View>
+                                    </View>
+                                  </View>
+                )}
               </View>
 
               <Pressable onPress={() => Alert.alert(
@@ -2330,8 +2332,7 @@ export function ProviderJobScreen(p: Props) {
                 {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 13 }}>Withdraw offer</Text>}
               </Pressable>
               {error ? <Text style={{ color: "#B42318", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 10 }}>{error}</Text> : null}
-            </>
-          )}
+          </>
         </ScrollView>
       </View>
     </Modal>
