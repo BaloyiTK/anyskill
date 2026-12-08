@@ -2326,8 +2326,8 @@ export function ProviderJobScreen(p: Props) {
                   { text: "Keep offer", style: "cancel" },
                   { text: "Withdraw offer", style: "destructive", onPress: () => void withdrawProviderOffer() },
                 ],
-              )} accessibilityRole="button" accessibilityLabel="Withdraw offer" accessibilityHint="Withdraw your submitted offer from this request" disabled={jobActionBusy} style={{ width: 112, height: 112, borderWidth: 1, borderColor: "#B42318", borderRadius: 56, alignItems: "center", justifyContent: "center", alignSelf: "center", marginTop: 14, backgroundColor: "#B42318", opacity: jobActionBusy ? 0.55 : 1 }}>
-                {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 13, lineHeight: 17, textAlign: "center" }}>Withdraw{"\n"}offer</Text>}
+              )} accessibilityRole="button" accessibilityLabel="Withdraw offer" accessibilityHint="Withdraw your submitted offer from this request" disabled={jobActionBusy} style={{ width: "100%", minHeight: 53, borderWidth: 1, borderColor: "#B42318", borderRadius: 14, alignItems: "center", justifyContent: "center", alignSelf: "stretch", marginTop: 14, paddingHorizontal: 15, backgroundColor: "#B42318", opacity: jobActionBusy ? 0.55 : 1, shadowColor: "#7F1D1D", shadowOpacity: 0.12, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}>
+                {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 13 }}>Withdraw offer</Text>}
               </Pressable>
               {error ? <Text style={{ color: "#B42318", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 10 }}>{error}</Text> : null}
             </>
