@@ -2259,8 +2259,7 @@ export function ProviderJobScreen(p: Props) {
                   <Text style={{ color: "#176B55", fontSize: 39, fontWeight: "800" }}>✓</Text>
                 </View>
                 <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.4, marginTop: 20 }}>OFFER SUBMITTED</Text>
-                <Text style={{ color: "#15251E", fontSize: 27, lineHeight: 34, fontWeight: "900", textAlign: "center", marginTop: 9 }}>Your offer is with the Seeker.</Text>
-                <Text style={{ color: "#53645A", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 10 }}>Your offer was successfully submitted. The Seeker has received it and can now review it. AnySkill will notify you when a decision is made.</Text>
+                <Text style={{ color: "#15251E", fontSize: 27, lineHeight: 34, fontWeight: "900", textAlign: "center", marginTop: 9 }}>{providerOfferReview?.seekerName || "The Seeker"} is reviewing your offer.</Text>
               </View>
 
               <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 4 }}>
