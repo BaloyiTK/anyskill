@@ -1290,7 +1290,7 @@ export function ProviderJobScreen(p: Props) {
         : item));
       setNotice("Thank you for rating your Provider.");
       // Do not reload here: an overlapping poll may still contain the pre-rating snapshot.
-      setTimeout(() => p.onBack(), 1800);
+      p.onBack();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Provider rating."); }
     finally { setJobActionBusy(false); }
   };
@@ -1312,7 +1312,7 @@ export function ProviderJobScreen(p: Props) {
         : job));
       setNotice("Thank you. Your rating of the Skill Seeker has been submitted.");
       // Do not reload here: an overlapping poll may still contain the pre-rating snapshot.
-      setTimeout(() => p.onBack(), 1800);
+      p.onBack();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Skill Seeker rating."); }
     finally { setJobActionBusy(false); }
   };
