@@ -61,7 +61,7 @@ export type SeekerRequest = {
     provider: { phone?: string | null; providerProfile: { publicName: string; hourlyRate: string | number | null; assessmentFee: string | number; skillCategories: string[]; serviceAreas: string[]; deliveryModes: string[]; isAvailable?: boolean; phone?: string | null; liveLatitude?: number | null; liveLongitude?: number | null; liveLocationUpdatedAt?: string | null; identityVerified?: boolean; experience?: string | null; distanceKm?: number | null; ratings?: {overall:number;overallReviewCount:number;overallIsRated:boolean;requestedSkill:number;requestedSkillReviewCount:number;requestedSkillIsRated:boolean} } | null };
   }>;
 };
-type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;engagementStatus:string;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
+type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
 function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null {
   if (!request?.jobEngagement) return null;
   const engagement = request.jobEngagement;
@@ -79,7 +79,7 @@ function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null
     providerEnRouteAt: engagement.providerEnRouteAt ?? null, providerArrivedAt: engagement.providerArrivedAt ?? null,
     seekerArrivalConfirmedAt: engagement.seekerArrivalConfirmedAt ?? null,
     assessmentStartedAt: engagement.assessmentStartedAt ?? null, assessmentCompletedAt: engagement.assessmentCompletedAt ?? null,
-    completionSubmissions: engagement.completionSubmissions ?? [], engagementStatus: engagement.status ?? "ASSESSMENT_PENDING",
+    completionSubmissions: engagement.completionSubmissions ?? [], engagementStatus: engagement.status ?? "ASSESSMENT_PENDING", paymentStatus: engagement.paymentStatus ?? "UNPAID", finalAmountDue: engagement.finalAmountDue == null ? null : Number(engagement.finalAmountDue), review: engagement.review ?? null, seekerReview: engagement.seekerReview ?? null,
     estimatedTotal: engagement.estimatedTotal == null ? null : Number(engagement.estimatedTotal),
     estimatedHours: engagement.estimatedHours == null ? null : Number(engagement.estimatedHours),
     estimateNotes: engagement.estimateNotes ?? null,
@@ -156,7 +156,7 @@ export function ProviderJobScreen(p: Props) {
     const active = selected ?? p.initialSeekerRequests?.find((request) =>
       request.status !== "CANCELLED"
       && request.jobEngagement
-      && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status),
+      && (["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status) || (request.jobEngagement.status === "COMPLETED" && !request.jobEngagement.review)),
     );
     return buildSeekerJourney(active);
   });
@@ -355,7 +355,7 @@ export function ProviderJobScreen(p: Props) {
       // briefly expose the new-request form while the background poll catches up.
       const activeJourney = result.find((item) =>
         item.jobEngagement
-        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
+        && (["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status) || (item.jobEngagement.status === "COMPLETED" && !item.jobEngagement.review)),
       );
       if (activeJourney?.jobEngagement) {
         const engagement = activeJourney.jobEngagement;
@@ -385,6 +385,10 @@ export function ProviderJobScreen(p: Props) {
           assessmentCompletedAt: engagement.assessmentCompletedAt ?? null,
           completionSubmissions: engagement.completionSubmissions ?? [],
           engagementStatus: engagement.status ?? "ASSESSMENT_PENDING",
+          paymentStatus: engagement.paymentStatus ?? "UNPAID",
+          finalAmountDue: engagement.finalAmountDue == null ? null : Number(engagement.finalAmountDue),
+          review: engagement.review ?? null,
+          seekerReview: engagement.seekerReview ?? null,
           estimatedTotal: engagement.estimatedTotal == null ? null : Number(engagement.estimatedTotal),
           estimatedHours: engagement.estimatedHours == null ? null : Number(engagement.estimatedHours),
           estimateNotes: engagement.estimateNotes ?? null,
@@ -519,7 +523,7 @@ export function ProviderJobScreen(p: Props) {
           
           const activeJourney = result.find((item) =>
             item.jobEngagement
-            && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
+            && (["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status) || (item.jobEngagement.status === "COMPLETED" && !item.jobEngagement.review)),
           );
           if (activeJourney?.jobEngagement) {
             const engagement = activeJourney.jobEngagement;
@@ -551,6 +555,10 @@ export function ProviderJobScreen(p: Props) {
                 assessmentCompletedAt: engagement.assessmentCompletedAt ?? null,
                 completionSubmissions: engagement.completionSubmissions ?? [],
                 engagementStatus: engagement.status ?? "ASSESSMENT_PENDING",
+                paymentStatus: engagement.paymentStatus ?? "UNPAID",
+                finalAmountDue: engagement.finalAmountDue == null ? null : Number(engagement.finalAmountDue),
+                review: engagement.review ?? null,
+                seekerReview: engagement.seekerReview ?? null,
                 estimatedTotal: engagement.estimatedTotal == null ? null : Number(engagement.estimatedTotal),
                 estimatedHours: engagement.estimatedHours == null ? null : Number(engagement.estimatedHours),
                 estimateNotes: engagement.estimateNotes ?? null,
@@ -695,7 +703,7 @@ export function ProviderJobScreen(p: Props) {
     const completedJob = myJobs.find((job) =>
       job.request.id === activeProviderJobId && job.status === "COMPLETED",
     );
-    if (!completedJob || providerCompletionNavigatedRef.current === completedJob.request.id) return;
+    if (!completedJob || !["PAYFAST_PAID", "SIMULATED_PAID"].includes(completedJob.paymentStatus ?? "") || !completedJob.seekerReview || providerCompletionNavigatedRef.current === completedJob.request.id) return;
 
     // The Seeker's approval is the completion gate. Once the persisted job
     // status reaches COMPLETED, leave the service workspace and return the
@@ -1238,6 +1246,18 @@ export function ProviderJobScreen(p: Props) {
     await Promise.all([loadMyRequests(), loadSavedPaymentMethods()]);
     setNotice("Payment status refreshed.");
   };
+
+  useEffect(() => {
+    if (p.mode !== "seeker" || journeyScreen?.engagementStatus !== "COMPLETED" || !["PAYFAST_PAID", "SIMULATED_PAID"].includes(journeyScreen.paymentStatus) || journeyScreen.review) return;
+    setRatingDraft((current) => current?.requestId === journeyScreen.requestId ? current : { requestId: journeyScreen.requestId, skillRating: 5, platformRating: 5, comment: "" });
+  }, [p.mode, journeyScreen?.requestId, journeyScreen?.engagementStatus, journeyScreen?.paymentStatus, journeyScreen?.review]);
+
+  useEffect(() => {
+    if (p.mode !== "provider") return;
+    const completedJob = activeProviderJobId ? myJobs.find((job) => job.request.id === activeProviderJobId) : null;
+    if (!completedJob || completedJob.status !== "COMPLETED" || !["PAYFAST_PAID", "SIMULATED_PAID"].includes(completedJob.paymentStatus ?? "") || completedJob.seekerReview) return;
+    setSeekerRatingDraft((current) => current?.requestId === completedJob.request.id ? current : { requestId: completedJob.request.id, rating: 5, comment: "" });
+  }, [p.mode, activeProviderJobId, myJobs]);
 
   const submitProviderRating = async (requestId: string) => {
     if (!ratingDraft || ratingDraft.requestId !== requestId) return;
@@ -2486,6 +2506,15 @@ export function ProviderJobScreen(p: Props) {
               </View>
             </View>
           </View>
+          {job.status === "COMPLETED" ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 15, padding: 15, marginTop: 12 }}>
+            {["PAYFAST_PAID", "SIMULATED_PAID"].includes(job.paymentStatus ?? "") ? job.seekerReview ? <Text style={{ color: "#176B55", fontSize: 13, fontWeight: "900" }}>Your rating has been submitted.</Text> : seekerRatingDraft?.requestId === job.request.id ? <>
+              <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>RATE YOUR SEEKER</Text>
+              <Text style={{ color: "#172820", fontSize: 20, fontWeight: "900", marginTop: 8 }}>How was your experience?</Text>
+              <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>{[1,2,3,4,5].map((value) => <Pressable key={`seeker-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Skill Seeker ${value} out of 5`} onPress={() => setSeekerRatingDraft((current) => current ? { ...current, rating: value } : current)}><Text style={{ fontSize: 30, color: value <= seekerRatingDraft.rating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
+              <TextInput value={seekerRatingDraft.comment} onChangeText={(value) => setSeekerRatingDraft((current) => current ? { ...current, comment: value } : current)} placeholder="Share a comment (optional)" multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 14, color: "#172820" }} />
+              <Pressable accessibilityRole="button" onPress={() => void submitSeekerRating(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 12, opacity: jobActionBusy ? 0.5 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting rating..." : "Submit rating"}</Text></Pressable>
+            </> : <><Text style={{ color: "#8A5A12", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>PAYMENT PROCESSING</Text><Text style={{ color: "#172820", fontSize: 13, fontWeight: "800", marginTop: 7 }}>Your earnings are recorded. Rating becomes available after the Seeker payment is confirmed.</Text></> : null}
+          </View> : null}
           {(!job.seekerArrivalConfirmedAt || job.status === "COMPLETED") ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", overflow: "hidden", marginTop: 12 }}>
             {!job.seekerArrivalConfirmedAt ? <>
             <View style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 15, paddingTop: 15, paddingBottom: 13, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" }}>
@@ -2690,6 +2719,18 @@ export function ProviderJobScreen(p: Props) {
             <Primary label={jobActionBusy ? "Processing approval..." : "Approve final price"} onPress={() => void decideEstimate(journeyScreen.requestId, true)} disabled={jobActionBusy} />
           </View> : null}
 
+          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" && !["PAYFAST_PAID", "SIMULATED_PAID"].includes(journeyScreen.paymentStatus) ? <View style={{ backgroundColor: "#FFF8E8", borderWidth: 1, borderColor: "#F0D69B", borderRadius: 18, padding: 17, marginTop: 14 }}><Text style={{ color: "#8A5A12", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>PAYMENT PROCESSING</Text><Text style={{ color: "#172820", fontSize: 20, fontWeight: "900", marginTop: 8 }}>Work approved</Text><Text style={{ color: "#66756D", fontSize: 12, lineHeight: 19, marginTop: 7 }}>Your payment is being confirmed. You can rate your Provider as soon as payment is complete.</Text><Text style={{ color: "#172820", fontSize: 17, fontWeight: "900", marginTop: 12 }}>R {Number(journeyScreen.finalAmountDue ?? 0).toFixed(2)}</Text></View> : null}
+          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" && ["PAYFAST_PAID", "SIMULATED_PAID"].includes(journeyScreen.paymentStatus) && !journeyScreen.review && ratingDraft?.requestId === journeyScreen.requestId ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 18, padding: 17, marginTop: 14 }}>
+            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>RATE YOUR PROVIDER</Text>
+            <Text style={{ color: "#172820", fontSize: 21, fontWeight: "900", marginTop: 8 }}>How was your experience?</Text>
+            <Text style={{ color: "#66756D", fontSize: 12, marginTop: 5 }}>{journeyScreen.providerName}</Text>
+            <Text style={{ color: "#26372E", fontSize: 12, fontWeight: "800", marginTop: 16 }}>Service quality</Text>
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>{[1,2,3,4,5].map((value) => <Pressable key={`skill-${value}`} accessibilityRole="button" accessibilityLabel={`Rate service quality ${value} out of 5`} onPress={() => setRatingDraft((current) => current ? { ...current, skillRating: value } : current)}><Text style={{ fontSize: 30, color: value <= ratingDraft.skillRating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
+            <Text style={{ color: "#26372E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Overall AnySkill experience</Text>
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>{[1,2,3,4,5].map((value) => <Pressable key={`platform-${value}`} accessibilityRole="button" accessibilityLabel={`Rate AnySkill ${value} out of 5`} onPress={() => setRatingDraft((current) => current ? { ...current, platformRating: value } : current)}><Text style={{ fontSize: 30, color: value <= ratingDraft.platformRating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
+            <TextInput value={ratingDraft.comment} onChangeText={(value) => setRatingDraft((current) => current ? { ...current, comment: value } : current)} placeholder="Share a comment (optional)" multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 14, color: "#172820" }} />
+            <Primary label={jobActionBusy ? "Submitting rating..." : "Submit rating"} onPress={() => void submitProviderRating(journeyScreen.requestId)} disabled={jobActionBusy} />
+          </View> : null}
           {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.completionSubmissions.filter((submission) => submission.status === "PENDING").map((submission) => <View key={submission.id} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2EAE5", borderRadius: 20, padding: 17, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>COMPLETION REVIEW</Text>
             <Text style={{ color: "#172820", fontSize: 19, fontWeight: "900", marginTop: 8 }}>Your Provider says the work is complete</Text>
