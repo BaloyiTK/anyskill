@@ -2338,7 +2338,7 @@ export function ProviderJobScreen(p: Props) {
         if (!job) return <View style={{ flex: 1, justifyContent: "center", backgroundColor: "#F5F7F5", padding: 24 }}><ContentLoader variant="page" rows={4} /></View>;
         const seekerName = [job.seeker?.firstName, job.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker";
         const destinationReady = job.request.latitude != null && job.request.longitude != null;
-        return <View style={{ flex: 1, backgroundColor: "#F5F7F5" }}>
+        return <View style={{ flex: 1, backgroundColor: "#F5F7F5", paddingTop: insets.top }}>
           {p.platformHeader}
           <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 20 }}>
           <View style={{ marginBottom: 4 }}>
