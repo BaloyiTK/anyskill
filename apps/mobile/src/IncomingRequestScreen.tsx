@@ -383,7 +383,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         </ScrollView>
 
         {request && !accepted ? (
-          <View style={[styles.actionFooter, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+          <View style={[styles.actionFooter, { paddingBottom: Math.max(insets.bottom, 0) + 28 }]}>
             <View style={styles.actions}>
               <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("accept")} style={[styles.accept, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.acceptText}>{action === "accept" ? "ACCEPTING…" : "ACCEPT"}</Text></Pressable>
               <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("decline")} style={[styles.decline, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.declineText}>{action === "decline" ? "DECLINING…" : "DECLINE"}</Text></Pressable>
