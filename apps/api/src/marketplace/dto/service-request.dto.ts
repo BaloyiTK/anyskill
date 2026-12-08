@@ -205,10 +205,10 @@ export class DecideAdditionalHoursDto {
 }
 
 export class SubmitJobCompletionDto {
+  @IsOptional()
   @IsString()
-  @MinLength(20)
   @MaxLength(3000)
-  notes!: string;
+  notes?: string;
 
   @IsOptional()
   @IsArray()
