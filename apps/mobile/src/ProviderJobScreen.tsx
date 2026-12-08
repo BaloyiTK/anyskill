@@ -1806,19 +1806,13 @@ export function ProviderJobScreen(p: Props) {
     && !job.seekerArrivalConfirmedAt
     && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS"].includes(job.status));
 
-  const providerHasConfirmedArrival = myJobs.some((job) =>
-    !!job.providerArrivedAt && !!job.seekerArrivalConfirmedAt
-    && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS"].includes(job.status),
-  );
+  const providerHasConfirmedArrival = myJobs.some((job) => !!job.seekerArrivalConfirmedAt);
 
   // Native background GPS tracking outlives this screen's foreground watcher.
   // Stop it once the Seeker confirms arrival/readiness; retain the last saved fix.
   useEffect(() => {
     if (p.mode !== "provider") return;
-    const confirmedJourney = myJobs.some((job) =>
-      !!job.providerArrivedAt && !!job.seekerArrivalConfirmedAt
-      && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS"].includes(job.status),
-    );
+    const confirmedJourney = myJobs.some((job) => !!job.seekerArrivalConfirmedAt);
     if (confirmedJourney) {
       // This is an internal lifecycle transition, not a user-facing status.
       // The OS task is stopped silently; the service workflow continues normally.
