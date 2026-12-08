@@ -1694,7 +1694,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (assets.length !== evidenceIds.length) throw new ForbiddenException("One or more evidence files are unavailable, expired, or do not belong to you. Upload them again.");
       const submission = await tx.jobCompletionSubmission.create({
         data: {
-          engagementId: job.id, providerId, notes: input.notes.trim(), evidenceUrls: [],
+          engagementId: job.id, providerId, notes: input.notes?.trim() ?? "", evidenceUrls: [],
           evidenceAssets: { connect: assets.map((asset) => ({ id: asset.id, objectKey: asset.objectKey })) },
         },
         include: { evidenceAssets: { select: { id: true, contentType: true, originalName: true, sizeBytes: true } } },
@@ -1711,7 +1711,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       });
       if (claimed.count !== 1) throw new ConflictException("The job status changed. Refresh and try again.");
       if (job.seekerId) await tx.appNotification.create({
-        data: { userId: job.seekerId, title: "Job completion submitted", body: evidenceIds.length > 0 ? "Your Provider submitted completion notes and photo evidence. Review the work in AnySkill." : "Your Provider submitted completion notes. No photos were attached. Review the work in AnySkill.", data: { type: "JOB_COMPLETION_SUBMITTED", requestId, submissionId: submission.id } },
+        data: { userId: job.seekerId, title: "Job completion submitted", body: evidenceIds.length > 0 ? "Your Provider submitted completed work with photo evidence. Review the work in AnySkill." : "Your Provider submitted completed work for review. Review it in AnySkill.", data: { type: "JOB_COMPLETION_SUBMITTED", requestId, submissionId: submission.id } },
       });
       return submission;
     });
