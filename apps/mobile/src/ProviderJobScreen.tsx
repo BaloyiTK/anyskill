@@ -47,7 +47,7 @@ type JobDispute = { id: string; status: string; reason: string; resolutionNote: 
 type JobEngagement = { id: string; responseId?: string | null; providerId?: string | null; paymentStatus?: string; paymentSimulatedAt?: string | null; providerPayoutStatus?: string; providerPayoutSimulatedAt?: string | null; assessmentDraftHours?: string | number | null; assessmentDraftNotes?: string | null; assessmentDraftUpdatedAt?: string | null; status: string; finalAmountDue?: string | number | null; finalApprovedAt?: string | null; review?: { id: string; skillRating: number; platformRating: number; comment: string | null } | null; seekerReview?: {id:string;rating:number;comment:string|null}|null; hourlyRate: string | number; assessmentFee: string | number; assessmentRequired?: boolean; seekerArrivalConfirmedAt?: string | null; estimatedHours: string | number | null; estimatedTotal: string | number | null; estimateNotes: string | null; estimateDecisionNote: string | null; providerEnRouteAt?: string | null; providerArrivedAt?: string | null; assessmentStartedAt?: string | null; assessmentCompletedAt?: string | null; workStartedAt?: string | null; workAccumulatedMs?: number; workSegmentStartedAt?: string | null; workPausedAt?: string | null; workEndedAt?: string | null; serverNow?: string; adjustments: JobAdjustment[]; completionSubmissions: CompletionSubmission[]; disputes?: JobDispute[]; agreedWorkTotal?: number; approvedAdditionalAmount?: number; approvedAdditionalHours?: number };
 export type ProviderJob = JobEngagement & {
   responseId: string;
-  request: { id: string; title: string; description: string; location: string | null; latitude: number | null; longitude: number | null; instructions?: string | null; preferredStartAt?: string | null; deliveryMode?: string; };
+  request: { id: string; title: string; skillCategory: string; description: string; location: string | null; latitude: number | null; longitude: number | null; instructions?: string | null; preferredStartAt?: string | null; deliveryMode?: string; };
   seeker?: { firstName: string; lastName: string; profilePhotoUrl: string | null; phone: string | null; identityVerified: boolean };
 };
 type ServiceChatMessage = { id: string; senderId: string; body: string; createdAt: string; isMine: boolean };
@@ -2348,13 +2348,12 @@ export function ProviderJobScreen(p: Props) {
           </View>
           <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 14 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>SERVICE REQUEST</Text>
+              <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>SKILL</Text>
               <View style={{ backgroundColor: "#EAF4EE", borderRadius: 7, paddingHorizontal: 9, paddingVertical: 5 }}>
                 <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900" }}>{job.request.deliveryMode === "REMOTE" ? "REMOTE" : "ON-SITE"}</Text>
               </View>
             </View>
-            <Text style={{ color: "#15251E", fontSize: 18, lineHeight: 23, fontWeight: "900", marginTop: 9 }}>{job.request.title}</Text>
-            <Text style={{ color: "#53645A", fontSize: 12, lineHeight: 18, marginTop: 7 }}>{job.request.description}</Text>
+            <Text style={{ color: "#15251E", fontSize: 20, lineHeight: 25, fontWeight: "900", marginTop: 9 }}>{job.request.skillCategory}</Text>
             {["ASSESSMENT_PENDING","ESTIMATE_SUBMITTED","ESTIMATE_REJECTED","ESTIMATE_APPROVED"].includes(job.status) && !(job.status === "ASSESSMENT_PENDING" && job.assessmentRequired !== false && !job.assessmentStartedAt && !job.assessmentCompletedAt && !job.providerEnRouteAt && !job.providerArrivedAt) ? <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 13, marginTop: 13 }}>
               {job.assessmentRequired === false ? <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900" }}>SERVICE START</Text> : null}
               {!(job.status === "ASSESSMENT_PENDING" && job.assessmentRequired !== false && !job.assessmentStartedAt && !job.assessmentCompletedAt && !job.providerArrivedAt) ? <>
