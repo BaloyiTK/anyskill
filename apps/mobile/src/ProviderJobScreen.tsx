@@ -2340,7 +2340,7 @@ export function ProviderJobScreen(p: Props) {
         const destinationReady = job.request.latitude != null && job.request.longitude != null;
         return <View style={{ flex: 1, backgroundColor: "#F5F7F5", paddingTop: insets.top }}>
           {p.platformHeader}
-          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 136 }}>
+          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: job.status === "IN_PROGRESS" ? 16 : 136 }}>
           <View style={{ marginBottom: 4 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.25 }}>SERVICE WORKSPACE</Text>
             <Text style={{ color: "#15251E", fontSize: 26, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7, marginTop: 5 }}>{job.status === "ASSESSMENT_PENDING" ? job.assessmentRequired === false ? "Ready to start service" : "Assessment required" : job.status === "ESTIMATE_SUBMITTED" ? "Estimate awaiting review" : job.status === "ESTIMATE_REJECTED" ? "Estimate revision required" : job.status === "ESTIMATE_APPROVED" ? "Ready to start work" : job.status === "IN_PROGRESS" ? "Service in progress" : job.status === "COMPLETION_PENDING" ? "Completion awaiting review" : job.status === "COMPLETED" ? "Service completed" : job.status === "CANCELLED" ? "Service cancelled" : "Selected service"}</Text>
