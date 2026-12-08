@@ -2262,17 +2262,12 @@ export function ProviderJobScreen(p: Props) {
                 <Text style={{ color: "#15251E", fontSize: 24, lineHeight: 30, fontWeight: "900", textAlign: "center", marginTop: 6 }}>{providerOfferReview?.seekerName || "The Seeker"} is reviewing your offer.</Text>
               </View>
 
-              <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 4 }}>
-                <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>REQUEST DETAILS</Text>
-                <Text style={{ color: "#15251E", fontSize: 19, fontWeight: "900", marginTop: 9 }}>{providerOfferReview?.title}</Text>
-                <Text style={{ color: "#176B55", fontSize: 13, fontWeight: "800", marginTop: 5 }}>{providerOfferReview?.skillCategory}</Text>
-                <View style={{ height: 1, backgroundColor: "#E6ECE8", marginVertical: 15 }} />
-                <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, marginBottom: 12 }}>SEEKER PROFILE</Text>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 13 }}>
+              <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 14, marginTop: 4 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                   {providerSeekerImageSource ? (
-                    <Image source={providerSeekerImageSource} style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: "#E5EEE8" }} resizeMode="cover" fadeDuration={0} accessibilityLabel="Seeker verified profile photo" />
+                    <Image source={providerSeekerImageSource} style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: "#E5EEE8" }} resizeMode="cover" fadeDuration={0} accessibilityLabel="Seeker verified profile photo" />
                   ) : (
-                    <View style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: "#E5EEE8", alignItems: "center", justifyContent: "center" }}>
+                    <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: "#E5EEE8", alignItems: "center", justifyContent: "center" }}>
                       {providerSeekerImageLoading
                         ? <ActivityIndicator color="#176B55" />
                         : <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "700", textAlign: "center", paddingHorizontal: 5 }}>Photo unavailable</Text>}
@@ -2281,22 +2276,20 @@ export function ProviderJobScreen(p: Props) {
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900" }}>{providerOfferReview?.seekerName}</Text>
                     {providerOfferRequest?.seeker.rating?.isRated ? (
-                      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 5 }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
                         <Text style={{ color: "#D99A21", fontSize: 14 }}>★</Text>
                         <Text style={{ color: "#34483C", fontSize: 12, fontWeight: "800", marginLeft: 4 }}>{providerOfferRequest.seeker.rating.overall.toFixed(1)}</Text>
                         <Text style={{ color: "#66756D", fontSize: 11, marginLeft: 4 }}>({providerOfferRequest.seeker.rating.reviewCount} reviews)</Text>
                       </View>
                     ) : (
-                      <Text style={{ color: "#66756D", fontSize: 11, marginTop: 5 }}>No reviews yet</Text>
+                      <Text style={{ color: "#66756D", fontSize: 11, marginTop: 4 }}>No reviews yet</Text>
                     )}
-                    <View style={{ flexDirection: "row", alignItems: "center", marginTop: 6 }}>
-                      <Text style={{ color: providerOfferRequest?.seeker.identityVerified ? "#176B55" : "#66756D", fontSize: 11, fontWeight: "800" }}>
-                        {providerOfferRequest?.seeker.identityVerified ? "✓ Identity verified" : "Identity not verified"}
-                      </Text>
-                    </View>
+                    <Text style={{ color: providerOfferRequest?.seeker.identityVerified ? "#176B55" : "#66756D", fontSize: 11, fontWeight: "800", marginTop: 5 }}>
+                      {providerOfferRequest?.seeker.identityVerified ? "✓ Identity verified" : "Identity not verified"}
+                    </Text>
                   </View>
                 </View>
-                <View style={{ height: 1, backgroundColor: "#E6ECE8", marginVertical: 15 }} />
+                <View style={{ height: 1, backgroundColor: "#E6ECE8", marginVertical: 12 }} />
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
                   <Text style={{ color: "#66756D", fontSize: 12 }}>Your quoted hourly rate</Text>
                   <Text style={{ color: "#15251E", fontSize: 18, fontWeight: "900" }}>
