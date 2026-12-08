@@ -383,7 +383,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         </ScrollView>
 
         {request && !accepted ? (
-          <View style={[styles.actionFooter, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <View style={[styles.actionFooter, { paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.actions}>
               <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("accept")} style={[styles.accept, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.acceptText}>{action === "accept" ? "ACCEPTING…" : "ACCEPT"}</Text></Pressable>
               <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("decline")} style={[styles.decline, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.declineText}>{action === "decline" ? "DECLINING…" : "DECLINE"}</Text></Pressable>
@@ -474,9 +474,9 @@ const styles = StyleSheet.create({
   footerTitle: { color: "#17251E", fontSize: 15, lineHeight: 20, fontWeight: "900", textAlign: "center", marginBottom: 4 },
   acceptanceNote: { color: "#78867E", fontSize: 10, lineHeight: 15, textAlign: "center", marginBottom: 10 },
   actions: { flexDirection: "row", gap: 10 },
-  accept: { flex: 1, minHeight: 52, borderRadius: 999, backgroundColor: "#176B48", alignItems: "center", justifyContent: "center" },
+  accept: { flex: 1, height: 54, borderRadius: 27, backgroundColor: "#176B48", alignItems: "center", justifyContent: "center" },
   acceptText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.5 },
-  decline: { flex: 1, minHeight: 52, borderRadius: 999, borderWidth: 1, borderColor: "#C43D3D", alignItems: "center", justifyContent: "center", backgroundColor: "#C43D3D" },
+  decline: { flex: 1, height: 54, borderRadius: 27, borderWidth: 1, borderColor: "#C43D3D", alignItems: "center", justifyContent: "center", backgroundColor: "#C43D3D" },
   declineText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900", letterSpacing: 0.5 },
   disabled: { opacity: 0.45 },
   errorArea: { alignItems: "center", marginTop: 14 },
