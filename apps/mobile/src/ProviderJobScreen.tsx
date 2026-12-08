@@ -2340,15 +2340,21 @@ export function ProviderJobScreen(p: Props) {
         const destinationReady = job.request.latitude != null && job.request.longitude != null;
         return <View style={{ flex: 1, backgroundColor: "#F5F7F5" }}>
           {p.platformHeader}
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 10, paddingTop: 12, paddingBottom: insets.bottom + 150 }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <View><Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.1 }}>SERVICE WORKSPACE</Text><Text style={{ color: "#15251E", fontSize: 25, fontWeight: "900", marginTop: 5 }}>{job.status === "ASSESSMENT_PENDING" ? job.assessmentRequired === false ? "Ready to start service" : "Assessment required" : job.status === "ESTIMATE_SUBMITTED" ? "Estimate awaiting review" : job.status === "ESTIMATE_REJECTED" ? "Estimate revision required" : job.status === "ESTIMATE_APPROVED" ? "Ready to start work" : job.status === "IN_PROGRESS" ? "Service in progress" : job.status === "COMPLETION_PENDING" ? "Completion awaiting review" : job.status === "COMPLETED" ? "Service completed" : job.status === "CANCELLED" ? "Service cancelled" : "Selected service"}</Text></View>
-
+          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: insets.bottom + 166 }}>
+          <View style={{ marginBottom: 4 }}>
+            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.25 }}>SERVICE WORKSPACE</Text>
+            <Text style={{ color: "#15251E", fontSize: 26, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7, marginTop: 5 }}>{job.status === "ASSESSMENT_PENDING" ? job.assessmentRequired === false ? "Ready to start service" : "Assessment required" : job.status === "ESTIMATE_SUBMITTED" ? "Estimate awaiting review" : job.status === "ESTIMATE_REJECTED" ? "Estimate revision required" : job.status === "ESTIMATE_APPROVED" ? "Ready to start work" : job.status === "IN_PROGRESS" ? "Service in progress" : job.status === "COMPLETION_PENDING" ? "Completion awaiting review" : job.status === "COMPLETED" ? "Service completed" : job.status === "CANCELLED" ? "Service cancelled" : "Selected service"}</Text>
+            <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>{job.request.deliveryMode === "REMOTE" ? "Confirm your readiness so the Seeker can approve the next step." : job.seekerArrivalConfirmedAt ? "Your arrival is confirmed. Continue with the service workflow." : job.providerArrivedAt ? "Your arrival has been reported. Wait for the Seeker to confirm." : "Your next step is to travel to the Seeker and confirm your arrival."}</Text>
           </View>
-          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 18, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 18 }}>
-            <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900" }}>SERVICE REQUEST</Text>
-            <Text style={{ color: "#15251E", fontSize: 19, fontWeight: "900", marginTop: 6 }}>{job.request.title}</Text>
-            <Text style={{ color: "#53645A", fontSize: 13, lineHeight: 20, marginTop: 10 }}>{job.request.description}</Text>
+          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 14 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>SERVICE REQUEST</Text>
+              <View style={{ backgroundColor: "#EAF4EE", borderRadius: 7, paddingHorizontal: 9, paddingVertical: 5 }}>
+                <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900" }}>{job.request.deliveryMode === "REMOTE" ? "REMOTE" : "ON-SITE"}</Text>
+              </View>
+            </View>
+            <Text style={{ color: "#15251E", fontSize: 18, lineHeight: 23, fontWeight: "900", marginTop: 9 }}>{job.request.title}</Text>
+            <Text style={{ color: "#53645A", fontSize: 12, lineHeight: 18, marginTop: 7 }}>{job.request.description}</Text>
             {["ASSESSMENT_PENDING","ESTIMATE_SUBMITTED","ESTIMATE_REJECTED","ESTIMATE_APPROVED"].includes(job.status) && !(job.status === "ASSESSMENT_PENDING" && job.assessmentRequired !== false && !job.assessmentStartedAt && !job.assessmentCompletedAt && !job.providerEnRouteAt && !job.providerArrivedAt) ? <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 13, marginTop: 13 }}>
               {job.assessmentRequired === false ? <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900" }}>SERVICE START</Text> : null}
               {!(job.status === "ASSESSMENT_PENDING" && job.assessmentRequired !== false && !job.assessmentStartedAt && !job.assessmentCompletedAt && !job.providerArrivedAt) ? <>
@@ -2371,7 +2377,14 @@ export function ProviderJobScreen(p: Props) {
               {job.estimateDecisionNote ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>Seeker feedback: {job.estimateDecisionNote}</Text> : null}
             </View> : null}
             {job.request.instructions ? <Text style={{ color: "#53645A", fontSize: 12, lineHeight: 18, marginTop: 9 }}>Instructions: {job.request.instructions}</Text> : null}
-            <Text style={{ color: "#66756D", fontSize: 12, marginTop: 12 }}>Agreed rate: R {Number(job.hourlyRate).toFixed(2)} / hour · No assessment or call-out fee</Text>
+            <View style={{ borderTopWidth: 1, borderTopColor: "#E8EEE9", marginTop: 13, paddingTop: 12 }}>
+              <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900", letterSpacing: 1 }}>AGREED RATE</Text>
+              <View style={{ flexDirection: "row", alignItems: "baseline", marginTop: 3 }}>
+                <Text style={{ color: "#176B55", fontSize: 23, fontWeight: "900", letterSpacing: -0.5 }}>R {Number(job.hourlyRate).toFixed(2)}</Text>
+                <Text style={{ color: "#66756D", fontSize: 11, marginLeft: 5 }}>/ hour</Text>
+              </View>
+              <Text style={{ color: "#66756D", fontSize: 10, marginTop: 3 }}>No assessment or call-out fee</Text>
+            </View>
             {job.status === "ESTIMATE_APPROVED" ? <Pressable onPress={() => void startWork(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginTop: 16, opacity: jobActionBusy ? 0.55 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 15 }}>{jobActionBusy ? "Starting work..." : "Start work"}</Text></Pressable> : null}
             {job.status === "IN_PROGRESS" ? <>
               <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 13, marginTop: 14 }}>
@@ -2399,36 +2412,42 @@ export function ProviderJobScreen(p: Props) {
             </> : null}
             {job.status === "COMPLETION_PENDING" ? <View style={{ backgroundColor: "#FFF8E8", borderRadius: 14, padding: 13, marginTop: 14 }}><Text style={{ color: "#8A5A12", fontWeight: "900" }}>Completion submitted · Awaiting Seeker approval</Text></View> : null}
           </View>
-          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 18, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 14 }}>
-            <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900" }}>SKILL SEEKER</Text>
-            <Text style={{ color: "#15251E", fontSize: 20, fontWeight: "900", marginTop: 7 }}>{seekerName}</Text>
-            <Text style={{ color: job.seeker?.identityVerified ? "#176B55" : "#8A6A27", fontSize: 12, fontWeight: "800", marginTop: 4 }}>{job.seeker?.identityVerified ? "✓ Identity verified" : "Identity not verified"}</Text>
-
+          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 12 }}>
+            <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>YOUR SEEKER</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
+              <View style={{ width: 60, height: 60, borderRadius: 30, overflow: "hidden", backgroundColor: "#EEF2EF", alignItems: "center", justifyContent: "center" }}>
+                {job.seeker?.profilePhotoUrl ? <Image source={{ uri: job.seeker.profilePhotoUrl }} style={{ width: 60, height: 60 }} resizeMode="cover" /> : <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "700", textAlign: "center" }}>Photo{"\n"}unavailable</Text>}
+              </View>
+              <View style={{ flex: 1, marginLeft: 13 }}>
+                <Text style={{ color: "#15251E", fontSize: 17, fontWeight: "900" }}>{seekerName}</Text>
+                <Text style={{ color: job.seeker?.identityVerified ? "#176B55" : "#8A6A27", fontSize: 11, fontWeight: "800", marginTop: 6 }}>{job.seeker?.identityVerified ? "✓ Identity verified" : "Identity not verified"}</Text>
+              </View>
+            </View>
           </View>
-          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 24, borderWidth: 1, borderColor: "#E3EBE6", overflow: "hidden", marginTop: 16, shadowColor: "#123B2E", shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 3 }}>
+          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", overflow: "hidden", marginTop: 12 }}>
             {!job.seekerArrivalConfirmedAt ? <>
-            <View style={{ backgroundColor: "#123F34", paddingHorizontal: 18, paddingTop: 18, paddingBottom: 17 }}>
+            <View style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 15, paddingTop: 15, paddingBottom: 13, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <View style={{ flex: 1, paddingRight: 10 }}>
-                  <Text style={{ color: "#B8D9CA", fontSize: 10, fontWeight: "900", letterSpacing: 1.3 }}>{job.request.deliveryMode === "REMOTE" ? "REMOTE SERVICE" : "YOUR JOURNEY"}</Text>
-                  <Text style={{ color: "#FFFFFF", fontSize: 21, fontWeight: "900", letterSpacing: -0.5, marginTop: 5 }}>{job.request.deliveryMode === "REMOTE" ? "Ready when you are" : "Service destination"}</Text>
+                  <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>{job.request.deliveryMode === "REMOTE" ? "REMOTE SERVICE" : "YOUR JOURNEY"}</Text>
+                  <Text style={{ color: "#15251E", fontSize: 19, fontWeight: "900", letterSpacing: -0.4, marginTop: 5 }}>{job.request.deliveryMode === "REMOTE" ? "Ready when you are" : "Service destination"}</Text>
                 </View>
-                <View style={{ backgroundColor: job.seekerArrivalConfirmedAt ? "#DDF4E7" : job.providerArrivedAt ? "#FFF0CC" : job.providerEnRouteAt ? "#DDF4E7" : "#FFFFFF", paddingHorizontal: 11, paddingVertical: 7, borderRadius: 30 }}>
-                  <Text style={{ color: job.seekerArrivalConfirmedAt ? "#176B55" : job.providerArrivedAt ? "#8A5A12" : "#176B55", fontSize: 10, fontWeight: "900" }}>{job.seekerArrivalConfirmedAt ? "CONFIRMED" : job.providerArrivedAt ? "ARRIVAL SENT" : job.providerEnRouteAt ? "ON THE WAY" : "NOT STARTED"}</Text>
+                <View style={{ backgroundColor: job.seekerArrivalConfirmedAt ? "#DDF4E7" : job.providerArrivedAt ? "#FFF0CC" : job.providerEnRouteAt ? "#DDF4E7" : "#F1F4F2", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7 }}>
+                  <Text style={{ color: job.seekerArrivalConfirmedAt ? "#176B55" : job.providerArrivedAt ? "#8A5A12" : "#176B55", fontSize: 9, fontWeight: "900" }}>{job.seekerArrivalConfirmedAt ? "CONFIRMED" : job.providerArrivedAt ? "ARRIVAL SENT" : job.providerEnRouteAt ? "ON THE WAY" : "NOT STARTED"}</Text>
                 </View>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", marginTop: 15 }}>
-                <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.13)", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#FFFFFF", fontSize: 17 }}>⌖</Text></View>
+                <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: "#EAF4EE", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#176B55", fontSize: 17 }}>⌖</Text></View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={{ color: "#D6E9E0", fontSize: 10, fontWeight: "800" }}>DESTINATION</Text>
-                  <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700", marginTop: 2 }} numberOfLines={2}>{job.request.location || "Pinned service destination"}</Text>
+                  <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900", letterSpacing: 0.8 }}>SERVICE DESTINATION</Text>
+                  <Text style={{ color: "#15251E", fontSize: 13, lineHeight: 18, fontWeight: "800", marginTop: 3 }} numberOfLines={2}>{job.request.location || "Pinned service destination"}</Text>
                 </View>
               </View>
             </View>
 
 
             </> : null}
-            <View style={{ padding: 14 }}>
+            <View style={{ padding: 13 }}>
               {destinationReady && ((Boolean(job.providerEnRouteAt) && !job.seekerArrivalConfirmedAt) || job.status === "COMPLETED") ? <>
                 <View style={{ borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#E3EBE6" }}>
                   <MapPinPicker latitude={job.request.latitude!} longitude={job.request.longitude!} selectedLatitude={job.request.latitude} selectedLongitude={job.request.longitude} onSelect={() => undefined} readOnly {...(providerRoute?.requestId === job.request.id ? { routeCoordinates: providerRoute.coordinates } : {})} liveLatitude={providerRoute?.requestId === job.request.id ? providerRoute.origin.latitude : null} liveLongitude={providerRoute?.requestId === job.request.id ? providerRoute.origin.longitude : null} />
@@ -2454,8 +2473,36 @@ export function ProviderJobScreen(p: Props) {
           </View>
 
 
+
+          {job.status === "ASSESSMENT_PENDING" && job.assessmentRequired !== false ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 12 }}>
+            <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>WHAT HAPPENS NEXT</Text>
+            {(() => {
+              const steps = [
+                { title: job.request.deliveryMode === "REMOTE" ? "Confirm readiness" : "Travel to the Seeker", detail: job.request.deliveryMode === "REMOTE" ? "Let the Seeker know you're ready for the remote service." : "Select I'm Coming to share your live location and view the route.", done: !!(job.providerEnRouteAt || job.providerArrivedAt), current: !(job.providerEnRouteAt || job.providerArrivedAt) },
+                { title: job.request.deliveryMode === "REMOTE" ? "Seeker confirms readiness" : "Confirm your arrival", detail: "The Seeker must confirm before assessment can begin.", done: !!job.seekerArrivalConfirmedAt, current: !!job.providerArrivedAt && !job.seekerArrivalConfirmedAt },
+                { title: "Start assessment", detail: "Assess the work, record your findings and prepare the estimate.", done: !!(job.assessmentStartedAt || job.assessmentCompletedAt), current: !!job.seekerArrivalConfirmedAt && !job.assessmentStartedAt }
+              ];
+              return <View style={{ marginTop: 12 }}>
+                {steps.map((step, index) => <View key={step.title} style={{ flexDirection: "row", minHeight: index === steps.length - 1 ? 42 : 58 }}>
+                  <View style={{ width: 25, alignItems: "center" }}>
+                    <View style={{ width: 23, height: 23, borderRadius: 12, backgroundColor: step.done || step.current ? "#176B55" : "#F0F3F1", borderWidth: step.current ? 2 : 1, borderColor: step.current ? "#A8D4B8" : "#DCE5DE", alignItems: "center", justifyContent: "center" }}>
+                      <Text style={{ color: step.done || step.current ? "#FFFFFF" : "#829087", fontSize: 10, fontWeight: "900" }}>{step.done ? "✓" : String(index + 1)}</Text>
+                    </View>
+                    {index < steps.length - 1 ? <View style={{ width: 2, flex: 1, minHeight: 25, backgroundColor: step.done ? "#A8D4B8" : "#E7ECE8" }} /> : null}
+                  </View>
+                  <View style={{ flex: 1, paddingLeft: 10, paddingBottom: 12 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                      <Text style={{ color: step.done || step.current ? "#172820" : "#748179", fontSize: 12, fontWeight: "900", flex: 1 }}>{step.title}</Text>
+                      <Text style={{ color: step.done ? "#176B55" : step.current ? "#176B55" : "#9AA59E", fontSize: 8, fontWeight: "900", letterSpacing: 0.5 }}>{step.done ? "DONE" : step.current ? "CURRENT" : "UP NEXT"}</Text>
+                    </View>
+                    <Text style={{ color: "#748179", fontSize: 10, lineHeight: 15, marginTop: 3 }}>{step.detail}</Text>
+                  </View>
+                </View>)}
+              </View>;
+            })()}
+          </View> : null}
           </ScrollView>
-          <View style={{ backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8E3", paddingHorizontal: 10, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10) + 8 }}>
+          <View style={{ backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8E3", paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10) + 8 }}>
             {job.status === "ASSESSMENT_PENDING" && !job.providerEnRouteAt && !job.providerArrivedAt ? <Pressable accessibilityRole="button" accessibilityLabel={job.request.deliveryMode === "REMOTE" ? "I'm Ready" : "I'm Coming"} onPress={() => job.request.deliveryMode === "REMOTE" ? void markProviderArrived(job.request.id) : destinationReady ? void markProviderEnRoute(job.request.id) : setError("A service location is required before confirming that you are coming.")} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
               {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{job.request.deliveryMode === "REMOTE" ? "I'm Ready" : "I'm Coming"}</Text>}
             </Pressable> : null}
