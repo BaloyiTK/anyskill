@@ -160,12 +160,12 @@ export function ProviderJobScreen(p: Props) {
     );
     return buildSeekerJourney(active);
   });
-  const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string}|null>(() => {
+  const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string;hourlyRateAtOffer?:string|number|null}|null>(() => {
     const request = p.initialProviderRequests?.find((item) => item.id === p.pendingOfferRequestId);
     const response = request?.myResponse;
     return request && response ? { requestId: request.id, title: request.title, skillCategory: request.skillCategory,
       seekerName: [request.seeker?.firstName, request.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker",
-      responseId: response.id, status: response.status } : null;
+      responseId: response.id, status: response.status, hourlyRateAtOffer: response.hourlyRateAtOffer ?? null } : null;
   });
   const providerOfferRequest = providerOfferReview
     ? requests.find((item) => item.id === providerOfferReview.requestId)
@@ -873,12 +873,12 @@ export function ProviderJobScreen(p: Props) {
     if (!p.verified) { p.onIdentityRequired(request.id); return; }
     setBusy(true); setError(""); setNotice("");
     try {
-      const response = await apiRequest<{id:string;status:string}>(`/marketplace/requests/${request.id}/accept`, {
+      const response = await apiRequest<{id:string;status:string;hourlyRateAtOffer?:string|number|null}>(`/marketplace/requests/${request.id}/accept`, {
         method: "POST",
       }, true);
       const seekerName = [request.seeker?.firstName, request.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker";
       setProviderSelectionWatch({ requestId: request.id, responseId: response.id });
-      setProviderOfferReview({ requestId: request.id, title: request.title, skillCategory: request.skillCategory, seekerName, responseId: response.id, status: response.status });
+      setProviderOfferReview({ requestId: request.id, title: request.title, skillCategory: request.skillCategory, seekerName, responseId: response.id, status: response.status, hourlyRateAtOffer: response.hourlyRateAtOffer ?? request.myResponse?.hourlyRateAtOffer ?? null });
       setNotice("");
       await loadRequests();
     } catch (e) {
@@ -2301,8 +2301,8 @@ export function ProviderJobScreen(p: Props) {
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
                   <Text style={{ color: "#66756D", fontSize: 12 }}>Your quoted hourly rate</Text>
                   <Text style={{ color: "#15251E", fontSize: 18, fontWeight: "900" }}>
-                    {providerOfferRequest?.myResponse?.hourlyRateAtOffer != null
-                      ? `R ${Number(providerOfferRequest.myResponse.hourlyRateAtOffer).toFixed(2)}/hr`
+                    {(providerOfferReview?.hourlyRateAtOffer ?? providerOfferRequest?.myResponse?.hourlyRateAtOffer) != null
+                      ? `R ${Number(providerOfferReview?.hourlyRateAtOffer ?? providerOfferRequest?.myResponse?.hourlyRateAtOffer).toFixed(2)}/hr`
                       : "Rate unavailable"}
                   </Text>
                 </View>
