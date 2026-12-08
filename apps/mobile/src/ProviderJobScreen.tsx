@@ -1276,7 +1276,7 @@ export function ProviderJobScreen(p: Props) {
         }),
       }, true);
       setRatingDraft(null);
-      setNotice("Thank you. Your skill and overall AnySkill ratings have been submitted.");
+      setNotice("Thank you. Your Provider rating has been submitted.");
       await loadMyRequests();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Provider rating."); }
     finally { setJobActionBusy(false); }
@@ -2717,12 +2717,9 @@ export function ProviderJobScreen(p: Props) {
 
           {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" && !journeyScreen.review && ratingDraft?.requestId === journeyScreen.requestId ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 18, padding: 17, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>RATE YOUR PROVIDER</Text>
-            <Text style={{ color: "#172820", fontSize: 21, fontWeight: "900", marginTop: 8 }}>How was your experience?</Text>
+            <Text style={{ color: "#172820", fontSize: 21, fontWeight: "900", marginTop: 8 }}>Rate the service Provider</Text>
             <Text style={{ color: "#66756D", fontSize: 12, marginTop: 5 }}>{journeyScreen.providerName}</Text>
-            <Text style={{ color: "#26372E", fontSize: 12, fontWeight: "800", marginTop: 16 }}>Service quality</Text>
-            <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>{[1,2,3,4,5].map((value) => <Pressable key={`skill-${value}`} accessibilityRole="button" accessibilityLabel={`Rate service quality ${value} out of 5`} onPress={() => setRatingDraft((current) => current ? { ...current, skillRating: value } : current)}><Text style={{ fontSize: 30, color: value <= ratingDraft.skillRating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
-            <Text style={{ color: "#26372E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Overall AnySkill experience</Text>
-            <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>{[1,2,3,4,5].map((value) => <Pressable key={`platform-${value}`} accessibilityRole="button" accessibilityLabel={`Rate AnySkill ${value} out of 5`} onPress={() => setRatingDraft((current) => current ? { ...current, platformRating: value } : current)}><Text style={{ fontSize: 30, color: value <= ratingDraft.platformRating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>{[1,2,3,4,5].map((value) => <Pressable key={`provider-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Provider ${value} out of 5`} onPress={() => setRatingDraft((current) => current ? { ...current, skillRating: value, platformRating: value } : current)}><Text style={{ fontSize: 30, color: value <= ratingDraft.skillRating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
             <TextInput value={ratingDraft.comment} onChangeText={(value) => setRatingDraft((current) => current ? { ...current, comment: value } : current)} placeholder="Share a comment (optional)" multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 14, color: "#172820" }} />
             <Primary label={jobActionBusy ? "Submitting rating..." : "Submit rating"} onPress={() => void submitProviderRating(journeyScreen.requestId)} disabled={jobActionBusy} />
           </View> : null}
