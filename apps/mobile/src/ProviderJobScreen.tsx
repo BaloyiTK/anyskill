@@ -2261,12 +2261,12 @@ export function ProviderJobScreen(p: Props) {
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
                   <View style={{ width: 24, alignItems: "center", paddingTop: 7 }}>
-                    <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#8AA99A" }} />
+                    <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#D97706" }} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Seeker decision</Text>
                     <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>The Seeker can now accept or decline your offer.</Text>
-                    <Text style={{ color: "#245C96", fontSize: 10, fontWeight: "900", marginTop: 5 }}>PENDING</Text>
+                    <Text style={{ color: "#D97706", fontSize: 10, fontWeight: "900", marginTop: 5 }}>PENDING</Text>
                   </View>
                 </View>
               </View>
