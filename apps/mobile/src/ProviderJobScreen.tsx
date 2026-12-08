@@ -2245,11 +2245,8 @@ export function ProviderJobScreen(p: Props) {
               </View>
 
               <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 14 }}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+                <View style={{ marginBottom: 16 }}>
                   <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>OFFER PROGRESS</Text>
-                  <View style={{ backgroundColor: "#EAF2FC", borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 }}>
-                    <Text style={{ color: "#245C96", fontSize: 10, fontWeight: "900" }}>IN PROGRESS</Text>
-                  </View>
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
                   <View style={{ width: 24, alignItems: "center" }}>
@@ -2258,23 +2255,30 @@ export function ProviderJobScreen(p: Props) {
                   </View>
                   <View style={{ flex: 1, paddingBottom: 12 }}>
                     <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>1. Submitted</Text>
-                    <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>Your offer was successfully sent to the Seeker.</Text>
+                    <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>Sent to the Seeker.</Text>
                     <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", marginTop: 5 }}>COMPLETE</Text>
                   </View>
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-                  <View style={{ width: 24, alignItems: "center" }}>
-                    <ActivityIndicator size="small" color="#176B55" />
+                  <View style={{ width: 24, alignItems: "center", paddingTop: 7 }}>
+                    <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#8AA99A" }} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Seeker decision</Text>
-                    <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>The Seeker has received your offer and can decide whether to accept it.</Text>
+                    <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>The Seeker can now accept or decline your offer.</Text>
                     <Text style={{ color: "#245C96", fontSize: 10, fontWeight: "900", marginTop: 5 }}>PENDING</Text>
                   </View>
                 </View>
               </View>
 
-              <Pressable onPress={() => void withdrawProviderOffer()} disabled={jobActionBusy} style={{ borderWidth: 1, borderColor: "#C43D3D", borderRadius: 12, minHeight: 54, alignItems: "center", justifyContent: "center", marginTop: 18, backgroundColor: "#FFF8F7", opacity: jobActionBusy ? 0.55 : 1 }}>
+              <Pressable onPress={() => Alert.alert(
+                "Withdraw this offer?",
+                "The Seeker will no longer be able to accept this offer.",
+                [
+                  { text: "Keep offer", style: "cancel" },
+                  { text: "Withdraw offer", style: "destructive", onPress: () => void withdrawProviderOffer() },
+                ],
+              )} disabled={jobActionBusy} style={{ borderWidth: 1, borderColor: "#C43D3D", borderRadius: 12, minHeight: 54, alignItems: "center", justifyContent: "center", marginTop: 18, backgroundColor: "#FFF8F7", opacity: jobActionBusy ? 0.55 : 1 }}>
                 {jobActionBusy ? <ActivityIndicator color="#B42318" /> : <Text style={{ color: "#B42318", fontWeight: "900", fontSize: 14 }}>Withdraw offer</Text>}
               </Pressable>
               {error ? <Text style={{ color: "#B42318", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 10 }}>{error}</Text> : null}
