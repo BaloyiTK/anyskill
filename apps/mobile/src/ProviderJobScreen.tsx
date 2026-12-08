@@ -2553,7 +2553,7 @@ export function ProviderJobScreen(p: Props) {
               <Pressable accessibilityRole="button" onPress={() => setContactDrawerOpen(true)} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#176B55", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ color: "#176B55", fontWeight: "900" }}>Chat</Text>
               </Pressable>
-              {["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(job.status) ? <Pressable accessibilityRole="button" onPress={() => cancelProviderJob(job.request.id, job.request.title)} style={{ flex: 1, backgroundColor: "#FFF7F7", borderWidth: 1, borderColor: "#E7B8B8", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center" }}>
+              {["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS"].includes(job.status) ? <Pressable accessibilityRole="button" onPress={() => cancelProviderJob(job.request.id, job.request.title)} style={{ flex: 1, backgroundColor: "#FFF7F7", borderWidth: 1, borderColor: "#E7B8B8", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ color: "#B42318", fontWeight: "900" }}>Cancel service</Text>
               </Pressable> : null}
             </View>
