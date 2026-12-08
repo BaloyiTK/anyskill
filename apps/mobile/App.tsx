@@ -373,6 +373,21 @@ export default function App() {
           setScreen("provider-job");
           return;
         }
+        // A Provider may have a submitted offer awaiting the Seeker's decision
+        // without having an active JobEngagement yet. Restore that persisted
+        // offer before showing Home so a cold launch/reload cannot lose its stage.
+        const incoming = await apiRequest<{ items: ProviderIncomingRequest[] }>("/marketplace/incoming-requests", {}, true);
+        cacheProviderRequests(incoming.items);
+        const pendingOffer = incoming.items.find((request) =>
+          request.status === "OPEN" && request.myResponse?.status === "OFFERED",
+        );
+        if (pendingOffer) {
+          setPendingProviderOfferRequestId(pendingOffer.id);
+          setMode("provider");
+          setActiveTab("home");
+          setScreen("provider-job");
+          return;
+        }
       } else {
         const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
         cacheSeekerRequests(requests);
