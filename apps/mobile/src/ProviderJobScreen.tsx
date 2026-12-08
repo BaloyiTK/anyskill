@@ -9,9 +9,9 @@ import { resolveJobLocationLabel } from "./job-location-geocoding";
 import { MapPinPicker } from "./MapPinPicker";
 import { Alert, AppState, Linking, Platform } from "react-native";
 import {
-  ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Image, type ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
-import { apiRequest } from "./api";
+import { apiRequest, authenticatedImageSource } from "./api";
 import { fetchMarketplaceData, readServiceChatCache, writeServiceChatCache } from "./marketplace-cache";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderLocationUpdates } from "./provider-location";
@@ -34,11 +34,11 @@ export type ProviderIncomingRequest = {
   instructions: string | null;
   status: string;
   createdAt: string;
-  seeker: { firstName: string; lastName: string; profilePhotoUrl: string | null; identityVerified: boolean; rating?: {overall:number;reviewCount:number;isRated:boolean} };
+  seeker: { firstName: string; lastName: string; profilePhotoAssetId?: string | null; identityVerified: boolean; rating?: {overall:number;reviewCount:number;isRated:boolean} };
   providerLocation: { latitude: number; longitude: number } | null;
   distanceKm: number | null;
   alreadyResponded: boolean;
-  myResponse: { id: string; status: string } | null;
+  myResponse: { id: string; status: string; hourlyRateAtOffer?: string | number | null } | null;
 };
 type JobAdjustment = { id: string; requestedHours: string | number; requestedAmount: string | number; reason: string; status: string; decisionNote: string | null };
 type CompletionSubmission = { id: string; notes: string; evidenceUrls: string[]; evidenceAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}>; status: string; reviewNote: string | null; submittedAt: string; reviewedAt: string | null };
@@ -167,6 +167,41 @@ export function ProviderJobScreen(p: Props) {
       seekerName: [request.seeker?.firstName, request.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker",
       responseId: response.id, status: response.status } : null;
   });
+  const providerOfferRequest = providerOfferReview
+    ? requests.find((item) => item.id === providerOfferReview.requestId)
+    : undefined;
+  const [providerSeekerImageSource, setProviderSeekerImageSource] = useState<ImageSourcePropType | null>(null);
+  const [providerSeekerImageLoading, setProviderSeekerImageLoading] = useState(false);
+  const providerSeekerImageCacheRef = useRef(new Map<string, ImageSourcePropType>());
+  useEffect(() => {
+    let active = true;
+    const assetId = providerOfferRequest?.seeker.profilePhotoAssetId ?? null;
+    setProviderSeekerImageSource(null);
+    if (!assetId) {
+      setProviderSeekerImageLoading(false);
+      return () => { active = false; };
+    }
+    const cached = providerSeekerImageCacheRef.current.get(assetId);
+    if (cached) {
+      setProviderSeekerImageSource(cached);
+      setProviderSeekerImageLoading(false);
+      return () => { active = false; };
+    }
+    setProviderSeekerImageLoading(true);
+    void authenticatedImageSource(`/marketplace/media/${assetId}/content`)
+      .then((source) => {
+        if (!active) return;
+        providerSeekerImageCacheRef.current.set(assetId, source);
+        setProviderSeekerImageSource(source);
+      })
+      .catch(() => {
+        if (active) setProviderSeekerImageSource(null);
+      })
+      .finally(() => {
+        if (active) setProviderSeekerImageLoading(false);
+      });
+    return () => { active = false; };
+  }, [providerOfferRequest?.seeker.profilePhotoAssetId]);
   // Keep tracking the exact offer after its review modal is dismissed. Selection can
   // happen later, and the selected job must still take priority over older jobs.
   const [providerSelectionWatch, setProviderSelectionWatch] = useState<{requestId:string;responseId:string}|null>(() => {
@@ -2207,59 +2242,123 @@ export function ProviderJobScreen(p: Props) {
         })() : null}
       </View>
     </Modal>
-    <Modal visible={p.mode === "provider" && providerOfferReview !== null && (providerOfferReview.status !== "SELECTED" || activeProviderJobId === null)} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { if (providerOfferReview) setDismissedProviderOfferIds((ids) => [...ids, providerOfferReview.responseId]); setProviderOfferReview(null); }}>
-      <View style={{ flex: 1, backgroundColor: "#F5F7F5", paddingHorizontal: 10, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12, justifyContent: "center" }}>
-        {p.platformHeader}
-        <View style={{ alignItems: "center" }}>
-          <View style={{ width: 82, height: 82, borderRadius: 41, backgroundColor: providerOfferReview?.status === "SELECTED" ? "#DDF3E5" : providerOfferReview?.status === "WITHDRAWN" || providerOfferReview?.status === "DECLINED" ? "#FCE8E6" : "#E5F1EC", alignItems: "center", justifyContent: "center" }}>
-            {providerOfferReview?.status === "OFFERED" ? <ActivityIndicator size="large" color="#176B55" /> : <Text style={{ color: "#176B55", fontSize: 34, fontWeight: "900" }}>{providerOfferReview?.status === "SELECTED" ? "✓" : "!"}</Text>}
-          </View>
-          <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.4, marginTop: 26 }}>
-            {providerOfferReview?.status === "SELECTED" ? "OFFER ACCEPTED" : providerOfferReview?.status === "WITHDRAWN" || providerOfferReview?.status === "DECLINED" ? "OFFER NO LONGER UNDER REVIEW" : "OFFER SENT"}
-          </Text>
-          <Text style={{ color: "#15251E", fontSize: 28, lineHeight: 35, fontWeight: "900", textAlign: "center", marginTop: 10 }}>
-            {providerOfferReview?.status === "SELECTED" ? "The Seeker selected you!" : providerOfferReview?.status === "WITHDRAWN" || providerOfferReview?.status === "DECLINED" ? "This offer is no longer active" : "Your offer is being reviewed"}
-          </Text>
-          <Text style={{ color: "#66756D", fontSize: 14, lineHeight: 22, textAlign: "center", marginTop: 12 }}>
-            {providerOfferReview?.status === "SELECTED" ? "Your offer has been approved. Review the service details, then confirm when you are ready to travel to the Seeker." : providerOfferReview?.status === "WITHDRAWN" || providerOfferReview?.status === "DECLINED" ? "The Seeker did not proceed with this offer. You can continue exploring other available requests." : "Your offer has been sent to the Skill Seeker and is now being reviewed. They may compare it with other offers before choosing a Provider. You do not need to send it again."}
-          </Text>
-        </View>
-        <View style={{ backgroundColor: "#FFFFFF", borderRadius: 18, borderWidth: 1, borderColor: "#E1E8E3", padding: 18, marginTop: 30 }}>
-          <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900" }}>YOUR OFFER</Text>
-          <Text style={{ color: "#15251E", fontSize: 18, fontWeight: "900", marginTop: 8 }}>{providerOfferReview?.title}</Text>
-          <Text style={{ color: "#176B55", fontSize: 13, fontWeight: "800", marginTop: 5 }}>{providerOfferReview?.skillCategory}</Text>
-          <Text style={{ color: "#66756D", fontSize: 12, marginTop: 12 }}>Sent to {providerOfferReview?.seekerName}</Text>
-          <View style={{ backgroundColor: "#F1F6F2", borderRadius: 11, padding: 12, marginTop: 15 }}>
-            <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>{providerOfferReview?.status === "SELECTED" ? "SELECTED BY SEEKER" : providerOfferReview?.status === "WITHDRAWN" || providerOfferReview?.status === "DECLINED" ? "NOT SELECTED" : "AWAITING SEEKER REVIEW"}</Text>
-            <Text style={{ color: "#53645A", fontSize: 12, lineHeight: 18, marginTop: 5 }}>{providerOfferReview?.status === "OFFERED" ? "AnySkill will update this screen when the Seeker makes a decision. Keep your app available for updates." : providerOfferReview?.status === "SELECTED" ? "Onsite service: confirm that you are coming to start live location sharing. Remote service: continue directly to your workspace." : "This offer has been closed. You can still respond to other matched requests."}</Text>
-          </View>
-        </View>
-        {providerOfferReview?.status === "SELECTED" ? (() => {
-          const selectedJob = myJobs.find((job) => job.request.id === providerOfferReview.requestId && job.responseId === providerOfferReview.responseId);
-          const isOnsite = Boolean(selectedJob && selectedJob.request.deliveryMode !== "REMOTE" && selectedJob.request.latitude != null && selectedJob.request.longitude != null);
-          return <Pressable
-            onPress={() => {
-              if (!selectedJob) return;
-              if (isOnsite) {
-                void (async () => {
-                  const started = await markProviderEnRoute(selectedJob.request.id);
-                  if (started) setProviderOfferReview(null);
-                })();
-              } else {
-                setProviderOfferReview(null);
-              }
-            }}
-            disabled={jobActionBusy || !selectedJob}
-            style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 56, alignItems: "center", justifyContent: "center", marginTop: 18, opacity: jobActionBusy || !selectedJob ? 0.55 : 1 }}>
-            {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{isOnsite ? "I'm coming" : "Continue to service workspace"}</Text>}
-          </Pressable>;
-        })() : null}
-        {providerOfferReview?.status === "OFFERED" ? <Pressable onPress={() => void withdrawProviderOffer()} disabled={jobActionBusy} style={{ borderWidth: 1, borderColor: "#E7B8B4", borderRadius: 14, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 18, backgroundColor: "#FFF8F7", opacity: jobActionBusy ? 0.55 : 1 }}>
-          {jobActionBusy ? <ActivityIndicator color="#B42318" /> : <Text style={{ color: "#B42318", fontWeight: "900" }}>Withdraw my offer</Text>}
-        </Pressable> : null}
-        <Pressable onPress={() => { if (providerOfferReview) setDismissedProviderOfferIds((ids) => [...ids, providerOfferReview.responseId]); setProviderOfferReview(null); }} style={{ borderWidth: 1, borderColor: "#D5E1D9", borderRadius: 14, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 22, backgroundColor: "#FFFFFF" }}>
-          <Text style={{ color: "#176B55", fontWeight: "900" }}>Back to Provider Activities</Text>
-        </Pressable>
+    <Modal visible={p.mode === "provider" && providerOfferReview !== null && (providerOfferReview.status !== "SELECTED" || activeProviderJobId === null)} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => {}}>
+      <View style={{ flex: 1, backgroundColor: "#F5F7F5", paddingTop: insets.top, paddingBottom: insets.bottom }}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+          {p.platformHeader}
+          {providerOfferReview?.status === "SELECTED" ? (
+            <View style={{ flex: 1, minHeight: 360, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 }}>
+              <ActivityIndicator size="large" color="#176B55" />
+              <Text style={{ color: "#15251E", fontSize: 22, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 20 }}>Opening your service workspace</Text>
+              <Text style={{ color: "#66756D", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 8 }}>Your offer has been accepted. AnySkill is preparing the next stage.</Text>
+            </View>
+          ) : (
+            <>
+              <View style={{ alignItems: "center", paddingTop: 26, paddingBottom: 20 }}>
+                <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: "#DDF3E5", alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ color: "#176B55", fontSize: 39, fontWeight: "800" }}>✓</Text>
+                </View>
+                <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.4, marginTop: 20 }}>OFFER SUBMITTED</Text>
+                <Text style={{ color: "#15251E", fontSize: 27, lineHeight: 34, fontWeight: "900", textAlign: "center", marginTop: 9 }}>Your offer is with the Seeker.</Text>
+                <Text style={{ color: "#53645A", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 10 }}>Your offer was successfully submitted. The Seeker has received it and can now review it. AnySkill will notify you when a decision is made.</Text>
+              </View>
+
+              <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 4 }}>
+                <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>REQUEST DETAILS</Text>
+                <Text style={{ color: "#15251E", fontSize: 19, fontWeight: "900", marginTop: 9 }}>{providerOfferReview?.title}</Text>
+                <Text style={{ color: "#176B55", fontSize: 13, fontWeight: "800", marginTop: 5 }}>{providerOfferReview?.skillCategory}</Text>
+                <View style={{ height: 1, backgroundColor: "#E6ECE8", marginVertical: 15 }} />
+                <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, marginBottom: 12 }}>SEEKER PROFILE</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 13 }}>
+                  {providerSeekerImageSource ? (
+                    <Image source={providerSeekerImageSource} style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: "#E5EEE8" }} resizeMode="cover" fadeDuration={0} accessibilityLabel="Seeker verified profile photo" />
+                  ) : (
+                    <View style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: "#E5EEE8", alignItems: "center", justifyContent: "center" }}>
+                      {providerSeekerImageLoading
+                        ? <ActivityIndicator color="#176B55" />
+                        : <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "700", textAlign: "center", paddingHorizontal: 5 }}>Photo unavailable</Text>}
+                    </View>
+                  )}
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900" }}>{providerOfferReview?.seekerName}</Text>
+                    {providerOfferRequest?.seeker.rating?.isRated ? (
+                      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 5 }}>
+                        <Text style={{ color: "#D99A21", fontSize: 14 }}>★</Text>
+                        <Text style={{ color: "#34483C", fontSize: 12, fontWeight: "800", marginLeft: 4 }}>{providerOfferRequest.seeker.rating.overall.toFixed(1)}</Text>
+                        <Text style={{ color: "#66756D", fontSize: 11, marginLeft: 4 }}>({providerOfferRequest.seeker.rating.reviewCount} reviews)</Text>
+                      </View>
+                    ) : (
+                      <Text style={{ color: "#66756D", fontSize: 11, marginTop: 5 }}>No reviews yet</Text>
+                    )}
+                    <View style={{ flexDirection: "row", alignItems: "center", marginTop: 6 }}>
+                      <Text style={{ color: providerOfferRequest?.seeker.identityVerified ? "#176B55" : "#66756D", fontSize: 11, fontWeight: "800" }}>
+                        {providerOfferRequest?.seeker.identityVerified ? "✓ Identity verified" : "Identity not verified"}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+                <View style={{ height: 1, backgroundColor: "#E6ECE8", marginVertical: 15 }} />
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                  <Text style={{ color: "#66756D", fontSize: 12 }}>Your quoted hourly rate</Text>
+                  <Text style={{ color: "#15251E", fontSize: 18, fontWeight: "900" }}>
+                    {providerOfferRequest?.myResponse?.hourlyRateAtOffer != null
+                      ? `R ${Number(providerOfferRequest.myResponse.hourlyRateAtOffer).toFixed(2)}/hr`
+                      : "Rate unavailable"}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 14 }}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+                  <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>OFFER PROGRESS</Text>
+                  <View style={{ backgroundColor: "#EAF2FC", borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 }}>
+                    <Text style={{ color: "#245C96", fontSize: 10, fontWeight: "900" }}>IN PROGRESS</Text>
+                  </View>
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+                  <View style={{ width: 24, alignItems: "center" }}>
+                    <Text style={{ color: "#176B55", fontSize: 21, fontWeight: "900" }}>●</Text>
+                    <View style={{ width: 2, height: 35, backgroundColor: "#C9DCD0" }} />
+                  </View>
+                  <View style={{ flex: 1, paddingBottom: 12 }}>
+                    <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>1. Submitted</Text>
+                    <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>Your offer was successfully sent to the Seeker.</Text>
+                    <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", marginTop: 5 }}>COMPLETE</Text>
+                  </View>
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+                  <View style={{ width: 24, alignItems: "center" }}>
+                    <ActivityIndicator size="small" color="#176B55" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Seeker decision</Text>
+                    <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>The Seeker has received your offer and can decide whether to accept it.</Text>
+                    <Text style={{ color: "#245C96", fontSize: 10, fontWeight: "900", marginTop: 5 }}>PENDING</Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={{ backgroundColor: "#EAF1EC", borderRadius: 16, padding: 16, marginTop: 14 }}>
+                <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900", marginBottom: 12 }}>WHAT HAPPENS NEXT</Text>
+                {[
+                  "The Seeker reviews your offer.",
+                  "AnySkill notifies you of the decision.",
+                  "If accepted, you move to the next service-workflow screen.",
+                ].map((item, index) => (
+                  <View key={item} style={{ flexDirection: "row", alignItems: "flex-start", gap: 9, marginTop: index === 0 ? 0 : 10 }}>
+                    <Text style={{ color: "#176B55", fontSize: 15, fontWeight: "900" }}>{index === 0 ? "◉" : index === 1 ? "♧" : "→"}</Text>
+                    <Text style={{ flex: 1, color: "#34483C", fontSize: 12, lineHeight: 18 }}>{item}</Text>
+                  </View>
+                ))}
+              </View>
+
+              <Pressable onPress={() => void withdrawProviderOffer()} disabled={jobActionBusy} style={{ borderWidth: 1, borderColor: "#C43D3D", borderRadius: 12, minHeight: 54, alignItems: "center", justifyContent: "center", marginTop: 18, backgroundColor: "#FFF8F7", opacity: jobActionBusy ? 0.55 : 1 }}>
+                {jobActionBusy ? <ActivityIndicator color="#B42318" /> : <Text style={{ color: "#B42318", fontWeight: "900", fontSize: 14 }}>Withdraw offer</Text>}
+              </Pressable>
+              {error ? <Text style={{ color: "#B42318", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 10 }}>{error}</Text> : null}
+            </>
+          )}
+        </ScrollView>
       </View>
     </Modal>
     <Modal visible={p.mode === "provider" && activeProviderJobId !== null} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { /* Keep the accepted service workspace open; use Cancel service for an explicit exit. */ }}>
