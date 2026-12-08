@@ -249,6 +249,9 @@ export function ProviderJobScreen(p: Props) {
   const [uploadingDisputeEvidence, setUploadingDisputeEvidence] = useState(false);
   const [ratingDraft, setRatingDraft] = useState<{requestId:string;skillRating:number;platformRating:number;comment:string}|null>(null);
   const [seekerRatingDraft, setSeekerRatingDraft] = useState<{requestId:string;rating:number;comment:string}|null>(null);
+  // Prevent a poll started before a successful rating POST from reopening its form.
+  const ratedProviderRequestIdsRef = useRef(new Set<string>());
+  const ratedSeekerRequestIdsRef = useRef(new Set<string>());
   const [jobActionBusy, setJobActionBusy] = useState(false);
   const [savedPaymentMethods, setSavedPaymentMethods] = useState<SavedPaymentMethod[]>([]);
   const [title, setTitle] = useState("");
@@ -355,6 +358,7 @@ export function ProviderJobScreen(p: Props) {
       // briefly expose the new-request form while the background poll catches up.
       const activeJourney = result.find((item) =>
         item.jobEngagement
+        && !ratedProviderRequestIdsRef.current.has(item.id)
         && (["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status) || (item.jobEngagement.status === "COMPLETED" && !item.jobEngagement.review)),
       );
       if (activeJourney?.jobEngagement) {
@@ -523,7 +527,8 @@ export function ProviderJobScreen(p: Props) {
           
           const activeJourney = result.find((item) =>
             item.jobEngagement
-            && (["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status) || (item.jobEngagement.status === "COMPLETED" && !item.jobEngagement.review)),
+            && !ratedProviderRequestIdsRef.current.has(item.id)
+        && (["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status) || (item.jobEngagement.status === "COMPLETED" && !item.jobEngagement.review)),
           );
           if (activeJourney?.jobEngagement) {
             const engagement = activeJourney.jobEngagement;
@@ -1253,14 +1258,14 @@ export function ProviderJobScreen(p: Props) {
   };
 
   useEffect(() => {
-    if (p.mode !== "seeker" || journeyScreen?.engagementStatus !== "COMPLETED" || journeyScreen.review) return;
+    if (p.mode !== "seeker" || journeyScreen?.engagementStatus !== "COMPLETED" || journeyScreen.review || ratedProviderRequestIdsRef.current.has(journeyScreen.requestId)) return;
     setRatingDraft((current) => current?.requestId === journeyScreen.requestId ? current : { requestId: journeyScreen.requestId, skillRating: 5, platformRating: 5, comment: "" });
   }, [p.mode, journeyScreen?.requestId, journeyScreen?.engagementStatus, journeyScreen?.review]);
 
   useEffect(() => {
     if (p.mode !== "provider") return;
     const completedJob = activeProviderJobId ? myJobs.find((job) => job.request.id === activeProviderJobId) : null;
-    if (!completedJob || completedJob.status !== "COMPLETED" || completedJob.seekerReview) return;
+    if (!completedJob || completedJob.status !== "COMPLETED" || completedJob.seekerReview || ratedSeekerRequestIdsRef.current.has(completedJob.request.id)) return;
     setSeekerRatingDraft((current) => current?.requestId === completedJob.request.id ? current : { requestId: completedJob.request.id, rating: 5, comment: "" });
   }, [p.mode, activeProviderJobId, myJobs]);
 
@@ -1268,7 +1273,7 @@ export function ProviderJobScreen(p: Props) {
     if (!ratingDraft || ratingDraft.requestId !== requestId) return;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
-      await apiRequest("/marketplace/requests/" + requestId + "/rating", {
+      const result = await apiRequest<{success:boolean;review:{id:string;skillRating:number;platformRating:number;comment:string|null}}>("/marketplace/requests/" + requestId + "/rating", {
         method: "POST",
         body: JSON.stringify({
           skillRating: ratingDraft.skillRating,
@@ -1276,10 +1281,15 @@ export function ProviderJobScreen(p: Props) {
           comment: ratingDraft.comment.trim() || undefined,
         }),
       }, true);
+      if (!result.success || !result.review?.id) throw new Error("AnySkill could not confirm that your rating was saved. Please try again.");
+      ratedProviderRequestIdsRef.current.add(requestId);
       setRatingDraft(null);
       setJourneyScreen(null);
+      updateSeekerRequests((items) => items.map((item) => item.id === requestId && item.jobEngagement
+        ? { ...item, jobEngagement: { ...item.jobEngagement, review: result.review } }
+        : item));
       setNotice("Thank you for rating your Provider.");
-      await loadMyRequests();
+      // Do not reload here: an overlapping poll may still contain the pre-rating snapshot.
       setTimeout(() => p.onBack(), 1800);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Provider rating."); }
     finally { setJobActionBusy(false); }
@@ -1289,13 +1299,20 @@ export function ProviderJobScreen(p: Props) {
     if (!seekerRatingDraft || seekerRatingDraft.requestId !== requestId) return;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
-      await apiRequest("/marketplace/requests/" + requestId + "/seeker-rating", {
+      const result = await apiRequest<{success:boolean;review:{id:string;rating:number;comment:string|null}}>("/marketplace/requests/" + requestId + "/seeker-rating", {
         method: "POST",
         body: JSON.stringify({ rating: seekerRatingDraft.rating, comment: seekerRatingDraft.comment.trim() || undefined }),
       }, true);
+      if (!result.success || !result.review?.id) throw new Error("AnySkill could not confirm that your rating was saved. Please try again.");
+      ratedSeekerRequestIdsRef.current.add(requestId);
       setSeekerRatingDraft(null);
+      setActiveProviderJobId(null);
+      updateProviderJobs((jobs) => jobs.map((job) => job.request.id === requestId
+        ? { ...job, seekerReview: result.review }
+        : job));
       setNotice("Thank you. Your rating of the Skill Seeker has been submitted.");
-      await loadMyJobs();
+      // Do not reload here: an overlapping poll may still contain the pre-rating snapshot.
+      setTimeout(() => p.onBack(), 1800);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Skill Seeker rating."); }
     finally { setJobActionBusy(false); }
   };
@@ -2513,7 +2530,7 @@ export function ProviderJobScreen(p: Props) {
             </View>
           </View>
           {job.status === "COMPLETED" ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 15, padding: 15, marginTop: 12 }}>
-            {job.seekerReview ? <Text style={{ color: "#176B55", fontSize: 13, fontWeight: "900" }}>Your rating has been submitted.</Text> : seekerRatingDraft?.requestId === job.request.id ? <>
+            {job.seekerReview || ratedSeekerRequestIdsRef.current.has(job.request.id) ? <Text style={{ color: "#176B55", fontSize: 13, fontWeight: "900" }}>Your rating has been submitted.</Text> : seekerRatingDraft?.requestId === job.request.id ? <>
               <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>RATE YOUR SEEKER</Text>
               <Text style={{ color: "#172820", fontSize: 20, fontWeight: "900", marginTop: 8 }}>How was your experience?</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>{[1,2,3,4,5].map((value) => <Pressable key={`seeker-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Skill Seeker ${value} out of 5`} onPress={() => setSeekerRatingDraft((current) => current ? { ...current, rating: value } : current)}><Text style={{ fontSize: 30, color: value <= seekerRatingDraft.rating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
@@ -2718,7 +2735,7 @@ export function ProviderJobScreen(p: Props) {
             <Primary label={jobActionBusy ? "Processing approval..." : "Approve final price"} onPress={() => void decideEstimate(journeyScreen.requestId, true)} disabled={jobActionBusy} />
           </View> : null}
 
-          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" && !journeyScreen.review && ratingDraft?.requestId === journeyScreen.requestId ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 18, padding: 17, marginTop: 14 }}>
+          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" && !journeyScreen.review && !ratedProviderRequestIdsRef.current.has(journeyScreen.requestId) && ratingDraft?.requestId === journeyScreen.requestId ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 18, padding: 17, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>RATE YOUR PROVIDER</Text>
             <Text style={{ color: "#172820", fontSize: 21, fontWeight: "900", marginTop: 8 }}>Rate the service Provider</Text>
             <Text style={{ color: "#66756D", fontSize: 12, marginTop: 5 }}>{journeyScreen.providerName}</Text>
