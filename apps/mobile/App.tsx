@@ -363,7 +363,7 @@ export default function App() {
         }
         cacheProviderJobs(jobs);
         const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
-        const activeJob = jobs.find((job) => activeStatuses.includes(job.status));
+        const activeJob = jobs.find((job) => activeStatuses.includes(job.status) || (job.status === "COMPLETED" && !job.seekerReview));
         if (activeJob) {
           // Preload the full persisted engagement before leaving the launch screen.
           cacheProviderJobs(jobs);
@@ -394,7 +394,7 @@ export default function App() {
         const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
         const hasActiveRequest = requests.some((request) =>
           request.status === "OPEN"
-          || (request.jobEngagement != null && activeStatuses.includes(request.jobEngagement.status ?? "")),
+          || (request.jobEngagement != null && (activeStatuses.includes(request.jobEngagement.status ?? "") || (request.jobEngagement.status === "COMPLETED" && !request.jobEngagement.review))),
         );
         if (hasActiveRequest) {
           setMode("seeker");
