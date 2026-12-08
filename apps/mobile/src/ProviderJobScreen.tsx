@@ -2338,20 +2338,6 @@ export function ProviderJobScreen(p: Props) {
                 </View>
               </View>
 
-              <View style={{ backgroundColor: "#EAF1EC", borderRadius: 16, padding: 16, marginTop: 14 }}>
-                <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900", marginBottom: 12 }}>WHAT HAPPENS NEXT</Text>
-                {[
-                  "The Seeker reviews your offer.",
-                  "AnySkill notifies you of the decision.",
-                  "If accepted, you move to the next service-workflow screen.",
-                ].map((item, index) => (
-                  <View key={item} style={{ flexDirection: "row", alignItems: "flex-start", gap: 9, marginTop: index === 0 ? 0 : 10 }}>
-                    <Text style={{ color: "#176B55", fontSize: 15, fontWeight: "900" }}>{index === 0 ? "◉" : index === 1 ? "♧" : "→"}</Text>
-                    <Text style={{ flex: 1, color: "#34483C", fontSize: 12, lineHeight: 18 }}>{item}</Text>
-                  </View>
-                ))}
-              </View>
-
               <Pressable onPress={() => void withdrawProviderOffer()} disabled={jobActionBusy} style={{ borderWidth: 1, borderColor: "#C43D3D", borderRadius: 12, minHeight: 54, alignItems: "center", justifyContent: "center", marginTop: 18, backgroundColor: "#FFF8F7", opacity: jobActionBusy ? 0.55 : 1 }}>
                 {jobActionBusy ? <ActivityIndicator color="#B42318" /> : <Text style={{ color: "#B42318", fontWeight: "900", fontSize: 14 }}>Withdraw offer</Text>}
               </Pressable>
