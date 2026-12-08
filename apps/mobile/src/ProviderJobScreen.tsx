@@ -1051,22 +1051,49 @@ export function ProviderJobScreen(p: Props) {
     setUploadingEvidence(true); setError(""); setNotice("");
     try {
       for (const file of result.assets) {
-        const mime = file.mimeType ?? "image/jpeg";
-        if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) throw new Error("Only JPEG, PNG and WebP photos are supported.");
-        const size = file.fileSize ?? 0;
-        if (!size || size > 10 * 1024 * 1024) throw new Error("Each photo must be no larger than 10 MB.");
+        const uploadFile = Platform.OS === "web" ? null : new File(file.uri);
+        const browserBlob = Platform.OS === "web" ? (file.file ?? await (await fetch(file.uri)).blob()) : null;
+        const fileName = file.fileName ?? uploadFile?.name ?? "completion-photo.jpg";
+        const size = browserBlob?.size ?? uploadFile?.size ?? file.fileSize ?? 0;
+        const extension = fileName.split(".").pop()?.toLowerCase();
+        const extensionMime: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+        const mime = [browserBlob?.type, uploadFile?.type, file.mimeType, extensionMime[extension ?? ""]]
+          .map((value) => value?.toLowerCase().split(";")[0]?.trim())
+          .find((value) => value && ["image/jpeg", "image/png", "image/webp"].includes(value));
+        if (!mime) throw new Error("Only JPEG, PNG and WebP photos are supported.");
+        if (!Number.isFinite(size) || size < 1 || size > 10 * 1024 * 1024) throw new Error("Each photo must be no larger than 10 MB.");
         const reservation = await apiRequest<{assetId:string;cloudName:string;apiKey:string;timestamp:number;signature:string;publicId:string;assetFolder:string}>("/marketplace/media/uploads", {
-          method: "POST", body: JSON.stringify({ fileName: file.fileName ?? "completion-photo", contentType: mime, sizeBytes: size }),
+          method: "POST", body: JSON.stringify({ fileName, contentType: mime, sizeBytes: size }),
         }, true);
-        const body = new FormData();
-        body.append("file", { uri: file.uri, name: file.fileName ?? "completion-photo", type: mime } as unknown as Blob);
-        body.append("api_key", reservation.apiKey); body.append("timestamp", String(reservation.timestamp)); body.append("signature", reservation.signature);
-        body.append("public_id", reservation.publicId); body.append("asset_folder", reservation.assetFolder);
-        body.append("overwrite", "false"); body.append("unique_filename", "false"); body.append("use_filename", "false");
-        const uploaded = await fetch("https://api.cloudinary.com/v1_1/" + reservation.cloudName + "/image/authenticated", { method: "POST", body });
-        if (!uploaded.ok) { const detail = await uploaded.json().catch(() => ({})); throw new Error(detail.error?.message ?? "Cloudinary upload failed."); }
+        const uploadUrl = `https://api.cloudinary.com/v1_1/${reservation.cloudName}/image/upload`;
+        const uploadParameters = {
+          api_key: reservation.apiKey, timestamp: String(reservation.timestamp), signature: reservation.signature,
+          public_id: reservation.publicId, folder: reservation.assetFolder, type: "authenticated",
+          overwrite: "false", unique_filename: "false", use_filename: "false",
+        };
+        let uploadStatus: number;
+        let uploadBody: string;
+        if (Platform.OS === "web") {
+          const form = new FormData();
+          form.append("file", browserBlob as Blob, fileName);
+          Object.entries(uploadParameters).forEach(([key, value]) => form.append(key, value));
+          const response = await fetch(uploadUrl, { method: "POST", body: form });
+          uploadStatus = response.status; uploadBody = await response.text();
+        } else {
+          const response = await uploadFile!.upload(uploadUrl, {
+            httpMethod: "POST", uploadType: UploadType.MULTIPART, fieldName: "file", mimeType: mime,
+            parameters: uploadParameters,
+          });
+          uploadStatus = response.status; uploadBody = response.body;
+        }
+        if (uploadStatus < 200 || uploadStatus >= 300) {
+          let detail = "";
+          try { detail = (JSON.parse(uploadBody) as {error?:{message?:string}}).error?.message ?? ""; }
+          catch { detail = uploadBody; }
+          throw new Error(detail || `Cloudinary rejected the upload (HTTP ${uploadStatus}). Please try again.`);
+        }
         await apiRequest("/marketplace/media/uploads/confirm", { method: "POST", body: JSON.stringify({ assetId: reservation.assetId }) }, true);
-        setCompletionEvidenceAssets((current) => [...current, { id: reservation.assetId, name: file.fileName ?? "Completion photo", uri: file.uri, contentType: mime, sizeBytes: size }]);
+        setCompletionEvidenceAssets((current) => [...current, { id: reservation.assetId, name: fileName, uri: file.uri, contentType: mime, sizeBytes: size }]);
       }
       setNotice("Photo upload complete. Images are securely stored in Cloudinary.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not upload evidence photos."); }
@@ -1082,22 +1109,49 @@ export function ProviderJobScreen(p: Props) {
     setUploadingDisputeEvidence(true); setError(""); setNotice("");
     try {
       for (const file of result.assets) {
-        const mime = file.mimeType ?? "image/jpeg";
-        if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) throw new Error("Only JPEG, PNG and WebP photos are supported.");
-        const size = file.fileSize ?? 0;
-        if (!size || size > 10 * 1024 * 1024) throw new Error("Each photo must be no larger than 10 MB.");
+        const uploadFile = Platform.OS === "web" ? null : new File(file.uri);
+        const browserBlob = Platform.OS === "web" ? (file.file ?? await (await fetch(file.uri)).blob()) : null;
+        const fileName = file.fileName ?? uploadFile?.name ?? "dispute-evidence.jpg";
+        const size = browserBlob?.size ?? uploadFile?.size ?? file.fileSize ?? 0;
+        const extension = fileName.split(".").pop()?.toLowerCase();
+        const extensionMime: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+        const mime = [browserBlob?.type, uploadFile?.type, file.mimeType, extensionMime[extension ?? ""]]
+          .map((value) => value?.toLowerCase().split(";")[0]?.trim())
+          .find((value) => value && ["image/jpeg", "image/png", "image/webp"].includes(value));
+        if (!mime) throw new Error("Only JPEG, PNG and WebP photos are supported.");
+        if (!Number.isFinite(size) || size < 1 || size > 10 * 1024 * 1024) throw new Error("Each photo must be no larger than 10 MB.");
         const reservation = await apiRequest<{assetId:string;cloudName:string;apiKey:string;timestamp:number;signature:string;publicId:string;assetFolder:string}>("/marketplace/media/uploads", {
-          method: "POST", body: JSON.stringify({ fileName: file.fileName ?? "dispute-evidence", contentType: mime, sizeBytes: size, purpose: "JOB_DISPUTE_EVIDENCE" }),
+          method: "POST", body: JSON.stringify({ fileName, contentType: mime, sizeBytes: size, purpose: "JOB_DISPUTE_EVIDENCE" }),
         }, true);
-        const body = new FormData();
-        body.append("file", { uri: file.uri, name: file.fileName ?? "dispute-evidence", type: mime } as unknown as Blob);
-        body.append("api_key", reservation.apiKey); body.append("timestamp", String(reservation.timestamp)); body.append("signature", reservation.signature);
-        body.append("public_id", reservation.publicId); body.append("asset_folder", reservation.assetFolder);
-        body.append("overwrite", "false"); body.append("unique_filename", "false"); body.append("use_filename", "false");
-        const uploaded = await fetch("https://api.cloudinary.com/v1_1/" + reservation.cloudName + "/image/authenticated", { method: "POST", body });
-        if (!uploaded.ok) { const detail = await uploaded.json().catch(() => ({})); throw new Error(detail.error?.message ?? "Cloudinary upload failed."); }
+        const uploadUrl = `https://api.cloudinary.com/v1_1/${reservation.cloudName}/image/upload`;
+        const uploadParameters = {
+          api_key: reservation.apiKey, timestamp: String(reservation.timestamp), signature: reservation.signature,
+          public_id: reservation.publicId, folder: reservation.assetFolder, type: "authenticated",
+          overwrite: "false", unique_filename: "false", use_filename: "false",
+        };
+        let uploadStatus: number;
+        let uploadBody: string;
+        if (Platform.OS === "web") {
+          const form = new FormData();
+          form.append("file", browserBlob as Blob, fileName);
+          Object.entries(uploadParameters).forEach(([key, value]) => form.append(key, value));
+          const response = await fetch(uploadUrl, { method: "POST", body: form });
+          uploadStatus = response.status; uploadBody = await response.text();
+        } else {
+          const response = await uploadFile!.upload(uploadUrl, {
+            httpMethod: "POST", uploadType: UploadType.MULTIPART, fieldName: "file", mimeType: mime,
+            parameters: uploadParameters,
+          });
+          uploadStatus = response.status; uploadBody = response.body;
+        }
+        if (uploadStatus < 200 || uploadStatus >= 300) {
+          let detail = "";
+          try { detail = (JSON.parse(uploadBody) as {error?:{message?:string}}).error?.message ?? ""; }
+          catch { detail = uploadBody; }
+          throw new Error(detail || `Cloudinary rejected the upload (HTTP ${uploadStatus}). Please try again.`);
+        }
         await apiRequest("/marketplace/media/uploads/confirm", { method: "POST", body: JSON.stringify({ assetId: reservation.assetId }) }, true);
-        setDisputeEvidenceAssets((current) => [...current, { id: reservation.assetId, name: file.fileName ?? "Dispute evidence", uri: file.uri, contentType: mime, sizeBytes: size }]);
+        setDisputeEvidenceAssets((current) => [...current, { id: reservation.assetId, name: fileName, uri: file.uri, contentType: mime, sizeBytes: size }]);
       }
       setNotice("Dispute evidence uploaded securely.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not upload dispute evidence."); }
