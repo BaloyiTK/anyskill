@@ -1782,7 +1782,7 @@ export default function App() {
         onSeekerRequestOpened={() => setPendingSeekerRequestId(null)}
         onSeekerRequestsUpdated={cacheSeekerRequests}
         onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
-        onBack={() => { setActiveTab("home"); setScreen("dashboard"); feedback(); }}
+        onBack={() => { setPendingProviderJobId(null); setPendingSeekerRequestId(null); setActiveTab("home"); setScreen("dashboard"); feedback(); }}
         onIdentityRequired={(requestId) => {
           setPendingAcceptRequestId(requestId);
           setMessage("Identity verification is required before continuing. Your request has been saved so you can return after approval.");
@@ -1797,7 +1797,7 @@ export default function App() {
         verified={verified}
         pendingRequestId={pendingAcceptRequestId}
         onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
-        onBack={() => { setActiveTab("home"); setScreen("dashboard"); feedback(); }}
+        onBack={() => { setPendingProviderJobId(null); setPendingSeekerRequestId(null); setActiveTab("home"); setScreen("dashboard"); feedback(); }}
         onProviderJobCompleted={() => { setActiveTab("home"); setScreen("dashboard"); feedback(); }}
         onIdentityRequired={(requestId) => { setPendingAcceptRequestId(requestId); setScreen("dashboard"); }}
         onStartVerification={() => { void startIdentityVerification(); }}
