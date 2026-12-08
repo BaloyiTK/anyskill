@@ -1276,7 +1276,8 @@ export function ProviderJobScreen(p: Props) {
         }),
       }, true);
       setRatingDraft(null);
-      setNotice("Thank you. Your Provider rating has been submitted.");
+      setJourneyScreen(null);
+      setNotice("Your Provider rating has been submitted.");
       await loadMyRequests();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Provider rating."); }
     finally { setJobActionBusy(false); }
