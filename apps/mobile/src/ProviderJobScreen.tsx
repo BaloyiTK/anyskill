@@ -2519,7 +2519,7 @@ export function ProviderJobScreen(p: Props) {
               <Pressable accessibilityRole="button" onPress={() => void submitSeekerRating(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 12, opacity: jobActionBusy ? 0.5 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting rating..." : "Submit rating"}</Text></Pressable>
             </> : null}
           </View> : null}
-          {(!job.seekerArrivalConfirmedAt || job.status === "COMPLETED") ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", overflow: "hidden", marginTop: 12 }}>
+          {(!job.seekerArrivalConfirmedAt && job.status !== "COMPLETED") ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", overflow: "hidden", marginTop: 12 }}>
             {!job.seekerArrivalConfirmedAt ? <>
             <View style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 15, paddingTop: 15, paddingBottom: 13, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
