@@ -2254,12 +2254,12 @@ export function ProviderJobScreen(p: Props) {
             </View>
           ) : (
             <>
-              <View style={{ alignItems: "center", paddingTop: 26, paddingBottom: 20 }}>
-                <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: "#DDF3E5", alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: "#176B55", fontSize: 39, fontWeight: "800" }}>✓</Text>
+              <View style={{ alignItems: "center", paddingTop: 12, paddingBottom: 12 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 }}>
+                  <Text style={{ color: "#176B55", fontSize: 15, lineHeight: 18, fontWeight: "900" }}>✓</Text>
+                  <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.2 }}>OFFER SUBMITTED</Text>
                 </View>
-                <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.4, marginTop: 20 }}>OFFER SUBMITTED</Text>
-                <Text style={{ color: "#15251E", fontSize: 27, lineHeight: 34, fontWeight: "900", textAlign: "center", marginTop: 9 }}>{providerOfferReview?.seekerName || "The Seeker"} is reviewing your offer.</Text>
+                <Text style={{ color: "#15251E", fontSize: 24, lineHeight: 30, fontWeight: "900", textAlign: "center", marginTop: 6 }}>{providerOfferReview?.seekerName || "The Seeker"} is reviewing your offer.</Text>
               </View>
 
               <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 4 }}>
