@@ -2377,8 +2377,8 @@ export function ProviderJobScreen(p: Props) {
               <Text style={{ color: "#66756D", fontSize: 10, marginTop: 3 }}>No assessment or call-out fee</Text>
             </View>
             {job.status === "IN_PROGRESS" ? <>
-              <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Completion notes</Text>
-              <TextInput value={completionNotes} onChangeText={setCompletionNotes} placeholder="Summarise the work completed, tests performed and any handover details..." multiline style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, minHeight: 100, padding: 12, color: "#15251E", textAlignVertical: "top", marginTop: 6 }} />
+              <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Completion notes (optional)</Text>
+              <TextInput value={completionNotes} onChangeText={setCompletionNotes} placeholder="Add any details about the completed work (optional)..." multiline style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, minHeight: 100, padding: 12, color: "#15251E", textAlignVertical: "top", marginTop: 6 }} />
               <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Photo evidence (optional · up to 8)</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 7 }}>
                 <Pressable onPress={() => void pickCompletionEvidence("camera")} disabled={uploadingEvidence || jobActionBusy} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#176B55", borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", opacity: uploadingEvidence || jobActionBusy ? 0.55 : 1 }}>
@@ -2457,7 +2457,7 @@ export function ProviderJobScreen(p: Props) {
 
           </ScrollView>
           <View style={{ backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8E3", paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10) + 8 }}>
-            {job.status === "IN_PROGRESS" ? <Pressable accessibilityRole="button" accessibilityLabel="Work completed · Submit for review" onPress={() => void submitCompletion(job.request.id)} disabled={jobActionBusy || uploadingEvidence || completionNotes.trim().length < 20} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy || uploadingEvidence || completionNotes.trim().length < 20 ? 0.45 : 1 }}>
+            {job.status === "IN_PROGRESS" ? <Pressable accessibilityRole="button" accessibilityLabel="Work completed · Submit for review" onPress={() => void submitCompletion(job.request.id)} disabled={jobActionBusy || uploadingEvidence} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy || uploadingEvidence ? 0.45 : 1 }}>
               {jobActionBusy || uploadingEvidence ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>Work completed · Submit for review</Text>}
             </Pressable> : null}
             {job.status === "ESTIMATE_APPROVED" ? <Pressable accessibilityRole="button" accessibilityLabel="Start work" onPress={() => void startWork(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
