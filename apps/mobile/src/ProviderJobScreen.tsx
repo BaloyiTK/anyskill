@@ -633,17 +633,26 @@ export function ProviderJobScreen(p: Props) {
     setProviderOfferResolution(request?.status === "CANCELLED" ? "CANCELLED" : "DECLINED");
   }, [p.mode, providerOfferReview, providerOfferResolution, requests]);
 
+  const providerSelectedJobReady = providerOfferResolution === "SELECTED" && !!myJobs.find((job) =>
+    job.request.id === providerOfferReview?.requestId
+    && job.responseId === providerOfferReview?.responseId
+    && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(job.status),
+  );
+
   useEffect(() => {
     if (p.mode !== "provider" || !providerOfferResolution) return;
-    const selectedJob = providerOfferResolution === "SELECTED"
-      ? myJobs.find((job) => job.request.id === providerOfferReview?.requestId
-        && job.responseId === providerOfferReview?.responseId
-        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(job.status))
-      : undefined;
-    if (providerOfferResolution === "SELECTED" && !selectedJob) return;
+    // For acceptance, keep the decision visible immediately, but start the
+    // two-second handoff only once the matching service workspace is ready.
+    if (providerOfferResolution === "SELECTED" && !providerSelectedJobReady) return;
 
     const timeout = setTimeout(() => {
-      if (providerOfferResolution === "SELECTED" && selectedJob) {
+      if (providerOfferResolution === "SELECTED") {
+        const selectedJob = myJobsRef.current.find((job) =>
+          job.request.id === providerOfferReview?.requestId
+          && job.responseId === providerOfferReview?.responseId
+          && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(job.status),
+        );
+        if (!selectedJob) return;
         setDismissedActiveJobIds((ids) => ids.filter((id) => id !== selectedJob.request.id));
         setActiveProviderJobId(selectedJob.request.id);
         setProviderSelectionWatch(null);
@@ -664,7 +673,7 @@ export function ProviderJobScreen(p: Props) {
       setProviderOfferResolution(null);
     }, 2000);
     return () => clearTimeout(timeout);
-  }, [p.mode, providerOfferResolution, providerOfferReview, myJobs, p.onBack]);
+  }, [p.mode, providerOfferResolution, providerOfferReview?.requestId, providerOfferReview?.responseId, providerSelectedJobReady, p.onBack]);
 
   useEffect(() => {
     if (p.mode !== "provider" || !providerSelectionWatch) return;
@@ -673,23 +682,8 @@ export function ProviderJobScreen(p: Props) {
     // A stale/unrelated job can never advance an offer still under review.
     const confirmedOffer = requests.find((item) => item.id === providerSelectionWatch.requestId)?.myResponse;
     if (confirmedOffer?.id !== providerSelectionWatch.responseId || confirmedOffer.status !== "SELECTED") return;
-    const selectedJob = myJobs.find((job) =>
-      job.request.id === providerSelectionWatch.requestId
-      && job.responseId === providerSelectionWatch.responseId,
-    );
-    // A selected response is not enough to leave the pending screen. Wait
-    // until the matching engagement has reached a renderable service stage.
-    // This prevents a blank full-screen modal while the job/assessment payload
-    // is still being created or synchronized by the API.
-    if (!selectedJob || ![
-      "ASSESSMENT_PENDING",
-      "ESTIMATE_SUBMITTED",
-      "ESTIMATE_REJECTED",
-      "ESTIMATE_APPROVED",
-      "IN_PROGRESS",
-      "COMPLETION_PENDING",
-      "DISPUTED",
-    ].includes(selectedJob.status)) return;
+    // The Seeker's confirmed decision should replace stage 2 immediately.
+    // The navigation timer separately waits for the matching service workspace.
     if (!providerOfferResolution) setProviderOfferResolution("SELECTED");
   }, [p.mode, requests, myJobs, providerSelectionWatch, providerOfferResolution]);
 
