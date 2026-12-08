@@ -2309,14 +2309,11 @@ export function ProviderJobScreen(p: Props) {
                     </View>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 7 }}>
-                      <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Seeker decision</Text>
-                      <Text style={{ color: "#A85C00", fontSize: 9, fontWeight: "900", letterSpacing: 0.6 }}>PENDING</Text>
-                    </View>
+                    <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Seeker decision</Text>
                     <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>The Seeker can accept or decline your offer.</Text>
                     <View style={{ flexDirection: "row", alignItems: "center", marginTop: 7 }}>
-                      <Text accessibilityLabel={`Pending, ${pendingDotCount} of 3 dots`} style={{ color: "#D97706", fontSize: 13, fontWeight: "900", letterSpacing: 1.5 }}>{ ".".repeat(pendingDotCount) }</Text>
-                      <Text style={{ color: "#A85C00", fontSize: 10, fontWeight: "700", marginLeft: 5 }}>Waiting for a response</Text>
+                      <Text style={{ color: "#A85C00", fontSize: 10, fontWeight: "700" }}>Waiting for a response</Text>
+                      <Text accessibilityLabel={`Waiting for a response, ${pendingDotCount} of 3 dots`} style={{ color: "#D97706", fontSize: 13, fontWeight: "900", letterSpacing: 1.5, marginLeft: 3 }}>{ ".".repeat(pendingDotCount) }</Text>
                     </View>
                   </View>
                 </View>
