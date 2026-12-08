@@ -2272,7 +2272,7 @@ export function ProviderJobScreen(p: Props) {
               </View>
 
               <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 14, marginTop: 4 }}>
-                <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>SKILL</Text>
+                <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>SERVICE</Text>
                 <Text style={{ color: "#15251E", fontSize: 18, fontWeight: "900", marginTop: 5 }}>{providerOfferReview?.skillCategory || "Skill unavailable"}</Text>
                 <View style={{ height: 1, backgroundColor: "#E6ECE8", marginVertical: 12 }} />
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
