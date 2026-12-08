@@ -429,7 +429,20 @@ export function ProviderJobScreen(p: Props) {
   // Seeker's refreshed request data contains it. One-at-a-time matching is
   // enforced by the API; this is the immediate presentation layer.
   useEffect(() => {
-    if (p.mode !== "seeker" || activeOfferId) return;
+    if (p.mode !== "seeker") return;
+
+    // Clear an offer selection that disappeared or changed state on the server.
+    // A stale ID must never block the next live offer from opening automatically.
+    if (activeOfferId) {
+      const activeOfferStillAvailable = myRequests.some((request) =>
+        request.status === "OPEN"
+        && request.providerResponses.some((offer) => offer.id === activeOfferId && offer.status === "OFFERED"),
+      );
+      if (activeOfferStillAvailable) return;
+      setActiveOfferId(null);
+      setShowProviderProfile(false);
+      return;
+    }
 
     // Offers can arrive while the Seeker is viewing a different open request
     // or while the matching request summary is being refreshed. Search all
@@ -461,7 +474,7 @@ export function ProviderJobScreen(p: Props) {
       wave: nextRequest.matchingWave ?? 1,
       exhausted: !!nextRequest.matchingExhaustedAt,
     });
-    setAutoOpenedOfferIds((ids) => [...ids, nextOffer.id]);
+    setAutoOpenedOfferIds((ids) => ids.includes(nextOffer.id) ? ids : [...ids, nextOffer.id]);
     setActiveOfferId(nextOffer.id);
     setShowProviderProfile(false);
   }, [p.mode, myRequests, activeOfferId, dismissedOfferIds, autoOpenedOfferIds]);
@@ -2101,7 +2114,7 @@ export function ProviderJobScreen(p: Props) {
           const timedOut = elapsedMs >= 30 * 60 * 1000;
           const remainingMs = Math.max(0, 30 * 60 * 1000 - elapsedMs);
           const offers = myRequests.find((item) => item.id === matchingRequest.id)?.providerResponses.filter((offer) => offer.status === "OFFERED" && !dismissedOfferIds.includes(offer.id)) ?? [];
-          const currentOffer = offers[0] ?? null;
+          const currentOffer = (activeOfferId ? offers.find((offer) => offer.id === activeOfferId) : null) ?? offers[0] ?? null;
           const activeOffer = currentOffer?.id === activeOfferId ? currentOffer : null;
           const profile = activeOffer?.provider.providerProfile;
           const rating = profile?.ratings;
