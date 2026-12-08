@@ -2479,7 +2479,7 @@ export function ProviderJobScreen(p: Props) {
             {(() => {
               const steps = [
                 { title: job.request.deliveryMode === "REMOTE" ? "Confirm readiness" : "Travel to the Seeker", detail: job.request.deliveryMode === "REMOTE" ? "Let the Seeker know you're ready for the remote service." : "Select I'm Coming to share your live location and view the route.", done: !!(job.providerEnRouteAt || job.providerArrivedAt), current: !(job.providerEnRouteAt || job.providerArrivedAt) },
-                { title: job.request.deliveryMode === "REMOTE" ? "Seeker confirms readiness" : "Confirm your arrival", detail: "The Seeker must confirm before assessment can begin.", done: !!job.seekerArrivalConfirmedAt, current: !!job.providerArrivedAt && !job.seekerArrivalConfirmedAt },
+                { title: job.request.deliveryMode === "REMOTE" ? "Seeker confirms readiness" : "Confirm your arrival", detail: "The Seeker must confirm before assessment can begin.", done: !!job.seekerArrivalConfirmedAt, current: !!(job.providerEnRouteAt || job.providerArrivedAt) && !job.seekerArrivalConfirmedAt },
                 { title: "Start assessment", detail: "Assess the work, record your findings and prepare the estimate.", done: !!(job.assessmentStartedAt || job.assessmentCompletedAt), current: !!job.seekerArrivalConfirmedAt && !job.assessmentStartedAt }
               ];
               return <View style={{ marginTop: 12 }}>
