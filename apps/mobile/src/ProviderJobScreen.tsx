@@ -2543,7 +2543,7 @@ export function ProviderJobScreen(p: Props) {
 
             </> : null}
             <View style={{ padding: 13 }}>
-              {destinationReady && ((Boolean(job.providerEnRouteAt) && !job.seekerArrivalConfirmedAt) || job.status === "COMPLETED") ? <>
+              {destinationReady && Boolean(job.providerEnRouteAt) && !job.seekerArrivalConfirmedAt ? <>
                 <View style={{ borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#E3EBE6" }}>
                   <MapPinPicker latitude={job.request.latitude!} longitude={job.request.longitude!} selectedLatitude={job.request.latitude} selectedLongitude={job.request.longitude} onSelect={() => undefined} readOnly {...(providerRoute?.requestId === job.request.id ? { routeCoordinates: providerRoute.coordinates } : {})} liveLatitude={providerRoute?.requestId === job.request.id ? providerRoute.origin.latitude : null} liveLongitude={providerRoute?.requestId === job.request.id ? providerRoute.origin.longitude : null} />
                 </View>
@@ -2692,13 +2692,6 @@ export function ProviderJobScreen(p: Props) {
                 </View>;
               });
             })()}
-          </View> : null}
-
-          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" && journeyScreen.latitude != null && journeyScreen.longitude != null ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 18, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 14 }}>
-            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>COMPLETED SERVICE LOCATION</Text>
-            <View style={{ marginTop: 12, borderRadius: 14, overflow: "hidden" }}>
-              <MapPinPicker latitude={journeyScreen.latitude} longitude={journeyScreen.longitude} selectedLatitude={journeyScreen.latitude} selectedLongitude={journeyScreen.longitude} onSelect={() => undefined} readOnly showCenterMarker={journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null} liveLatitude={journeyScreen.liveLatitude} liveLongitude={journeyScreen.liveLongitude} />
-            </View>
           </View> : null}
 
           {!journeyScreen?.isCancelled ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 20, padding: 17, marginTop: 14, borderWidth: 1, borderColor: "#E2EAE5" }}>
