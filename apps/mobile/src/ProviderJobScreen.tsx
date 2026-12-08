@@ -1253,14 +1253,14 @@ export function ProviderJobScreen(p: Props) {
   };
 
   useEffect(() => {
-    if (p.mode !== "seeker" || journeyScreen?.engagementStatus !== "COMPLETED" || !["PAYFAST_PAID", "SIMULATED_PAID"].includes(journeyScreen.paymentStatus) || journeyScreen.review) return;
+    if (p.mode !== "seeker" || journeyScreen?.engagementStatus !== "COMPLETED" || journeyScreen.review) return;
     setRatingDraft((current) => current?.requestId === journeyScreen.requestId ? current : { requestId: journeyScreen.requestId, skillRating: 5, platformRating: 5, comment: "" });
-  }, [p.mode, journeyScreen?.requestId, journeyScreen?.engagementStatus, journeyScreen?.paymentStatus, journeyScreen?.review]);
+  }, [p.mode, journeyScreen?.requestId, journeyScreen?.engagementStatus, journeyScreen?.review]);
 
   useEffect(() => {
     if (p.mode !== "provider") return;
     const completedJob = activeProviderJobId ? myJobs.find((job) => job.request.id === activeProviderJobId) : null;
-    if (!completedJob || completedJob.status !== "COMPLETED" || !["PAYFAST_PAID", "SIMULATED_PAID"].includes(completedJob.paymentStatus ?? "") || completedJob.seekerReview) return;
+    if (!completedJob || completedJob.status !== "COMPLETED" || completedJob.seekerReview) return;
     setSeekerRatingDraft((current) => current?.requestId === completedJob.request.id ? current : { requestId: completedJob.request.id, rating: 5, comment: "" });
   }, [p.mode, activeProviderJobId, myJobs]);
 
@@ -2512,13 +2512,13 @@ export function ProviderJobScreen(p: Props) {
             </View>
           </View>
           {job.status === "COMPLETED" ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 15, padding: 15, marginTop: 12 }}>
-            {["PAYFAST_PAID", "SIMULATED_PAID"].includes(job.paymentStatus ?? "") ? job.seekerReview ? <Text style={{ color: "#176B55", fontSize: 13, fontWeight: "900" }}>Your rating has been submitted.</Text> : seekerRatingDraft?.requestId === job.request.id ? <>
+            {job.seekerReview ? <Text style={{ color: "#176B55", fontSize: 13, fontWeight: "900" }}>Your rating has been submitted.</Text> : seekerRatingDraft?.requestId === job.request.id ? <>
               <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>RATE YOUR SEEKER</Text>
               <Text style={{ color: "#172820", fontSize: 20, fontWeight: "900", marginTop: 8 }}>How was your experience?</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>{[1,2,3,4,5].map((value) => <Pressable key={`seeker-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Skill Seeker ${value} out of 5`} onPress={() => setSeekerRatingDraft((current) => current ? { ...current, rating: value } : current)}><Text style={{ fontSize: 30, color: value <= seekerRatingDraft.rating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
               <TextInput value={seekerRatingDraft.comment} onChangeText={(value) => setSeekerRatingDraft((current) => current ? { ...current, comment: value } : current)} placeholder="Share a comment (optional)" multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 14, color: "#172820" }} />
               <Pressable accessibilityRole="button" onPress={() => void submitSeekerRating(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 12, opacity: jobActionBusy ? 0.5 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting rating..." : "Submit rating"}</Text></Pressable>
-            </> : <><Text style={{ color: "#8A5A12", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>PAYMENT PROCESSING</Text><Text style={{ color: "#172820", fontSize: 13, fontWeight: "800", marginTop: 7 }}>Your earnings are recorded. Rating becomes available after the Seeker payment is confirmed.</Text></> : <><Text style={{ color: "#8A5A12", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>PAYMENT PROCESSING</Text><Text style={{ color: "#172820", fontSize: 13, fontWeight: "800", marginTop: 7 }}>The Seeker approved the work. Your rating becomes available after payment is confirmed.</Text></>}
+            </> : null}
           </View> : null}
           {(!job.seekerArrivalConfirmedAt || job.status === "COMPLETED") ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", overflow: "hidden", marginTop: 12 }}>
             {!job.seekerArrivalConfirmedAt ? <>
@@ -2724,8 +2724,7 @@ export function ProviderJobScreen(p: Props) {
             <Primary label={jobActionBusy ? "Processing approval..." : "Approve final price"} onPress={() => void decideEstimate(journeyScreen.requestId, true)} disabled={jobActionBusy} />
           </View> : null}
 
-          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" && !["PAYFAST_PAID", "SIMULATED_PAID"].includes(journeyScreen.paymentStatus) ? <View style={{ backgroundColor: "#FFF8E8", borderWidth: 1, borderColor: "#F0D69B", borderRadius: 18, padding: 17, marginTop: 14 }}><Text style={{ color: "#8A5A12", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>PAYMENT PROCESSING</Text><Text style={{ color: "#172820", fontSize: 20, fontWeight: "900", marginTop: 8 }}>Work approved</Text><Text style={{ color: "#66756D", fontSize: 12, lineHeight: 19, marginTop: 7 }}>Your payment is being confirmed. You can rate your Provider as soon as payment is complete.</Text><Text style={{ color: "#172820", fontSize: 17, fontWeight: "900", marginTop: 12 }}>R {Number(journeyScreen.finalAmountDue ?? 0).toFixed(2)}</Text></View> : null}
-          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" && ["PAYFAST_PAID", "SIMULATED_PAID"].includes(journeyScreen.paymentStatus) && !journeyScreen.review && ratingDraft?.requestId === journeyScreen.requestId ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 18, padding: 17, marginTop: 14 }}>
+          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" && !journeyScreen.review && ratingDraft?.requestId === journeyScreen.requestId ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 18, padding: 17, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>RATE YOUR PROVIDER</Text>
             <Text style={{ color: "#172820", fontSize: 21, fontWeight: "900", marginTop: 8 }}>How was your experience?</Text>
             <Text style={{ color: "#66756D", fontSize: 12, marginTop: 5 }}>{journeyScreen.providerName}</Text>
