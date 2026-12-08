@@ -2239,7 +2239,7 @@ export function ProviderJobScreen(p: Props) {
     </Modal>
     <Modal visible={p.mode === "provider" && providerOfferReview !== null && (providerOfferReview.status !== "SELECTED" || activeProviderJobId === null)} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => {}}>
       <View style={{ flex: 1, backgroundColor: "#F5F7F5", paddingTop: insets.top, paddingBottom: insets.bottom }}>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
           {p.platformHeader}
           {providerOfferResolution ? (
             <View style={{ flex: 1, minHeight: 360, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 }}>
@@ -2268,16 +2268,16 @@ export function ProviderJobScreen(p: Props) {
                   <Text style={{ color: "#176B55", fontSize: 15, lineHeight: 18, fontWeight: "900" }}>✓</Text>
                   <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.2 }}>OFFER SUBMITTED</Text>
                 </View>
-                <Text style={{ color: "#15251E", fontSize: 24, lineHeight: 30, fontWeight: "900", textAlign: "center", marginTop: 6 }}>{providerOfferReview?.seekerName || "The Seeker"} is reviewing your offer.</Text>
+                <Text style={{ color: "#15251E", fontSize: 22, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 8, paddingHorizontal: 8 }}>Your offer has been sent to {providerOfferReview?.seekerName || "the Seeker"}.</Text>
               </View>
 
-              <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 14, marginTop: 4 }}>
-                <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>SERVICE</Text>
-                <Text style={{ color: "#15251E", fontSize: 18, fontWeight: "900", marginTop: 5 }}>{providerOfferReview?.skillCategory || "Skill unavailable"}</Text>
-                <View style={{ height: 1, backgroundColor: "#E6ECE8", marginVertical: 12 }} />
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                  <Text style={{ color: "#66756D", fontSize: 12 }}>Your quoted hourly rate</Text>
-                  <Text style={{ color: "#15251E", fontSize: 18, fontWeight: "900" }}>
+              <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 2 }}>
+                <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>SERVICE</Text>
+                <Text style={{ color: "#15251E", fontSize: 19, lineHeight: 25, fontWeight: "900", marginTop: 6 }}>{providerOfferReview?.skillCategory || "Skill unavailable"}</Text>
+                <View style={{ height: 1, backgroundColor: "#E6ECE8", marginVertical: 14 }} />
+                <View style={{ backgroundColor: "#F1F7F3", borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12 }}>
+                  <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>YOUR QUOTED HOURLY RATE</Text>
+                  <Text style={{ color: "#145B46", fontSize: 23, lineHeight: 29, fontWeight: "900", marginTop: 4 }}>
                     {(providerOfferReview?.hourlyRateAtOffer ?? providerOfferRequest?.myResponse?.hourlyRateAtOffer) != null
                       ? `R ${Number(providerOfferReview?.hourlyRateAtOffer ?? providerOfferRequest?.myResponse?.hourlyRateAtOffer).toFixed(2)}/hr`
                       : "Rate unavailable"}
@@ -2285,31 +2285,38 @@ export function ProviderJobScreen(p: Props) {
                 </View>
               </View>
 
-              <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 14 }}>
-                <View style={{ marginBottom: 16 }}>
-                  <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>OFFER PROGRESS</Text>
-                </View>
+              <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 12 }}>
+                <Text style={{ color: "#15251E", fontSize: 13, fontWeight: "900", letterSpacing: 0.4, marginBottom: 16 }}>OFFER PROGRESS</Text>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-                  <View style={{ width: 24, alignItems: "center" }}>
-                    <Text style={{ color: "#176B55", fontSize: 21, fontWeight: "900" }}>●</Text>
-                    <View style={{ width: 2, height: 35, backgroundColor: "#C9DCD0" }} />
+                  <View style={{ width: 22, alignItems: "center" }}>
+                    <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: "#176B55", alignItems: "center", justifyContent: "center" }}>
+                      <Text style={{ color: "#FFFFFF", fontSize: 13, lineHeight: 16, fontWeight: "900" }}>✓</Text>
+                    </View>
+                    <View style={{ width: 2, height: 28, backgroundColor: "#C9DCD0" }} />
                   </View>
                   <View style={{ flex: 1, paddingBottom: 12 }}>
-                    <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>1. Submitted</Text>
-                    <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>Sent to the Seeker.</Text>
-                    <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", marginTop: 5 }}>COMPLETE</Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>1. Submitted</Text>
+                      <Text style={{ color: "#176B55", fontSize: 9, fontWeight: "900", letterSpacing: 0.6 }}>COMPLETE</Text>
+                    </View>
+                    <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>Your offer was sent successfully.</Text>
                   </View>
                 </View>
-                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-                  <View style={{ width: 24, alignItems: "center", paddingTop: 7 }}>
-                    <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#D97706" }} />
+                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, backgroundColor: "#FFF8EB", borderWidth: 1, borderColor: "#F3D9A8", borderRadius: 12, padding: 12 }}>
+                  <View style={{ width: 22, alignItems: "center", paddingTop: 4 }}>
+                    <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: "#D97706", backgroundColor: "#FFF8EB", alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: "#D97706" }} />
+                    </View>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Seeker decision</Text>
-                    <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>The Seeker can now accept or decline your offer.</Text>
-                    <View style={{ flexDirection: "row", alignItems: "center", marginTop: 5 }}>
-                      <Text style={{ color: "#D97706", fontSize: 10, fontWeight: "900" }}>PENDING</Text>
-                      <Text accessibilityLabel={`Pending, ${pendingDotCount} of 3 dots`} style={{ color: "#D97706", fontSize: 12, fontWeight: "900", letterSpacing: 1.5, marginLeft: 3 }}>{ ".".repeat(pendingDotCount) }</Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 7 }}>
+                      <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Seeker decision</Text>
+                      <Text style={{ color: "#A85C00", fontSize: 9, fontWeight: "900", letterSpacing: 0.6 }}>PENDING</Text>
+                    </View>
+                    <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>The Seeker can accept or decline your offer.</Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", marginTop: 7 }}>
+                      <Text accessibilityLabel={`Pending, ${pendingDotCount} of 3 dots`} style={{ color: "#D97706", fontSize: 13, fontWeight: "900", letterSpacing: 1.5 }}>{ ".".repeat(pendingDotCount) }</Text>
+                      <Text style={{ color: "#A85C00", fontSize: 10, fontWeight: "700", marginLeft: 5 }}>Waiting for a response</Text>
                     </View>
                   </View>
                 </View>
@@ -2322,7 +2329,7 @@ export function ProviderJobScreen(p: Props) {
                   { text: "Keep offer", style: "cancel" },
                   { text: "Withdraw offer", style: "destructive", onPress: () => void withdrawProviderOffer() },
                 ],
-              )} disabled={jobActionBusy} style={{ borderWidth: 1, borderColor: "#C43D3D", borderRadius: 12, minHeight: 54, alignItems: "center", justifyContent: "center", marginTop: 18, backgroundColor: "#FFF8F7", opacity: jobActionBusy ? 0.55 : 1 }}>
+              )} disabled={jobActionBusy} style={{ borderWidth: 1, borderColor: "#D9B9B6", borderRadius: 12, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 14, backgroundColor: "#FFFFFF", opacity: jobActionBusy ? 0.55 : 1 }}>
                 {jobActionBusy ? <ActivityIndicator color="#B42318" /> : <Text style={{ color: "#B42318", fontWeight: "900", fontSize: 14 }}>Withdraw offer</Text>}
               </Pressable>
               {error ? <Text style={{ color: "#B42318", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 10 }}>{error}</Text> : null}
