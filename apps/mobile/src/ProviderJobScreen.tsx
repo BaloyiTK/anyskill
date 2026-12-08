@@ -149,14 +149,15 @@ export function ProviderJobScreen(p: Props) {
   const [autoOpenedOfferIds, setAutoOpenedOfferIds] = useState<string[]>([]);
   const [showProviderProfile, setShowProviderProfile] = useState(false);
   const [journeyScreen, setJourneyScreen] = useState<SeekerJourneyScreen | null>(() => {
+    const isAwaitingJourneyAction = (request: SeekerRequest | undefined) => !!request
+      && request.status !== "CANCELLED"
+      && !!request.jobEngagement
+      && (["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status)
+        || (request.jobEngagement.status === "COMPLETED" && !request.jobEngagement.review));
     const selected = p.initialSeekerRequestId
-      ? p.initialSeekerRequests?.find((request) => request.id === p.initialSeekerRequestId)
+      ? p.initialSeekerRequests?.find((request) => request.id === p.initialSeekerRequestId && isAwaitingJourneyAction(request))
       : null;
-    const active = selected ?? p.initialSeekerRequests?.find((request) =>
-      request.status !== "CANCELLED"
-      && request.jobEngagement
-      && (["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status) || (request.jobEngagement.status === "COMPLETED" && !request.jobEngagement.review)),
-    );
+    const active = selected ?? p.initialSeekerRequests?.find(isAwaitingJourneyAction);
     return buildSeekerJourney(active);
   });
   const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string;hourlyRateAtOffer?:string|number|null}|null>(() => {
