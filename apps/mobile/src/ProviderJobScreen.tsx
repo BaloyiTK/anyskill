@@ -170,38 +170,6 @@ export function ProviderJobScreen(p: Props) {
   const providerOfferRequest = providerOfferReview
     ? requests.find((item) => item.id === providerOfferReview.requestId)
     : undefined;
-  const [providerSeekerImageSource, setProviderSeekerImageSource] = useState<ImageSourcePropType | null>(null);
-  const [providerSeekerImageLoading, setProviderSeekerImageLoading] = useState(false);
-  const providerSeekerImageCacheRef = useRef(new Map<string, ImageSourcePropType>());
-  useEffect(() => {
-    let active = true;
-    const assetId = providerOfferRequest?.seeker.profilePhotoAssetId ?? null;
-    setProviderSeekerImageSource(null);
-    if (!assetId) {
-      setProviderSeekerImageLoading(false);
-      return () => { active = false; };
-    }
-    const cached = providerSeekerImageCacheRef.current.get(assetId);
-    if (cached) {
-      setProviderSeekerImageSource(cached);
-      setProviderSeekerImageLoading(false);
-      return () => { active = false; };
-    }
-    setProviderSeekerImageLoading(true);
-    void authenticatedImageSource(`/marketplace/media/${assetId}/content`)
-      .then((source) => {
-        if (!active) return;
-        providerSeekerImageCacheRef.current.set(assetId, source);
-        setProviderSeekerImageSource(source);
-      })
-      .catch(() => {
-        if (active) setProviderSeekerImageSource(null);
-      })
-      .finally(() => {
-        if (active) setProviderSeekerImageLoading(false);
-      });
-    return () => { active = false; };
-  }, [providerOfferRequest?.seeker.profilePhotoAssetId]);
   // Keep tracking the exact offer after its review modal is dismissed. Selection can
   // happen later, and the selected job must still take priority over older jobs.
   const [providerSelectionWatch, setProviderSelectionWatch] = useState<{requestId:string;responseId:string}|null>(() => {
@@ -2263,32 +2231,8 @@ export function ProviderJobScreen(p: Props) {
               </View>
 
               <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 14, marginTop: 4 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                  {providerSeekerImageSource ? (
-                    <Image source={providerSeekerImageSource} style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: "#E5EEE8" }} resizeMode="cover" fadeDuration={0} accessibilityLabel="Seeker verified profile photo" />
-                  ) : (
-                    <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: "#E5EEE8", alignItems: "center", justifyContent: "center" }}>
-                      {providerSeekerImageLoading
-                        ? <ActivityIndicator color="#176B55" />
-                        : <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "700", textAlign: "center", paddingHorizontal: 5 }}>Photo unavailable</Text>}
-                    </View>
-                  )}
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900" }}>{providerOfferReview?.seekerName}</Text>
-                    {providerOfferRequest?.seeker.rating?.isRated ? (
-                      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
-                        <Text style={{ color: "#D99A21", fontSize: 14 }}>★</Text>
-                        <Text style={{ color: "#34483C", fontSize: 12, fontWeight: "800", marginLeft: 4 }}>{providerOfferRequest.seeker.rating.overall.toFixed(1)}</Text>
-                        <Text style={{ color: "#66756D", fontSize: 11, marginLeft: 4 }}>({providerOfferRequest.seeker.rating.reviewCount} reviews)</Text>
-                      </View>
-                    ) : (
-                      <Text style={{ color: "#66756D", fontSize: 11, marginTop: 4 }}>No reviews yet</Text>
-                    )}
-                    <Text style={{ color: providerOfferRequest?.seeker.identityVerified ? "#176B55" : "#66756D", fontSize: 11, fontWeight: "800", marginTop: 5 }}>
-                      {providerOfferRequest?.seeker.identityVerified ? "✓ Identity verified" : "Identity not verified"}
-                    </Text>
-                  </View>
-                </View>
+                <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>SKILL</Text>
+                <Text style={{ color: "#15251E", fontSize: 18, fontWeight: "900", marginTop: 5 }}>{providerOfferReview?.skillCategory || "Skill unavailable"}</Text>
                 <View style={{ height: 1, backgroundColor: "#E6ECE8", marginVertical: 12 }} />
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
                   <Text style={{ color: "#66756D", fontSize: 12 }}>Your quoted hourly rate</Text>
