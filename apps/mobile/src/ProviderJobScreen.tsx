@@ -2411,7 +2411,7 @@ export function ProviderJobScreen(p: Props) {
               </View>
             </View>
           </View>
-          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", overflow: "hidden", marginTop: 12 }}>
+          {(!job.seekerArrivalConfirmedAt || job.status === "COMPLETED") ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", overflow: "hidden", marginTop: 12 }}>
             {!job.seekerArrivalConfirmedAt ? <>
             <View style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 15, paddingTop: 15, paddingBottom: 13, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -2456,7 +2456,7 @@ export function ProviderJobScreen(p: Props) {
               {notice ? <Text style={{ color: "#176B55", backgroundColor: "#EAF4EE", borderRadius: 11, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 11 }}>{notice}</Text> : null}
               {job.assessmentStartedAt && !job.assessmentCompletedAt ? <Pressable onPress={() => void updateAssessmentStage(job.request.id, "complete")} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 15, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 13, opacity: jobActionBusy ? 0.55 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Updating..." : "Assessment Done"}</Text></Pressable> : null}
             </View>
-          </View>
+          </View> : null}
 
 
 
