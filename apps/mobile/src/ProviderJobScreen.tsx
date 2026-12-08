@@ -2377,7 +2377,6 @@ export function ProviderJobScreen(p: Props) {
               <Text style={{ color: "#66756D", fontSize: 10, marginTop: 3 }}>No assessment or call-out fee</Text>
             </View>
             {job.status === "IN_PROGRESS" ? <>
-              <Text style={{ color: "#53645A", fontSize: 12, lineHeight: 18, marginTop: 14 }}>When the agreed work is finished, submit completion notes. Photos are optional, but you can capture or upload up to 8 photos if useful. The Seeker must approve before payment can be recorded.</Text>
               <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Completion notes</Text>
               <TextInput value={completionNotes} onChangeText={setCompletionNotes} placeholder="Summarise the work completed, tests performed and any handover details..." multiline style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, minHeight: 100, padding: 12, color: "#15251E", textAlignVertical: "top", marginTop: 6 }} />
               <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Photo evidence (optional · up to 8)</Text>
