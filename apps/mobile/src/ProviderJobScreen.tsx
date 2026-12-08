@@ -18,7 +18,6 @@ import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderL
 
 type Mode = "seeker" | "provider";
 type SavedPaymentMethod = { id: string; provider: string; cardBrand: string | null; lastFour: string | null; status: string; isDefault: boolean; createdAt: string };
-const isPaymentConfirmed = (status?: string) => status === "SIMULATED_PAID" || status === "PAYFAST_PAID";
 export type ProviderIncomingRequest = {
   id: string;
   imageAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}>;
@@ -703,7 +702,7 @@ export function ProviderJobScreen(p: Props) {
     const completedJob = myJobs.find((job) =>
       job.request.id === activeProviderJobId && job.status === "COMPLETED",
     );
-    if (!completedJob || !["PAYFAST_PAID", "SIMULATED_PAID"].includes(completedJob.paymentStatus ?? "") || !completedJob.seekerReview || providerCompletionNavigatedRef.current === completedJob.request.id) return;
+    if (!completedJob || !completedJob.seekerReview || providerCompletionNavigatedRef.current === completedJob.request.id) return;
 
     // The Seeker's approval is the completion gate. Once the persisted job
     // status reaches COMPLETED, leave the service workspace and return the
