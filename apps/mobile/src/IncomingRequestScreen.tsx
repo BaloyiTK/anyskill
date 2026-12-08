@@ -135,9 +135,12 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         setError("");
       } catch {
         if (!active || actionInProgressRef.current) return;
-        // If the request cannot be validated, fail closed and return Home.
-        // Never leave the Provider on an unavailable-request modal.
-        onUnavailable(requestId);
+        // A failed network/API request does not prove that the offer is closed.
+        // Keep the current offer visible (if already loaded) and let polling or
+        // an explicit retry validate its status. Only a successful response
+        // that no longer contains this OPEN offer calls onUnavailable above.
+        setError("Connection problem. Your request is still being checked. Please check your connection or retry.");
+        setResolvedRequestId(requestId);
       } finally {
         pollInFlightRef.current = false;
         if (active && showSpinner) setLoading(false);
@@ -371,7 +374,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
             </View>
           ) : null}
 
-          {error && !accepted && request ? (
+          {error && !accepted ? (
             <View style={styles.errorArea}>
               <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
               <Pressable accessibilityRole="button" onPress={() => setRefreshTrigger((value) => value + 1)} style={styles.retry}>
