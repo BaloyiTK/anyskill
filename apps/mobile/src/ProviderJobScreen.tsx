@@ -168,6 +168,7 @@ export function ProviderJobScreen(p: Props) {
       responseId: response.id, status: response.status, hourlyRateAtOffer: response.hourlyRateAtOffer ?? null } : null;
   });
   const [pendingDotCount, setPendingDotCount] = useState(1);
+  const [providerOfferResolution, setProviderOfferResolution] = useState<"DECLINED" | "CANCELLED" | "SELECTED" | null>(null);
   useEffect(() => {
     if (p.mode !== "provider" || !providerOfferReview || providerOfferReview.status !== "OFFERED") {
       setPendingDotCount(1);
@@ -626,19 +627,44 @@ export function ProviderJobScreen(p: Props) {
   }, [p.mode, p.pendingOfferRequestId, p.onPendingOfferReady, requests, dismissedProviderOfferIds, providerOfferReview]);
 
   useEffect(() => {
-    if (p.mode !== "provider" || !providerOfferReview || !["WITHDRAWN", "DECLINED"].includes(providerOfferReview.status)) return;
+    if (p.mode !== "provider" || !providerOfferReview || providerOfferResolution) return;
+    if (!["WITHDRAWN", "DECLINED"].includes(providerOfferReview.status)) return;
     const request = requests.find((item) => item.id === providerOfferReview.requestId);
-    const wasCancelled = request?.status === "CANCELLED";
-    const responseId = providerOfferReview.responseId;
-    setDismissedProviderOfferIds((ids) => ids.includes(responseId) ? ids : [...ids, responseId]);
-    setProviderSelectionWatch((current) => current?.responseId === responseId ? null : current);
-    setProviderOfferReview(null);
-    setActiveProviderJobId(null);
-    setNotice(wasCancelled
-      ? "The Skill Seeker cancelled the entire service request. You are back at Provider Home and ready for the next request."
-      : "The Skill Seeker declined your offer. You are back at Provider Home and ready for the next request.");
-    p.onBack();
-  }, [p.mode, providerOfferReview, requests, p.onBack]);
+    setProviderOfferResolution(request?.status === "CANCELLED" ? "CANCELLED" : "DECLINED");
+  }, [p.mode, providerOfferReview, providerOfferResolution, requests]);
+
+  useEffect(() => {
+    if (p.mode !== "provider" || !providerOfferResolution) return;
+    const selectedJob = providerOfferResolution === "SELECTED"
+      ? myJobs.find((job) => job.request.id === providerOfferReview?.requestId
+        && job.responseId === providerOfferReview?.responseId
+        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(job.status))
+      : undefined;
+    if (providerOfferResolution === "SELECTED" && !selectedJob) return;
+
+    const timeout = setTimeout(() => {
+      if (providerOfferResolution === "SELECTED" && selectedJob) {
+        setDismissedActiveJobIds((ids) => ids.filter((id) => id !== selectedJob.request.id));
+        setActiveProviderJobId(selectedJob.request.id);
+        setProviderSelectionWatch(null);
+        setProviderOfferReview(null);
+      } else {
+        const responseId = providerOfferReview?.responseId;
+        if (responseId) {
+          setDismissedProviderOfferIds((ids) => ids.includes(responseId) ? ids : [...ids, responseId]);
+          setProviderSelectionWatch((current) => current?.responseId === responseId ? null : current);
+        }
+        setProviderOfferReview(null);
+        setActiveProviderJobId(null);
+        setNotice(providerOfferResolution === "CANCELLED"
+          ? "The Skill Seeker cancelled the entire service request. You are back at Provider Home and ready for the next request."
+          : "The Skill Seeker declined your offer. You are back at Provider Home and ready for the next request.");
+        p.onBack();
+      }
+      setProviderOfferResolution(null);
+    }, 2000);
+    return () => clearTimeout(timeout);
+  }, [p.mode, providerOfferResolution, providerOfferReview, myJobs, p.onBack]);
 
   useEffect(() => {
     if (p.mode !== "provider" || !providerSelectionWatch) return;
@@ -664,18 +690,8 @@ export function ProviderJobScreen(p: Props) {
       "COMPLETION_PENDING",
       "DISPUTED",
     ].includes(selectedJob.status)) return;
-    setDismissedActiveJobIds((ids) => ids.filter((id) => id !== selectedJob.request.id));
-    setActiveProviderJobId(selectedJob.request.id);
-    setProviderSelectionWatch(null);
-    // Only dismiss Offer Pending Approval after the service workspace has a
-    // server-confirmed engagement stage and can render its next screen.
-    setProviderOfferReview((current) =>
-      current?.requestId === selectedJob.request.id
-      && current.responseId === selectedJob.responseId
-        ? null
-        : current,
-    );
-  }, [p.mode, requests, myJobs, providerSelectionWatch]);
+    if (!providerOfferResolution) setProviderOfferResolution("SELECTED");
+  }, [p.mode, requests, myJobs, providerSelectionWatch, providerOfferResolution]);
 
   const providerCompletionNavigatedRef = useRef<string | null>(null);
 
@@ -2225,10 +2241,24 @@ export function ProviderJobScreen(p: Props) {
       <View style={{ flex: 1, backgroundColor: "#F5F7F5", paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
           {p.platformHeader}
-          {providerOfferReview?.status === "SELECTED" ? (
+          {providerOfferResolution ? (
+            <View style={{ flex: 1, minHeight: 360, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 }}>
+              <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: providerOfferResolution === "SELECTED" ? "#E7F4EB" : "#FFF0EF", alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ color: providerOfferResolution === "SELECTED" ? "#176B55" : "#B42318", fontSize: 25, fontWeight: "900" }}>✓</Text>
+              </View>
+              <Text style={{ color: "#15251E", fontSize: 22, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 20 }}>Updated</Text>
+              <Text style={{ color: "#66756D", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 8 }}>
+                {providerOfferResolution === "SELECTED"
+                  ? "Your offer has been accepted. Opening your service workspace."
+                  : providerOfferResolution === "CANCELLED"
+                    ? "The Skill Seeker cancelled the request. Returning you to Provider Home."
+                    : "The Skill Seeker declined your offer. Returning you to Provider Home."}
+              </Text>
+            </View>
+          ) : providerOfferReview?.status === "SELECTED" ? (
             <View style={{ flex: 1, minHeight: 360, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 }}>
               <ActivityIndicator size="large" color="#176B55" />
-              <Text style={{ color: "#15251E", fontSize: 22, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 20 }}>Opening your service workspace</Text>
+              <Text style={{ color: "#15251E", fontSize: 22, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 20 }}>Preparing your next stage</Text>
               <Text style={{ color: "#66756D", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 8 }}>Your offer has been accepted. AnySkill is preparing the next stage.</Text>
             </View>
           ) : (
