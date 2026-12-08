@@ -241,6 +241,7 @@ export function ProviderJobScreen(p: Props) {
   const [completionNotes, setCompletionNotes] = useState("");
   const [completionEvidenceAssets, setCompletionEvidenceAssets] = useState<Array<{id:string;name:string;uri:string;contentType:string;sizeBytes:number}>>([]);
   const [uploadingEvidence, setUploadingEvidence] = useState(false);
+  const [evidenceUploadProgress, setEvidenceUploadProgress] = useState<{completed:number;total:number;current:number;fileName:string}|null>(null);
   const [completionReviewNote, setCompletionReviewNote] = useState("");
   const [disputeReasonDraft, setDisputeReasonDraft] = useState("");
   const [disputeReplyDraft, setDisputeReplyDraft] = useState("");
@@ -1050,10 +1051,12 @@ export function ProviderJobScreen(p: Props) {
     if (result.canceled) return;
     setUploadingEvidence(true); setError(""); setNotice("");
     try {
-      for (const file of result.assets) {
+      setEvidenceUploadProgress({ completed: 0, total: result.assets.length, current: 1, fileName: result.assets[0]?.fileName ?? "Photo" });
+      for (const [fileIndex, file] of result.assets.entries()) {
         const uploadFile = Platform.OS === "web" ? null : new File(file.uri);
         const browserBlob = Platform.OS === "web" ? (file.file ?? await (await fetch(file.uri)).blob()) : null;
         const fileName = file.fileName ?? uploadFile?.name ?? "completion-photo.jpg";
+        setEvidenceUploadProgress({ completed: fileIndex, total: result.assets.length, current: fileIndex + 1, fileName });
         const size = browserBlob?.size ?? uploadFile?.size ?? file.fileSize ?? 0;
         const extension = fileName.split(".").pop()?.toLowerCase();
         const extensionMime: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
@@ -1094,10 +1097,10 @@ export function ProviderJobScreen(p: Props) {
         }
         await apiRequest("/marketplace/media/uploads/confirm", { method: "POST", body: JSON.stringify({ assetId: reservation.assetId }) }, true);
         setCompletionEvidenceAssets((current) => [...current, { id: reservation.assetId, name: fileName, uri: file.uri, contentType: mime, sizeBytes: size }]);
+        setEvidenceUploadProgress({ completed: fileIndex + 1, total: result.assets.length, current: fileIndex + 1, fileName });
       }
-      setNotice("Photo upload complete. Images are securely stored in Cloudinary.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not upload evidence photos."); }
-    finally { setUploadingEvidence(false); }
+    finally { setUploadingEvidence(false); setEvidenceUploadProgress(null); }
   };
 
   const pickDisputeEvidence = async () => {
@@ -2442,7 +2445,30 @@ export function ProviderJobScreen(p: Props) {
                   <Text style={{ color: "#176B55", fontWeight: "900" }}>{uploadingEvidence ? "Uploading..." : "Upload photos"}</Text>
                 </Pressable>
               </View>
-              {completionEvidenceAssets.map((asset) => <Text key={asset.id} style={{ color: "#53645A", fontSize: 11, marginTop: 6 }}>✓ {asset.name} · {(asset.sizeBytes / 1024 / 1024).toFixed(1)} MB</Text>)}
+              {evidenceUploadProgress ? <View style={{ marginTop: 12, padding: 11, backgroundColor: "#F3F7F4", borderRadius: 10 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <ActivityIndicator size="small" color="#176B55" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800" }}>Uploading photo {evidenceUploadProgress.current} of {evidenceUploadProgress.total}</Text>
+                    <Text numberOfLines={1} style={{ color: "#66756D", fontSize: 10, marginTop: 2 }}>{evidenceUploadProgress.fileName}</Text>
+                  </View>
+                </View>
+                <View style={{ height: 5, backgroundColor: "#DCE7DF", borderRadius: 5, overflow: "hidden", marginTop: 9 }}>
+                  <View style={{ height: 5, width: `${Math.round((evidenceUploadProgress.completed / evidenceUploadProgress.total) * 100)}%`, backgroundColor: "#176B55", borderRadius: 5 }} />
+                </View>
+                <Text style={{ color: "#66756D", fontSize: 10, marginTop: 5 }}>{evidenceUploadProgress.completed} of {evidenceUploadProgress.total} uploaded</Text>
+              </View> : null}
+              {completionEvidenceAssets.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9, marginTop: 12 }}>
+                {completionEvidenceAssets.map((asset) => <View key={asset.id} style={{ width: 88 }}>
+                  <View style={{ width: 88, height: 88, borderRadius: 10, overflow: "hidden", backgroundColor: "#EEF2EF" }}>
+                    <Image source={{ uri: asset.uri }} style={{ width: 88, height: 88 }} resizeMode="cover" />
+                    <Pressable onPress={() => setCompletionEvidenceAssets((current) => current.filter((item) => item.id !== asset.id))} disabled={uploadingEvidence || jobActionBusy} accessibilityRole="button" accessibilityLabel={`Remove ${asset.name}`} style={{ position: "absolute", top: 5, right: 5, width: 23, height: 23, borderRadius: 12, backgroundColor: "rgba(21,37,30,0.82)", alignItems: "center", justifyContent: "center" }}>
+                      <Text style={{ color: "#FFFFFF", fontSize: 16, lineHeight: 19, fontWeight: "700" }}>×</Text>
+                    </Pressable>
+                  </View>
+                  <Text numberOfLines={1} style={{ color: "#53645A", fontSize: 10, marginTop: 4 }}>{(asset.sizeBytes / 1024 / 1024).toFixed(1)} MB</Text>
+                </View>)}
+              </View> : null}
               {error ? <Text accessibilityRole="alert" style={{ color: "#B42318", backgroundColor: "#FEF3F2", borderRadius: 10, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 10 }}>{error}</Text> : null}
               {notice ? <Text style={{ color: "#176B55", backgroundColor: "#EAF4EE", borderRadius: 10, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 10 }}>{notice}</Text> : null}
             </> : null}
