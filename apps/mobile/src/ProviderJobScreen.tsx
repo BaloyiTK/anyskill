@@ -1806,6 +1806,11 @@ export function ProviderJobScreen(p: Props) {
     && !job.seekerArrivalConfirmedAt
     && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS"].includes(job.status));
 
+  const providerHasConfirmedArrival = myJobs.some((job) =>
+    !!job.providerArrivedAt && !!job.seekerArrivalConfirmedAt
+    && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS"].includes(job.status),
+  );
+
   // Native background GPS tracking outlives this screen's foreground watcher.
   // Stop it once the Seeker confirms arrival/readiness; retain the last saved fix.
   useEffect(() => {
@@ -1824,7 +1829,7 @@ export function ProviderJobScreen(p: Props) {
   }, [p.mode, myJobs]);
 
   useEffect(() => {
-    if (p.mode !== "provider" || Platform.OS !== "web" || (!providerAvailable && !providerHasEnRouteJob)) return;
+    if (p.mode !== "provider" || Platform.OS !== "web" || providerHasConfirmedArrival || (!providerAvailable && !providerHasEnRouteJob)) return;
 
     let active = true;
     let nativeSubscription: Location.LocationSubscription | null = null;
@@ -2019,7 +2024,7 @@ export function ProviderJobScreen(p: Props) {
       }
       nativeSubscription?.remove();
     };
-  }, [p.mode, providerAvailable, providerHasEnRouteJob]);
+  }, [p.mode, providerAvailable, providerHasEnRouteJob, providerHasConfirmedArrival]);
 
   const cancelLiveRequest = async () => {
     if (!matchingRequest || jobActionBusy) return;
