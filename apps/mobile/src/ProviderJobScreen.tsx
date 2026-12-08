@@ -2376,7 +2376,6 @@ export function ProviderJobScreen(p: Props) {
               </View>
               <Text style={{ color: "#66756D", fontSize: 10, marginTop: 3 }}>No assessment or call-out fee</Text>
             </View>
-            {job.status === "ESTIMATE_APPROVED" ? <Pressable onPress={() => void startWork(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginTop: 16, opacity: jobActionBusy ? 0.55 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 15 }}>{jobActionBusy ? "Starting work..." : "Start work"}</Text></Pressable> : null}
             {job.status === "IN_PROGRESS" ? <>
               <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 13, marginTop: 14 }}>
                 <Text style={{ color: "#176B55", fontWeight: "900", letterSpacing: 0.8 }}>SERVICE IN PROGRESS</Text>
@@ -2467,6 +2466,9 @@ export function ProviderJobScreen(p: Props) {
 
           </ScrollView>
           <View style={{ backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8E3", paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10) + 8 }}>
+            {job.status === "ESTIMATE_APPROVED" ? <Pressable accessibilityRole="button" accessibilityLabel="Start work" onPress={() => void startWork(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
+              {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>Start work</Text>}
+            </Pressable> : null}
             {job.status === "ASSESSMENT_PENDING" && job.assessmentRequired !== false && !job.assessmentStartedAt && job.providerArrivedAt && job.seekerArrivalConfirmedAt ? <Pressable accessibilityRole="button" accessibilityLabel="Start Assessment" onPress={() => void startAssessment(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
               {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>Start Assessment</Text>}
             </Pressable> : null}
