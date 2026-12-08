@@ -728,7 +728,8 @@ export function ProviderJobScreen(p: Props) {
       ? myJobs.find((job) => job.request.id === activeProviderJobId)
       : null;
     if (activeProviderJobId && (!currentJob
-      || ["COMPLETED", "CANCELLED"].includes(currentJob.status)
+      || currentJob.status === "CANCELLED"
+      || (currentJob.status === "COMPLETED" && !!currentJob.seekerReview)
       || dismissedActiveJobIds.includes(activeProviderJobId))) {
       setActiveProviderJobId(null);
       if (currentJob?.status === "CANCELLED") {
@@ -2513,7 +2514,7 @@ export function ProviderJobScreen(p: Props) {
               <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>{[1,2,3,4,5].map((value) => <Pressable key={`seeker-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Skill Seeker ${value} out of 5`} onPress={() => setSeekerRatingDraft((current) => current ? { ...current, rating: value } : current)}><Text style={{ fontSize: 30, color: value <= seekerRatingDraft.rating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
               <TextInput value={seekerRatingDraft.comment} onChangeText={(value) => setSeekerRatingDraft((current) => current ? { ...current, comment: value } : current)} placeholder="Share a comment (optional)" multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 14, color: "#172820" }} />
               <Pressable accessibilityRole="button" onPress={() => void submitSeekerRating(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 12, opacity: jobActionBusy ? 0.5 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting rating..." : "Submit rating"}</Text></Pressable>
-            </> : <><Text style={{ color: "#8A5A12", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>PAYMENT PROCESSING</Text><Text style={{ color: "#172820", fontSize: 13, fontWeight: "800", marginTop: 7 }}>Your earnings are recorded. Rating becomes available after the Seeker payment is confirmed.</Text></> : null}
+            </> : <><Text style={{ color: "#8A5A12", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>PAYMENT PROCESSING</Text><Text style={{ color: "#172820", fontSize: 13, fontWeight: "800", marginTop: 7 }}>Your earnings are recorded. Rating becomes available after the Seeker payment is confirmed.</Text></> : <><Text style={{ color: "#8A5A12", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>PAYMENT PROCESSING</Text><Text style={{ color: "#172820", fontSize: 13, fontWeight: "800", marginTop: 7 }}>The Seeker approved the work. Your rating becomes available after payment is confirmed.</Text></>}
           </View> : null}
           {(!job.seekerArrivalConfirmedAt || job.status === "COMPLETED") ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", overflow: "hidden", marginTop: 12 }}>
             {!job.seekerArrivalConfirmedAt ? <>
