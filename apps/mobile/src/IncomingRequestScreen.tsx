@@ -384,10 +384,8 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
         {request && !accepted ? (
           <View style={[styles.actionFooter, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-            <Text style={styles.footerTitle}>Ready to take this job?</Text>
-            <Text style={styles.acceptanceNote}>Accept the quoted rate. Any additional final estimate requires the Seeker’s approval.</Text>
             <View style={styles.actions}>
-              <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("accept")} style={[styles.accept, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.acceptText}>{action === "accept" ? "ACCEPTING…" : "ACCEPT REQUEST"}</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("accept")} style={[styles.accept, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.acceptText}>{action === "accept" ? "ACCEPTING…" : "ACCEPT"}</Text></Pressable>
               <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("decline")} style={[styles.decline, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.declineText}>{action === "decline" ? "DECLINING…" : "DECLINE"}</Text></Pressable>
             </View>
           </View>
@@ -476,9 +474,9 @@ const styles = StyleSheet.create({
   footerTitle: { color: "#17251E", fontSize: 15, lineHeight: 20, fontWeight: "900", textAlign: "center", marginBottom: 4 },
   acceptanceNote: { color: "#78867E", fontSize: 10, lineHeight: 15, textAlign: "center", marginBottom: 10 },
   actions: { flexDirection: "row", gap: 10 },
-  accept: { flex: 1.4, minHeight: 52, borderRadius: 9, backgroundColor: "#176B48", alignItems: "center", justifyContent: "center" },
+  accept: { flex: 1, minHeight: 52, borderRadius: 999, backgroundColor: "#176B48", alignItems: "center", justifyContent: "center" },
   acceptText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.5 },
-  decline: { flex: 0.8, minHeight: 52, borderRadius: 9, borderWidth: 1, borderColor: "#D6DFD9", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
+  decline: { flex: 1, minHeight: 52, borderRadius: 999, borderWidth: 1, borderColor: "#D6DFD9", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
   declineText: { color: "#A83B3B", fontSize: 12, fontWeight: "900", letterSpacing: 0.5 },
   disabled: { opacity: 0.45 },
   errorArea: { alignItems: "center", marginTop: 14 },
