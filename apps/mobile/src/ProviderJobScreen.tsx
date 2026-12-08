@@ -167,6 +167,17 @@ export function ProviderJobScreen(p: Props) {
       seekerName: [request.seeker?.firstName, request.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker",
       responseId: response.id, status: response.status, hourlyRateAtOffer: response.hourlyRateAtOffer ?? null } : null;
   });
+  const [pendingDotCount, setPendingDotCount] = useState(1);
+  useEffect(() => {
+    if (p.mode !== "provider" || !providerOfferReview || providerOfferReview.status !== "OFFERED") {
+      setPendingDotCount(1);
+      return;
+    }
+    const interval = setInterval(() => {
+      setPendingDotCount((current) => current >= 3 ? 1 : current + 1);
+    }, 450);
+    return () => clearInterval(interval);
+  }, [p.mode, providerOfferReview?.requestId, providerOfferReview?.status]);
   const providerOfferRequest = providerOfferReview
     ? requests.find((item) => item.id === providerOfferReview.requestId)
     : undefined;
@@ -2266,7 +2277,10 @@ export function ProviderJobScreen(p: Props) {
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Seeker decision</Text>
                     <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>The Seeker can now accept or decline your offer.</Text>
-                    <Text style={{ color: "#D97706", fontSize: 10, fontWeight: "900", marginTop: 5 }}>PENDING</Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", marginTop: 5 }}>
+                      <Text style={{ color: "#D97706", fontSize: 10, fontWeight: "900" }}>PENDING</Text>
+                      <Text accessibilityLabel={`Pending, ${pendingDotCount} of 3 dots`} style={{ color: "#D97706", fontSize: 12, fontWeight: "900", letterSpacing: 1.5, marginLeft: 3 }}>{ ".".repeat(pendingDotCount) }</Text>
+                    </View>
                   </View>
                 </View>
               </View>
