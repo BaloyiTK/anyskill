@@ -2067,7 +2067,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (job.seekerId !== seekerId) throw new ForbiddenException("Only the Skill Seeker assigned to this completed job can rate the Provider.");
-      if (job.status !== "COMPLETED" || !["SIMULATED_PAID", "PAYFAST_PAID"].includes(job.paymentStatus)) throw new ConflictException("Complete payment before rating the Provider.");
+      if (job.status !== "COMPLETED") throw new ConflictException("Approve the completed work before rating the Provider.");
       if (!job.providerId) throw new ConflictException("This job has no Provider available to rate.");
       const review = await tx.providerReview.create({
         data: {
@@ -2097,7 +2097,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const job = await tx.jobEngagement.findUnique({ where: { requestId } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (job.providerId !== providerId) throw new ForbiddenException("Only the Provider assigned to this job can rate the Skill Seeker.");
-      if (job.status !== "COMPLETED" || !["SIMULATED_PAID", "PAYFAST_PAID"].includes(job.paymentStatus)) throw new ConflictException("Wait until payment is completed before rating the Skill Seeker.");
+      if (job.status !== "COMPLETED") throw new ConflictException("The completed work must be approved before rating the Skill Seeker.");
       if (!job.seekerId) throw new ConflictException("This job has no Skill Seeker available to rate.");
       const review = await tx.seekerReview.create({
         data: { engagementId: job.id, providerId, seekerId: job.seekerId, rating: input.rating, comment: input.comment?.trim() || null },
