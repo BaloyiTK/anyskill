@@ -2340,21 +2340,10 @@ export function ProviderJobScreen(p: Props) {
         const destinationReady = job.request.latitude != null && job.request.longitude != null;
         return <View style={{ flex: 1, backgroundColor: "#F5F7F5" }}>
           {p.platformHeader}
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 10, paddingTop: 12, paddingBottom: insets.bottom + 16 }}>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 10, paddingTop: 12, paddingBottom: insets.bottom + 150 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
             <View><Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.1 }}>SERVICE WORKSPACE</Text><Text style={{ color: "#15251E", fontSize: 25, fontWeight: "900", marginTop: 5 }}>{job.status === "ASSESSMENT_PENDING" ? job.assessmentRequired === false ? "Ready to start service" : "Assessment required" : job.status === "ESTIMATE_SUBMITTED" ? "Estimate awaiting review" : job.status === "ESTIMATE_REJECTED" ? "Estimate revision required" : job.status === "ESTIMATE_APPROVED" ? "Ready to start work" : job.status === "IN_PROGRESS" ? "Service in progress" : job.status === "COMPLETION_PENDING" ? "Completion awaiting review" : job.status === "COMPLETED" ? "Service completed" : job.status === "CANCELLED" ? "Service cancelled" : "Selected service"}</Text></View>
 
-          </View>
-          {job.status === "ASSESSMENT_PENDING" && !job.providerEnRouteAt && !job.providerArrivedAt ? <Pressable onPress={() => job.request.deliveryMode === "REMOTE" ? void markProviderArrived(job.request.id) : destinationReady ? void markProviderEnRoute(job.request.id) : setError("A service location is required before confirming that you are coming.")} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginTop: 14, opacity: jobActionBusy ? 0.55 : 1 }}>
-            {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{job.request.deliveryMode === "REMOTE" ? "I'm Ready" : "I'm Coming"}</Text>}
-          </Pressable> : null}
-          <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
-            <Pressable onPress={() => setContactDrawerOpen(true)} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#176B55", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: "#176B55", fontWeight: "900" }}>Chat</Text>
-            </Pressable>
-            {["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(job.status) ? <Pressable onPress={() => cancelProviderJob(job.request.id, job.request.title)} style={{ flex: 1, backgroundColor: "#FFF7F7", borderWidth: 1, borderColor: "#E7B8B8", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: "#B42318", fontWeight: "900" }}>Cancel service</Text>
-            </Pressable> : null}
           </View>
           <View style={{ backgroundColor: "#FFFFFF", borderRadius: 18, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 18 }}>
             <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900" }}>SERVICE REQUEST</Text>
@@ -2464,6 +2453,19 @@ export function ProviderJobScreen(p: Props) {
 
 
           </ScrollView>
+          <View style={{ backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8E3", paddingHorizontal: 10, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10) + 8 }}>
+            {job.status === "ASSESSMENT_PENDING" && !job.providerEnRouteAt && !job.providerArrivedAt ? <Pressable accessibilityRole="button" accessibilityLabel={job.request.deliveryMode === "REMOTE" ? "I'm Ready" : "I'm Coming"} onPress={() => job.request.deliveryMode === "REMOTE" ? void markProviderArrived(job.request.id) : destinationReady ? void markProviderEnRoute(job.request.id) : setError("A service location is required before confirming that you are coming.")} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
+              {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{job.request.deliveryMode === "REMOTE" ? "I'm Ready" : "I'm Coming"}</Text>}
+            </Pressable> : null}
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Pressable accessibilityRole="button" onPress={() => setContactDrawerOpen(true)} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#176B55", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ color: "#176B55", fontWeight: "900" }}>Chat</Text>
+              </Pressable>
+              {["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(job.status) ? <Pressable accessibilityRole="button" onPress={() => cancelProviderJob(job.request.id, job.request.title)} style={{ flex: 1, backgroundColor: "#FFF7F7", borderWidth: 1, borderColor: "#E7B8B8", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ color: "#B42318", fontWeight: "900" }}>Cancel service</Text>
+              </Pressable> : null}
+            </View>
+          </View>
         </View>;
       })()}
     </Modal>
