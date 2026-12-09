@@ -2509,7 +2509,7 @@ export function ProviderJobScreen(p: Props) {
                     <Text style={{ color: "#B5473D", fontSize: 11, fontWeight: "800" }}>Required *</Text>
                   </View>
                   <Pressable accessibilityRole="button" accessibilityLabel="Select estimated work hours" accessibilityState={{ expanded: estimateHoursDropdownOpen }} onPress={() => setEstimateHoursDropdownOpen(true)} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE6DF", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                    <Text style={{ color: estimateHours ? "#17251E" : "#87948B", fontSize: 14, fontWeight: estimateHours ? "750" : "400" }}>{estimateHours ? `${Number(estimateHours)} ${Number(estimateHours) === 1 ? "hour" : "hours"}` : "Select hours"}</Text>
+                    <Text style={{ color: estimateHours ? "#17251E" : "#87948B", fontSize: 14, fontWeight: estimateHours ? "700" : "400" }}>{estimateHours ? `${Number(estimateHours)} ${Number(estimateHours) === 1 ? "hour" : "hours"}` : "Select hours"}</Text>
                     <Text style={{ color: "#176B55", fontSize: 19, fontWeight: "800" }}>⌄</Text>
                   </Pressable>
                   <View style={{ backgroundColor: "#F2F7F3", borderRadius: 12, padding: 13, marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
