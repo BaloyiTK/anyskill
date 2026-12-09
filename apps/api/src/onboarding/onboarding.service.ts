@@ -133,7 +133,8 @@ export class OnboardingService {
       const details = skill.details && typeof skill.details === "object" && !Array.isArray(skill.details)
         ? skill.details as Record<string, unknown>
         : {};
-      return { ...details, category: typeof details.category === "string" && details.category.trim() ? details.category : skill.category, hourlyRate: details.hourlyRate ?? (skill.hourlyRate == null ? "" : String(skill.hourlyRate)), assessmentRequired: skill.category.toLocaleLowerCase("en-ZA") !== "driving", assessmentFee: "0" };
+      const category = typeof details.category === "string" && details.category.trim() ? details.category : skill.category;
+      return { ...details, category, hourlyRate: details.hourlyRate ?? (skill.hourlyRate == null ? "" : String(skill.hourlyRate)), assessmentRequired: category.toLocaleLowerCase("en-ZA") !== "driving", assessmentFee: "0", regulatoryReview: getSkillRegulatoryReview(category) };
     });
     const persistedSkillByCategory = new Map(providerSkills.map((skill) => [skill.category.trim().toLocaleLowerCase("en-ZA"), skill]));
     const draftCategories = new Set(draftSkills.map((skill: any) => String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA")).filter(Boolean));
