@@ -279,6 +279,13 @@ model ServiceRequest {
   location           String?               @db.VarChar(500)
   latitude           Float?
   longitude          Float?
+  pickupLocation     String?               @map("pickup_location") @db.VarChar(500)
+  pickupLatitude     Float?                @map("pickup_latitude")
+  pickupLongitude    Float?                @map("pickup_longitude")
+  destinationLocation String?              @map("destination_location") @db.VarChar(500)
+  destinationLatitude Float?               @map("destination_latitude")
+  destinationLongitude Float?              @map("destination_longitude")
+  tripDistanceKm     Decimal?              @map("trip_distance_km") @db.Decimal(10, 2)
   searchRadiusKm      Int                   @default(10) @map("search_radius_km")
   deliveryMode       ServiceDeliveryMode   @map("delivery_mode")
   preferredStartAt   DateTime?             @map("preferred_start_at")
@@ -309,6 +316,7 @@ model ProviderResponse {
   status      ProviderResponseStatus @default(OFFERED)
   message     String?                @db.VarChar(2000)
   hourlyRateAtOffer Decimal?           @map("hourly_rate_at_offer") @db.Decimal(10, 2)
+  perKilometreRateAtOffer Decimal?      @map("per_kilometre_rate_at_offer") @db.Decimal(10, 2)
   assessmentFeeAtOffer Decimal?        @map("assessment_fee_at_offer") @db.Decimal(10, 2)
   assessmentRequiredAtOffer Boolean    @default(true) @map("assessment_required_at_offer")
   createdAt   DateTime               @default(now()) @map("created_at")
@@ -329,6 +337,7 @@ model ProviderSkill {
   userId         String             @db.Uuid @map("user_id")
   category       String             @db.VarChar(100)
   hourlyRate     Decimal?           @map("hourly_rate") @db.Decimal(10, 2)
+  perKilometreRate Decimal?          @map("per_kilometre_rate") @db.Decimal(10, 2)
   assessmentRequired Boolean        @default(true) @map("assessment_required")
   assessmentFee Decimal             @default(0) @map("assessment_fee") @db.Decimal(10, 2)
   details        Json?
@@ -464,6 +473,8 @@ model JobEngagement {
   assessmentDraftNotes   String?             @map("assessment_draft_notes") @db.VarChar(2000)
   assessmentDraftUpdatedAt DateTime?          @map("assessment_draft_updated_at")
   hourlyRate            Decimal             @map("hourly_rate") @db.Decimal(10, 2)
+  perKilometreRate      Decimal?            @map("per_kilometre_rate") @db.Decimal(10, 2)
+  tripDistanceKm        Decimal?            @map("trip_distance_km") @db.Decimal(10, 2)
   assessmentFee         Decimal             @default(0) @map("assessment_fee") @db.Decimal(10, 2)
   assessmentRequired    Boolean             @default(true) @map("assessment_required")
   estimatedHours       Decimal?            @map("estimated_hours") @db.Decimal(8, 2)
