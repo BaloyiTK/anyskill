@@ -833,7 +833,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           orderBy: { createdAt: "asc" },
           select: {
             id: true, providerId: true, status: true, message: true, createdAt: true,
-            hourlyRateAtOffer: true, assessmentFeeAtOffer: true, assessmentRequiredAtOffer: true,
+            hourlyRateAtOffer: true, perKilometreRateAtOffer: true, assessmentFeeAtOffer: true, assessmentRequiredAtOffer: true,
             provider: {
               select: {
                 phone: true,
@@ -1648,7 +1648,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       orderBy: { createdAt: "desc" },
       select: {
         id: true, requestId: true, createdAt: true,
-        hourlyRateAtOffer: true, assessmentFeeAtOffer: true, assessmentRequiredAtOffer: true,
+        hourlyRateAtOffer: true, perKilometreRateAtOffer: true, assessmentFeeAtOffer: true, assessmentRequiredAtOffer: true,
         request: { select: { id: true, title: true, skillCategory: true, location: true } },
       },
     });
