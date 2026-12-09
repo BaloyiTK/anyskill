@@ -44,9 +44,10 @@ test("rejecting identity verification takes Provider offline and clears live loc
   const calls = [];
   const tx = {
     identityVerificationCase: { updateMany: async () => ({ count: 1 }) },
+    onboardingDraft: { findUnique: async () => ({ profile: { marketplaceRoles: ["PROVIDER"] } }) },
     providerSkill: { findMany: async () => [{ category: "Plumber", isPaused: false }] },
     user: {
-      findUniqueOrThrow: async () => ({ providerRoleStatus: "ACTIVE", seekerRoleStatus: "ACTIVE", activeMarketplaceMode: "PROVIDER" }),
+      findUniqueOrThrow: async () => ({ initialMode: "PROVIDER", onboardingApprovedAt: null, providerRoleStatus: "ACTIVE", seekerRoleStatus: "ACTIVE", activeMarketplaceMode: "PROVIDER" }),
       update: async ({ data }) => { calls.push(["user", data]); },
     },
     providerProfile: { updateMany: async (args) => { calls.push(["profile", args]); return { count: 1 }; } },
@@ -85,7 +86,7 @@ test("rejecting the last active skill takes Provider offline and clears live loc
     providerSkill: {
       findUnique: async () => ({
         id: "skill-1", userId: "provider-1", category: "Plumber", status: "PENDING",
-        user: { identityVerification: "VERIFIED", providerRoleStatus: "ACTIVE", seekerRoleStatus: "ACTIVE", activeMarketplaceMode: "PROVIDER" },
+        user: { identityVerification: "VERIFIED", initialMode: "PROVIDER", onboardingApprovedAt: null, providerRoleStatus: "ACTIVE", seekerRoleStatus: "ACTIVE", activeMarketplaceMode: "PROVIDER" },
       }),
     },
     $transaction: async (callback) => callback(tx),
