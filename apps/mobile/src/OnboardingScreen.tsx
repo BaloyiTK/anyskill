@@ -817,10 +817,10 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               <TextInput value={skill.hourlyRate} onChangeText={(value) => updateSkill({ hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" placeholderTextColor="#93A099" style={st.searchFieldInput}/>
               <Text style={st.help}>Set the hourly rate for this skill. You can change it later under Profile → My Skills.</Text>
               <Text style={st.label}>Job assessment</Text>
-              <Pressable accessibilityRole="button" accessibilityState={{ selected: skill.assessmentRequired }} onPress={() => updateSkill({ assessmentRequired: !skill.assessmentRequired })} disabled={skill.category.trim().toLocaleLowerCase() === "driving"} style={st.assessmentSetting}>
-                <Text style={st.assessmentSettingTitle}>{skill.assessmentRequired ? "Required before work begins" : "Not required"}</Text>
-                <Text style={st.assessmentSettingHint}>{skill.category.trim().toLocaleLowerCase() === "driving" ? "Driving services proceed without a job assessment." : "Choose whether this service needs an on-site assessment before the final price."}</Text>
-              </Pressable>
+              <View style={st.assessmentSetting}>
+                <Text style={st.assessmentSettingTitle}>{skill.category.trim().toLocaleLowerCase() === "driving" ? "Not required" : "Required before work begins"}</Text>
+                <Text style={st.assessmentSettingHint}>{skill.category.trim().toLocaleLowerCase() === "driving" ? "Driving services proceed without a job assessment." : "AnySkill requires an assessment for this service before the final price is submitted."}</Text>
+              </View>
               <Text style={st.label}>Years of experience</Text>
               <View style={st.experienceOptions}>{experienceOptions.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: skill.yearsOfExperience === option }} onPress={() => updateSkill({ yearsOfExperience: option })} style={[st.experienceOption, skill.yearsOfExperience === option && st.experienceOptionSelected]}><Text style={[st.experienceOptionText, skill.yearsOfExperience === option && st.experienceOptionTextSelected]}>{option}</Text></Pressable>)}</View>
             </View>
