@@ -70,7 +70,7 @@ export type SeekerRequest = {
     provider: { phone?: string | null; providerProfile: { publicName: string; hourlyRate: string | number | null; assessmentFee: string | number; skillCategories: string[]; serviceAreas: string[]; deliveryModes: string[]; isAvailable?: boolean; phone?: string | null; liveLatitude?: number | null; liveLongitude?: number | null; liveLocationUpdatedAt?: string | null; identityVerified?: boolean; experience?: string | null; distanceKm?: number | null; ratings?: {overall:number;overallReviewCount:number;overallIsRated:boolean;requestedSkill:number;requestedSkillReviewCount:number;requestedSkillIsRated:boolean} } | null };
   }>;
 };
-type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;skillCategory:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;pickupLocation?:string|null;destinationLocation?:string|null;tripDistanceKm?:number|null;perKilometreRate?:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
+type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;skillCategory:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;pickupLocation?:string|null;destinationLocation?:string|null;tripDistanceKm?:number|null;perKilometreRate?:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;workStartedAt:string|null;workEndedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
 function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null {
   if (!request?.jobEngagement) return null;
   const engagement = request.jobEngagement;
@@ -87,7 +87,7 @@ function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null
     liveLocationUpdatedAt: profile?.liveLocationUpdatedAt ?? null,
     providerEnRouteAt: engagement.providerEnRouteAt ?? null, providerArrivedAt: engagement.providerArrivedAt ?? null,
     seekerArrivalConfirmedAt: engagement.seekerArrivalConfirmedAt ?? null,
-    assessmentStartedAt: engagement.assessmentStartedAt ?? null, assessmentCompletedAt: engagement.assessmentCompletedAt ?? null,
+    assessmentStartedAt: engagement.assessmentStartedAt ?? null, assessmentCompletedAt: engagement.assessmentCompletedAt ?? null, workStartedAt: engagement.workStartedAt ?? null, workEndedAt: engagement.workEndedAt ?? null,
     completionSubmissions: engagement.completionSubmissions ?? [], engagementStatus: engagement.status ?? "ASSESSMENT_PENDING", paymentStatus: engagement.paymentStatus ?? "UNPAID", finalAmountDue: engagement.finalAmountDue == null ? null : Number(engagement.finalAmountDue), review: engagement.review ?? null, seekerReview: engagement.seekerReview ?? null,
     estimatedTotal: engagement.estimatedTotal == null ? null : Number(engagement.estimatedTotal),
     tripDistanceKm: engagement.tripDistanceKm == null ? null : Number(engagement.tripDistanceKm),
@@ -449,6 +449,8 @@ export function ProviderJobScreen(p: Props) {
           seekerArrivalConfirmedAt: engagement.seekerArrivalConfirmedAt ?? null,
           assessmentStartedAt: engagement.assessmentStartedAt ?? null,
           assessmentCompletedAt: engagement.assessmentCompletedAt ?? null,
+          workStartedAt: engagement.workStartedAt ?? null,
+          workEndedAt: engagement.workEndedAt ?? null,
           completionSubmissions: engagement.completionSubmissions ?? [],
           engagementStatus: engagement.status ?? "ASSESSMENT_PENDING",
           paymentStatus: engagement.paymentStatus ?? "UNPAID",
@@ -925,14 +927,16 @@ export function ProviderJobScreen(p: Props) {
 
   const activeProviderJobForRoute = myJobs.find((item) => item.request.id === activeProviderJobId);
   const routeIsDriving = activeProviderJobForRoute?.request.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving";
-  const routeTargetLatitude = routeIsDriving ? activeProviderJobForRoute?.request.pickupLatitude : activeProviderJobForRoute?.request.latitude;
-  const routeTargetLongitude = routeIsDriving ? activeProviderJobForRoute?.request.pickupLongitude : activeProviderJobForRoute?.request.longitude;
+  const routeIsDrivingTripActive = routeIsDriving && activeProviderJobForRoute?.status === "IN_PROGRESS" && !!activeProviderJobForRoute.workStartedAt;
+  const routeTargetLatitude = routeIsDriving && !routeIsDrivingTripActive ? activeProviderJobForRoute?.request.pickupLatitude : activeProviderJobForRoute?.request.latitude;
+  const routeTargetLongitude = routeIsDriving && !routeIsDrivingTripActive ? activeProviderJobForRoute?.request.pickupLongitude : activeProviderJobForRoute?.request.longitude;
   useEffect(() => {
     // Do not request or render route data until the Provider explicitly confirms
     // departure. Keep the route available while they are en route and hide it
     // once the Seeker confirms arrival.
     if (p.mode !== "provider" || !activeProviderJobId || !activeProviderJobForRoute
-      || !activeProviderJobForRoute.providerEnRouteAt || activeProviderJobForRoute.seekerArrivalConfirmedAt
+      || !activeProviderJobForRoute.providerEnRouteAt
+      || (activeProviderJobForRoute.seekerArrivalConfirmedAt && !routeIsDrivingTripActive)
       || routeTargetLatitude == null || routeTargetLongitude == null
       || activeProviderJobForRoute.request.deliveryMode === "REMOTE") {
       setProviderRoute(null);
@@ -961,7 +965,7 @@ export function ProviderJobScreen(p: Props) {
     };
     void loadRoute();
     return () => { active = false; };
-  }, [p.mode, activeProviderJobId, activeProviderJobForRoute?.providerEnRouteAt, activeProviderJobForRoute?.seekerArrivalConfirmedAt, routeTargetLatitude, routeTargetLongitude, activeProviderJobForRoute?.request.deliveryMode, routeIsDriving]);
+  }, [p.mode, activeProviderJobId, activeProviderJobForRoute?.providerEnRouteAt, activeProviderJobForRoute?.seekerArrivalConfirmedAt, activeProviderJobForRoute?.status, activeProviderJobForRoute?.workStartedAt, routeTargetLatitude, routeTargetLongitude, activeProviderJobForRoute?.request.deliveryMode, routeIsDriving, routeIsDrivingTripActive]);
 
   const acceptRequest = async (request: ProviderIncomingRequest) => {
     if (!p.verified) { p.onIdentityRequired(request.id); return; }
@@ -1775,6 +1779,26 @@ export function ProviderJobScreen(p: Props) {
           : "Your arrival report has been sent to the Seeker. Wait for them to confirm before starting the assessment.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not confirm your arrival.");
+    } finally {
+      setJobActionBusy(false);
+    }
+  };
+
+  const markDrivingDestinationArrived = async (requestId: string) => {
+    if (jobActionBusy) return;
+    setJobActionBusy(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest<{success:boolean;requestId:string;providerDestinationArrivedAt:string}>(
+        "/marketplace/requests/" + requestId + "/driving/destination-arrived",
+        { method: "POST" }, true,
+      );
+      if (!result.success || result.requestId !== requestId || !result.providerDestinationArrivedAt) {
+        throw new Error("AnySkill did not confirm destination arrival. Refresh the trip and try again.");
+      }
+      await loadMyJobs();
+      setNotice("Destination arrival reported. Waiting for the Seeker to confirm trip completion.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not confirm destination arrival.");
     } finally {
       setJobActionBusy(false);
     }
