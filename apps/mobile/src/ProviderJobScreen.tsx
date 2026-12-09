@@ -2773,12 +2773,7 @@ export function ProviderJobScreen(p: Props) {
             </View>
           </View>
 
-          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? <View style={{ backgroundColor: "#F1F8F3", borderRadius: 18, borderWidth: 2, borderColor: "#75B88F", padding: 17, marginTop: 14 }}>
-            <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1 }}>ACTION REQUIRED · APPROVE FINAL PRICE</Text>
-            <Text style={{ color: "#172820", fontSize: 27, fontWeight: "900", marginTop: 7 }}>R {Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}</Text>
-            <Text style={{ color: "#40584B", fontSize: 12, lineHeight: 18, marginTop: 5 }}>Your Provider has submitted the assessed hours and final price. Review the full breakdown below, then approve to allow the main work to begin.</Text>
-            <Primary label={jobActionBusy ? "Processing approval..." : "Approve final estimate"} onPress={() => void decideEstimate(journeyScreen.requestId, true)} disabled={jobActionBusy} />
-          </View> : null}
+
 
           {!journeyScreen?.isCancelled ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 20, padding: 17, marginTop: 14, borderWidth: 1, borderColor: "#E2EAE5" }}>
             <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>YOUR SELECTED PROVIDER</Text>
