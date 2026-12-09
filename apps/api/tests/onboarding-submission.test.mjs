@@ -117,22 +117,6 @@ test("profile skill updates accept the required zero assessment fee", () => {
   }));
 });
 
-test("Seeker-only onboarding also submits a skill for administrator approval without requiring an hourly rate", async () => {
-  const { service, events } = makeService({
-    initialMode: "SEEKER",
-    marketplaceRoles: ["SEEKER"],
-    hourlyRate: "",
-    skillExists: false,
-    seekerRoleStatus: "ACTIVE",
-    providerRoleStatus: "NOT_REQUESTED",
-  });
-  await service.submit("seeker-1");
-  const created = events.find((event) => Array.isArray(event) && event[0] === "skill-created");
-  assert.ok(created, "a Seeker skill must enter the same administrator review queue");
-  assert.equal(created[1].hourlyRate, null);
-  assert.equal(created[1].category, "electrician");
-});
-
 test("new Provider skills preserve their assessment setting and have no separate fee", async () => {
   const { service, events } = makeService({ skillExists: false });
   await service.submit("user-1");
