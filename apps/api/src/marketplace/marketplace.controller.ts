@@ -347,6 +347,14 @@ export class MarketplaceController {
     return this.marketplace.confirmProviderArrival(user.id, requestId);
   }
 
+  @Post("marketplace/requests/:requestId/driving/destination-arrived")
+  @UseGuards(MarketplaceAccessGuard)
+  @RequireIdentityFor("PROVIDER_ACCEPT_REQUEST")
+  @RequireMarketplaceRole("PROVIDER")
+  markDrivingDestinationArrived(@CurrentUser() user: AuthenticatedUser, @Param("requestId", new ParseUUIDPipe()) requestId: string) {
+    return this.marketplace.markDrivingDestinationArrived(user.id, requestId);
+  }
+
   @Post("marketplace/requests/:requestId/assessment/start")
   @UseGuards(MarketplaceAccessGuard)
   @RequireIdentityFor("PROVIDER_ACCEPT_REQUEST")
