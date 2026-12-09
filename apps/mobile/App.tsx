@@ -300,7 +300,7 @@ export default function App() {
 
   const goTo = (next: Screen) => { feedback(); setScreen(next); };
 
-  const refreshHomeEligibility = async (initialMode?: string, hasExistingActiveRole = false) => {
+  const refreshHomeEligibility = async () => {
     // Profile completion and identity approval are both required before
     // entering the marketplace. A failed identity-status lookup is fail-closed.
     const [profileResult, identityResult] = await Promise.allSettled([
@@ -332,17 +332,15 @@ export default function App() {
     return onboardingApproved;
   };
 
-  const routeAfterAuthentication = async (initialMode?: string, hasExistingActiveRole = false, onboardingApprovedAt?: string | null) => {
+  const routeAfterAuthentication = async (initialMode?: string, onboardingApprovedAt?: string | null) => {
     setScreen("profile-check");
     setError("");
     let onboardingEligible = false;
-    let profileStatusAvailable = true;
     try {
-      onboardingEligible = await refreshHomeEligibility(initialMode, hasExistingActiveRole);
+      onboardingEligible = await refreshHomeEligibility();
     } catch (e) {
       // Use the authenticated account's persisted approval marker if the
       // onboarding endpoint is temporarily unavailable; otherwise fail closed.
-      profileStatusAvailable = false;
       onboardingEligible = Boolean(onboardingApprovedAt);
       setProfileComplete(onboardingEligible);
       console.warn("[AnySkill onboarding] Could not refresh approval status.", e);
@@ -422,10 +420,7 @@ export default function App() {
     setActiveTab("home");
     setScreen("profile-check");
     try {
-      const eligible = await refreshHomeEligibility(
-        account?.initialMode,
-        account?.seekerRoleStatus === "ACTIVE" || account?.providerRoleStatus === "ACTIVE",
-      );
+      const eligible = await refreshHomeEligibility();
       if (!eligible) {
         setScreen("onboarding");
         return;
@@ -497,12 +492,8 @@ export default function App() {
     setIdentity(null);
     setProfileComplete(false);
 
-    // Returning users go directly to Home once their required profile sections are submitted.
-    await routeAfterAuthentication(
-      me.initialMode,
-      me.seekerRoleStatus === "ACTIVE" || me.providerRoleStatus === "ACTIVE",
-      me.onboardingApprovedAt,
-    );
+    // Returning users bypass onboarding permanently after administrator approval.
+    await routeAfterAuthentication(me.initialMode, me.onboardingApprovedAt);
   };
 
   const verifyEmailFromLink = async (url: string) => {
@@ -1598,11 +1589,7 @@ export default function App() {
             {error ? <Primary label={busy ? "Please wait..." : "Retry"} onPress={async () => {
               feedback(); setBusy(true);
               try {
-                await routeAfterAuthentication(
-                  account?.initialMode,
-                  account?.seekerRoleStatus === "ACTIVE" || account?.providerRoleStatus === "ACTIVE",
-                  account?.onboardingApprovedAt,
-                );
+                await routeAfterAuthentication(account?.initialMode, account?.onboardingApprovedAt);
               } catch (e) {
                 setError(e instanceof Error ? e.message : "Could not restore your active service. Please try again.");
                 setScreen("service-check");
