@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
   earningsDetailsLabel: { color: C.muted, fontSize: 12 },
   earningsDetailsValue: { color: C.navy, fontSize: 13, fontWeight: "800" },
   earningsDetailsNote: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 10 },
-  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 12 },
+  sectionHeader: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 10, marginBottom: 12 },
   sectionTitle: { color: C.navy, fontSize: 17, lineHeight: 21, fontWeight: "900", letterSpacing: -0.3 },
   skillsSection: { marginTop: 16, paddingHorizontal: 4, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.border },
   sectionSubtitle: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 3 },
