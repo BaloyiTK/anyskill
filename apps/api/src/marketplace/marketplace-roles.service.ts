@@ -416,7 +416,7 @@ export class MarketplaceRolesService {
           ? [["driving licence", "driver licence"], ["prdp"], ["operating licence"], ["vehicle licence disc"]]
           : [["driving licence", "driver licence"]];
         for (const terms of requiredDocumentGroups) {
-          const found = qualifications.some((item) => typeof item.name === "string" && terms.some((term) => item.name!.toLocaleLowerCase("en-ZA").includes(term)) && typeof item.attachmentUrl === "string" && validAssets.has(item.attachmentUrl));
+          const found = qualifications.some((item) => typeof item.name === "string" && terms.some((term) => String(item.name).toLocaleLowerCase("en-ZA").includes(term)) && typeof item.attachmentUrl === "string" && validAssets.has(item.attachmentUrl));
           if (!found) throw new ConflictException(`A valid uploaded ${terms.join(" or ")} document is required before approving this Driving skill.`);
         }
       }
