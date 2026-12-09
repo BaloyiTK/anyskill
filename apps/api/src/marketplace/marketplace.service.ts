@@ -2204,10 +2204,11 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
   async submitEstimate(providerId: string, requestId: string, input: SubmitEstimateDto) {
     return this.prisma.$transaction(async (tx) => {
-      const job = await tx.jobEngagement.findUnique({ where: { requestId } });
+      const job = await tx.jobEngagement.findUnique({ where: { requestId }, include: { request: { select: { skillCategory: true } } } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.providerId || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can submit this estimate.");
-      if (job.assessmentRequired === false) throw new ConflictException("This no-assessment offer has a fixed one-hour billing cap and does not accept a later estimate.");
+      if (normalise(job.request.skillCategory) === "driving") throw new ConflictException("The Driving trip fare has already been agreed and cannot be replaced by an hourly estimate.");
+      if (job.assessmentRequired === false) throw new ConflictException("This service has a fixed price and does not accept a later estimate.");
       if (!["ASSESSMENT_PENDING", "ESTIMATE_REJECTED"].includes(job.status)) throw new ConflictException("An estimate cannot be submitted at this stage.");
       if (job.status === "ASSESSMENT_PENDING" && !job.assessmentCompletedAt) throw new ConflictException("Complete the assessment before submitting the final estimate.");
       const hours = new Prisma.Decimal(input.estimatedHours);
