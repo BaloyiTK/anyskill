@@ -516,6 +516,28 @@ test("Provider can require a free assessment when accepting a request", async ()
   assert.equal(calls[0].data.assessmentFeeAtOffer, 0);
 });
 
+test("Driving offers bypass the assessment stage even when legacy skill data says otherwise", async () => {
+  const calls = [];
+  const tx = {
+    $queryRaw: async () => [],
+    serviceRequest: {
+      findUnique: async () => ({ id: "request-1", seekerId: "seeker-1", skillCategory: "Driving", status: "OPEN" }),
+      updateMany: async () => ({ count: 1 }),
+    },
+    requestMatch: {
+      findUnique: async () => ({ id: "match-1", status: "NOTIFIED", notifiedAt: new Date() }),
+      updateMany: async () => ({ count: 1 }),
+    },
+    user: { findUnique: async () => ({ identityVerification: "VERIFIED", providerRoleStatus: "ACTIVE" }) },
+    providerSkill: { findFirst: async () => ({ id: "skill-1", hourlyRate: 425, assessmentRequired: true, details: { drivingServiceType: "OTHER" } }) },
+    providerResponse: { create: async (args) => { calls.push(args); return { id: "offer-1", status: "OFFERED" }; } },
+    appNotification: { create: async () => {} },
+  };
+  await serviceWith(tx).respondToRequest("provider-1", "request-1");
+  assert.equal(calls[0].data.assessmentRequiredAtOffer, false);
+  assert.equal(calls[0].data.assessmentFeeAtOffer, 0);
+});
+
 test("Provider acceptance fails closed when the match compare-and-set loses a race", async () => {
   let offerCreated = false;
   const tx = {
