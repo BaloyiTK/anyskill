@@ -1220,7 +1220,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         select: { id: true, providerId: true, seekerId: true, status: true, providerArrivedAt: true, seekerArrivalConfirmedAt: true, assessmentStartedAt: true, assessmentRequired: true, request: { select: { title: true } } },
       });
       if (!job || job.providerId !== providerId || !job.seekerId) throw new NotFoundException("This selected service could not be found.");
-      if (job.assessmentRequired === false) throw new ConflictException("This service is ready to start after the Seeker confirms arrival.");
+      if (job.assessmentRequired === false) {
+        if (normalise(job.request?.skillCategory ?? "") === "driving") throw new ConflictException("This service is ready to start after the Seeker confirms arrival.");
+        throw new ConflictException("This offer does not require an assessment. Start the agreed work after the Seeker confirms your arrival.");
+      }
       if (job.status !== "ASSESSMENT_PENDING" || !job.providerArrivedAt || !job.seekerArrivalConfirmedAt) throw new ConflictException("Wait for the Seeker to confirm your arrival before starting the assessment.");
       if (job.assessmentStartedAt) return { success: true, requestId, assessmentStartedAt: job.assessmentStartedAt };
       const assessmentStartedAt = new Date();
@@ -2208,7 +2211,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.providerId || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can submit this estimate.");
       if (normalise(job.request?.skillCategory ?? "") === "driving") throw new ConflictException("The Driving trip fare has already been agreed and cannot be replaced by an hourly estimate.");
-      if (job.assessmentRequired === false) throw new ConflictException("This service has a fixed price and does not accept a later estimate.");
+      if (job.assessmentRequired === false) throw new ConflictException("This no-assessment offer has a fixed one-hour billing cap and does not accept a later estimate.");
       if (!["ASSESSMENT_PENDING", "ESTIMATE_REJECTED"].includes(job.status)) throw new ConflictException("An estimate cannot be submitted at this stage.");
       if (job.status === "ASSESSMENT_PENDING" && !job.assessmentCompletedAt) throw new ConflictException("Complete the assessment before submitting the final estimate.");
       const hours = new Prisma.Decimal(input.estimatedHours);
@@ -2330,7 +2333,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (!job.providerId || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can request extra hours.");
       if (job.status !== "IN_PROGRESS") throw new ConflictException("Extra hours can only be requested while work is in progress.");
       if (normalise(job.request?.skillCategory ?? "") === "driving") throw new ConflictException("Driving trips use the agreed route fare. Additional hourly charges are not available.");
-      if (job.assessmentRequired === false) throw new ConflictException("This hourly service has a fixed billable limit. Additional hours cannot be requested or charged.");
+      if (job.assessmentRequired === false) throw new ConflictException("This no-assessment hourly offer is capped at one billable hour. Additional hours cannot be requested or charged.");
       if (!job.workSegmentStartedAt || job.workPausedAt) throw new ConflictException("Additional hours can only be requested while the work timer is running.");
       // Claim the active timer state before creating the request so a concurrent break cannot
       // make an additional-hours request slip through after the timer has been paused.
