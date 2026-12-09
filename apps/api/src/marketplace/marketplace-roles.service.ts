@@ -380,11 +380,17 @@ export class MarketplaceRolesService {
       throw new ConflictException("A rejection reason of at least 5 characters is required.");
     }
     const skill = await this.prisma.providerSkill.findUnique({ where: { id: skillId },
-      select: { id: true, userId: true, category: true, status: true, user: { select: { identityVerification: true, providerRoleStatus: true, seekerRoleStatus: true, activeMarketplaceMode: true } } } });
+      select: { id: true, userId: true, category: true, details: true, status: true, user: { select: { identityVerification: true, providerRoleStatus: true, seekerRoleStatus: true, activeMarketplaceMode: true } } } });
     if (!skill) throw new NotFoundException("Skill not found.");
     if (skill.userId === reviewerId) throw new ForbiddenException("Reviewers cannot approve their own skills.");
     if (skill.status !== "PENDING") throw new ConflictException("This skill has already been decided.");
     const regulatoryReview = getSkillRegulatoryReview(skill.category);
+    const skillDetails = skill.details && typeof skill.details === "object" && !Array.isArray(skill.details) ? skill.details as Record<string, unknown> : {};
+    const today = new Date().toISOString().slice(0, 10);
+    const hasExpiredEvidence = Array.isArray(skillDetails.licencesQualifications) && skillDetails.licencesQualifications.some((item) => item && typeof item === "object" && typeof (item as Record<string, unknown>).expiryDate === "string" && String((item as Record<string, unknown>).expiryDate) < today);
+    if (decision === "APPROVED" && hasExpiredEvidence) {
+      throw new ConflictException("This skill includes an expired licence or qualification. Request an updated document before approval.");
+    }
     if (decision === "APPROVED" && regulatoryReview.reviewRequired && regulatoryVerified !== true) {
       throw new ConflictException("Confirm that the applicable regulatory registration, scope and supporting evidence have been checked before approving this skill.");
     }
