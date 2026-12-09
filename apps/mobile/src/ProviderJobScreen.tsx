@@ -1251,7 +1251,7 @@ export function ProviderJobScreen(p: Props) {
             ? `Completion approved and Provider earnings recorded, but payment was not started: ${payment.message ?? "Set a default saved PayFast card in your profile."}`
             : payment?.status === "FAILED"
               ? `Completion approved, but the saved-card charge could not be started: ${payment.message ?? "Please update your PayFast payment method and retry."}`
-              : `Completion approved. Provider earnings of R ${Number(result.providerPayoutAmount ?? 0).toFixed(2)} (90%) and AnySkill commission of R ${Number(result.platformCommissionAmount ?? 0).toFixed(2)} (10%) have been recorded.`
+              : `Completion approved. Payment of R ${Number(result.finalAmountDue ?? 0).toFixed(2)} is still pending. The Provider's 90% share (R ${Number(result.providerPayoutAmount ?? 0).toFixed(2)}) and AnySkill's 10% commission (R ${Number(result.platformCommissionAmount ?? 0).toFixed(2)}) are recorded, but no debit or payout is confirmed yet.`
         : "Corrections requested. The Provider can update the work and resubmit.");
       setCompletionReviewNote(""); await loadMyRequests();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not review job completion."); }
@@ -2851,7 +2851,7 @@ export function ProviderJobScreen(p: Props) {
             <Text style={{ color: "#26372E", fontSize: 13, lineHeight: 21, marginTop: 13 }}>{submission.notes}</Text>
             {submission.evidenceAssets?.map((asset, index) => <Pressable key={asset.id} onPress={async () => { try { const result = await apiRequest<{url:string}>("/marketplace/media/" + asset.id + "/url", {}, true); await Linking.openURL(result.url); } catch (e) { setError(e instanceof Error ? e.message : "Could not open evidence photo."); } }} style={{ marginTop: 10 }}><Text style={{ color: "#176B55", fontWeight: "800" }}>View photo evidence {index + 1} · {asset.originalName}</Text></Pressable>)}
             {submission.evidenceUrls.map((url, index) => <Text key={url} style={{ color: "#66756D", fontSize: 11, marginTop: 6 }}>Legacy evidence link {index + 1}: {url}</Text>)}
-            <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 19, marginTop: 13 }}>Review the Provider's notes and photos. When you approve completed work, AnySkill automatically charges your default saved PayFast card. The Provider's payout follows successful payment confirmation.</Text>
+            <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 19, marginTop: 13 }}>Review the Provider's notes and photos. Approving marks the service complete and records the amount due. Payment is not taken in this review step; the Provider's 90% payout remains pending until payment is successfully confirmed.</Text>
             <Text style={{ color: "#26372E", fontSize: 12, fontWeight: "800", marginTop: 13 }}>Need corrections? Explain what still needs attention.</Text>
             <TextInput value={completionReviewNote} onChangeText={setCompletionReviewNote} placeholder="Describe the work that needs correction (at least 10 characters)..." multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 13, padding: 13, minHeight: 84, textAlignVertical: "top", marginTop: 8, color: "#172820", backgroundColor: "#FAFCFA" }} />
             <Primary label={jobActionBusy ? "Processing..." : "Approve completed work"} onPress={() => void reviewCompletion(journeyScreen.requestId, submission.id, true)} disabled={jobActionBusy} />
