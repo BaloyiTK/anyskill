@@ -142,7 +142,7 @@ export class OnboardingService {
       ...draftSkills.map((skill: any) => {
         const saved = persistedSkillByCategory.get(String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA"));
         const category = String(skill?.category ?? "").trim();
-        return { ...skill, hourlyRate: skill?.hourlyRate ?? (saved?.hourlyRate == null ? "" : String(saved.hourlyRate)), assessmentRequired: category.toLocaleLowerCase("en-ZA") !== "driving", assessmentFee: "0", regulatoryReview: getSkillRegulatoryReview(category) };
+        return { ...skill, hourlyRate: skill?.hourlyRate ?? (saved?.hourlyRate == null ? "" : String(saved.hourlyRate)), assessmentRequired: category.toLocaleLowerCase("en-ZA") !== "driving", assessmentFee: "0", regulatoryReview: getSkillRegulatoryReview(category, skill) };
       }),
       ...restoredProviderSkills.filter((skill) => !draftCategories.has(String(skill.category ?? "").trim().toLocaleLowerCase("en-ZA"))),
     ];
