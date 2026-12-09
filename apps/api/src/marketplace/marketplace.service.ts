@@ -12,7 +12,7 @@ import {
 } from "@nestjs/common";
 import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
-import { hasExpiredRegulatoryEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
+import { getLicenceExpiryReminders, hasExpiredRegulatoryEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
 import { MediaService } from "./media.service";
@@ -40,6 +40,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MarketplaceService.name);
   private worker: ReturnType<typeof setInterval> | undefined;
   private workerRunning = false;
+  private lastLicenceEligibilitySweepAt = 0;
   private readonly publicServiceAreaCache = new Map<string, Promise<string | null>>();
 
   constructor(
@@ -65,10 +66,11 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   async listSkills(query: string) {
     const approvedSkills = await this.prisma.providerSkill.findMany({
       where: { status: "APPROVED", isPaused: false, user: { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } } },
-      select: { category: true }, take: 4000,
+      select: { category: true, details: true }, take: 4000,
     });
     const counts = new Map<string, number>();
     for (const skillRecord of approvedSkills) {
+      if (hasExpiredRegulatoryEvidence(skillRecord.category, skillRecord.details)) continue;
       const skill = skillRecord.category;
       const canonical = skill.trim().replace(/\s+/g, " ");
       if (!canonical) continue;
@@ -334,9 +336,11 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const requestedSkillCategories = [...new Set(input.skillCategories.map(normalise).filter(Boolean))];
     const approvedSkillsForProfile = await this.prisma.providerSkill.findMany({
       where: { userId, status: "APPROVED", isPaused: false },
-      select: { category: true, hourlyRate: true, perKilometreRate: true },
+      select: { category: true, hourlyRate: true, perKilometreRate: true, details: true },
     });
-    const approvedCategoryMap = new Map(approvedSkillsForProfile.map((skill) => [normalise(skill.category), skill.category]));
+    const eligibleApprovedSkillsForProfile = approvedSkillsForProfile
+      .filter((skill) => !hasExpiredRegulatoryEvidence(skill.category, skill.details));
+    const approvedCategoryMap = new Map(eligibleApprovedSkillsForProfile.map((skill) => [normalise(skill.category), skill.category]));
     const skillCategories = requestedSkillCategories
       .map((category) => approvedCategoryMap.get(category))
       .filter((category): category is string => Boolean(category));
@@ -419,9 +423,11 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   private async rematchOpenRequestsForProvider(providerId: string) {
     const approvedSkills = await this.prisma.providerSkill.findMany({
       where: { userId: providerId, status: "APPROVED", isPaused: false },
-      select: { category: true },
+      select: { category: true, details: true },
     });
-    const categories = [...new Set(approvedSkills.map((skill) => skill.category.trim()).filter(Boolean))];
+    const categories = [...new Set(approvedSkills
+      .filter((skill) => !hasExpiredRegulatoryEvidence(skill.category, skill.details))
+      .map((skill) => skill.category.trim()).filter(Boolean))];
     if (categories.length === 0) return;
 
     const now = new Date();
@@ -446,11 +452,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   }
 
   async getProviderAvailability(userId: string) {
-    const profile = await this.prisma.providerProfile.findUnique({
-      where: { userId },
-      select: { isAvailable: true },
-    });
-    return { isAvailable: profile?.isAvailable === true };
+    const [profile, approvedSkills] = await Promise.all([
+      this.prisma.providerProfile.findUnique({ where: { userId }, select: { isAvailable: true } }),
+      this.prisma.providerSkill.findMany({ where: { userId, status: "APPROVED", isPaused: false }, select: { category: true, details: true } }),
+    ]);
+    const hasEligibleSkill = approvedSkills.some((skill) => !hasExpiredRegulatoryEvidence(skill.category, skill.details));
+    return { isAvailable: profile?.isAvailable === true && hasEligibleSkill };
   }
 
   async getProviderDailyEarnings(providerId: string) {
@@ -486,10 +493,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       select: { publicName: true, hourlyRate: true, assessmentFee: true, assessmentRequired: true, skillCategories: true, serviceAreas: true, deliveryModes: true, isAvailable: true, maxTravelDistanceKm: true, updatedAt: true },
     });
     if (!profile) return null;
-    const approvedSkills = await this.prisma.providerSkill.findMany({
+    const approvedSkills = (await this.prisma.providerSkill.findMany({
       where: { userId, status: "APPROVED", isPaused: false },
-      select: { category: true, hourlyRate: true, perKilometreRate: true },
-    });
+      select: { category: true, hourlyRate: true, perKilometreRate: true, details: true },
+    })).filter((skill) => !hasExpiredRegulatoryEvidence(skill.category, skill.details));
     const activeSkillCategories = approvedSkills.map((skill) => skill.category);
     const [overallGroups, skillGroups] = await Promise.all([
       this.prisma.providerReview.groupBy({
@@ -555,6 +562,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         skillCategories: true,
         liveLatitude: true,
         liveLongitude: true,
+        user: { select: { providerSkills: { where: { status: "APPROVED", isPaused: false }, select: { category: true, details: true } } } },
       },
       orderBy: { liveLocationUpdatedAt: "desc" },
     });
@@ -570,11 +578,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
     return profiles.flatMap((profile) => {
       if (profile.liveLatitude == null || profile.liveLongitude == null) return [];
+      const eligibleCategories = profile.user.providerSkills.filter((skill) => !hasExpiredRegulatoryEvidence(skill.category, skill.details)).map((skill) => skill.category);
+      if (!eligibleCategories.length) return [];
       const distance = distanceKm(profile.liveLatitude, profile.liveLongitude);
       if (distance > seekerRadiusKm) return [];
       return [{
         id: profile.id,
-        skill: profile.skillCategories[0] || "Skill not added",
+        skill: eligibleCategories[0] || "Skill not added",
         distanceKm: Math.round(distance * 10) / 10,
         // Approximately 100 m precision is sufficient for a public discovery pin.
         latitude: Math.round(profile.liveLatitude * 1000) / 1000,
@@ -2597,6 +2607,11 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       });
       await this.expandExpiredWaves();
       await this.retryExhaustedRequests();
+      await this.dispatchLicenceExpiryReminders();
+      if (Date.now() - this.lastLicenceEligibilitySweepAt >= 5 * 60_000) {
+        this.lastLicenceEligibilitySweepAt = Date.now();
+        await this.reconcileExpiredProviderSkills();
+      }
       await this.dispatchPendingNotifications();
       await this.dispatchPendingWelcomeEmails();
       await this.pollExpoPushReceipts();
@@ -2607,6 +2622,74 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async dispatchLicenceExpiryReminders() {
+    let cursor: string | undefined;
+    const batchSize = 500;
+    while (true) {
+      const skills = await this.prisma.providerSkill.findMany({
+        where: { status: "APPROVED", user: { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED", deletedAt: null } } },
+        orderBy: { id: "asc" }, take: batchSize,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        select: { id: true, userId: true, category: true, details: true },
+      });
+      for (const skill of skills) {
+        for (const reminder of getLicenceExpiryReminders(skill.category, skill.details)) {
+          const expiryDate = new Date(`${reminder.expiryDate}T00:00:00.000Z`);
+          const expired = reminder.daysBeforeExpiry === -1;
+          const timing = expired ? "has expired" : reminder.daysBeforeExpiry === 0 ? "expires today" : `expires in ${reminder.daysBeforeExpiry} days`;
+          try {
+            await this.prisma.$transaction(async (tx) => {
+              await tx.providerLicenceReminder.create({ data: { userId: skill.userId, providerSkillId: skill.id, qualificationKey: reminder.qualificationKey, expiryDate, daysBeforeExpiry: reminder.daysBeforeExpiry } });
+              await tx.appNotification.create({
+                data: {
+                  userId: skill.userId,
+                  title: expired ? "Required licence expired" : "Licence expiry reminder",
+                  body: expired
+                    ? `Your ${reminder.qualificationName} for ${skill.category} has expired. This skill cannot receive new requests until you upload a valid replacement and it is approved.`
+                    : `Your ${reminder.qualificationName} for ${skill.category} ${timing}. Update it in Profile → My Skills before it expires.`,
+                  data: { type: "PROVIDER_LICENCE_EXPIRY", skillId: skill.id, category: skill.category, qualificationKey: reminder.qualificationKey, expiryDate: reminder.expiryDate, daysBeforeExpiry: reminder.daysBeforeExpiry },
+                },
+              });
+            });
+          } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") continue;
+            this.logger.error(`Could not queue a licence expiry reminder for skill ${skill.id}.`, error);
+          }
+        }
+      }
+      if (skills.length < batchSize) break;
+      cursor = skills[skills.length - 1]?.id;
+      if (!cursor) break;
+    }
+  }
+
+  private async reconcileExpiredProviderSkills() {
+    let cursor: string | undefined;
+    const batchSize = 200;
+    let changed = false;
+    while (true) {
+      const profiles = await this.prisma.providerProfile.findMany({
+        where: { isAvailable: true }, orderBy: { userId: "asc" }, take: batchSize,
+        ...(cursor ? { cursor: { userId: cursor }, skip: 1 } : {}),
+        select: {
+          userId: true, skillCategories: true,
+          user: { select: { providerSkills: { where: { status: "APPROVED", isPaused: false }, select: { category: true, details: true } } } },
+        },
+      });
+      for (const profile of profiles) {
+        const eligibleCategories = profile.user.providerSkills.filter((skill) => !hasExpiredRegulatoryEvidence(skill.category, skill.details)).map((skill) => skill.category);
+        const current = [...profile.skillCategories].sort((a, b) => a.localeCompare(b));
+        const eligible = [...eligibleCategories].sort((a, b) => a.localeCompare(b));
+        if (current.length === eligible.length && current.every((category, index) => category === eligible[index])) continue;
+        await this.prisma.providerProfile.updateMany({ where: { userId: profile.userId, isAvailable: true }, data: { skillCategories: eligibleCategories, ...(eligibleCategories.length ? {} : { isAvailable: false }) } });
+        changed = true;
+      }
+      if (profiles.length < batchSize) break;
+      cursor = profiles[profiles.length - 1]?.userId;
+      if (!cursor) break;
+    }
+    if (changed) this.liveProviderMap.notifyChanged();
+  }
   private async dispatchPendingWelcomeEmails() {
     const pending = await this.prisma.welcomeEmailOutbox.findMany({
       where: { status: "PENDING", nextAttemptAt: { lte: new Date() } },
@@ -2677,7 +2760,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const compact = (value: string) => normalise(value).replace(/[^\p{L}\p{N}]+/gu, "");
     const requestedSkill = compact(request.skillCategory);
     const matchingProfiles = profiles.filter((profile) =>
-      profile.user.providerSkills.some((skill) => compact(skill.category) === requestedSkill),
+      profile.user.providerSkills.some((skill) => compact(skill.category) === requestedSkill && !hasExpiredRegulatoryEvidence(skill.category, skill.details)),
     );
     if (!matchingProfiles.length) return [];
     const providerIds = matchingProfiles.map((profile) => profile.userId);
