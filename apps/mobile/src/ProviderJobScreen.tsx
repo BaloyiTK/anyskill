@@ -70,7 +70,7 @@ export type SeekerRequest = {
     provider: { phone?: string | null; providerProfile: { publicName: string; hourlyRate: string | number | null; assessmentFee: string | number; skillCategories: string[]; serviceAreas: string[]; deliveryModes: string[]; isAvailable?: boolean; phone?: string | null; liveLatitude?: number | null; liveLongitude?: number | null; liveLocationUpdatedAt?: string | null; identityVerified?: boolean; vehicle?: { make: string | null; model: string | null; year: string | null; colour: string | null; registration: string | null; passengerCapacity: string | null } | null; experience?: string | null; distanceKm?: number | null; ratings?: {overall:number;overallReviewCount:number;overallIsRated:boolean;requestedSkill:number;requestedSkillReviewCount:number;requestedSkillIsRated:boolean} } | null };
   }>;
 };
-type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;skillCategory:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;pickupLocation?:string|null;destinationLocation?:string|null;tripDistanceKm?:number|null;perKilometreRate?:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];vehicle?:{make:string|null;model:string|null;year:string|null;colour:string|null;registration:string|null;passengerCapacity:string|null}|null;phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;workStartedAt:string|null;workEndedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
+type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;skillCategory:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;pickupLocation?:string|null;pickupLatitude?:number|null;pickupLongitude?:number|null;destinationLocation?:string|null;destinationLatitude?:number|null;destinationLongitude?:number|null;tripDistanceKm?:number|null;perKilometreRate?:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];vehicle?:{make:string|null;model:string|null;year:string|null;colour:string|null;registration:string|null;passengerCapacity:string|null}|null;phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;workStartedAt:string|null;workEndedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
 function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null {
   if (!request?.jobEngagement) return null;
   const engagement = request.jobEngagement;
@@ -92,7 +92,7 @@ function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null
     estimatedTotal: engagement.estimatedTotal == null ? null : Number(engagement.estimatedTotal),
     tripDistanceKm: engagement.tripDistanceKm == null ? null : Number(engagement.tripDistanceKm),
     perKilometreRate: engagement.perKilometreRate == null ? (selectedOffer?.perKilometreRateAtOffer == null ? null : Number(selectedOffer.perKilometreRateAtOffer)) : Number(engagement.perKilometreRate),
-    pickupLocation: request.pickupLocation ?? null, destinationLocation: request.destinationLocation ?? null,
+    pickupLocation: request.pickupLocation ?? null, pickupLatitude: request.pickupLatitude ?? null, pickupLongitude: request.pickupLongitude ?? null, destinationLocation: request.destinationLocation ?? null, destinationLatitude: request.destinationLatitude ?? request.latitude, destinationLongitude: request.destinationLongitude ?? request.longitude,
     estimatedHours: engagement.estimatedHours == null ? null : Number(engagement.estimatedHours),
     estimateNotes: engagement.estimateNotes ?? null,
     hourlyRate: selectedOffer?.hourlyRateAtOffer == null ? Number(engagement.hourlyRate) : Number(selectedOffer.hourlyRateAtOffer),
@@ -429,7 +429,11 @@ export function ProviderJobScreen(p: Props) {
           title: activeJourney.title,
           skillCategory: activeJourney.skillCategory ?? "",
           pickupLocation: activeJourney.pickupLocation ?? null,
+          pickupLatitude: activeJourney.pickupLatitude ?? null,
+          pickupLongitude: activeJourney.pickupLongitude ?? null,
           destinationLocation: activeJourney.destinationLocation ?? null,
+          destinationLatitude: activeJourney.destinationLatitude ?? activeJourney.latitude,
+          destinationLongitude: activeJourney.destinationLongitude ?? activeJourney.longitude,
           tripDistanceKm: activeJourney.tripDistanceKm == null ? null : Number(activeJourney.tripDistanceKm),
           perKilometreRate: engagement.perKilometreRate == null ? null : Number(engagement.perKilometreRate),
           isCancelled: activeJourney.status === "CANCELLED" || engagement.status === "CANCELLED",
@@ -637,6 +641,8 @@ export function ProviderJobScreen(p: Props) {
                 seekerArrivalConfirmedAt: engagement.seekerArrivalConfirmedAt ?? null,
                 assessmentStartedAt: engagement.assessmentStartedAt ?? null,
                 assessmentCompletedAt: engagement.assessmentCompletedAt ?? null,
+                workStartedAt: engagement.workStartedAt ?? null,
+                workEndedAt: engagement.workEndedAt ?? null,
                 completionSubmissions: engagement.completionSubmissions ?? [],
                 engagementStatus: engagement.status ?? "ASSESSMENT_PENDING",
                 paymentStatus: engagement.paymentStatus ?? "UNPAID",
@@ -2349,7 +2355,8 @@ export function ProviderJobScreen(p: Props) {
         </View>
         {requestImageAssets.length < 5 ? <Secondary label={uploadingRequestImages ? "Uploading images..." : "＋ Add related images"} onPress={() => void pickRequestImages()} disabled={uploadingRequestImages || busy} /> : <Text style={s.helper}>Maximum of 5 images added.</Text>}
 
-        {isDrivingRequest ? <View style={{ marginTop: 12 }}>
+        {isDrivingRequest ? <View style={{ marginTop: 12, backgroundColor: "#E8EDE9", padding: 10 }}>
+          {pickupCoordinates ? <MapPinPicker latitude={pickupCoordinates.latitude} longitude={pickupCoordinates.longitude} selectedLatitude={pickupCoordinates.latitude} selectedLongitude={pickupCoordinates.longitude} onSelect={() => undefined} readOnly showCoordinates={false} /> : requestLatitude != null && requestLongitude != null ? <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={null} selectedLongitude={null} onSelect={() => undefined} readOnly showCoordinates={false} showCenterMarker /> : <View style={{ height: 180, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#53665B", fontWeight: "800" }}>Loading Google Maps pickup view…</Text></View>}
           <Text style={s.label}>Pickup address</Text>
           <TextInput value={pickupSearch} onChangeText={(value) => { setPickupSearch(value); setPickupCoordinates(null); setPickupAddress(""); }} placeholder={locationBusy && !pickupCoordinates ? "Getting your current location..." : "Search for a pickup address"} style={s.input}/>
           <Secondary label={locationBusy ? "Getting current location..." : "Use my current location"} onPress={() => void useCurrentPickupLocation()} disabled={locationBusy} />
@@ -2987,8 +2994,12 @@ export function ProviderJobScreen(p: Props) {
             <Text style={{ color: "#34483D", fontSize: 20, fontWeight: "700" }}>×</Text>
           </Pressable>
         </View>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-          <View style={{ backgroundColor: "#123F32", borderRadius: 24, padding: 21, marginTop: 5, overflow: "hidden" }}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 0, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+          {journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" && !journeyScreen.isCancelled && journeyScreen.engagementStatus !== "COMPLETED" && journeyScreen.pickupLatitude != null && journeyScreen.pickupLongitude != null && journeyScreen.destinationLatitude != null && journeyScreen.destinationLongitude != null ? <View style={{ backgroundColor: "#E8EDE9", paddingBottom: 10 }}>
+            <MapPinPicker latitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLatitude : journeyScreen.pickupLatitude} longitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLongitude : journeyScreen.pickupLongitude} selectedLatitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLatitude : journeyScreen.pickupLatitude} selectedLongitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLongitude : journeyScreen.pickupLongitude} onSelect={() => undefined} readOnly liveLatitude={journeyScreen.liveLatitude} liveLongitude={journeyScreen.liveLongitude} />
+            <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>{journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? "LIVE TRIP MAP · DRIVER TO DESTINATION" : "LIVE PICKUP MAP · DRIVER TO YOU"}</Text><Text style={{ color: "#53665B", fontSize: 11, marginTop: 3 }}>{journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null ? "Driver location refreshes automatically while the trip is active." : "Waiting for the Driver's live location."}</Text></View>
+          </View> : null}
+          <View style={{ marginHorizontal: 16, backgroundColor: "#123F32", borderRadius: 24, padding: 21, marginTop: 5, overflow: "hidden" }}>
             <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.13)", borderRadius: 30, paddingHorizontal: 11, paddingVertical: 7 }}>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: journeyScreen?.isCancelled ? "#FFB4AE" : "#9DE0B8", marginRight: 8 }} />
               <Text style={{ color: journeyScreen?.isCancelled ? "#FFD6D2" : "#D9F2E3", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>{journeyScreen?.isCancelled ? "SERVICE CANCELLED" : journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? journeyScreen.engagementStatus === "COMPLETED" ? "TRIP COMPLETED" : journeyScreen.engagementStatus === "IN_PROGRESS" ? "TRIP IN PROGRESS" : journeyScreen.seekerArrivalConfirmedAt ? "PICKUP CONFIRMED" : journeyScreen.providerArrivedAt ? "DRIVER AT PICKUP" : journeyScreen.providerEnRouteAt ? "DRIVER ON THE WAY" : "TRIP CONFIRMED" : journeyScreen?.engagementStatus === "IN_PROGRESS" ? "SERVICE IN PROGRESS" : journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? "AWAITING YOUR REVIEW" : journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? "ACTION REQUIRED" : journeyScreen?.engagementStatus === "ASSESSMENT_PENDING" && journeyScreen?.assessmentCompletedAt ? "ESTIMATE PENDING" : journeyScreen?.engagementStatus === "ESTIMATE_APPROVED" ? "ESTIMATE APPROVED" : journeyScreen?.assessmentRequired === false && journeyScreen?.providerArrivedAt ? journeyScreen.seekerArrivalConfirmedAt ? "PROVIDER READY" : "READINESS AWAITING CONFIRMATION" : journeyScreen?.assessmentCompletedAt ? "ASSESSMENT COMPLETE" : journeyScreen?.assessmentStartedAt ? "ASSESSMENT UNDERWAY" : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "PROVIDER READY" : "PROVIDER ARRIVED" : journeyScreen?.providerEnRouteAt ? "PROVIDER ON THE WAY" : "PROVIDER SELECTED"}</Text>
@@ -3008,7 +3019,7 @@ export function ProviderJobScreen(p: Props) {
 
 
 
-          {journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" && !journeyScreen.isCancelled ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 20, padding: 17, marginTop: 14, borderWidth: 1, borderColor: "#E2EAE5" }}>
+          {journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" && !journeyScreen.isCancelled ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 0, padding: 17, marginTop: 0, borderWidth: 0, borderColor: "#E2EAE5" }}>
             <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>YOUR TRIP</Text>
             <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", marginTop: 12 }}>PICKUP</Text>
             <Text style={{ color: "#172820", fontSize: 13, fontWeight: "800", marginTop: 4 }}>{journeyScreen.pickupLocation || "Pickup address unavailable"}</Text>
@@ -3021,7 +3032,7 @@ export function ProviderJobScreen(p: Props) {
             </View>
           </View> : null}
 
-          {!journeyScreen?.isCancelled ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 20, padding: 17, marginTop: 14, borderWidth: 1, borderColor: "#E2EAE5" }}>
+          {!journeyScreen?.isCancelled ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 0, padding: 17, marginTop: 0, borderWidth: 0, borderColor: "#E2EAE5" }}>
             <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>YOUR SELECTED PROVIDER</Text>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 14 }}>
               <View style={{ width: 54, height: 54, borderRadius: 18, backgroundColor: "#E5F1E9", alignItems: "center", justifyContent: "center" }}>
