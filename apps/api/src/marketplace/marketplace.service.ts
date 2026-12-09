@@ -519,7 +519,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     return {
       ...profile,
       skillCategories: activeSkillCategories,
-      skillRates: approvedSkills.map((skill) => ({ category: skill.category, hourlyRate: skill.hourlyRate })),
+      skillRates: approvedSkills.map((skill) => ({ category: skill.category, hourlyRate: skill.hourlyRate, perKilometreRate: skill.perKilometreRate })),
       ratings: {
         overall: overall == null ? 5 : Number(overall.toFixed(1)),
         overallReviewCount: overallCount,
