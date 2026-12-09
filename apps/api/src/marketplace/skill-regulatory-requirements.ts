@@ -108,3 +108,12 @@ export function hasExpiredSkillEvidence(details: unknown, now = new Date()): boo
     && String((item as Record<string, unknown>).expiryDate) !== ""
     && String((item as Record<string, unknown>).expiryDate) < today);
 }
+
+export function isPassengerEHailingSkill(details: unknown): boolean {
+  return Boolean(details && typeof details === "object" && !Array.isArray(details)
+    && (details as Record<string, unknown>).drivingServiceType === "PASSENGER_E_HAILING");
+}
+
+export function isAnySkillEHailingPlatformRegistered(): boolean {
+  return process.env.ANYSKILL_NPTR_REGISTERED?.trim().toLocaleLowerCase() === "true";
+}
