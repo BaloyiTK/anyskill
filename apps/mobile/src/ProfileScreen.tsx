@@ -724,7 +724,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                       <Text style={styles.fieldLabel}>Expiry date (required)</Text>
                       <DatePickerField value={qualification.expiryDate ?? ""} onChange={(value) => updateQualification(selectedSkillIndex, qIndex, { expiryDate: value })} />
                       {qualificationExpiryMessage(skill, qualification.expiryDate) ? <Text style={[styles.drawerReadMuted, { color: "#B33B3B" }]}>{qualificationExpiryMessage(skill, qualification.expiryDate)}</Text> : null}
-                    </> : <Text style={styles.drawerReadMuted}>No expiry date declared. The administrator will verify this against the uploaded document.</Text>
+                    </> : <Text style={styles.drawerReadMuted}>No expiry date declared. The administrator will verify this against the uploaded document.</Text>}
                     <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: (skill.licencesQualifications ?? []).filter((_, itemIndex) => itemIndex !== qIndex) })}><Text style={styles.skillRemove}>Remove qualification</Text></Pressable>
                   </>}
                 </View>) : <Text style={styles.drawerReadMuted}>No qualifications or licences added.</Text>}
