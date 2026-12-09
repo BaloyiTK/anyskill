@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { OnboardingService } from "../dist/onboarding/onboarding.service.js";
+import { getSkillRegulatoryReview } from "../dist/marketplace/skill-regulatory-requirements.js";
 
 function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMarketplaceMode = null, seekerRoleStatus = "NOT_REQUESTED", providerRoleStatus = "PENDING", skillExists = true, assessmentRequired = true, skillCategory = "electrician", staffMembers = [{ userId: "reviewer-1" }] } = {}) {
   const events = [];
@@ -275,4 +276,17 @@ test("Driving skills are configured without job assessment even if a client requ
   const created = events.find((event) => Array.isArray(event) && event[0] === "skill-created");
   assert.ok(created, "the Driving skill should be persisted");
   assert.equal(created[1].assessmentRequired, false);
+});
+
+
+test("regulated skills expose scope-specific review requirements", () => {
+  const electrical = getSkillRegulatoryReview("Electrical");
+  assert.equal(electrical.reviewRequired, true);
+  assert.match(electrical.authority, /Employment and Labour/);
+  assert.ok(electrical.evidenceToCheck.length > 0);
+  const plumbing = getSkillRegulatoryReview("Plumbing");
+  assert.equal(plumbing.reviewRequired, true);
+  assert.match(plumbing.scopeNote, /not.*universal/i);
+  const cleaning = getSkillRegulatoryReview("Cleaning");
+  assert.equal(cleaning.reviewRequired, false);
 });
