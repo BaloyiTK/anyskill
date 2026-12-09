@@ -8,13 +8,14 @@ type AddressSuggestion = { placeId: string; label: string };
 type PlaceAddressDetails = { placeId: string; label: string; street: string; houseNumber: string; suburb: string; city: string; province: string; country: string; postcode: string; latitude: number; longitude: number };
 import { ActivityIndicator, Alert, Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
+import { VEHICLE_CATALOGUE } from "./vehicle-catalogue";
 
 type Section = "Profile" | "Verification" | "Skills" | "Portfolio" | "Submit";
 type AccountType = "INDIVIDUAL" | "BUSINESS";
 type MarketplaceRole = "SEEKER" | "PROVIDER";
 type Qualification = { name: string; attachmentUrl: string; attachmentName?: string; expiryDate?: string };
 type SkillPortfolio = { title: string; description: string; links: string[]; imageUrls: string[]; linkTitle?: string; linkUrl?: string; imagePreviews?: string[] };
-type SkillEntry = { category: string; description: string; yearsOfExperience: string; hourlyRate: string; assessmentRequired: boolean; drivingServiceType?: "PASSENGER_E_HAILING" | "DELIVERY" | "OTHER" | ""; vehicleMake?: string; vehicleModel?: string; vehicleYear?: string; vehicleRegistration?: string; passengerCapacity?: string; regulatoryReview?: { reviewRequired: boolean; authority: string; scopeNote: string; evidenceToCheck: string[] }; licencesQualifications: Qualification[]; portfolio: SkillPortfolio[] };
+type SkillEntry = { category: string; description: string; yearsOfExperience: string; hourlyRate: string; assessmentRequired: boolean; drivingServiceType?: "PASSENGER_E_HAILING" | "DELIVERY" | "OTHER" | ""; vehicleMake?: string; vehicleModel?: string; vehicleYear?: string; vehicleColour?: string; vehicleRegistration?: string; passengerCapacity?: string; regulatoryReview?: { reviewRequired: boolean; authority: string; scopeNote: string; evidenceToCheck: string[] }; licencesQualifications: Qualification[]; portfolio: SkillPortfolio[] };
 type Payload = {
   profile: Record<string, string> & { marketplaceRoles?: MarketplaceRole[] };
   skills: SkillEntry[];
@@ -35,7 +36,7 @@ type Payload = {
 };
 
 const empty: Payload = { profile: {}, skills: [], portfolio: [], percentage: 0, sections: { profile: false, skills: false, portfolio: false } };
-const emptySkill = (): SkillEntry => ({ category: "", description: "", yearsOfExperience: "", hourlyRate: "", assessmentRequired: true, drivingServiceType: "", vehicleMake: "", vehicleModel: "", vehicleYear: "", vehicleRegistration: "", passengerCapacity: "", licencesQualifications: [], portfolio: [] });
+const emptySkill = (): SkillEntry => ({ category: "", description: "", yearsOfExperience: "", hourlyRate: "", assessmentRequired: true, drivingServiceType: "", vehicleMake: "", vehicleModel: "", vehicleYear: "", vehicleColour: "", vehicleRegistration: "", passengerCapacity: "", licencesQualifications: [], portfolio: [] });
 const SKILL_CATALOGUE = ["Accounting", "Automotive Repair", "Beauty Therapy", "Carpentry", "Cleaning", "Driving", "Electrical", "Graphic Design", "Hairdressing", "Landscaping", "Painting", "Photography", "Plumbing", "Software Development", "Tutoring", "Web Development"];
 const regulatoryReviewForCategory = (category: string, details?: { drivingServiceType?: string }): SkillEntry["regulatoryReview"] => {
   const value = category.trim().toLocaleLowerCase();
@@ -143,6 +144,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
   const homeAddressSessionToken = useRef(Crypto.randomUUID().replaceAll("-", ""));
   const [skills, setSkills] = useState<SkillEntry[]>([emptySkill()]);
+  const [vehiclePicker, setVehiclePicker] = useState<"make" | "model" | "colour" | null>(null);
+  const [vehicleSearch, setVehicleSearch] = useState("");
   const [skillSearch, setSkillSearch] = useState("");
   const [selectedSkillIndex, setSelectedSkillIndex] = useState(0);
   const [busy, setBusy] = useState(true);
@@ -191,7 +194,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       setContactJobTitle(profile.contactJobTitle ?? ""); setContactEmail(profile.contactEmail ?? ""); setContactPhone(profile.contactPhone ?? "");
       setHomeLatitude(home?.homeLatitude == null ? "" : String(home.homeLatitude));
       setHomeLongitude(home?.homeLongitude == null ? "" : String(home.homeLongitude));
-      const restored: SkillEntry[] = Array.isArray(result.skills) ? (result.skills as unknown[]).map((item: any): SkillEntry => ({ category: String(item?.category ?? ""), description: String(item?.description ?? ""), yearsOfExperience: String(item?.yearsOfExperience ?? ""), hourlyRate: String(item?.hourlyRate ?? ""), assessmentRequired: item?.assessmentRequired === false || String(item?.category ?? "").trim().toLocaleLowerCase() === "driving" ? false : true, drivingServiceType: item?.drivingServiceType === "PASSENGER_E_HAILING" || item?.drivingServiceType === "DELIVERY" || item?.drivingServiceType === "OTHER" ? item.drivingServiceType : "", vehicleMake: String(item?.vehicleMake ?? ""), vehicleModel: String(item?.vehicleModel ?? ""), vehicleYear: String(item?.vehicleYear ?? ""), vehicleRegistration: String(item?.vehicleRegistration ?? ""), passengerCapacity: String(item?.passengerCapacity ?? ""), regulatoryReview: item?.regulatoryReview && typeof item.regulatoryReview === "object" ? item.regulatoryReview : undefined, licencesQualifications: Array.isArray(item?.licencesQualifications) ? item.licencesQualifications.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.attachmentUrl ?? q?.url ?? ""), expiryDate: String(q?.expiryDate ?? "") })) : Array.isArray(item?.supportingDocuments) ? item.supportingDocuments.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.url ?? ""), expiryDate: String(q?.expiryDate ?? "") })) : [], portfolio: Array.isArray(item?.portfolio) ? item.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: Array.isArray(v?.links) ? v.links.map(String) : [], imageUrls: Array.isArray(v?.imageUrls) ? v.imageUrls.map(String) : [], linkTitle: String(v?.linkTitle ?? ""), linkUrl: String(v?.linkUrl ?? "") })) : [] })) : [];
+      const restored: SkillEntry[] = Array.isArray(result.skills) ? (result.skills as unknown[]).map((item: any): SkillEntry => ({ category: String(item?.category ?? ""), description: String(item?.description ?? ""), yearsOfExperience: String(item?.yearsOfExperience ?? ""), hourlyRate: String(item?.hourlyRate ?? ""), assessmentRequired: item?.assessmentRequired === false || String(item?.category ?? "").trim().toLocaleLowerCase() === "driving" ? false : true, drivingServiceType: item?.drivingServiceType === "PASSENGER_E_HAILING" || item?.drivingServiceType === "DELIVERY" || item?.drivingServiceType === "OTHER" ? item.drivingServiceType : "", vehicleMake: String(item?.vehicleMake ?? ""), vehicleModel: String(item?.vehicleModel ?? ""), vehicleYear: String(item?.vehicleYear ?? ""), vehicleColour: String(item?.vehicleColour ?? ""), vehicleRegistration: String(item?.vehicleRegistration ?? ""), passengerCapacity: String(item?.passengerCapacity ?? ""), regulatoryReview: item?.regulatoryReview && typeof item.regulatoryReview === "object" ? item.regulatoryReview : undefined, licencesQualifications: Array.isArray(item?.licencesQualifications) ? item.licencesQualifications.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.attachmentUrl ?? q?.url ?? ""), expiryDate: String(q?.expiryDate ?? "") })) : Array.isArray(item?.supportingDocuments) ? item.supportingDocuments.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.url ?? ""), expiryDate: String(q?.expiryDate ?? "") })) : [], portfolio: Array.isArray(item?.portfolio) ? item.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: Array.isArray(v?.links) ? v.links.map(String) : [], imageUrls: Array.isArray(v?.imageUrls) ? v.imageUrls.map(String) : [], linkTitle: String(v?.linkTitle ?? ""), linkUrl: String(v?.linkUrl ?? "") })) : [] })) : [];
       if (Array.isArray(result.portfolio) && result.portfolio.length) {
         const legacyPortfolio = result.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: [], imageUrls: [] }));
         const firstRestoredSkill = restored[0];
@@ -954,12 +957,50 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               ])}>
                 <Text style={st.selectText}>{skill.drivingServiceType === "PASSENGER_E_HAILING" ? "Passenger / e-hailing" : skill.drivingServiceType === "DELIVERY" ? "Delivery" : skill.drivingServiceType === "OTHER" ? "Other driving" : "Choose service type"}</Text>
               </Pressable>
-              {Field("Vehicle make", skill.vehicleMake ?? "", (value) => updateSkill({ vehicleMake: value }))}
-              {Field("Vehicle model", skill.vehicleModel ?? "", (value) => updateSkill({ vehicleModel: value }))}
-              {Field("Vehicle year", skill.vehicleYear ?? "", (value) => updateSkill({ vehicleYear: value }))}
+              <Text style={st.label}>Vehicle make</Text>
+              <Pressable style={st.selectInput} onPress={() => { setVehiclePicker(vehiclePicker === "make" ? null : "make"); setVehicleSearch(""); }}>
+                <Text style={st.selectText}>{skill.vehicleMake || "Select vehicle make"}</Text>
+              </Pressable>
+              {vehiclePicker === "make" ? <View style={st.optionPanel}>
+                <TextInput value={vehicleSearch} onChangeText={setVehicleSearch} placeholder="Search all makes..." placeholderTextColor="#93A099" style={st.searchInput}/>
+                <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                  {VEHICLE_CATALOGUE.makes.filter((name) => name.toLowerCase().includes(vehicleSearch.trim().toLowerCase())).slice(0, 100).map((name) => <Pressable key={name} style={st.option} onPress={() => { updateSkill({ vehicleMake: name, vehicleModel: "" }); setVehiclePicker(null); setVehicleSearch(""); }}><Text style={st.optionText}>{name}</Text></Pressable>)}
+                  <Pressable style={st.option} onPress={() => { updateSkill({ vehicleMake: "Other", vehicleModel: "" }); setVehiclePicker(null); setVehicleSearch(""); }}><Text style={st.optionText}>Not listed — enter manually</Text></Pressable>
+                </ScrollView>
+              </View> : null}
+              {skill.vehicleMake === "Other" ? Field("Enter vehicle make", "", (value) => updateSkill({ vehicleMake: value || "Other" })) : null}
+              <Text style={st.label}>Vehicle model</Text>
+              <Pressable style={st.selectInput} disabled={!skill.vehicleMake} onPress={() => { setVehiclePicker(vehiclePicker === "model" ? null : "model"); setVehicleSearch(""); }}>
+                <Text style={[st.selectText, !skill.vehicleMake && { color: colors.muted }]}>{skill.vehicleModel || (skill.vehicleMake ? "Select vehicle model" : "Select a make first")}</Text>
+              </Pressable>
+              {vehiclePicker === "model" ? <View style={st.optionPanel}>
+                <TextInput value={vehicleSearch} onChangeText={setVehicleSearch} placeholder="Search models for this make..." placeholderTextColor="#93A099" style={st.searchInput}/>
+                <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                  {(VEHICLE_CATALOGUE.modelsByMake[skill.vehicleMake as keyof typeof VEHICLE_CATALOGUE.modelsByMake] ?? []).filter((name) => name.toLowerCase().includes(vehicleSearch.trim().toLowerCase())).slice(0, 100).map((name) => <Pressable key={name} style={st.option} onPress={() => { updateSkill({ vehicleModel: name }); setVehiclePicker(null); setVehicleSearch(""); }}><Text style={st.optionText}>{name}</Text></Pressable>)}
+                  <Pressable style={st.option} onPress={() => { updateSkill({ vehicleModel: "Other" }); setVehiclePicker(null); setVehicleSearch(""); }}><Text style={st.optionText}>Not listed — enter manually</Text></Pressable>
+                </ScrollView>
+              </View> : null}
+              {skill.vehicleModel === "Other" ? Field("Enter vehicle model", "", (value) => updateSkill({ vehicleModel: value || "Other" })) : null}
+              <Text style={st.label}>Vehicle year</Text>
+              <Pressable style={st.selectInput} onPress={() => { setVehiclePicker(vehiclePicker === "year" as never ? null : null); Alert.alert("Vehicle year", "Choose a model year from 2010 to 2026.", Array.from({ length: new Date().getFullYear() - 2009 }, (_, index) => String(new Date().getFullYear() - index)).map((year) => ({ text: year, onPress: () => updateSkill({ vehicleYear: year }) })).concat([{ text: "Cancel", style: "cancel" as const }])) ; }}>
+                <Text style={st.selectText}>{skill.vehicleYear || "Select year (2010–2026)"}</Text>
+              </Pressable>
+              <Text style={st.label}>Vehicle colour</Text>
+              <Pressable style={[st.selectInput, { flexDirection: "row", alignItems: "center", gap: 10 }]} onPress={() => { setVehiclePicker(vehiclePicker === "colour" ? null : "colour"); setVehicleSearch(""); }}>
+                <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: ({"White":"#FFFFFF","Black":"#111111","Silver":"#C0C0C0","Grey":"#808080","Red":"#D32F2F","Blue":"#1565C0","Brown":"#795548","Beige":"#D8C3A5","Green":"#2E7D32","Yellow":"#FDD835","Orange":"#EF6C00","Gold":"#D4AF37","Maroon":"#800000","Purple":"#7B1FA2"} as Record<string,string>)[skill.vehicleColour ?? ""] ?? "#E5E7EB", borderWidth: 1, borderColor: "#AAB4C0" }}/>
+                <Text style={st.selectText}>{skill.vehicleColour || "Select vehicle colour"}</Text>
+              </Pressable>
+              {vehiclePicker === "colour" ? <View style={st.optionPanel}>
+                {["White","Black","Silver","Grey","Red","Blue","Brown","Beige","Green","Yellow","Orange","Gold","Maroon","Purple","Other"].map((name) => {
+                  const swatch = ({"White":"#FFFFFF","Black":"#111111","Silver":"#C0C0C0","Grey":"#808080","Red":"#D32F2F","Blue":"#1565C0","Brown":"#795548","Beige":"#D8C3A5","Green":"#2E7D32","Yellow":"#FDD835","Orange":"#EF6C00","Gold":"#D4AF37","Maroon":"#800000","Purple":"#7B1FA2"} as Record<string,string>)[name] ?? "#E5E7EB";
+                  return <Pressable key={name} style={[st.option, { flexDirection: "row", alignItems: "center", gap: 10 }]} onPress={() => { updateSkill({ vehicleColour: name }); setVehiclePicker(null); }}>
+                    <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: swatch, borderWidth: 1, borderColor: "#AAB4C0" }}/><Text style={st.optionText}>{name}</Text>
+                  </Pressable>;
+                })}
+              </View> : null}
               {Field("Vehicle registration number", skill.vehicleRegistration ?? "", (value) => updateSkill({ vehicleRegistration: value }))}
               {skill.drivingServiceType === "PASSENGER_E_HAILING" ? Field("Passenger capacity (excluding driver)", skill.passengerCapacity ?? "", (value) => updateSkill({ passengerCapacity: value })) : null}
-              <Text style={st.help}>Attach the relevant driver, permit and vehicle documents in Licences & qualifications below. The exact requirements depend on the service and vehicle class.</Text>
+              <Text style={st.help}>Vehicle catalogue includes global make/model data; availability may differ in South Africa. Use manual entry if your vehicle is not listed. Select a model year from 2010 onward. Attach the relevant driver, permit and vehicle documents in Licences & qualifications below. The exact requirements depend on the service and vehicle class.</Text>
             </View> : null}
             <View style={st.card}>
               <View style={st.inlineFields}><Text style={st.sectionHeading}>Your skills</Text>{skills.length > 1 ? <Pressable onPress={() => { setSkills((all) => all.filter((_, index) => index !== selectedSkillIndex)); setSelectedSkillIndex(Math.max(0, selectedSkillIndex - 1)); }}><Text style={st.error}>Remove skill</Text></Pressable> : null}</View>
