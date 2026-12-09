@@ -10,7 +10,7 @@ import { apiRequest, authenticatedImageSource } from "./api";
 type Section = "Profile" | "Verification" | "Skills" | "Portfolio" | "Submit";
 type AccountType = "INDIVIDUAL" | "BUSINESS";
 type MarketplaceRole = "SEEKER" | "PROVIDER";
-type Qualification = { name: string; attachmentUrl: string; attachmentName?: string };
+type Qualification = { name: string; attachmentUrl: string; attachmentName?: string; expiryDate?: string };
 type SkillPortfolio = { title: string; description: string; links: string[]; imageUrls: string[]; linkTitle?: string; linkUrl?: string; imagePreviews?: string[] };
 type SkillEntry = { category: string; description: string; yearsOfExperience: string; hourlyRate: string; assessmentRequired: boolean; regulatoryReview?: { reviewRequired: boolean; authority: string; scopeNote: string; evidenceToCheck: string[] }; licencesQualifications: Qualification[]; portfolio: SkillPortfolio[] };
 type Payload = {
@@ -844,6 +844,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               <Text style={st.help}>Add each qualification separately and attach its supporting document.</Text>
               {skill.licencesQualifications.map((qualification, index) => <View key={`qualification-${selectedSkillIndex}-${index}`} style={st.evidenceCard}>
                 {Field("Qualification name", qualification.name, (value) => updateSkill({ licencesQualifications: skill.licencesQualifications.map((item, i) => i === index ? { ...item, name: value } : item) }))}
+                {Field("Expiry date (if applicable)", qualification.expiryDate ?? "", (value) => updateSkill({ licencesQualifications: skill.licencesQualifications.map((item, i) => i === index ? { ...item, expiryDate: value } : item) }))}
                 <Pressable disabled={busy} style={st.uploadTile} onPress={() => void uploadSkillEvidence("PROVIDER_QUALIFICATION", (assetId, fileName) => updateSkill({ licencesQualifications: skill.licencesQualifications.map((item, i) => i === index ? { ...item, attachmentUrl: assetId, attachmentName: fileName } : item) }))}>
                   <Text style={st.uploadTileIcon}>↥</Text><View style={st.uploadTileCopy}><Text style={st.uploadTileTitle}>{qualification.attachmentUrl ? "Replace attachment" : "Attach document"}</Text><Text style={st.uploadTileHint}>{qualification.attachmentName ?? (qualification.attachmentUrl ? "Uploaded securely" : "Choose an image from your device")}</Text></View>
                   <Text style={st.uploadTileAction}>{qualification.attachmentUrl ? "Change" : "Browse files"}</Text>
