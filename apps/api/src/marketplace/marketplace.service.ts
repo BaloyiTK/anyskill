@@ -1657,7 +1657,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       select: {
         id: true, requestId: true, createdAt: true,
         hourlyRateAtOffer: true, perKilometreRateAtOffer: true, assessmentFeeAtOffer: true, assessmentRequiredAtOffer: true,
-        request: { select: { id: true, title: true, skillCategory: true, location: true } },
+        request: { select: { id: true, title: true, skillCategory: true, location: true, pickupLocation: true, destinationLocation: true, tripDistanceKm: true } },
       },
     });
   }
@@ -1674,6 +1674,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         request: {
           select: {
             id: true, title: true, skillCategory: true, description: true, location: true, latitude: true, longitude: true,
+            pickupLocation: true, pickupLatitude: true, pickupLongitude: true, destinationLocation: true, destinationLatitude: true, destinationLongitude: true, tripDistanceKm: true,
             instructions: true, preferredStartAt: true, deliveryMode: true,
             seeker: { select: { phone: true, identityVerification: true, onboardingDraft: { select: { profile: true } } } },
           },
