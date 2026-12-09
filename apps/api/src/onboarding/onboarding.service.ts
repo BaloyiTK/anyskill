@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { MarketplaceRoleStatus, Prisma, ProviderApplicationStatus, RegistrationMode } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
 import { MailService } from "../mail/mail.service";
+import { getSkillRegulatoryReview } from "../marketplace/skill-regulatory-requirements";
 
 type SectionInput = { profile?: Record<string, unknown>; skills?: unknown[]; portfolio?: unknown[] };
 
@@ -139,7 +140,8 @@ export class OnboardingService {
     const skills: unknown[] = [
       ...draftSkills.map((skill: any) => {
         const saved = persistedSkillByCategory.get(String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA"));
-        return { ...skill, hourlyRate: skill?.hourlyRate ?? (saved?.hourlyRate == null ? "" : String(saved.hourlyRate)), assessmentRequired: String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA") !== "driving", assessmentFee: "0" };
+        const category = String(skill?.category ?? "").trim();
+        return { ...skill, hourlyRate: skill?.hourlyRate ?? (saved?.hourlyRate == null ? "" : String(saved.hourlyRate)), assessmentRequired: category.toLocaleLowerCase("en-ZA") !== "driving", assessmentFee: "0", regulatoryReview: getSkillRegulatoryReview(category) };
       }),
       ...restoredProviderSkills.filter((skill) => !draftCategories.has(String(skill.category ?? "").trim().toLocaleLowerCase("en-ZA"))),
     ];
