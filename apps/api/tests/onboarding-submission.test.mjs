@@ -19,7 +19,7 @@ function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMar
       phoneDialCode: "+27",
       phone: "821234567",
     },
-    skills: [{ category: skillCategory, hourlyRate, assessmentRequired, ...(skillCategory === "Driving" ? { drivingServiceType: "OTHER", vehicleMake: "Toyota", vehicleModel: "Corolla", vehicleYear: "2018", vehicleRegistration: "ABC123GP", licencesQualifications: [{ name: "Driving licence", attachmentUrl: "asset-id" }] } : {}), portfolio: [{ title: "Completed installation" }] }],
+    skills: [{ category: skillCategory, hourlyRate, assessmentRequired, ...(skillCategory === "Driving" ? { drivingServiceType: "OTHER", vehicleMake: "Toyota", vehicleModel: "Corolla", vehicleYear: "2018", vehicleColour: "White", vehicleRegistration: "ABC123GP", licencesQualifications: [{ name: "Driving licence", attachmentUrl: "asset-id" }] } : {}), portfolio: [{ title: "Completed installation" }] }],
     portfolio: [],
     submittedAt: alreadySubmittedAt,
   };
@@ -278,6 +278,7 @@ test("Driving skills are configured without job assessment even if a client requ
   const created = events.find((event) => Array.isArray(event) && event[0] === "skill-created");
   assert.ok(created, "the Driving skill should be persisted");
   assert.equal(created[1].assessmentRequired, false);
+  assert.equal(created[1].details.vehicleColour, "White");
 });
 
 
