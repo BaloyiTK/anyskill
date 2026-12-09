@@ -56,23 +56,23 @@ export class CreateServiceRequestDto {
   @IsString() @MinLength(5) @MaxLength(500)
   pickupLocation?: string;
 
-  @ValidateIf((input: CreateServiceRequestDto) => input.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving")
+  @ValidateIf((input: CreateServiceRequestDto) => String(input.skillCategory ?? "").trim().toLocaleLowerCase("en-ZA") === "driving")
   @IsNumber({ maxDecimalPlaces: 7 }) @Min(-90) @Max(90)
   pickupLatitude?: number;
 
-  @ValidateIf((input: CreateServiceRequestDto) => input.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving")
+  @ValidateIf((input: CreateServiceRequestDto) => String(input.skillCategory ?? "").trim().toLocaleLowerCase("en-ZA") === "driving")
   @IsNumber({ maxDecimalPlaces: 7 }) @Min(-180) @Max(180)
   pickupLongitude?: number;
 
-  @ValidateIf((input: CreateServiceRequestDto) => input.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving")
+  @ValidateIf((input: CreateServiceRequestDto) => String(input.skillCategory ?? "").trim().toLocaleLowerCase("en-ZA") === "driving")
   @IsString() @MinLength(5) @MaxLength(500)
   destinationLocation?: string;
 
-  @ValidateIf((input: CreateServiceRequestDto) => input.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving")
+  @ValidateIf((input: CreateServiceRequestDto) => String(input.skillCategory ?? "").trim().toLocaleLowerCase("en-ZA") === "driving")
   @IsNumber({ maxDecimalPlaces: 7 }) @Min(-90) @Max(90)
   destinationLatitude?: number;
 
-  @ValidateIf((input: CreateServiceRequestDto) => input.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving")
+  @ValidateIf((input: CreateServiceRequestDto) => String(input.skillCategory ?? "").trim().toLocaleLowerCase("en-ZA") === "driving")
   @IsNumber({ maxDecimalPlaces: 7 }) @Min(-180) @Max(180)
   destinationLongitude?: number;
 
