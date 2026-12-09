@@ -2250,9 +2250,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
   async startWork(providerId: string, requestId: string) {
     return this.prisma.$transaction(async (tx) => {
-      const job = await tx.jobEngagement.findUnique({ where: { requestId } });
+      const job = await tx.jobEngagement.findUnique({ where: { requestId }, include: { request: { select: { skillCategory: true } } } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.providerId || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can start this job.");
+      const drivingTrip = normalise(job.request.skillCategory) === "driving";
+      if (drivingTrip && (!job.providerArrivedAt || !job.seekerArrivalConfirmedAt)) {
+        throw new ConflictException("The Driver must arrive at the pickup address and receive the Seeker’s confirmation before starting the trip.");
+      }
       const noAssessmentStart = job.status === "ASSESSMENT_PENDING"
         && job.assessmentRequired === false
         && !!job.providerArrivedAt
