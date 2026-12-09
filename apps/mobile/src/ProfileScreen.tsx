@@ -12,6 +12,7 @@ type ProfileSkill = {
   description?: string;
   yearsOfExperience?: string | number;
   hourlyRate?: string | number | null;
+  perKilometreRate?: string | number | null;
   assessmentRequired?: boolean;
   assessmentFee?: string | number | null;
   licencesQualifications?: Array<{ name: string; attachmentUrl: string; attachmentName?: string }>;
@@ -238,7 +239,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const addSkill = (category: string) => {
     const normalized = category.trim();
     if (!normalized || skillDraft.length >= 5 || skillDraft.some((skill) => skill.category?.trim().toLowerCase() === normalized.toLowerCase())) return;
-    setSkillDraft((current) => [...current, { category: normalized, description: "", yearsOfExperience: "", hourlyRate: "", assessmentRequired: true, assessmentFee: "0", licencesQualifications: [], portfolio: [] }]);
+    setSkillDraft((current) => [...current, { category: normalized, description: "", yearsOfExperience: "", hourlyRate: "", perKilometreRate: "", assessmentRequired: true, assessmentFee: "0", licencesQualifications: [], portfolio: [] }]);
     setSkillSearch(""); setSkillError("");
   };
   const cleanedSkillDraft = () => skillDraft.map((skill) => ({
@@ -357,7 +358,8 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       { id: "skills", title: "Skills & Portfolio", summary: `${skillNames.length} skills · ${approvedSkillCount} approved · ${pendingSkillCount} pending · ${rejectedSkillCount} rejected`, detail: skillNames.length ? skills.map((skill) => {
         const review = profile?.skillReviewStatuses?.find((item) => item.category.trim().toLowerCase() === skill.category.trim().toLowerCase());
         const parts = [`${skill.category} — ${statusLabel(review?.status ?? "NOT_SUBMITTED")}`];
-        if (skill.hourlyRate != null && String(skill.hourlyRate).trim()) parts.push(`Rate: R${skill.hourlyRate}/hour`);
+        if (skill.category.trim().toLocaleLowerCase() === "driving" && skill.perKilometreRate != null && String(skill.perKilometreRate).trim()) parts.push(`Rate: R${skill.perKilometreRate}/km`);
+        else if (skill.hourlyRate != null && String(skill.hourlyRate).trim()) parts.push(`Rate: R${skill.hourlyRate}/hour`);
         parts.push("Assessment required · no additional fee");
         if (skill.yearsOfExperience) parts.push(`Experience: ${skill.yearsOfExperience}`);
         if (skill.description) parts.push(skill.description);
@@ -642,12 +644,18 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                 {review?.decisionReason ? <View style={styles.reviewFeedback}><Text style={styles.reviewFeedbackTitle}>Reviewer feedback</Text><Text style={styles.reviewFeedbackText}>{review.decisionReason}</Text></View> : null}
                 <Text style={styles.fieldLabel}>Skill description</Text>
                 {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.description || "Not provided"}</Text> : <TextInput value={skill.description ?? ""} onChangeText={(value) => updateSkill(selectedSkillIndex, { description: value })} placeholder="Describe the work you can do" placeholderTextColor="#82949A" style={[styles.skillSearchInput, styles.skillMultiline]} multiline/>}
-                <Text style={styles.fieldLabel}>Hourly rate (ZAR)</Text>
-                {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.hourlyRate != null && String(skill.hourlyRate).trim() ? `R${skill.hourlyRate} / hour` : "Not configured"}</Text> : <TextInput value={String(skill.hourlyRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
-                <Text style={styles.drawerReadMuted}>This rate applies only to {skill.category} and is used as the default when you send an offer.</Text>
-                <Text style={styles.fieldLabel}>Assessment</Text>
-                <Text style={styles.drawerReadValue}>Included at no additional charge</Text>
-                <Text style={styles.drawerReadMuted}>The Provider assesses the work, confirms the scope and submits estimated hours and the final price for your approval. No call-out or assessment fee applies.</Text>
+                {skill.category.trim().toLocaleLowerCase() === "driving" ? <>
+                  <Text style={styles.fieldLabel}>Rate per kilometre (ZAR)</Text>
+                  {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.perKilometreRate != null && String(skill.perKilometreRate).trim() ? `R${skill.perKilometreRate} / km` : "Not configured"}</Text> : <TextInput value={String(skill.perKilometreRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { perKilometreRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 8.50" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
+                  <Text style={styles.drawerReadMuted}>Your rate is multiplied by the Google Maps trip distance.</Text>
+                </> : <>
+                  <Text style={styles.fieldLabel}>Hourly rate (ZAR)</Text>
+                  {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.hourlyRate != null && String(skill.hourlyRate).trim() ? `R${skill.hourlyRate} / hour` : "Not configured"}</Text> : <TextInput value={String(skill.hourlyRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
+                  <Text style={styles.drawerReadMuted}>This rate applies only to {skill.category} and is used as the default when you send an offer.</Text>
+                  <Text style={styles.fieldLabel}>Assessment</Text>
+                  <Text style={styles.drawerReadValue}>Included at no additional charge</Text>
+                  <Text style={styles.drawerReadMuted}>The Provider assesses the work, confirms the scope and submits estimated hours and the final price for your approval. No call-out or assessment fee applies.</Text>
+                </>}
                 <Text style={styles.fieldLabel}>Years of experience</Text>
                 {isReadOnly ? <Text style={styles.drawerReadValue}>{String(skill.yearsOfExperience || "Not provided")}</Text> : <TextInput value={String(skill.yearsOfExperience ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { yearsOfExperience: value })} placeholder="e.g. 3 years" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>}
                 <View style={styles.subsectionHeader}><Text style={styles.subsectionTitle}>Qualifications & licences</Text>{!isReadOnly ? <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: [...(skill.licencesQualifications ?? []), { name: "", attachmentUrl: "" }] })}><Text style={styles.inlineAdd}>＋ Add</Text></Pressable> : null}</View>
@@ -658,6 +666,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                     <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: (skill.licencesQualifications ?? []).filter((_, itemIndex) => itemIndex !== qIndex) })}><Text style={styles.skillRemove}>Remove qualification</Text></Pressable>
                   </>}
                 </View>) : <Text style={styles.drawerReadMuted}>No qualifications or licences added.</Text>}
+                {skill.category.trim().toLocaleLowerCase() !== "driving" ? <>
                 <View style={styles.subsectionHeader}><Text style={styles.subsectionTitle}>Work portfolio</Text>{!isReadOnly ? <Pressable onPress={() => updateSkill(selectedSkillIndex, { portfolio: [...(skill.portfolio ?? []), { title: "", description: "", links: [], imageUrls: [] }] })}><Text style={styles.inlineAdd}>＋ Add</Text></Pressable> : null}</View>
                 {(skill.portfolio ?? []).length ? (skill.portfolio ?? []).map((work, pIndex) => <View key={pIndex} style={styles.nestedEditor}>
                   {isReadOnly ? <><Text style={styles.drawerReadValue}>{work.title || "Portfolio item"}</Text><Text style={styles.drawerReadMuted}>{work.description || "No description"}</Text>{work.linkUrl || work.links?.[0] ? <Text style={styles.drawerReadMuted}>{work.linkUrl || work.links?.[0]}</Text> : null}</> : <>
@@ -667,6 +676,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                     <Pressable onPress={() => updateSkill(selectedSkillIndex, { portfolio: (skill.portfolio ?? []).filter((_, itemIndex) => itemIndex !== pIndex) })}><Text style={styles.skillRemove}>Remove portfolio item</Text></Pressable>
                   </>}
                 </View>) : <Text style={styles.drawerReadMuted}>No portfolio items added.</Text>}
+                </> : null}
               </View>;
             })() : null}
             {!!skillError && <Text style={styles.skillError}>{skillError}</Text>}
