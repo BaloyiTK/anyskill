@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressa
 import { PayFastCheckout } from "./PayFastCheckout";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest } from "./api";
-import { getInitialProviderLocation } from "./provider-location";
+import { getInitialProviderLocation } from "./provider-location";\nimport { DatePickerField } from "./DatePickerField";
 
 type Mode = "seeker" | "provider";
 type ProfileSkill = {
@@ -15,7 +15,7 @@ type ProfileSkill = {
   perKilometreRate?: string | number | null;
   assessmentRequired?: boolean;
   assessmentFee?: string | number | null;
-  licencesQualifications?: Array<{ name: string; attachmentUrl: string; attachmentName?: string }>;
+  licencesQualifications?: Array<{ name: string; attachmentUrl: string; attachmentName?: string; expiryDate?: string }>;
   portfolio?: Array<{ title: string; description: string; links?: string[]; imageUrls?: string[]; linkTitle?: string; linkUrl?: string }>;
   isPaused?: boolean;
 };
@@ -235,7 +235,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       ],
     );
   };
-  const updateQualification = (skillIndex: number, qualificationIndex: number, patch: Partial<{ name: string; attachmentUrl: string; attachmentName?: string }>) => setSkillDraft((current) => current.map((skill, index) => index !== skillIndex ? skill : { ...skill, licencesQualifications: (skill.licencesQualifications ?? []).map((item, qIndex) => qIndex === qualificationIndex ? { ...item, ...patch } : item) }));
+  const updateQualification = (skillIndex: number, qualificationIndex: number, patch: Partial<{ name: string; attachmentUrl: string; attachmentName?: string; expiryDate?: string }>) => setSkillDraft((current) => current.map((skill, index) => index !== skillIndex ? skill : { ...skill, licencesQualifications: (skill.licencesQualifications ?? []).map((item, qIndex) => qIndex === qualificationIndex ? { ...item, ...patch } : item) }));
   const updatePortfolio = (skillIndex: number, portfolioIndex: number, patch: Partial<{ title: string; description: string; links?: string[]; imageUrls?: string[]; linkTitle?: string; linkUrl?: string }>) => setSkillDraft((current) => current.map((skill, index) => index !== skillIndex ? skill : { ...skill, portfolio: (skill.portfolio ?? []).map((item, pIndex) => pIndex === portfolioIndex ? { ...item, ...patch } : item) }));
   const addSkill = (category: string) => {
     const normalized = category.trim();
@@ -659,11 +659,11 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                 </>}
                 <Text style={styles.fieldLabel}>Years of experience</Text>
                 {isReadOnly ? <Text style={styles.drawerReadValue}>{String(skill.yearsOfExperience || "Not provided")}</Text> : <TextInput value={String(skill.yearsOfExperience ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { yearsOfExperience: value })} placeholder="e.g. 3 years" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>}
-                <View style={styles.subsectionHeader}><Text style={styles.subsectionTitle}>Qualifications & licences</Text>{!isReadOnly ? <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: [...(skill.licencesQualifications ?? []), { name: "", attachmentUrl: "" }] })}><Text style={styles.inlineAdd}>＋ Add</Text></Pressable> : null}</View>
+                <View style={styles.subsectionHeader}><Text style={styles.subsectionTitle}>Qualifications & licences</Text>{!isReadOnly ? <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: [...(skill.licencesQualifications ?? []), { name: "", attachmentUrl: "", expiryDate: "" }] })}><Text style={styles.inlineAdd}>＋ Add</Text></Pressable> : null}</View>
                 {(skill.licencesQualifications ?? []).length ? (skill.licencesQualifications ?? []).map((qualification, qIndex) => <View key={qIndex} style={styles.nestedEditor}>
-                  {isReadOnly ? <><Text style={styles.drawerReadValue}>{qualification.name || "Qualification"}</Text><Text style={styles.drawerReadMuted}>{qualification.attachmentName || qualification.attachmentUrl || "No document attached"}</Text></> : <>
+                  {isReadOnly ? <><Text style={styles.drawerReadValue}>{qualification.name || "Qualification"}</Text><Text style={styles.drawerReadMuted}>{qualification.attachmentName || qualification.attachmentUrl || "No document attached"}</Text>{qualification.expiryDate ? <Text style={styles.drawerReadMuted}>Expires: {qualification.expiryDate}</Text> : null}</> : <>
                     <TextInput value={qualification.name} onChangeText={(value) => updateQualification(selectedSkillIndex, qIndex, { name: value })} placeholder="Qualification or licence name" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>
-                    <TextInput value={qualification.attachmentUrl} onChangeText={(value) => updateQualification(selectedSkillIndex, qIndex, { attachmentUrl: value })} placeholder="Document URL / attachment reference" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>
+                    <TextInput value={qualification.attachmentUrl} onChangeText={(value) => updateQualification(selectedSkillIndex, qIndex, { attachmentUrl: value })} placeholder="Document URL / attachment reference" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>\n                     <Text style={styles.fieldLabel}>Expiry date (if applicable)</Text>\n                     <DatePickerField value={qualification.expiryDate ?? ""} onChange={(value) => updateQualification(selectedSkillIndex, qIndex, { expiryDate: value })} />
                     <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: (skill.licencesQualifications ?? []).filter((_, itemIndex) => itemIndex !== qIndex) })}><Text style={styles.skillRemove}>Remove qualification</Text></Pressable>
                   </>}
                 </View>) : <Text style={styles.drawerReadMuted}>No qualifications or licences added.</Text>}
