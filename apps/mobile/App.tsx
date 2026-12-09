@@ -415,6 +415,14 @@ export default function App() {
     setScreen("dashboard");
   };
 
+  const refreshOnboardingApproval = async () => {
+    const approved = await refreshHomeEligibility();
+    if (approved) {
+      await routeAfterAuthentication(account?.initialMode, account?.onboardingApprovedAt);
+    }
+    return approved;
+  };
+
   const navigateHome = async () => {
     feedback();
     setActiveTab("home");
@@ -1779,7 +1787,7 @@ export default function App() {
             seekerRoleStatus={account.seekerRoleStatus}
             onBack={() => { void navigateHome(); }}
             onStartVerification={() => { void startIdentityVerification(); }}
-            onIdentityUpdated={refreshHomeEligibility}
+            onIdentityUpdated={refreshOnboardingApproval}
             onComplete={async () => { await navigateHome(); }}
           />}
 
