@@ -1471,13 +1471,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         where: { requestId, providerId: offer.providerId },
         data: { status: "RESPONDED" },
       });
-      const assessmentRequired = true;
+      const assessmentRequired = offer.assessmentRequiredAtOffer;
       await tx.jobEngagement.create({
         data: {
           requestId, responseId: offer.id, seekerId, providerId: offer.providerId,
           hourlyRate: offer.hourlyRateAtOffer,
           assessmentFee: 0,
-          assessmentRequired: true,
+          assessmentRequired,
         },
       });
       await tx.appNotification.create({
