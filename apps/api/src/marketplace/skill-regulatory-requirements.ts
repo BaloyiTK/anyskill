@@ -11,7 +11,7 @@ const REQUIREMENTS: Array<{ match: string[]; value: SkillRegulatoryReview }> = [
     value: {
       reviewRequired: true,
       authority: "Department of Transport / Provincial Regulatory Entity",
-      scopeNote: "Confirm the actual service type. Passenger transport for reward/e-hailing requires the applicable driver permit and a valid operating licence for the vehicle. Delivery and other driving work have different vehicle- and goods-class requirements. AnySkill must separately register its app and platform with the NPTR; passenger/e-hailing dispatch stays disabled until that registration is confirmed.",
+      scopeNote: "Confirm the actual service type. Passenger transport for reward/e-hailing requires the applicable driver permit and a valid operating licence for the vehicle. Delivery and other driving work have different vehicle- and goods-class requirements. AnySkill must separately register its app and platform with the NPTR; passenger/e-hailing dispatch stays disabled until that registration is confirmed and trip-based pricing is implemented.",
       evidenceToCheck: ["Relevant driving licence", "PrDP where required for the vehicle/service class", "Vehicle operating licence for passenger/e-hailing services", "Vehicle documents and required safety equipment where applicable"],
     },
   },
@@ -114,6 +114,7 @@ export function isPassengerEHailingSkill(details: unknown): boolean {
     && (details as Record<string, unknown>).drivingServiceType === "PASSENGER_E_HAILING");
 }
 
-export function isAnySkillEHailingPlatformRegistered(): boolean {
-  return process.env.ANYSKILL_NPTR_REGISTERED?.trim().toLocaleLowerCase() === "true";
+export function isAnySkillEHailingEnabled(): boolean {
+  return process.env.ANYSKILL_NPTR_REGISTERED?.trim().toLocaleLowerCase() === "true"
+    && process.env.ANYSKILL_EHAILING_PRICING_READY?.trim().toLocaleLowerCase() === "true";
 }
