@@ -344,6 +344,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const skillCategories = requestedSkillCategories
       .map((category) => approvedCategoryMap.get(category))
       .filter((category): category is string => Boolean(category));
+    if (input.isAvailable && skillCategories.length === 0) {
+      throw new ForbiddenException("At least one approved skill with current required licences is needed before you can go online.");
+    }
     const serviceAreas = [...new Set(input.serviceAreas.map(normalise).filter(Boolean))];
     const deliveryModes = [...new Set(input.deliveryModes)];
     if (input.isAvailable && skillCategories.length === 0) {
@@ -2609,8 +2612,8 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       await this.retryExhaustedRequests();
       await this.dispatchLicenceExpiryReminders();
       if (Date.now() - this.lastLicenceEligibilitySweepAt >= 5 * 60_000) {
-        this.lastLicenceEligibilitySweepAt = Date.now();
         await this.reconcileExpiredProviderSkills();
+        this.lastLicenceEligibilitySweepAt = Date.now();
       }
       await this.dispatchPendingNotifications();
       await this.dispatchPendingWelcomeEmails();
