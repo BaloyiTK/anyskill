@@ -166,6 +166,10 @@ export function isPassengerEHailingSkill(details: unknown): boolean {
 }
 
 export function isAnySkillEHailingEnabled(): boolean {
+  const testingOverride = process.env.ANYSKILL_ENVIRONMENT?.trim().toLocaleLowerCase() === "testing"
+    && process.env.ANYSKILL_EHAILING_TEST_MODE?.trim().toLocaleLowerCase() === "true";
+  if (testingOverride) return true;
+
   return process.env.ANYSKILL_NPTR_REGISTERED?.trim().toLocaleLowerCase() === "true"
     && process.env.ANYSKILL_EHAILING_PRICING_READY?.trim().toLocaleLowerCase() === "true";
 }
