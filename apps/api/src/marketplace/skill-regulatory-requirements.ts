@@ -34,7 +34,7 @@ const REQUIREMENTS: Array<{ match: string[]; value: SkillRegulatoryReview }> = [
     },
   },
   {
-    match: ["gas installation", "gas installer", "gas practitioner"],
+    match: ["gas"],
     value: {
       reviewRequired: true,
       authority: "SAQCC Gas / Department of Employment and Labour",
