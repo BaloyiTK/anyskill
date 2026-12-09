@@ -280,9 +280,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         seekerArrivalConfirmedAt: { not: null },
         status: { in: ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS"] },
       },
-      select: { id: true },
+      select: { id: true, status: true, workStartedAt: true, request: { select: { skillCategory: true } } },
     });
-    if (confirmedJourney) {
+    const activeDrivingTrip = confirmedJourney
+      && normalise(confirmedJourney.request.skillCategory) === "driving"
+      && confirmedJourney.status === "IN_PROGRESS"
+      && !!confirmedJourney.workStartedAt;
+    if (confirmedJourney && !activeDrivingTrip) {
       throw new ConflictException("Live location sharing stops after the Seeker confirms arrival or remote readiness.");
     }
     // A Provider may go offline for new matching while still sharing location
@@ -292,8 +296,18 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         where: {
           providerId: userId,
           providerEnRouteAt: { not: null },
-          seekerArrivalConfirmedAt: null,
-          status: { in: ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS"] },
+          OR: [
+            {
+              seekerArrivalConfirmedAt: null,
+              status: { in: ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS"] },
+            },
+            {
+              seekerArrivalConfirmedAt: { not: null },
+              workStartedAt: { not: null },
+              status: "IN_PROGRESS",
+              request: { is: { skillCategory: "Driving" } },
+            },
+          ],
         },
         select: { id: true },
       });
