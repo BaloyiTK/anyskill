@@ -207,6 +207,23 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         }
       }
       setSkills(restored.length ? restored : [emptySkill()]);
+      // Resume at the first actionable onboarding stage using server-persisted
+      // progress. Identity and skill reviews can remain pending while the
+      // Provider completes the other required submission steps.
+      const resumeProvider = p.initialMode === "PROVIDER" || savedRoles.includes("PROVIDER");
+      const restoredIdentityStatus = (verification?.latestCase?.status ?? verification?.status ?? p.identityStatus).toUpperCase();
+      const identityAlreadySubmitted = ["PENDING", "PENDING_REVIEW", "SUBMITTED", "IN_REVIEW", "UNDER_REVIEW", "APPROVED", "VERIFIED", "COMPLETE", "COMPLETED"].includes(restoredIdentityStatus);
+      const restoredSkillStatuses = result.skillReviewStatuses ?? [];
+      const hasSubmittedSkill = restoredSkillStatuses.some((item) => item.status === "PENDING" || item.status === "APPROVED");
+      const hasRejectedSkill = restoredSkillStatuses.some((item) => item.status === "REJECTED");
+      const resumeStep: Section = !result.sections?.profile
+        ? "Profile"
+        : !identityAlreadySubmitted
+          ? "Verification"
+          : resumeProvider && (!hasSubmittedSkill || hasRejectedSkill)
+            ? "Skills"
+            : "Submit";
+      setActive(resumeStep);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load your saved profile."); }
     finally { setBusy(false); }
   };
