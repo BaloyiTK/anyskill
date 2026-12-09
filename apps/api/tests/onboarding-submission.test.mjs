@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { OnboardingService } from "../dist/onboarding/onboarding.service.js";
-import { getSkillRegulatoryReview, hasExpiredSkillEvidence, isJobAssessmentRequired } from "../dist/marketplace/skill-regulatory-requirements.js";
+import { getSkillRegulatoryReview, hasExpiredSkillEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired } from "../dist/marketplace/skill-regulatory-requirements.js";
 
 function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMarketplaceMode = null, seekerRoleStatus = "NOT_REQUESTED", providerRoleStatus = "PENDING", skillExists = true, assessmentRequired = true, skillCategory = "electrician", staffMembers = [{ userId: "reviewer-1" }] } = {}) {
   const events = [];
@@ -307,4 +307,24 @@ test("assessment policy is independent from regulatory review", () => {
   assert.equal(isJobAssessmentRequired("Driving"), false);
   assert.equal(isJobAssessmentRequired("Electrical"), true);
   assert.equal(getSkillRegulatoryReview("Driving").reviewRequired, true);
+});
+
+
+test("passenger e-hailing remains disabled until both platform registration and fare readiness are enabled", () => {
+  const previousRegistration = process.env.ANYSKILL_NPTR_REGISTERED;
+  const previousPricing = process.env.ANYSKILL_EHAILING_PRICING_READY;
+  try {
+    delete process.env.ANYSKILL_NPTR_REGISTERED;
+    delete process.env.ANYSKILL_EHAILING_PRICING_READY;
+    assert.equal(isAnySkillEHailingEnabled(), false);
+    process.env.ANYSKILL_NPTR_REGISTERED = "true";
+    assert.equal(isAnySkillEHailingEnabled(), false);
+    process.env.ANYSKILL_EHAILING_PRICING_READY = "true";
+    assert.equal(isAnySkillEHailingEnabled(), true);
+  } finally {
+    if (previousRegistration === undefined) delete process.env.ANYSKILL_NPTR_REGISTERED;
+    else process.env.ANYSKILL_NPTR_REGISTERED = previousRegistration;
+    if (previousPricing === undefined) delete process.env.ANYSKILL_EHAILING_PRICING_READY;
+    else process.env.ANYSKILL_EHAILING_PRICING_READY = previousPricing;
+  }
 });
