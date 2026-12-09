@@ -370,7 +370,7 @@ export class MarketplaceRolesService {
           return [assetId, null] as const;
         }
       })));
-      return { ...skill, regulatoryReview: getSkillRegulatoryReview(skill.category), providerEvidence };
+      return { ...skill, regulatoryReview: getSkillRegulatoryReview(skill.category, skill.details), providerEvidence };
     }));
   }
 
