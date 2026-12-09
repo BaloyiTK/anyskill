@@ -373,6 +373,7 @@ export class OnboardingService {
           delete reviewDetails.hourlyRate;
           delete reviewDetails.assessmentRequired;
           delete reviewDetails.assessmentFee;
+          delete reviewDetails.regulatoryReview;
           if (!existingSkill) {
             await tx.providerSkill.create({
               data: { userId, category, hourlyRate, assessmentRequired: isJobAssessmentRequired(category), assessmentFee: new Prisma.Decimal(0), details: reviewDetails as Prisma.InputJsonValue },
@@ -386,6 +387,7 @@ export class OnboardingService {
           delete existingReviewDetails.hourlyRate;
           delete existingReviewDetails.assessmentRequired;
           delete existingReviewDetails.assessmentFee;
+          delete existingReviewDetails.regulatoryReview;
           const detailsChanged = JSON.stringify(existingReviewDetails) !== JSON.stringify(reviewDetails);
           if (existingSkill.status === "REJECTED" || (existingSkill.status === "APPROVED" && detailsChanged)) {
             await tx.providerSkill.update({
