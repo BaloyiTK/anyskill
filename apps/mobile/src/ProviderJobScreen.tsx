@@ -325,6 +325,12 @@ export function ProviderJobScreen(p: Props) {
   const isDrivingRequest = category.trim().toLocaleLowerCase("en-ZA") === "driving";
   useEffect(() => { if (isDrivingRequest) setDeliveryMode("ONSITE"); }, [isDrivingRequest]);
 
+  useEffect(() => {
+    if (isDrivingRequest && !pickupCoordinates && !pickupAddress) {
+      void useCurrentPickupLocation();
+    }
+  }, [isDrivingRequest]);
+
   const displaySkillName = (name: string) => name.trim().toLocaleLowerCase("en-ZA") === "cleaning" ? "Cleaner" : name;
   const canonicalSkillQuery = (query: string) => query.trim().toLocaleLowerCase("en-ZA") === "cleaner" ? "Cleaning" : query.trim();
   const searchSkills = useCallback(async (query: string) => {
@@ -1431,6 +1437,26 @@ export function ProviderJobScreen(p: Props) {
     }
   };
 
+  const useCurrentPickupLocation = async () => {
+    setLocationBusy(true); setError(""); setNotice("");
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) throw new Error("Allow location access or search for your pickup address.");
+      const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      const label = await resolveJobLocationLabel(current.coords.latitude, current.coords.longitude);
+      if (!label.trim()) throw new Error("We couldn't identify your current pickup address. Search for the address instead.");
+      setPickupAddress(label);
+      setPickupSearch(label);
+      setPickupCoordinates({ latitude: current.coords.latitude, longitude: current.coords.longitude });
+      setPickupSuggestions([]);
+      pickupPlacesSessionToken.current = Crypto.randomUUID().replaceAll("-", "");
+      setNotice("Your current location is selected as the pickup address. You can search to change it.");
+    } catch (e) {
+      setPickupAddress(""); setPickupSearch(""); setPickupCoordinates(null);
+      setError(e instanceof Error ? e.message : "Could not get your current pickup location.");
+    } finally { setLocationBusy(false); }
+  };
+
   const selectTripAddress = async (placeId: string, target: "pickup" | "destination") => {
     const tokenRef = target === "pickup" ? pickupPlacesSessionToken : destinationPlacesSessionToken;
     try {
@@ -2294,8 +2320,8 @@ export function ProviderJobScreen(p: Props) {
 
         {isDrivingRequest ? <View style={{ marginTop: 12 }}>
           <Text style={s.label}>Pickup address</Text>
-          <Text style={s.helper}>Where should the Driver collect you or the item?</Text>
-          <TextInput value={pickupSearch} onChangeText={(value) => { setPickupSearch(value); setPickupCoordinates(null); setPickupAddress(""); }} placeholder="Start typing the pickup address" style={s.input}/>
+          <TextInput value={pickupSearch} onChangeText={(value) => { setPickupSearch(value); setPickupCoordinates(null); setPickupAddress(""); }} placeholder={locationBusy && !pickupCoordinates ? "Getting your current location..." : "Search for a pickup address"} style={s.input}/>
+          <Secondary label={locationBusy ? "Getting current location..." : "Use my current location"} onPress={() => void useCurrentPickupLocation()} disabled={locationBusy} />
           {pickupSuggestions.length ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 10, marginTop: 4, overflow: "hidden" }}>
             {pickupSuggestions.map((item) => <Pressable key={item.placeId} onPress={() => void selectTripAddress(item.placeId, "pickup")} style={{ padding: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}><Text style={s.body}>{item.label}</Text></Pressable>)}
           </View> : null}
