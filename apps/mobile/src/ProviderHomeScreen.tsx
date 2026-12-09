@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ContentLoader } from "./ContentLoader";
 import { apiRequest } from "./api";
 import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderLocationUpdates } from "./provider-location";
@@ -90,7 +90,6 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   const [loading, setLoading] = useState(true);
   const [earningsLoading, setEarningsLoading] = useState(true);
   const [earningsUnavailable, setEarningsUnavailable] = useState(false);
-  const [showAllSkills, setShowAllSkills] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -343,45 +342,39 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
           <ContentLoader variant="section" rows={3} />
         ) : activeSkills.length ? (
           <>
-            <View style={styles.skillList}>
-              {activeSkills.slice(0, showAllSkills ? activeSkills.length : 6).map((skill, index) => {
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.skillCarousel}
+              style={styles.skillCarouselViewport}
+              nestedScrollEnabled
+              accessibilityLabel="Your active skills. Swipe horizontally to view all."
+            >
+              {activeSkills.map((skill, index) => {
                 const skillRating = profile?.ratings?.skills?.find(
                   (item) => item.category.trim().toLowerCase() === skill.trim().toLowerCase(),
                 );
                 return (
-                  <View key={skill + index} style={styles.skillRow}>
-                    <View style={styles.skillIcon}>
-                      <Text style={styles.skillIconGlyph}>{getSkillGlyph(skill)}</Text>
+                  <View key={skill + index} style={styles.skillCard}>
+                    <View style={styles.skillCardTop}>
+                      <View style={styles.skillIcon}>
+                        <Text style={styles.skillIconGlyph}>{getSkillGlyph(skill)}</Text>
+                      </View>
+                      <View style={styles.activeIndicator}>
+                        <View style={styles.activeIndicatorDot} />
+                        <Text style={styles.activeIndicatorText}>Active</Text>
+                      </View>
                     </View>
-                    <View style={styles.skillCopy}>
-                      <Text numberOfLines={2} style={styles.skillName}>{skill}</Text>
-                      <Text style={styles.skillRating}>
-                        {skillRating?.isRated
-                          ? "★ " + skillRating.displayRating.toFixed(1) + "  ·  " + skillRating.reviewCount + (skillRating.reviewCount === 1 ? " review" : " reviews")
-                          : "Not yet rated"}
-                      </Text>
-                    </View>
-                    <View style={styles.activeIndicator}>
-                      <View style={styles.activeIndicatorDot} />
-                      <Text style={styles.activeIndicatorText}>Active</Text>
-                    </View>
+                    <Text numberOfLines={2} style={styles.skillName}>{skill}</Text>
+                    <Text numberOfLines={1} style={styles.skillRating}>
+                      {skillRating?.isRated
+                        ? "★ " + skillRating.displayRating.toFixed(1) + " · " + skillRating.reviewCount + (skillRating.reviewCount === 1 ? " review" : " reviews")
+                        : "Not yet rated"}
+                    </Text>
                   </View>
                 );
               })}
-            </View>
-            {activeSkills.length > 6 ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={showAllSkills ? "Show fewer active skills" : "View all " + activeSkills.length + " active skills"}
-                onPress={() => setShowAllSkills((current) => !current)}
-                style={styles.expandSkills}
-              >
-                <Text style={styles.expandSkillsText}>
-                  {showAllSkills ? "Show fewer skills" : "View all " + activeSkills.length + " skills"}
-                </Text>
-                <Text style={styles.expandSkillsArrow}>{showAllSkills ? "↑" : "↓"}</Text>
-              </Pressable>
-            ) : null}
+            </ScrollView>
           </>
         ) : (
           <View style={styles.emptySkills}>
@@ -466,11 +459,12 @@ const styles = StyleSheet.create({
   manageButtonText: { color: C.primary, fontSize: 11, fontWeight: "800" },
   manageArrow: { color: C.primary, fontSize: 19, lineHeight: 21 },
   skillsLoader: { marginTop: 16 },
-  skillList: { borderTopWidth: 1, borderTopColor: C.border },
-  skillRow: { minHeight: 62, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.border },
-  skillIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.soft, borderWidth: 1, borderColor: "#D8E8FF", alignItems: "center", justifyContent: "center" },
+  skillCarouselViewport: { marginHorizontal: -10 },
+  skillCarousel: { paddingHorizontal: 10, paddingBottom: 3, gap: 10 },
+  skillCard: { width: 176, minHeight: 112, justifyContent: "space-between", padding: 12, borderWidth: 1, borderColor: C.border, backgroundColor: "#FFFFFF" },
+  skillCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 9 },
+  skillIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: C.soft, borderWidth: 1, borderColor: "#D8E8FF", alignItems: "center", justifyContent: "center" },
   skillIconGlyph: { color: C.primary, fontSize: 21, lineHeight: 25, fontWeight: "700" },
-  skillCopy: { flex: 1, minWidth: 0 },
   skillName: { color: C.navy, fontSize: 13, lineHeight: 17, fontWeight: "800" },
   skillRating: { color: C.muted, fontSize: 10, lineHeight: 14, marginTop: 3 },
   activeIndicator: { flexDirection: "row", alignItems: "center", gap: 5 },
