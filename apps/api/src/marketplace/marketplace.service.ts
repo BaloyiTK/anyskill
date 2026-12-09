@@ -12,7 +12,7 @@ import {
 } from "@nestjs/common";
 import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
-import { hasExpiredSkillEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
+import { hasExpiredRegulatoryEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
 import { MediaService } from "./media.service";
@@ -1428,7 +1428,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         },
         select: { id: true, details: true },
       });
-      if (!approvedSkill || hasExpiredSkillEvidence(approvedSkill.details)) {
+      if (!approvedSkill || hasExpiredRegulatoryEvidence(request.skillCategory, approvedSkill.details)) {
         throw new ForbiddenException({
           code: "APPROVED_SKILL_REQUIRED",
           message: "This Provider's approval for the requested skill is no longer valid or its supporting evidence has expired.",
@@ -2731,7 +2731,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             select: { id: true },
           }),
         ]);
-        if (!approvedSkills.some((skill) => compact(skill.category) === compact(request.skillCategory) && !hasExpiredSkillEvidence(skill.details) && (!isPassengerEHailingSkill(skill.details) || isAnySkillEHailingEnabled()))) continue;
+        if (!approvedSkills.some((skill) => compact(skill.category) === compact(request.skillCategory) && !hasExpiredRegulatoryEvidence(skill.category, skill.details) && (!isPassengerEHailingSkill(skill.details) || isAnySkillEHailingEnabled()))) continue;
         if (activeMatch || pendingOffer || activeJob) continue;
 
         await tx.requestMatch.create({
