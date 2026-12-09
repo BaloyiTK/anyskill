@@ -3,6 +3,7 @@ import { ContentLoader } from "./ContentLoader";
 import type { ReactNode } from "react";
 import * as Notifications from "expo-notifications";
 import * as ImagePicker from "expo-image-picker";
+import * as Crypto from "expo-crypto";
 import { File, UploadType } from "expo-file-system";
 import * as Location from "expo-location";
 import { resolveJobLocationLabel } from "./job-location-geocoding";
@@ -17,6 +18,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderLocationUpdates } from "./provider-location";
 
 type Mode = "seeker" | "provider";
+type PlaceSuggestion = { placeId: string; label: string };
+type PlaceDetails = { placeId: string; label: string; latitude: number; longitude: number };
 type SavedPaymentMethod = { id: string; provider: string; cardBrand: string | null; lastFour: string | null; status: string; isDefault: boolean; createdAt: string };
 export type ProviderIncomingRequest = {
   id: string;
@@ -28,6 +31,13 @@ export type ProviderIncomingRequest = {
   location: string | null;
   latitude: number | null;
   longitude: number | null;
+  pickupLocation?: string | null;
+  pickupLatitude?: number | null;
+  pickupLongitude?: number | null;
+  destinationLocation?: string | null;
+  destinationLatitude?: number | null;
+  destinationLongitude?: number | null;
+  tripDistanceKm?: string | number | null;
   deliveryMode: "ONSITE" | "REMOTE" | "EITHER";
   preferredStartAt: string | null;
   instructions: string | null;
@@ -37,7 +47,7 @@ export type ProviderIncomingRequest = {
   providerLocation: { latitude: number; longitude: number } | null;
   distanceKm: number | null;
   alreadyResponded: boolean;
-  myResponse: { id: string; status: string; hourlyRateAtOffer?: string | number | null } | null;
+  myResponse: { id: string; status: string; hourlyRateAtOffer?: string | number | null; perKilometreRateAtOffer?: string | number | null } | null;
 };
 type JobAdjustment = { id: string; requestedHours: string | number; requestedAmount: string | number; reason: string; status: string; decisionNote: string | null };
 type CompletionSubmission = { id: string; notes: string; evidenceUrls: string[]; evidenceAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}>; status: string; reviewNote: string | null; submittedAt: string; reviewedAt: string | null };
@@ -46,7 +56,7 @@ type JobDispute = { id: string; status: string; reason: string; resolutionNote: 
 type JobEngagement = { id: string; responseId?: string | null; providerId?: string | null; paymentStatus?: string; paymentSimulatedAt?: string | null; providerPayoutStatus?: string; providerPayoutSimulatedAt?: string | null; assessmentDraftHours?: string | number | null; assessmentDraftNotes?: string | null; assessmentDraftUpdatedAt?: string | null; status: string; finalAmountDue?: string | number | null; finalApprovedAt?: string | null; review?: { id: string; skillRating: number; platformRating: number; comment: string | null } | null; seekerReview?: {id:string;rating:number;comment:string|null}|null; hourlyRate: string | number; assessmentFee: string | number; assessmentRequired?: boolean; seekerArrivalConfirmedAt?: string | null; estimatedHours: string | number | null; estimatedTotal: string | number | null; estimateNotes: string | null; estimateDecisionNote: string | null; providerEnRouteAt?: string | null; providerArrivedAt?: string | null; assessmentStartedAt?: string | null; assessmentCompletedAt?: string | null; workStartedAt?: string | null; workAccumulatedMs?: number; workSegmentStartedAt?: string | null; workPausedAt?: string | null; workEndedAt?: string | null; serverNow?: string; adjustments: JobAdjustment[]; completionSubmissions: CompletionSubmission[]; disputes?: JobDispute[]; agreedWorkTotal?: number; approvedAdditionalAmount?: number; approvedAdditionalHours?: number };
 export type ProviderJob = JobEngagement & {
   responseId: string;
-  request: { id: string; title: string; skillCategory: string; description: string; location: string | null; latitude: number | null; longitude: number | null; instructions?: string | null; preferredStartAt?: string | null; deliveryMode?: string; };
+  request: { id: string; title: string; skillCategory: string; description: string; location: string | null; latitude: number | null; longitude: number | null; pickupLocation?: string | null; pickupLatitude?: number | null; pickupLongitude?: number | null; destinationLocation?: string | null; destinationLatitude?: number | null; destinationLongitude?: number | null; tripDistanceKm?: string | number | null; instructions?: string | null; preferredStartAt?: string | null; deliveryMode?: string; };
   seeker?: { firstName: string; lastName: string; profilePhotoUrl: string | null; phone: string | null; identityVerified: boolean };
 };
 type ServiceChatMessage = { id: string; senderId: string; body: string; createdAt: string; isMine: boolean };
@@ -56,7 +66,7 @@ export type SeekerRequest = {
   status: string; createdAt: string; matchingStartedAt: string; preferredStartAt: string | null; matchingWave: number; matchingNextAt: string | null; matchingExhaustedAt: string | null; _count?: { matches: number }; jobEngagement: JobEngagement | null;
   providerResponses: Array<{
     id: string; providerId: string; status: string; message: string | null; createdAt: string;
-    hourlyRateAtOffer: string | number | null; assessmentFeeAtOffer: string | number | null; assessmentRequiredAtOffer?: boolean;
+    hourlyRateAtOffer: string | number | null; perKilometreRateAtOffer?: string | number | null; assessmentFeeAtOffer: string | number | null; assessmentRequiredAtOffer?: boolean;
     provider: { phone?: string | null; providerProfile: { publicName: string; hourlyRate: string | number | null; assessmentFee: string | number; skillCategories: string[]; serviceAreas: string[]; deliveryModes: string[]; isAvailable?: boolean; phone?: string | null; liveLatitude?: number | null; liveLongitude?: number | null; liveLocationUpdatedAt?: string | null; identityVerified?: boolean; experience?: string | null; distanceKm?: number | null; ratings?: {overall:number;overallReviewCount:number;overallIsRated:boolean;requestedSkill:number;requestedSkillReviewCount:number;requestedSkillIsRated:boolean} } | null };
   }>;
 };
@@ -274,6 +284,16 @@ export function ProviderJobScreen(p: Props) {
   const [location, setLocation] = useState("");
   const [requestLatitude, setRequestLatitude] = useState<number | null>(null);
   const [requestLongitude, setRequestLongitude] = useState<number | null>(null);
+  const [pickupSearch, setPickupSearch] = useState("");
+  const [destinationSearch, setDestinationSearch] = useState("");
+  const [pickupAddress, setPickupAddress] = useState("");
+  const [pickupCoordinates, setPickupCoordinates] = useState<{latitude:number;longitude:number}|null>(null);
+  const [destinationAddress, setDestinationAddress] = useState("");
+  const [destinationCoordinates, setDestinationCoordinates] = useState<{latitude:number;longitude:number}|null>(null);
+  const [pickupSuggestions, setPickupSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [destinationSuggestions, setDestinationSuggestions] = useState<PlaceSuggestion[]>([]);
+  const pickupPlacesSessionToken = useRef(Crypto.randomUUID().replaceAll("-", ""));
+  const destinationPlacesSessionToken = useRef(Crypto.randomUUID().replaceAll("-", ""));
   const [searchRadiusKm, setSearchRadiusKm] = useState(10);
   const [requestImageAssets, setRequestImageAssets] = useState<Array<{id:string;name:string;uri:string;contentType:string;sizeBytes:number}>>([]);
   const [uploadingRequestImages, setUploadingRequestImages] = useState(false);
@@ -299,6 +319,9 @@ export function ProviderJobScreen(p: Props) {
   const [verificationPrompt, setVerificationPrompt] = useState(false);
   const [providerAvailable, setProviderAvailable] = useState(false);
 
+  const isDrivingRequest = category.trim().toLocaleLowerCase("en-ZA") === "driving";
+  useEffect(() => { if (isDrivingRequest) setDeliveryMode("ONSITE"); }, [isDrivingRequest]);
+
   const displaySkillName = (name: string) => name.trim().toLocaleLowerCase("en-ZA") === "cleaning" ? "Cleaner" : name;
   const canonicalSkillQuery = (query: string) => query.trim().toLocaleLowerCase("en-ZA") === "cleaner" ? "Cleaning" : query.trim();
   const searchSkills = useCallback(async (query: string) => {
@@ -308,6 +331,30 @@ export function ProviderJobScreen(p: Props) {
       setSkillSuggestions(result.items);
     } catch { setSkillSuggestions([]); }
   }, []);
+
+  useEffect(() => {
+    if (!isDrivingRequest || pickupSearch.trim().length < 3) { setPickupSuggestions([]); return; }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const result = await apiRequest<{suggestions:PlaceSuggestion[]}>("/marketplace/places/autocomplete?input=" + encodeURIComponent(pickupSearch.trim()) + "&sessionToken=" + encodeURIComponent(pickupPlacesSessionToken.current), {}, true);
+        if (active) setPickupSuggestions(result.suggestions ?? []);
+      } catch { if (active) setPickupSuggestions([]); }
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [pickupSearch, isDrivingRequest]);
+
+  useEffect(() => {
+    if (!isDrivingRequest || destinationSearch.trim().length < 3) { setDestinationSuggestions([]); return; }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const result = await apiRequest<{suggestions:PlaceSuggestion[]}>("/marketplace/places/autocomplete?input=" + encodeURIComponent(destinationSearch.trim()) + "&sessionToken=" + encodeURIComponent(destinationPlacesSessionToken.current), {}, true);
+        if (active) setDestinationSuggestions(result.suggestions ?? []);
+      } catch { if (active) setDestinationSuggestions([]); }
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [destinationSearch, isDrivingRequest]);
 
   const addSkill = async () => {
     const value = canonicalSkillQuery(skillQuery);
@@ -1337,7 +1384,8 @@ export function ProviderJobScreen(p: Props) {
     setError(""); setNotice("");
     if (category.trim().length < 2) { setError("Choose the service you need before continuing."); return; }
     if (description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
-    if (deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null || !location.trim())) { setError("Choose a job location with a readable address. Use your current location or search for the job address."); return; }
+    if (isDrivingRequest && (!pickupAddress.trim() || !pickupCoordinates || !destinationAddress.trim() || !destinationCoordinates)) { setError("Choose both a pickup address and a destination from the Google Maps suggestions."); return; }
+    if (!isDrivingRequest && deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null || !location.trim())) { setError("Choose a job location with a readable address. Use your current location or search for the job address."); return; }
     setTitle(description.trim().replace(/\\s+/g, " ").slice(0, 120));
     setReviewingRequest(true);
   };
@@ -1358,6 +1406,27 @@ export function ProviderJobScreen(p: Props) {
     } finally {
       setLocationBusy(false);
     }
+  };
+
+  const selectTripAddress = async (placeId: string, target: "pickup" | "destination") => {
+    const tokenRef = target === "pickup" ? pickupPlacesSessionToken : destinationPlacesSessionToken;
+    try {
+      setLocationBusy(true); setError("");
+      const details = await apiRequest<PlaceDetails>("/marketplace/places/details/" + encodeURIComponent(placeId) + "?sessionToken=" + encodeURIComponent(tokenRef.current), {}, true);
+      if (!details.label?.trim() || !Number.isFinite(details.latitude) || !Number.isFinite(details.longitude)) throw new Error("Google Maps did not return a complete address and location. Choose another suggestion.");
+      if (target === "pickup") {
+        setPickupAddress(details.label); setPickupSearch(details.label);
+        setPickupCoordinates({ latitude: details.latitude, longitude: details.longitude });
+        setPickupSuggestions([]);
+        pickupPlacesSessionToken.current = Crypto.randomUUID().replaceAll("-", "");
+      } else {
+        setDestinationAddress(details.label); setDestinationSearch(details.label);
+        setDestinationCoordinates({ latitude: details.latitude, longitude: details.longitude });
+        setDestinationSuggestions([]);
+        destinationPlacesSessionToken.current = Crypto.randomUUID().replaceAll("-", "");
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not select this trip address."); }
+    finally { setLocationBusy(false); }
   };
 
   const searchJobAddress = async () => {
@@ -1483,7 +1552,8 @@ export function ProviderJobScreen(p: Props) {
     }
     if (description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
     if (category.trim().length < 2) { setError("Choose a skill from the suggestions or use Add skill before publishing."); return; }
-    if (deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null || !location.trim())) { setError("Choose a job location with a readable address. Use your current location or search for the job address."); return; }
+    if (isDrivingRequest && (!pickupAddress.trim() || !pickupCoordinates || !destinationAddress.trim() || !destinationCoordinates)) { setError("Choose both a pickup address and a destination from the Google Maps suggestions."); return; }
+    if (!isDrivingRequest && deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null || !location.trim())) { setError("Choose a job location with a readable address. Use your current location or search for the job address."); return; }
     if (uploadingRequestImages) { setError("Wait for the images to finish uploading."); return; }
     setBusy(true);
     try {
