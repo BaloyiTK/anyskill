@@ -1727,10 +1727,14 @@ export function ProviderJobScreen(p: Props) {
       updateProviderJobs((jobs) => jobs.map((job) => job.request.id === requestId
         ? { ...job, providerArrivedAt: result.providerArrivedAt }
         : job));
-      const remote = myJobs.find((job) => job.request.id === requestId)?.request.deliveryMode === "REMOTE";
-      setNotice(remote
-        ? "Your remote readiness has been sent to the Seeker. Wait for confirmation before starting the assessment or work."
-        : "Your arrival report has been sent to the Seeker. Wait for them to confirm before starting the assessment.");
+      const arrivedJob = myJobs.find((job) => job.request.id === requestId);
+      const remote = arrivedJob?.request.deliveryMode === "REMOTE";
+      const drivingTrip = arrivedJob?.request.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving";
+      setNotice(drivingTrip
+        ? "Your pickup arrival has been sent to the Seeker. Wait for their confirmation before starting the trip."
+        : remote
+          ? "Your remote readiness has been sent to the Seeker. Wait for confirmation before starting the assessment or work."
+          : "Your arrival report has been sent to the Seeker. Wait for them to confirm before starting the assessment.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not confirm your arrival.");
     } finally {
@@ -1778,9 +1782,11 @@ export function ProviderJobScreen(p: Props) {
       setJourneyScreen((current) => current?.requestId === requestId
         ? { ...current, seekerArrivalConfirmedAt: result.seekerArrivalConfirmedAt }
         : current);
-      setNotice(journeyScreen?.deliveryMode === "REMOTE"
-        ? "Provider readiness confirmed. The assessment or agreed work can now begin."
-        : "Provider arrival confirmed. The assessment can now begin.");
+      setNotice(journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving"
+        ? "Pickup confirmed. Your Driver can begin the trip."
+        : journeyScreen?.deliveryMode === "REMOTE"
+          ? "Provider readiness confirmed. The assessment or agreed work can now begin."
+          : "Provider arrival confirmed. The assessment can now begin.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not confirm Provider arrival.");
     } finally {
