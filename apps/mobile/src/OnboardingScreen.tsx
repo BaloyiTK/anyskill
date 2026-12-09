@@ -94,6 +94,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [suburb, setSuburb] = useState("");
   const [address, setAddress] = useState("");
   const [houseNumber, setHouseNumber] = useState("");
+  const [postalCode, setPostalCode] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [businessRegistrationNumber, setBusinessRegistrationNumber] = useState("");
   const [businessType, setBusinessType] = useState("");
@@ -248,7 +249,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         accountType, marketplaceRoles: p.initialMode === "PROVIDER"
           ? ["PROVIDER", ...(alsoSeeker ? ["SEEKER" as const] : [])]
           : ["SEEKER", ...(alsoProvider ? ["PROVIDER" as const] : [])],
-        firstName, lastName, phone, phoneDialCode, country, countryCode, province, city, suburb, address, houseNumber,
+        firstName, lastName, phone, phoneDialCode, country, countryCode, province, city, suburb, address, houseNumber, postalCode,
         businessName, businessRegistrationNumber, businessType, businessEmail, businessPhone, businessCountry, businessProvince, businessCity, businessAddress: [businessHouseNumber, businessAddress, businessSuburb, businessPostalCode].filter(Boolean).join(", "),
         contactFirstName, contactLastName, contactJobTitle, contactEmail, contactPhone,
       } }
@@ -309,6 +310,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const selectAddress = (item: AddressSuggestion) => {
     setAddress(item.street || item.label);
     if (item.houseNumber) setHouseNumber(item.houseNumber);
+    if (item.postcode) setPostalCode(item.postcode);
     if (item.suburb) setSuburb(item.suburb);
     if (item.city) setCity(item.city);
     if (item.province) setProvince(item.province);
@@ -749,21 +751,22 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           {Field("Contact person's phone number", contactPhone, setContactPhone, false, true)}
           <Text style={st.help}>The contact person will complete identity verification in the next step.</Text>
           <Text style={st.sectionHeading}>Business address</Text>
-          <Text style={st.help}>Start typing the business street address and select the correct match. Available address details will be filled in automatically.</Text>
-          {Field("Country", businessCountry, setBusinessCountry, false, true)}
-          {Field("Province / State", businessProvince, setBusinessProvince, false, true)}
-          {Field("City", businessCity, setBusinessCity)}
-          {Field("Suburb / District", businessSuburb, setBusinessSuburb)}
-          {Field("House / Building number", businessHouseNumber, setBusinessHouseNumber)}
-          <Text style={st.label}>Business street address<Text style={st.requiredStar}> *</Text></Text>
-          <TextInput value={businessAddress} onChangeText={(value) => void searchBusinessAddress(value)} placeholder="Start typing street, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
+          <Text style={st.help}>Search for the business address, then select the correct suggestion. The address details below will be populated automatically and can be edited if needed.</Text>
+          <Text style={st.label}>Search business address<Text style={st.requiredStar}> *</Text></Text>
+          <TextInput value={businessAddress} onChangeText={(value) => void searchBusinessAddress(value)} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
           {businessAddressSearchBusy && <ActivityIndicator color={colors.primary} />}
           {businessAddressSuggestions.length > 0 && <View style={st.optionPanel}>
             {businessAddressSuggestions.map((item, index) => <Pressable key={item.label + index} style={st.option} onPress={() => selectBusinessAddress(item)}>
               <Text style={st.optionText}>{item.label}</Text>
             </Pressable>)}
           </View>}
+          {Field("House / Building number", businessHouseNumber, setBusinessHouseNumber)}
+          {Field("Street name", businessAddress, setBusinessAddress)}
+          {Field("Suburb / District", businessSuburb, setBusinessSuburb)}
+          {Field("City", businessCity, setBusinessCity)}
+          {Field("Province / State", businessProvince, setBusinessProvince)}
           {Field("Postal code", businessPostalCode, setBusinessPostalCode)}
+          {Field("Country", businessCountry, setBusinessCountry, false, true)}
         </> : <>
           {Field("First name", firstName, setFirstName, false, true)}{Field("Last name", lastName, setLastName, false, true)}
         <Text style={st.label}>Contact number<Text style={st.requiredStar}> *</Text></Text>
@@ -780,15 +783,20 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               <Text style={st.optionText}>{item.name} ({item.dialCode})</Text>
             </Pressable>)}
         </View>}
-        <Text style={st.label}>Country</Text>
-        <Pressable style={st.selectInput} onPress={() => setShowCountries((value) => !value)}><Text style={st.selectText}>{country} ▾</Text></Pressable>
-        {showCountries && <View style={st.optionPanel}>
-          <TextInput value={countrySearch} onChangeText={setCountrySearch} placeholder="Search country" style={st.searchInput} />
-          {countries.filter((item) => item.name.toLowerCase().includes(countrySearch.toLowerCase())).slice(0, 14).map((item) =>
-            <Pressable key={item.code} style={st.option} onPress={() => { setCountry(item.name); setCountryCode(item.code); setProvince(""); setShowCountries(false); setCountrySearch(""); }}>
-              <Text style={st.optionText}>{item.name}</Text>
-            </Pressable>)}
+        <Text style={st.sectionHeading}>Home Address</Text>
+        <Text style={st.help}>Search your home address and select the correct suggestion. The address details below will be populated automatically and can be edited if needed.</Text>
+        <Text style={st.label}>Search home address<Text style={st.requiredStar}> *</Text></Text>
+        <TextInput value={address} onChangeText={(value) => void searchHomeAddress(value)} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
+        {addressSearchBusy && <ActivityIndicator color={colors.primary} />}
+        {addressSuggestions.length > 0 && <View style={st.optionPanel}>
+          {addressSuggestions.map((item, index) => <Pressable key={item.label + index} style={st.option} onPress={() => selectAddress(item)}>
+            <Text style={st.optionText}>{item.label}</Text>
+          </Pressable>)}
         </View>}
+        {Field("House / Building number", houseNumber, setHouseNumber)}
+        {Field("Street name", address, setAddress)}
+        {Field("Suburb / District", suburb, setSuburb)}
+        {Field("City", city, setCity)}
         <Text style={st.label}>Province / State</Text>
         <Pressable style={st.selectInput} onPress={() => setShowRegions((value) => !value)}><Text style={st.selectText}>{regionsBusy ? "Loading regions..." : province || "Select province / state"} ▾</Text></Pressable>
         {showRegions && <View style={st.optionPanel}>
@@ -800,17 +808,16 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           {!regionsBusy && regions.length === 0 && <Text style={st.optionHint}>No region list available for this country. You can type it below.</Text>}
         </View>}
         {Field("Province / State (manual entry)", province, setProvince)}
-        {Field("City", city, setCity)}{Field("Suburb / District", suburb, setSuburb)}
-        {Field("House / Building number", houseNumber, setHouseNumber)}
-        <Text style={st.label}>Home address</Text>
-        <TextInput value={address} onChangeText={(value) => void searchHomeAddress(value)} placeholder="Start typing street, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
-        {addressSearchBusy && <ActivityIndicator color={colors.primary} />}
-        {addressSuggestions.length > 0 && <View style={st.optionPanel}>
-          {addressSuggestions.map((item, index) => <Pressable key={item.label + index} style={st.option} onPress={() => selectAddress(item)}>
-            <Text style={st.optionText}>{item.label}</Text>
-          </Pressable>)}
+        {Field("Postal code", postalCode, setPostalCode)}
+        <Text style={st.label}>Country</Text>
+        <Pressable style={st.selectInput} onPress={() => setShowCountries((value) => !value)}><Text style={st.selectText}>{country} ▾</Text></Pressable>
+        {showCountries && <View style={st.optionPanel}>
+          <TextInput value={countrySearch} onChangeText={setCountrySearch} placeholder="Search country" style={st.searchInput} />
+          {countries.filter((item) => item.name.toLowerCase().includes(countrySearch.toLowerCase())).slice(0, 14).map((item) =>
+            <Pressable key={item.code} style={st.option} onPress={() => { setCountry(item.name); setCountryCode(item.code); setProvince(""); setShowCountries(false); setCountrySearch(""); }}>
+              <Text style={st.optionText}>{item.name}</Text>
+            </Pressable>)}
         </View>}
-        <Text style={st.help}>Start typing your street address, suburb or postcode and choose a matching suggestion. Your selected country is included in the search. Available address details will be filled in automatically.</Text>
         </>}
         <Text style={st.status}>Section: {status("profile")}</Text>
       </>}
