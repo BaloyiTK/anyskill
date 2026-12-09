@@ -199,7 +199,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         const legacyPortfolio = result.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: [], imageUrls: [] }));
         const portfolioSkillIndex = restored.findIndex((item: SkillEntry) => item.category.trim().toLocaleLowerCase() !== "driving");
         if (portfolioSkillIndex >= 0 && !restored.some((item: SkillEntry) => item.portfolio.length)) {
-          restored[portfolioSkillIndex] = { ...restored[portfolioSkillIndex], portfolio: legacyPortfolio };
+          restored[portfolioSkillIndex] = { ...restored[portfolioSkillIndex], category: String(restored[portfolioSkillIndex].category ?? ""), portfolio: legacyPortfolio };
         } else if (restored.length === 0) {
           restored.push({ ...emptySkill(), portfolio: legacyPortfolio });
         }
