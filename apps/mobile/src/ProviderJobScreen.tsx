@@ -325,11 +325,6 @@ export function ProviderJobScreen(p: Props) {
   const isDrivingRequest = category.trim().toLocaleLowerCase("en-ZA") === "driving";
   useEffect(() => { if (isDrivingRequest) setDeliveryMode("ONSITE"); }, [isDrivingRequest]);
 
-  useEffect(() => {
-    if (isDrivingRequest && !pickupCoordinates && !pickupAddress) {
-      void useCurrentPickupLocation();
-    }
-  }, [isDrivingRequest]);
 
   const displaySkillName = (name: string) => name.trim().toLocaleLowerCase("en-ZA") === "cleaning" ? "Cleaner" : name;
   const canonicalSkillQuery = (query: string) => query.trim().toLocaleLowerCase("en-ZA") === "cleaner" ? "Cleaning" : query.trim();
@@ -1456,6 +1451,13 @@ export function ProviderJobScreen(p: Props) {
       setError(e instanceof Error ? e.message : "Could not get your current pickup location.");
     } finally { setLocationBusy(false); }
   };
+
+
+  useEffect(() => {
+    if (isDrivingRequest && !pickupCoordinates && !pickupAddress) {
+      void useCurrentPickupLocation();
+    }
+  }, [isDrivingRequest]);
 
   const selectTripAddress = async (placeId: string, target: "pickup" | "destination") => {
     const tokenRef = target === "pickup" ? pickupPlacesSessionToken : destinationPlacesSessionToken;
