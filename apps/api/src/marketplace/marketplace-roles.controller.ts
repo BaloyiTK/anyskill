@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Patch, Post, Param, ParseUUIDPipe, UseGuards } from "@nestjs/common";
 import { RegistrationMode, StaffRole } from "@prisma/client";
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEnum, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 import { CurrentUser, AuthenticatedUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { MarketplaceRolesService, ProviderApplicationInput } from "./marketplace-roles.service";
@@ -47,6 +47,9 @@ class ReviewDecisionDto {
 
   @IsOptional() @IsString() @MaxLength(1000)
   reason?: string;
+
+  @IsOptional() @IsBoolean()
+  regulatoryVerified?: boolean;
 }
 
 @Controller()
@@ -154,7 +157,7 @@ export class MarketplaceRolesController {
     @Param("skillId", new ParseUUIDPipe()) skillId: string,
     @Body() dto: ReviewDecisionDto,
   ) {
-    return this.roles.decideSkill(user.id, skillId, dto.decision, dto.reason ?? "");
+    return this.roles.decideSkill(user.id, skillId, dto.decision, dto.reason ?? "", dto.regulatoryVerified === true);
   }
 
   @Get("admin/platform-data/:section")
