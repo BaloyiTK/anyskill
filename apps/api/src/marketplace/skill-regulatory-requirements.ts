@@ -123,3 +123,7 @@ export function isJobAssessmentRequired(category: string): boolean {
   const normalized = category.trim().toLocaleLowerCase("en-ZA");
   return !["driving", "e-hailing", "ride-hailing"].some((term) => normalized.includes(term));
 }
+
+export function hasExpiredRegulatoryEvidence(category: string, details: unknown, now = new Date()): boolean {
+  return getSkillRegulatoryReview(category, details).reviewRequired && hasExpiredSkillEvidence(details, now);
+}
