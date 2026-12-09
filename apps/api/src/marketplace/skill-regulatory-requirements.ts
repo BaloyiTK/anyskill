@@ -118,3 +118,8 @@ export function isAnySkillEHailingEnabled(): boolean {
   return process.env.ANYSKILL_NPTR_REGISTERED?.trim().toLocaleLowerCase() === "true"
     && process.env.ANYSKILL_EHAILING_PRICING_READY?.trim().toLocaleLowerCase() === "true";
 }
+
+export function isJobAssessmentRequired(category: string): boolean {
+  const normalized = category.trim().toLocaleLowerCase("en-ZA");
+  return normalized !== "driving";
+}
