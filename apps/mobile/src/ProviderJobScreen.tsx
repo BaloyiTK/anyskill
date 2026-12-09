@@ -2502,7 +2502,7 @@ export function ProviderJobScreen(p: Props) {
                   </Pressable>
                   <View style={{ backgroundColor: "#F2F7F3", borderRadius: 12, padding: 13, marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: "#68786E", fontSize: 11, fontWeight: "650" }}>Estimated labour total</Text>
+                      <Text style={{ color: "#68786E", fontSize: 11, fontWeight: "600" }}>Estimated labour total</Text>
                       <Text style={{ color: "#718077", fontSize: 11, marginTop: 3 }}>At R {Number(job.hourlyRate).toFixed(2)} per hour</Text>
                     </View>
                     <Text style={{ color: "#176B55", fontSize: 20, fontWeight: "900", letterSpacing: -0.5 }}>R {Number(estimateHours) > 0 && Number.isFinite(Number(estimateHours)) ? (Number(estimateHours) * Number(job.hourlyRate)).toFixed(2) : "—"}</Text>
