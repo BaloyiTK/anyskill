@@ -88,7 +88,7 @@ export class GooglePlacesService {
       {
         headers: {
           "X-Goog-Api-Key": this.apiKey,
-          "X-Goog-FieldMask": "id,formattedAddress,location",
+          "X-Goog-FieldMask": "id,formattedAddress,location,addressComponents",
         },
       },
     );
@@ -97,17 +97,28 @@ export class GooglePlacesService {
       id?: string;
       formattedAddress?: string;
       location?: { latitude?: number; longitude?: number };
+      addressComponents?: Array<{ longText?: string; types?: string[] }>;
     };
     const latitude = payload.location?.latitude;
     const longitude = payload.location?.longitude;
     if (typeof latitude !== "number" || typeof longitude !== "number") {
       throw new BadGatewayException("Google Places returned no coordinates for the selected location.");
     }
+    const components = payload.addressComponents ?? [];
+    const component = (...types: string[]) =>
+      components.find((item) => types.some((type) => item.types?.includes(type)))?.longText?.trim() ?? "";
     return {
       placeId: payload.id ?? placeId,
       label: payload.formattedAddress ?? "Selected location",
       latitude,
       longitude,
+      houseNumber: component("street_number"),
+      street: component("route"),
+      suburb: component("sublocality_level_1", "sublocality", "neighborhood"),
+      city: component("locality", "postal_town", "administrative_area_level_2"),
+      province: component("administrative_area_level_1"),
+      postcode: component("postal_code"),
+      country: component("country"),
     };
   }
 
