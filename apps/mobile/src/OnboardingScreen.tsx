@@ -937,7 +937,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       </>}
       {active === "Skills" && <>
         <Text style={st.heading}>Your skills & expertise</Text>
-        <Text style={st.help}>Every account must add at least one skill for administrator approval. Providers can add rates, licences and work examples; Seekers only need to select and describe a skill area.</Text>
+        <Text style={st.help}>Providers add the pricing and supporting details relevant to each skill. Seekers only need to complete their own profile details.</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.skillTabs}>
           {skills.map((skill, index) => <Pressable key={`skill-tab-${index}`} onPress={() => { setSelectedSkillIndex(index); setSkillSearch(""); }} style={[st.skillTab, selectedSkillIndex === index && st.skillTabActive]}>
             <Text numberOfLines={1} style={[st.skillTabText, selectedSkillIndex === index && st.skillTabTextActive]}>{skill.category.trim() || `Skill ${index + 1}`}</Text>
@@ -1048,8 +1048,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               {isProvider && skill.category.trim().toLocaleLowerCase() !== "driving" ? <>
               <Text style={st.label}>Job assessment</Text>
               <View style={st.assessmentSetting}>
-                <Text style={st.assessmentSettingTitle}>{skill.category.trim().toLocaleLowerCase() === "driving" ? "Not required" : "Required before work begins"}</Text>
-                <Text style={st.assessmentSettingHint}>{skill.category.trim().toLocaleLowerCase() === "driving" ? "Driving services proceed without a job assessment." : "AnySkill requires an assessment for this service before the final price is submitted."}</Text>
+                <Text style={st.assessmentSettingTitle}>Required before work begins</Text>
+                <Text style={st.assessmentSettingHint}>AnySkill requires this step for the selected service before the final price is submitted.</Text>
               </View>
               </> : null}
               <Text style={st.label}>Years of experience</Text>
