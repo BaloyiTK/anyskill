@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import * as ImagePicker from "expo-image-picker";
+import * as Crypto from "expo-crypto";
 import { File, UploadType } from "expo-file-system";
 import { CameraView, useCameraPermissions } from "expo-camera";
 type CountryOption = { name: string; code: string; dialCode: string };
-type AddressSuggestion = { label: string; street: string; houseNumber: string; suburb: string; city: string; province: string; country: string; postcode: string; latitude: number; longitude: number };
+type AddressSuggestion = { placeId: string; label: string };
+type PlaceAddressDetails = { placeId: string; label: string; street: string; houseNumber: string; suburb: string; city: string; province: string; country: string; postcode: string; latitude: number; longitude: number };
 import { ActivityIndicator, Alert, Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
 
@@ -108,7 +110,9 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [businessPostalCode, setBusinessPostalCode] = useState("");
   const [businessAddress, setBusinessAddress] = useState("");
   const [businessAddressSearchBusy, setBusinessAddressSearchBusy] = useState(false);
+  const [businessAddressSearchQuery, setBusinessAddressSearchQuery] = useState("");
   const [businessAddressSuggestions, setBusinessAddressSuggestions] = useState<AddressSuggestion[]>([]);
+  const businessAddressSessionToken = useRef(Crypto.randomUUID().replaceAll("-", ""));
   const [contactFirstName, setContactFirstName] = useState("");
   const [contactLastName, setContactLastName] = useState("");
   const [contactJobTitle, setContactJobTitle] = useState("");
@@ -135,7 +139,9 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [homeLatitude, setHomeLatitude] = useState("");
   const [homeLongitude, setHomeLongitude] = useState("");
   const [addressSearchBusy, setAddressSearchBusy] = useState(false);
+  const [homeAddressSearchQuery, setHomeAddressSearchQuery] = useState("");
   const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
+  const homeAddressSessionToken = useRef(Crypto.randomUUID().replaceAll("-", ""));
   const [skills, setSkills] = useState<SkillEntry[]>([emptySkill()]);
   const [skillSearch, setSkillSearch] = useState("");
   const [selectedSkillIndex, setSelectedSkillIndex] = useState(0);
@@ -268,72 +274,78 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     finally { setBusy(false); }
   };
 
-  const fetchAddressSuggestions = async (query: string, searchCountry: string): Promise<AddressSuggestion[]> => {
-    const response = await fetch("https://photon.komoot.io/api/?limit=10&lang=en&q=" + encodeURIComponent(query.trim() + ", " + searchCountry));
-    if (!response.ok) throw new Error("Address search is temporarily unavailable.");
-    const result = await response.json() as { features?: Array<{ properties?: { name?: string; street?: string; housenumber?: string; district?: string; city?: string; state?: string; country?: string; postcode?: string }; geometry?: { coordinates?: number[] } }> };
-    return (result.features ?? []).flatMap((feature) => {
-      const coordinates = feature.geometry?.coordinates;
-      const longitude = coordinates?.[0], latitude = coordinates?.[1];
-      if (typeof latitude !== "number" || typeof longitude !== "number" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
-      const props = feature.properties ?? {};
-      const street = String(props.street ?? props.name ?? "").trim();
-      const houseNumber = String(props.housenumber ?? "").trim();
-      const suburb = String(props.district ?? "").trim();
-      const city = String(props.city ?? "").trim();
-      const province = String(props.state ?? "").trim();
-      const selectedCountry = String(props.country ?? "").trim();
-      const postcode = String(props.postcode ?? "").trim();
-      const label = [houseNumber, street, suburb, city, province, postcode, selectedCountry].filter(Boolean).join(", ");
-      return label ? [{ label, street, houseNumber, suburb, city, province, country: selectedCountry, postcode, latitude, longitude }] : [];
-    });
+  const fetchAddressSuggestions = async (query: string, sessionToken: string): Promise<AddressSuggestion[]> => {
+    const params = new URLSearchParams({ input: query.trim(), sessionToken });
+    const result = await apiRequest<{ suggestions: AddressSuggestion[] }>(`/marketplace/places/autocomplete?${params.toString()}`);
+    return result.suggestions ?? [];
+  };
+
+  const fetchSelectedPlace = async (item: AddressSuggestion, sessionToken: string): Promise<PlaceAddressDetails> => {
+    const params = new URLSearchParams({ sessionToken });
+    return apiRequest<PlaceAddressDetails>(
+      `/marketplace/places/details/${encodeURIComponent(item.placeId)}?${params.toString()}`,
+    );
   };
 
   const searchHomeAddress = async (query: string) => {
-    setAddress(query);
+    setHomeAddressSearchQuery(query);
     if (query.trim().length < 3) { setAddressSuggestions([]); return; }
     setAddressSearchBusy(true);
-    try { setAddressSuggestions(await fetchAddressSuggestions(query, country)); }
+    try { setAddressSuggestions(await fetchAddressSuggestions(query, homeAddressSessionToken.current)); }
     catch (e) { setAddressSuggestions([]); setError(e instanceof Error ? e.message : "Could not search for this address."); }
     finally { setAddressSearchBusy(false); }
   };
 
   const searchBusinessAddress = async (query: string) => {
-    setBusinessAddress(query);
+    setBusinessAddressSearchQuery(query);
     if (query.trim().length < 3) { setBusinessAddressSuggestions([]); return; }
     setBusinessAddressSearchBusy(true);
-    try { setBusinessAddressSuggestions(await fetchAddressSuggestions(query, businessCountry)); }
+    try { setBusinessAddressSuggestions(await fetchAddressSuggestions(query, businessAddressSessionToken.current)); }
     catch (e) { setBusinessAddressSuggestions([]); setError(e instanceof Error ? e.message : "Could not search for this business address."); }
     finally { setBusinessAddressSearchBusy(false); }
   };
 
-  const selectAddress = (item: AddressSuggestion) => {
-    setAddress(item.street || item.label);
-    if (item.houseNumber) setHouseNumber(item.houseNumber);
-    if (item.postcode) setPostalCode(item.postcode);
-    if (item.suburb) setSuburb(item.suburb);
-    if (item.city) setCity(item.city);
-    if (item.province) setProvince(item.province);
-    if (item.country) {
-      setCountry(item.country);
-      const matchedCountry = countries.find((option) => option.name.toLowerCase() === item.country.toLowerCase());
+  const selectAddress = async (item: AddressSuggestion) => {
+    setAddressSearchBusy(true);
+    try {
+      const details = await fetchSelectedPlace(item, homeAddressSessionToken.current);
+      setAddress(details.street || details.label);
+      setHouseNumber(details.houseNumber || "");
+      setPostalCode(details.postcode || "");
+      setSuburb(details.suburb || "");
+      setCity(details.city || "");
+      setProvince(details.province || "");
+      setCountry(details.country || "");
+      const matchedCountry = countries.find((option) => option.name.toLowerCase() === details.country.toLowerCase());
       if (matchedCountry) setCountryCode(matchedCountry.code);
-    }
-    setHomeLatitude(String(item.latitude));
-    setHomeLongitude(String(item.longitude));
-    setAddressSuggestions([]);
-    setMessage("Address selected and saved as your Home Location.");
+      setHomeLatitude(String(details.latitude));
+      setHomeLongitude(String(details.longitude));
+      setAddressSuggestions([]);
+      setHomeAddressSearchQuery(details.label);
+      homeAddressSessionToken.current = Crypto.randomUUID().replaceAll("-", "");
+      setMessage("Google address selected. Review or edit the populated address fields.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load the selected Google address.");
+    } finally { setAddressSearchBusy(false); }
   };
 
-  const selectBusinessAddress = (item: AddressSuggestion) => {
-    setBusinessAddress(item.street || item.label);
-    if (item.houseNumber) setBusinessHouseNumber(item.houseNumber);
-    if (item.suburb) setBusinessSuburb(item.suburb);
-    if (item.city) setBusinessCity(item.city);
-    if (item.province) setBusinessProvince(item.province);
-    if (item.country) setBusinessCountry(item.country);
-    if (item.postcode) setBusinessPostalCode(item.postcode);
-    setBusinessAddressSuggestions([]);
+  const selectBusinessAddress = async (item: AddressSuggestion) => {
+    setBusinessAddressSearchBusy(true);
+    try {
+      const details = await fetchSelectedPlace(item, businessAddressSessionToken.current);
+      setBusinessAddress(details.street || details.label);
+      setBusinessHouseNumber(details.houseNumber || "");
+      setBusinessSuburb(details.suburb || "");
+      setBusinessCity(details.city || "");
+      setBusinessProvince(details.province || "");
+      setBusinessPostalCode(details.postcode || "");
+      setBusinessCountry(details.country || "");
+      setBusinessAddressSuggestions([]);
+      setBusinessAddressSearchQuery(details.label);
+      businessAddressSessionToken.current = Crypto.randomUUID().replaceAll("-", "");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load the selected Google business address.");
+    } finally { setBusinessAddressSearchBusy(false); }
   };
 
   const uploadIdentityAsset = async (purpose: "ID_DOCUMENT_FRONT" | "ID_DOCUMENT_BACK" | "ID_BOOK_PAGE_1" | "ID_BOOK_PAGE_2" | "ID_SELFIE", uri: string, mimeType?: string | null, fileSize?: number | null, originalFileName?: string | null) => {
@@ -753,7 +765,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           <Text style={st.sectionHeading}>Business address</Text>
           <Text style={st.help}>Search for the business address, then select the correct suggestion. The address details below will be populated automatically and can be edited if needed.</Text>
           <Text style={st.label}>Search business address<Text style={st.requiredStar}> *</Text></Text>
-          <TextInput value={businessAddress} onChangeText={(value) => void searchBusinessAddress(value)} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
+          <TextInput value={businessAddressSearchQuery} onChangeText={(value) => void searchBusinessAddress(value)} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
           {businessAddressSearchBusy && <ActivityIndicator color={colors.primary} />}
           {businessAddressSuggestions.length > 0 && <View style={st.optionPanel}>
             {businessAddressSuggestions.map((item, index) => <Pressable key={item.label + index} style={st.option} onPress={() => selectBusinessAddress(item)}>
@@ -786,7 +798,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         <Text style={st.sectionHeading}>Home Address</Text>
         <Text style={st.help}>Search your home address and select the correct suggestion. The address details below will be populated automatically and can be edited if needed.</Text>
         <Text style={st.label}>Search home address<Text style={st.requiredStar}> *</Text></Text>
-        <TextInput value={address} onChangeText={(value) => void searchHomeAddress(value)} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
+        <TextInput value={homeAddressSearchQuery} onChangeText={(value) => void searchHomeAddress(value)} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
         {addressSearchBusy && <ActivityIndicator color={colors.primary} />}
         {addressSuggestions.length > 0 && <View style={st.optionPanel}>
           {addressSuggestions.map((item, index) => <Pressable key={item.label + index} style={st.option} onPress={() => selectAddress(item)}>
