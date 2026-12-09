@@ -143,6 +143,24 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON: google-services-ci.json
 
+      - name: Avoid unnecessary Foojay plugin resolution in CI
+        shell: bash
+        run: |
+          # React Native's Gradle settings plugin applies Foojay only to provision
+          # alternate JDKs. CI already installs the required JDK 17, so remove
+          # this optional resolver from the installed dependency for this job.
+          # This avoids a network dependency on the Gradle Plugin Portal merely
+          # to process the Android manifest; no repository source is modified.
+          RN_GRADLE_SETTINGS="$(find node_modules/.pnpm -path '*/@react-native/gradle-plugin/settings.gradle.kts' -print -quit)"
+          if [ -z "$RN_GRADLE_SETTINGS" ]; then
+            echo "React Native Gradle settings file not found."
+            exit 1
+          fi
+          if grep -q 'foojay-resolver-convention' "$RN_GRADLE_SETTINGS"; then
+            sed -i '/foojay-resolver-convention/d' "$RN_GRADLE_SETTINGS"
+          fi
+          echo "Using preinstalled JDK 17; optional Foojay resolver disabled for CI manifest validation."
+
       - name: Verify merged Android incoming-request manifest
         working-directory: apps/mobile/android
         shell: bash
