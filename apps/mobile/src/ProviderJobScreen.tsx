@@ -2535,7 +2535,35 @@ export function ProviderJobScreen(p: Props) {
                 {job.status === "ASSESSMENT_PENDING" && !!job.assessmentStartedAt && !job.assessmentCompletedAt ? <View style={{ flexDirection: "row", alignItems: "center", gap: 7, marginTop: 12 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: assessmentDraftSaveStatus.startsWith("Save failed") ? "#B42318" : "#27936B" }} /><Text style={{ color: assessmentDraftSaveStatus.startsWith("Save failed") ? "#B42318" : "#718077", fontSize: 11 }}>Draft · {assessmentDraftSaveStatus}</Text></View> : null}
                 
               </> : null}
-              {job.status === "ESTIMATE_SUBMITTED" ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 9 }}>Awaiting Seeker approval: {job.estimatedHours == null ? "—" : Number(job.estimatedHours).toFixed(2)} hours × agreed R {Number(job.hourlyRate).toFixed(2)}/hour = final price R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text> : null}
+              {job.status === "ESTIMATE_SUBMITTED" ? <>
+                <View style={{ backgroundColor: "#EAF4EE", borderRadius: 11, padding: 12, marginTop: 12 }}>
+                  <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 0.9 }}>ESTIMATE AWAITING SEEKER APPROVAL</Text>
+                  <Text style={{ color: "#15251E", fontSize: 23, fontWeight: "900", letterSpacing: -0.5, marginTop: 6 }}>R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text>
+                  <Text style={{ color: "#53645A", fontSize: 11, marginTop: 3 }}>Final assessed labour price</Text>
+                </View>
+                <View style={{ marginTop: 15 }}>
+                  <Text style={{ color: "#68786E", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>ASSESSMENT DETAILS</Text>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
+                    <Text style={{ color: "#66756D", fontSize: 12 }}>Estimated work hours</Text>
+                    <Text style={{ color: "#15251E", fontSize: 13, fontWeight: "900" }}>{job.estimatedHours == null ? "—" : `${Number(job.estimatedHours).toFixed(2)} hours`}</Text>
+                  </View>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+                    <Text style={{ color: "#66756D", fontSize: 12 }}>Agreed hourly rate</Text>
+                    <Text style={{ color: "#15251E", fontSize: 13, fontWeight: "900" }}>R {Number(job.hourlyRate).toFixed(2)}/hour</Text>
+                  </View>
+                  <View style={{ height: 1, backgroundColor: "#E8EEE9", marginVertical: 12 }} />
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                    <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800" }}>Final labour estimate</Text>
+                    <Text style={{ color: "#176B55", fontSize: 16, fontWeight: "900" }}>R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text>
+                  </View>
+                  <Text style={{ color: "#66756D", fontSize: 10, lineHeight: 15, marginTop: 6 }}>No assessment or call-out fee.</Text>
+                </View>
+                <View style={{ marginTop: 16, paddingTop: 13, borderTopWidth: 1, borderTopColor: "#E8EEE9" }}>
+                  <Text style={{ color: "#68786E", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>ASSESSMENT FINDINGS & WORK REQUIRED</Text>
+                  <Text style={{ color: "#26372E", fontSize: 13, lineHeight: 20, marginTop: 8 }}>{job.estimateNotes?.trim() || "No assessment findings were provided."}</Text>
+                </View>
+                <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 14 }}>The estimate has been sent to the Seeker. Wait for approval before starting the main work.</Text>
+              </> : null}
               {job.estimateDecisionNote ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>Seeker feedback: {job.estimateDecisionNote}</Text> : null}
             </View> : null}
             {job.request.instructions ? <Text style={{ color: "#53645A", fontSize: 12, lineHeight: 18, marginTop: 9 }}>Instructions: {job.request.instructions}</Text> : null}
