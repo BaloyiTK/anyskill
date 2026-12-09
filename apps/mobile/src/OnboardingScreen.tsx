@@ -3,7 +3,7 @@ import * as ImagePicker from "expo-image-picker";
 import { File, UploadType } from "expo-file-system";
 import { CameraView, useCameraPermissions } from "expo-camera";
 type CountryOption = { name: string; code: string; dialCode: string };
-type AddressSuggestion = { label: string; latitude: number; longitude: number };
+type AddressSuggestion = { label: string; street: string; houseNumber: string; suburb: string; city: string; province: string; country: string; latitude: number; longitude: number };
 import { ActivityIndicator, Alert, Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
 
@@ -276,8 +276,14 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         const latitude = coordinates?.[1];
         if (typeof latitude !== "number" || typeof longitude !== "number" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
         const props = feature.properties ?? {};
-        const label = [props.street ?? props.name, props.district, props.city, props.state, props.postcode, props.country].filter(Boolean).join(", ");
-        return label ? [{ label: [props.housenumber, label].filter(Boolean).join(" "), latitude, longitude }] : [];
+        const street = String(props.street ?? props.name ?? "").trim();
+        const houseNumber = String(props.housenumber ?? "").trim();
+        const suburb = String(props.district ?? "").trim();
+        const city = String(props.city ?? "").trim();
+        const province = String(props.state ?? "").trim();
+        const selectedCountry = String(props.country ?? "").trim();
+        const label = [houseNumber, street, suburb, city, province, props.postcode, selectedCountry].filter(Boolean).join(", ");
+        return label ? [{ label, street, houseNumber, suburb, city, province, country: selectedCountry, latitude, longitude }] : [];
       });
       setAddressSuggestions(options);
     } catch (e) {
@@ -287,7 +293,16 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   };
 
   const selectAddress = (item: AddressSuggestion) => {
-    setAddress(item.label);
+    setAddress(item.street || item.label);
+    if (item.houseNumber) setHouseNumber(item.houseNumber);
+    if (item.suburb) setSuburb(item.suburb);
+    if (item.city) setCity(item.city);
+    if (item.province) setProvince(item.province);
+    if (item.country) {
+      setCountry(item.country);
+      const matchedCountry = countries.find((option) => option.name.toLowerCase() === item.country.toLowerCase());
+      if (matchedCountry) setCountryCode(matchedCountry.code);
+    }
     setHomeLatitude(String(item.latitude));
     setHomeLongitude(String(item.longitude));
     setAddressSuggestions([]);
