@@ -488,6 +488,7 @@ test("Provider acceptance requires assessment even when legacy skill settings di
     message: null,
     status: "OFFERED",
     hourlyRateAtOffer: 425,
+    perKilometreRateAtOffer: null,
     assessmentFeeAtOffer: 0,
     assessmentRequiredAtOffer: true,
   });
@@ -529,11 +530,13 @@ test("Driving offers bypass the assessment stage even when legacy skill data say
       updateMany: async () => ({ count: 1 }),
     },
     user: { findUnique: async () => ({ identityVerification: "VERIFIED", providerRoleStatus: "ACTIVE" }) },
-    providerSkill: { findFirst: async () => ({ id: "skill-1", hourlyRate: 425, assessmentRequired: true, details: { drivingServiceType: "OTHER" } }) },
+    providerSkill: { findFirst: async () => ({ id: "skill-1", hourlyRate: 425, perKilometreRate: 12.5, assessmentRequired: true, details: { drivingServiceType: "OTHER" } }) },
     providerResponse: { create: async (args) => { calls.push(args); return { id: "offer-1", status: "OFFERED" }; } },
     appNotification: { create: async () => {} },
   };
   await serviceWith(tx).respondToRequest("provider-1", "request-1");
+  assert.equal(calls[0].data.hourlyRateAtOffer, null);
+  assert.equal(calls[0].data.perKilometreRateAtOffer, 12.5);
   assert.equal(calls[0].data.assessmentRequiredAtOffer, false);
   assert.equal(calls[0].data.assessmentFeeAtOffer, 0);
 });
@@ -633,11 +636,11 @@ test("Selecting a Driving offer carries the no-assessment rule into the job", as
   const tx = {
     $queryRaw: async () => [],
     serviceRequest: {
-      findUnique: async () => ({ id: "request-1", seekerId: "seeker-1", status: "OPEN", title: "Driving service", skillCategory: "Driving" }),
+      findUnique: async () => ({ id: "request-1", seekerId: "seeker-1", status: "OPEN", title: "Driving service", skillCategory: "Driving", tripDistanceKm: 12.5 }),
       updateMany: async () => ({ count: 1 }),
     },
     providerResponse: {
-      findFirst: async () => ({ id: "offer-1", providerId: "provider-1", hourlyRateAtOffer: 250, assessmentFeeAtOffer: 0, assessmentRequiredAtOffer: false }),
+      findFirst: async () => ({ id: "offer-1", providerId: "provider-1", hourlyRateAtOffer: null, perKilometreRateAtOffer: 10, assessmentFeeAtOffer: 0, assessmentRequiredAtOffer: false }),
       updateMany: async () => ({ count: 1 }),
     },
     user: { findUnique: async () => ({ identityVerification: "VERIFIED", providerRoleStatus: "ACTIVE" }) },
@@ -646,9 +649,17 @@ test("Selecting a Driving offer carries the no-assessment rule into the job", as
     jobEngagement: { create: async (args) => { calls.push(["job", args]); } },
     appNotification: { create: async (args) => { calls.push(["notification", args]); } },
   };
-  await serviceWith(tx).selectProvider("seeker-1", "request-1", "offer-1");
-  assert.equal(calls.find(([name]) => name === "job")[1].data.assessmentRequired, false);
-  assert.ok(calls.some(([name, args]) => name === "notification" && args.data.data.type === "ONE_HOUR_NO_ASSESSMENT_SELECTED"));
+  const result = await serviceWith(tx).selectProvider("seeker-1", "request-1", "offer-1");
+  const job = calls.find(([name]) => name === "job")[1].data;
+  assert.equal(result.status, "ESTIMATE_APPROVED");
+  assert.equal(job.status, "ESTIMATE_APPROVED");
+  assert.equal(job.assessmentRequired, false);
+  assert.equal(Number(job.hourlyRate), 0);
+  assert.equal(Number(job.perKilometreRate), 10);
+  assert.equal(Number(job.tripDistanceKm), 12.5);
+  assert.equal(Number(job.estimatedTotal), 125);
+  assert.ok(calls.some(([name, args]) => name === "notification" && args.data.data.type === "PROVIDER_SELECTED"));
+  assert.equal(calls.some(([name, args]) => name === "notification" && String(args.data.title).toLowerCase().includes("assessment")), false);
 });
 
 test("no-assessment hourly jobs reject all additional-hours requests", async () => {
