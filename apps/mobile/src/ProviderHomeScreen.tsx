@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
   manageButtonText: { color: C.primary, fontSize: 11, fontWeight: "800" },
   manageArrow: { color: C.primary, fontSize: 19, lineHeight: 21 },
   skillsLoader: { marginTop: 16 },
-  skillGrid: { width: "100%", flexDirection: "row", alignItems: "stretch", justifyContent: "space-between" },
+  skillGrid: { width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", justifyContent: "space-between", rowGap: 6 },
   skillTile: { width: "18.8%", minHeight: 88, paddingVertical: 8, paddingHorizontal: 3, backgroundColor: C.soft, borderRadius: 6, alignItems: "center", justifyContent: "center", gap: 5 },
   skillTileLast: { marginRight: 0 },
   skillTileIcon: { color: C.primary, fontSize: 22, lineHeight: 26, fontWeight: "700", textAlign: "center" },
