@@ -19,7 +19,7 @@ function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMar
       phoneDialCode: "+27",
       phone: "821234567",
     },
-    skills: [{ category: skillCategory, hourlyRate: "250", assessmentRequired, portfolio: [{ title: "Completed installation" }] }],
+    skills: [{ category: skillCategory, hourlyRate: "250", assessmentRequired, ...(skillCategory === "Driving" ? { drivingServiceType: "OTHER", vehicleMake: "Toyota", vehicleModel: "Corolla", vehicleYear: "2018", vehicleRegistration: "ABC123GP", licencesQualifications: [{ name: "Driving licence", attachmentUrl: "asset-id" }] } : {}), portfolio: [{ title: "Completed installation" }] }],
     portfolio: [],
     submittedAt: alreadySubmittedAt,
   };
