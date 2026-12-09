@@ -384,7 +384,7 @@ export class MarketplaceRolesService {
     if (!skill) throw new NotFoundException("Skill not found.");
     if (skill.userId === reviewerId) throw new ForbiddenException("Reviewers cannot approve their own skills.");
     if (skill.status !== "PENDING") throw new ConflictException("This skill has already been decided.");
-    const regulatoryReview = getSkillRegulatoryReview(skill.category);
+    const regulatoryReview = getSkillRegulatoryReview(skill.category, skill.details);
     const skillDetails = skill.details && typeof skill.details === "object" && !Array.isArray(skill.details) ? skill.details as Record<string, unknown> : {};
     const today = new Date().toISOString().slice(0, 10);
     const hasExpiredEvidence = Array.isArray(skillDetails.licencesQualifications) && skillDetails.licencesQualifications.some((item) => item && typeof item === "object" && typeof (item as Record<string, unknown>).expiryDate === "string" && String((item as Record<string, unknown>).expiryDate) < today);
