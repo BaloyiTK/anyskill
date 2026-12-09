@@ -900,7 +900,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     failedStage = "load provider identity and onboarding details";
     const providerUsers = providerIds.length ? await this.prisma.user.findMany({
       where: { id: { in: providerIds } },
-      select: { id: true, identityVerification: true, onboardingDraft: { select: { skills: true } } },
+      select: { id: true, identityVerification: true, onboardingDraft: { select: { skills: true } }, providerSkills: { where: { status: "APPROVED" }, select: { category: true, details: true } } },
     }) : [];
     return requests.map((request) => ({
       ...request,
@@ -953,6 +953,23 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
                 && Date.now() - profile.liveLocationUpdatedAt.getTime() <= 60_000
                 ? profile.liveLocationUpdatedAt : null,
               identityVerified: providerUser?.identityVerification === "VERIFIED",
+              vehicle: request.jobEngagement?.providerId === response.providerId && normalise(request.skillCategory) === "driving"
+                ? (() => {
+                    const approvedDrivingSkill = providerUser?.providerSkills.find((skill) => normalise(skill.category) === "driving");
+                    const details = approvedDrivingSkill?.details;
+                    if (!details || typeof details !== "object" || Array.isArray(details)) return null;
+                    const data = details as Record<string, unknown>;
+                    const value = (key: string) => typeof data[key] === "string" && String(data[key]).trim() ? String(data[key]).trim() : null;
+                    return {
+                      make: value("vehicleMake"),
+                      model: value("vehicleModel"),
+                      year: value("vehicleYear"),
+                      colour: value("vehicleColour"),
+                      registration: value("vehicleRegistration"),
+                      passengerCapacity: value("passengerCapacity"),
+                    };
+                  })()
+                : null,
               experience: (() => {
                 const skills = providerUser?.onboardingDraft?.skills;
                 if (!Array.isArray(skills)) return null;
