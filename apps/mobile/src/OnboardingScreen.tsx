@@ -830,7 +830,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             updateSkill({ drivingServiceType: serviceType, licencesQualifications: qualifications, ...(regulatoryReview ? { regulatoryReview } : {}) });
           };
           return <>
-            {skill.category.trim().toLocaleLowerCase() === "driving" ? <View style={st.card}>
+            {isProvider && skill.category.trim().toLocaleLowerCase() === "driving" ? <View style={st.card}>
               <Text style={st.sectionHeading}>Driving service details</Text>
               <Text style={st.label}>Service type</Text>
               <Pressable style={st.selectInput} onPress={() => Alert.alert("Driving service type", "Select the type of driving service you provide.", [
@@ -864,15 +864,17 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
                 <TextInput value={skill.hourlyRate} onChangeText={(value) => updateSkill({ hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" placeholderTextColor="#93A099" style={st.searchFieldInput}/>
                 <Text style={st.help}>Set the hourly rate for this skill. You can change it later under Profile → My Skills.</Text>
               </> : null}
+              {isProvider ? <>
               <Text style={st.label}>Job assessment</Text>
               <View style={st.assessmentSetting}>
                 <Text style={st.assessmentSettingTitle}>{skill.category.trim().toLocaleLowerCase() === "driving" ? "Not required" : "Required before work begins"}</Text>
                 <Text style={st.assessmentSettingHint}>{skill.category.trim().toLocaleLowerCase() === "driving" ? "Driving services proceed without a job assessment." : "AnySkill requires an assessment for this service before the final price is submitted."}</Text>
               </View>
+              </> : null}
               <Text style={st.label}>Years of experience</Text>
               <View style={st.experienceOptions}>{experienceOptions.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: skill.yearsOfExperience === option }} onPress={() => updateSkill({ yearsOfExperience: option })} style={[st.experienceOption, skill.yearsOfExperience === option && st.experienceOptionSelected]}><Text style={[st.experienceOptionText, skill.yearsOfExperience === option && st.experienceOptionTextSelected]}>{option}</Text></Pressable>)}</View>
             </View>
-            <View style={st.card}>
+            {isProvider ? <View style={st.card}>
               <Text style={st.sectionHeading}>Licences & qualifications</Text>
               <Text style={st.help}>Add each qualification separately and attach its supporting document.</Text>
               {skill.licencesQualifications.map((qualification, index) => <View key={`qualification-${selectedSkillIndex}-${index}`} style={st.evidenceCard}>
@@ -885,8 +887,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
                 <Pressable onPress={() => updateSkill({ licencesQualifications: skill.licencesQualifications.filter((_, i) => i !== index) })}><Text style={st.removeText}>Remove qualification</Text></Pressable>
               </View>)}
               <Action label="＋ Add qualification" onPress={() => updateSkill({ licencesQualifications: [...skill.licencesQualifications, { name: "", attachmentUrl: "", expiryDate: "" }] })} disabled={busy}/>
-            </View>
-            {skill.regulatoryReview?.reviewRequired ? <View style={st.card}>
+            </View> : null}
+            {isProvider && skill.regulatoryReview?.reviewRequired ? <View style={st.card}>
               <Text style={st.sectionHeading}>Regulatory verification may apply</Text>
               <Text style={st.help}>{skill.regulatoryReview.authority}</Text>
               <Text style={st.help}>{skill.regulatoryReview.scopeNote}</Text>
@@ -894,7 +896,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               {skill.regulatoryReview.evidenceToCheck.map((item, index) => <Text key={`regulatory-${index}`} style={st.regulatoryEvidence}>• {item}</Text>)}
               <Text style={st.help}>Attach the relevant licences and qualifications above. Your skill remains unavailable until AnySkill has reviewed and approved it.</Text>
             </View> : null}
-            <View style={st.card}>
+            {isProvider ? <View style={st.card}>
               <Text style={st.sectionHeading}>Your portfolio</Text>
               <Text style={st.help}>Add a link to your work and upload images as optional examples.</Text>
               {(() => {
@@ -918,7 +920,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
                 </>;
               })()}
               <Text style={st.status}>Skill {selectedSkillIndex + 1} of {skills.length}</Text>
-            </View>
+            </View> : null}
           </>;
         })() : null}
         <Text style={st.status}>Section: {status("skills")}</Text>
