@@ -513,7 +513,6 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       return true;
     }
     if (!await save("profile")) return false;
-    if (!isProvider) return true;
     return save("skills");
   };
 
@@ -534,10 +533,10 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       }
       if (!identityAttemptFailed) setError("");
       setMessage(identitySent
-        ? "Identity verification is submitted and may remain pending while you continue."
+        ? "Identity verification is submitted and may remain pending while you complete your skill submission. Marketplace access stays locked until both approvals are complete."
         : identityAttemptFailed
-          ? "Your identity submission could not be completed. You can continue setup, but retry identity submission before using protected marketplace actions."
-          : "Identity verification can be completed separately. Continue with your profile setup.");
+          ? "Your identity submission could not be completed. You can continue preparing your skill, but identity approval is required before entering AnySkill."
+          : "Complete identity verification and submit at least one skill. Both must be approved before you can enter AnySkill.");
       setActive("Skills");
       return;
     }
@@ -546,7 +545,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       if (await save("skills")) setActive("Submit");
       return;
     }
-    if (isProvider && !skills.some((v) => v.category.trim())) {
+    if (!skills.some((v) => v.category.trim())) {
       setError("Add at least one skill before continuing.");
       return;
     }
@@ -560,14 +559,9 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       // profile as complete.
       const latest = await apiRequest<Payload>("/profile/onboarding", {}, true);
       setData(latest);
-      const savedRoles = Array.isArray(latest.profile?.marketplaceRoles)
-        ? latest.profile.marketplaceRoles
-        : latest.profile?.marketplaceRole ? [latest.profile.marketplaceRole] : [];
-      const providerRequired = p.initialMode === "PROVIDER" || savedRoles.includes("PROVIDER");
       const missingSections = [
         ...(!latest.sections?.profile ? ["Profile"] : []),
-        ...(providerRequired && !latest.sections?.skills ? ["Skills"] : []),
-
+        ...(!latest.sections?.skills ? ["Skills"] : []),
       ];
       if (missingSections.length > 0) {
         setOnboardingSubmitted(false);
