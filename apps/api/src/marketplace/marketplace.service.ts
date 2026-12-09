@@ -283,7 +283,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       select: { id: true, status: true, workStartedAt: true, request: { select: { skillCategory: true } } },
     });
     const activeDrivingTrip = confirmedJourney
-      && normalise(confirmedJourney.request.skillCategory) === "driving"
+      && normalise(confirmedJourney.request?.skillCategory ?? "") === "driving"
       && confirmedJourney.status === "IN_PROGRESS"
       && !!confirmedJourney.workStartedAt;
     if (confirmedJourney && !activeDrivingTrip) {
