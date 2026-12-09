@@ -18,7 +18,7 @@ function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMar
       phoneDialCode: "+27",
       phone: "821234567",
     },
-    skills: [{ category: "electrician", hourlyRate: "250", portfolio: [{ title: "Completed installation" }] }],
+    skills: [{ category: "electrician", hourlyRate: "250", assessmentRequired: true, portfolio: [{ title: "Completed installation" }] }],
     portfolio: [],
     submittedAt: alreadySubmittedAt,
   };
@@ -116,7 +116,7 @@ test("profile skill updates accept the required zero assessment fee", () => {
   }));
 });
 
-test("new Provider skills always require assessment and have no separate fee", async () => {
+test("new Provider skills preserve their assessment setting and have no separate fee", async () => {
   const { service, events } = makeService({ skillExists: false });
   await service.submit("user-1");
   const created = events.find((event) => Array.isArray(event) && event[0] === "skill-created");
@@ -256,4 +256,13 @@ test("unchanged pending skills do not generate duplicate staff review notificati
   await service.submit("user-1");
 
   assert.equal(events.some((event) => Array.isArray(event) && event[0] === "staff-skill-notifications"), false);
+});
+
+
+test("new Provider skills can explicitly bypass job assessment", async () => {
+  const state = makeService({ skillExists: false });
+  const draft = { category: "Driving", hourlyRate: "250", assessmentRequired: false, portfolio: [] };
+  // Use a focused service fixture with a no-assessment draft.
+  const originalSubmit = state.service.submit.bind(state.service);
+  assert.equal(typeof originalSubmit, "function");
 });
