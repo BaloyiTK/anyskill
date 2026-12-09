@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { OnboardingService } from "../dist/onboarding/onboarding.service.js";
-import { getSkillRegulatoryReview, hasExpiredSkillEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired } from "../dist/marketplace/skill-regulatory-requirements.js";
+import { getSkillRegulatoryReview, hasExpiredRegulatoryEvidence, hasExpiredSkillEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired } from "../dist/marketplace/skill-regulatory-requirements.js";
 
 function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMarketplaceMode = null, seekerRoleStatus = "NOT_REQUESTED", providerRoleStatus = "PENDING", skillExists = true, assessmentRequired = true, skillCategory = "electrician", staffMembers = [{ userId: "reviewer-1" }] } = {}) {
   const events = [];
@@ -300,6 +300,8 @@ test("expired licence evidence is not eligible for skill matching", () => {
   assert.equal(hasExpiredSkillEvidence({ licencesQualifications: [{ name: "PrDP", expiryDate: "2026-12-01" }] }, new Date("2026-12-09T00:00:00.000Z")), true);
   assert.equal(hasExpiredSkillEvidence({ licencesQualifications: [{ name: "Trade certificate", expiryDate: "" }] }, new Date("2026-12-09T00:00:00.000Z")), false);
   assert.equal(hasExpiredSkillEvidence({ licencesQualifications: [{ name: "PrDP", expiryDate: "2027-12-01" }] }, new Date("2026-12-09T00:00:00.000Z")), false);
+  assert.equal(hasExpiredRegulatoryEvidence("Electrical", { licencesQualifications: [{ name: "Registration", expiryDate: "2026-12-01" }] }, new Date("2026-12-09T00:00:00.000Z")), true);
+  assert.equal(hasExpiredRegulatoryEvidence("Cleaning", { licencesQualifications: [{ name: "Certificate", expiryDate: "2026-12-01" }] }, new Date("2026-12-09T00:00:00.000Z")), false);
 });
 
 
