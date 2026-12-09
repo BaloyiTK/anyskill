@@ -913,13 +913,16 @@ export function ProviderJobScreen(p: Props) {
   }, [myRequests, journeyScreen?.requestId, journeyScreen?.responseId]);
 
   const activeProviderJobForRoute = myJobs.find((item) => item.request.id === activeProviderJobId);
+  const routeIsDriving = activeProviderJobForRoute?.request.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving";
+  const routeTargetLatitude = routeIsDriving ? activeProviderJobForRoute?.request.pickupLatitude : activeProviderJobForRoute?.request.latitude;
+  const routeTargetLongitude = routeIsDriving ? activeProviderJobForRoute?.request.pickupLongitude : activeProviderJobForRoute?.request.longitude;
   useEffect(() => {
     // Do not request or render route data until the Provider explicitly confirms
     // departure. Keep the route available while they are en route and hide it
     // once the Seeker confirms arrival.
     if (p.mode !== "provider" || !activeProviderJobId || !activeProviderJobForRoute
       || !activeProviderJobForRoute.providerEnRouteAt || activeProviderJobForRoute.seekerArrivalConfirmedAt
-      || activeProviderJobForRoute.request.latitude == null || activeProviderJobForRoute.request.longitude == null
+      || routeTargetLatitude == null || routeTargetLongitude == null
       || activeProviderJobForRoute.request.deliveryMode === "REMOTE") {
       setProviderRoute(null);
       setProviderRouteLoading(false);
@@ -947,7 +950,7 @@ export function ProviderJobScreen(p: Props) {
     };
     void loadRoute();
     return () => { active = false; };
-  }, [p.mode, activeProviderJobId, activeProviderJobForRoute?.providerEnRouteAt, activeProviderJobForRoute?.seekerArrivalConfirmedAt, activeProviderJobForRoute?.request.latitude, activeProviderJobForRoute?.request.longitude, activeProviderJobForRoute?.request.deliveryMode]);
+  }, [p.mode, activeProviderJobId, activeProviderJobForRoute?.providerEnRouteAt, activeProviderJobForRoute?.seekerArrivalConfirmedAt, routeTargetLatitude, routeTargetLongitude, activeProviderJobForRoute?.request.deliveryMode, routeIsDriving]);
 
   const acceptRequest = async (request: ProviderIncomingRequest) => {
     if (!p.verified) { p.onIdentityRequired(request.id); return; }
