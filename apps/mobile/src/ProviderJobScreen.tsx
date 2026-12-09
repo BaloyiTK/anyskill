@@ -365,7 +365,7 @@ export function ProviderJobScreen(p: Props) {
       const activeJourney = result.find((item) =>
         item.jobEngagement
         && !ratedProviderRequestIdsRef.current.has(item.id)
-        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
+        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "COMPLETED", "DISPUTED"].includes(item.jobEngagement.status),
       );
       if (activeJourney?.jobEngagement) {
         const engagement = activeJourney.jobEngagement;
@@ -544,7 +544,7 @@ export function ProviderJobScreen(p: Props) {
           const activeJourney = result.find((item) =>
             item.jobEngagement
             && !ratedProviderRequestIdsRef.current.has(item.id)
-        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
+        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "COMPLETED", "DISPUTED"].includes(item.jobEngagement.status),
           );
           if (activeJourney?.jobEngagement) {
             const engagement = activeJourney.jobEngagement;
