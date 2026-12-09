@@ -296,7 +296,7 @@ export class OnboardingService {
     // Submission must update the role lifecycle as well as the onboarding
     // draft. Provider access remains pending until a reviewer approves it.
     const submittedAt = new Date();
-    const wantsProvider = requestedRoles.has("PROVIDER");
+
     if (wantsProvider) {
       for (const skill of skillDetails) {
         if (String(skill.category ?? "").trim().toLocaleLowerCase("en-ZA") !== "driving") continue;
