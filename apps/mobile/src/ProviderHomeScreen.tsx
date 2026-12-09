@@ -7,7 +7,7 @@ import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderL
 type ProviderProfile = {
   publicName: string;
   hourlyRate?: string | number | null;
-  skillRates?: Array<{ category: string; hourlyRate: string | number | null }>;
+  skillRates?: Array<{ category: string; hourlyRate: string | number | null; perKilometreRate?: string | number | null }>;
   assessmentFee: string | number;
   skillCategories: string[];
   serviceAreas: string[];
@@ -221,7 +221,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
 
   // The API returns only approved, unpaused skills. Never fall back to draft skills here.
   const activeSkills = profile?.skillCategories ?? [];
-  const hasPricedActiveSkills = activeSkills.length > 0 && activeSkills.every((category) => (profile?.skillRates ?? []).some((skill) => skill.category.trim().toLowerCase() === category.trim().toLowerCase() && Number(skill.hourlyRate) >= 1));
+  const hasPricedActiveSkills = activeSkills.length > 0 && activeSkills.every((category) => (profile?.skillRates ?? []).some((skill) => skill.category.trim().toLowerCase() === category.trim().toLowerCase() && (category.trim().toLowerCase() === "driving" ? Number(skill.perKilometreRate) >= 0.01 : Number(skill.hourlyRate) >= 0.01)));
   const canToggle = Boolean(profile && (profile.isAvailable || hasPricedActiveSkills));
   const isOnline = Boolean(profile?.isAvailable);
 
