@@ -636,8 +636,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const completedSectionCount = [Boolean(data.sections?.profile), ...(isProvider ? [Boolean(data.sections?.skills)] : [])].filter(Boolean).length;
   const completionPercentage = Math.round((completedSectionCount / (isProvider ? 2 : 1)) * 100);
   const status = (key: "profile" | "skills" | "portfolio") => data.sections?.[key] ? "Complete" : "Not complete";
-  const Field = (label: string, value: string, change: (v: string) => void, multiline = false) => (
-    <View style={st.field} key={label}><Text style={st.label}>{label}</Text><TextInput value={value} onChangeText={change} multiline={multiline} placeholder={label} placeholderTextColor="#93A099" style={[st.input, multiline && st.multiline]} /></View>
+  const Field = (label: string, value: string, change: (v: string) => void, multiline = false, required = false) => (
+    <View style={st.field} key={label}><Text style={st.label}>{label}{required && <Text style={st.requiredStar}> *</Text>}</Text><TextInput value={value} onChangeText={change} multiline={multiline} placeholder={label} placeholderTextColor="#93A099" style={[st.input, multiline && st.multiline]} /></View>
   );
 
   return <View style={st.container}>
@@ -677,7 +677,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       {busy && <ActivityIndicator color={colors.primary} />}
       {active === "Profile" && <>
         <Text style={st.help}>Your live identity selfie will be used as your account avatar once you take it during verification. You do not need to upload another profile picture.</Text>
-        <Text style={st.label}>Account type</Text>
+        <Text style={st.label}>Account type<Text style={st.requiredStar}> *</Text></Text>
         <View style={st.choiceRow}>
           <Choice label="Individual" description="A personal profile" selected={accountType === "INDIVIDUAL"} onPress={() => setAccountType("INDIVIDUAL")} />
           <Choice label="Business" description="A company or organisation" selected={accountType === "BUSINESS"} onPress={() => setAccountType("BUSINESS")} />
@@ -695,26 +695,26 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         </>}
         {accountType === "BUSINESS" ? <>
           <Text style={st.sectionHeading}>Business information</Text>
-          {Field("Business name", businessName, setBusinessName)}
+          {Field("Business name", businessName, setBusinessName, false, true)}
           {Field("Business registration number (optional)", businessRegistrationNumber, setBusinessRegistrationNumber)}
-          {Field("Business type", businessType, setBusinessType)}
-          {Field("Business email address", businessEmail, setBusinessEmail)}
-          {Field("Business contact number", businessPhone, setBusinessPhone)}
-          {Field("Business country", businessCountry, setBusinessCountry)}
-          {Field("Business province / state", businessProvince, setBusinessProvince)}
+          {Field("Business type", businessType, setBusinessType, false, true)}
+          {Field("Business email address", businessEmail, setBusinessEmail, false, true)}
+          {Field("Business contact number", businessPhone, setBusinessPhone, false, true)}
+          {Field("Business country", businessCountry, setBusinessCountry, false, true)}
+          {Field("Business province / state", businessProvince, setBusinessProvince, false, true)}
           {Field("Business city", businessCity, setBusinessCity)}
-          {Field("Business physical address", businessAddress, setBusinessAddress)}
+          {Field("Business physical address", businessAddress, setBusinessAddress, false, true)}
           <Text style={st.sectionHeading}>Authorised contact person</Text>
           <Text style={st.help}>Who should AnySkill contact about this business account?</Text>
-          {Field("Contact person's first name", contactFirstName, setContactFirstName)}
-          {Field("Contact person's last name", contactLastName, setContactLastName)}
-          {Field("Position / job title", contactJobTitle, setContactJobTitle)}
-          {Field("Contact person's email address", contactEmail, setContactEmail)}
-          {Field("Contact person's phone number", contactPhone, setContactPhone)}
+          {Field("Contact person's first name", contactFirstName, setContactFirstName, false, true)}
+          {Field("Contact person's last name", contactLastName, setContactLastName, false, true)}
+          {Field("Position / job title", contactJobTitle, setContactJobTitle, false, true)}
+          {Field("Contact person's email address", contactEmail, setContactEmail, false, true)}
+          {Field("Contact person's phone number", contactPhone, setContactPhone, false, true)}
           <Text style={st.help}>The contact person will complete identity verification in the next step.</Text>
         </> : <>
-          {Field("First name", firstName, setFirstName)}{Field("Last name", lastName, setLastName)}
-        <Text style={st.label}>Contact number</Text>
+          {Field("First name", firstName, setFirstName, false, true)}{Field("Last name", lastName, setLastName, false, true)}
+        <Text style={st.label}>Contact number<Text style={st.requiredStar}> *</Text></Text>
         <View style={st.inlineFields}>
           <View style={st.codeField}>
             <Pressable style={st.selectInput} onPress={() => setShowPhoneCountries((value) => !value)}><Text style={st.selectText}>{phoneDialCode} ▾</Text></Pressable>
