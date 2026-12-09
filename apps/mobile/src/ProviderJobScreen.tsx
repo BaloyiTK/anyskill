@@ -67,10 +67,10 @@ export type SeekerRequest = {
   providerResponses: Array<{
     id: string; providerId: string; status: string; message: string | null; createdAt: string;
     hourlyRateAtOffer: string | number | null; perKilometreRateAtOffer?: string | number | null; assessmentFeeAtOffer: string | number | null; assessmentRequiredAtOffer?: boolean;
-    provider: { phone?: string | null; providerProfile: { publicName: string; hourlyRate: string | number | null; assessmentFee: string | number; skillCategories: string[]; serviceAreas: string[]; deliveryModes: string[]; isAvailable?: boolean; phone?: string | null; liveLatitude?: number | null; liveLongitude?: number | null; liveLocationUpdatedAt?: string | null; identityVerified?: boolean; experience?: string | null; distanceKm?: number | null; ratings?: {overall:number;overallReviewCount:number;overallIsRated:boolean;requestedSkill:number;requestedSkillReviewCount:number;requestedSkillIsRated:boolean} } | null };
+    provider: { phone?: string | null; providerProfile: { publicName: string; hourlyRate: string | number | null; assessmentFee: string | number; skillCategories: string[]; serviceAreas: string[]; deliveryModes: string[]; isAvailable?: boolean; phone?: string | null; liveLatitude?: number | null; liveLongitude?: number | null; liveLocationUpdatedAt?: string | null; identityVerified?: boolean; vehicle?: { make: string | null; model: string | null; year: string | null; colour: string | null; registration: string | null; passengerCapacity: string | null } | null; experience?: string | null; distanceKm?: number | null; ratings?: {overall:number;overallReviewCount:number;overallIsRated:boolean;requestedSkill:number;requestedSkillReviewCount:number;requestedSkillIsRated:boolean} } | null };
   }>;
 };
-type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;skillCategory:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;pickupLocation?:string|null;destinationLocation?:string|null;tripDistanceKm?:number|null;perKilometreRate?:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;workStartedAt:string|null;workEndedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
+type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;skillCategory:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;pickupLocation?:string|null;destinationLocation?:string|null;tripDistanceKm?:number|null;perKilometreRate?:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];vehicle?:{make:string|null;model:string|null;year:string|null;colour:string|null;registration:string|null;passengerCapacity:string|null}|null;phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;workStartedAt:string|null;workEndedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
 function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null {
   if (!request?.jobEngagement) return null;
   const engagement = request.jobEngagement;
@@ -81,7 +81,7 @@ function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null
     requestId: request.id, responseId: selectedOffer?.id ?? engagement.responseId ?? "",
     title: request.title, skillCategory: request.skillCategory, isCancelled: request.status === "CANCELLED" || engagement.status === "CANCELLED", location: request.location, latitude: request.latitude, longitude: request.longitude,
     deliveryMode: request.deliveryMode, assessmentRequired: engagement.assessmentRequired !== false,
-    providerName: profile?.publicName ?? "Your selected Provider", providerSkills: profile?.skillCategories ?? [],
+    providerName: profile?.publicName ?? "Your selected Provider", providerSkills: profile?.skillCategories ?? [], vehicle: profile?.vehicle ?? null,
     phone: selectedOffer?.provider.phone ?? profile?.phone ?? null,
     liveLatitude: profile?.liveLatitude ?? null, liveLongitude: profile?.liveLongitude ?? null,
     liveLocationUpdatedAt: profile?.liveLocationUpdatedAt ?? null,
@@ -439,7 +439,7 @@ export function ProviderJobScreen(p: Props) {
           deliveryMode: activeJourney.deliveryMode,
           assessmentRequired: engagement.assessmentRequired !== false,
           providerName: profile?.publicName ?? "Your selected Provider",
-          providerSkills: profile?.skillCategories ?? [],
+          providerSkills: profile?.skillCategories ?? [], vehicle: profile?.vehicle ?? null,
           phone: selectedOffer?.provider.phone ?? profile?.phone ?? null,
           liveLatitude: profile?.liveLatitude ?? null,
           liveLongitude: profile?.liveLongitude ?? null,
@@ -627,7 +627,7 @@ export function ProviderJobScreen(p: Props) {
                 deliveryMode: activeJourney.deliveryMode,
                 assessmentRequired: engagement.assessmentRequired !== false,
                 providerName: profile?.publicName ?? "Your selected Provider",
-                providerSkills: profile?.skillCategories ?? [],
+                providerSkills: profile?.skillCategories ?? [], vehicle: profile?.vehicle ?? null,
                 phone: selectedOffer?.provider.phone ?? profile?.phone ?? null,
                 liveLatitude: profile?.liveLatitude ?? null,
                 liveLongitude: profile?.liveLongitude ?? null,
@@ -3033,6 +3033,15 @@ export function ProviderJobScreen(p: Props) {
                 <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", marginTop: 7 }}>✓ SELECTED BY YOU</Text>
               </View>
             </View>
+            {journeyScreen?.vehicle && (journeyScreen.vehicle.make || journeyScreen.vehicle.model || journeyScreen.vehicle.registration) ? <View style={{ borderTopWidth: 1, borderTopColor: "#E7EEE9", marginTop: 14, paddingTop: 13 }}>
+              <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>DRIVER VEHICLE</Text>
+              <Text style={{ color: "#172820", fontSize: 16, fontWeight: "900", marginTop: 7 }}>{[journeyScreen.vehicle.year, journeyScreen.vehicle.make, journeyScreen.vehicle.model].filter(Boolean).join(" ") || "Registered vehicle"}</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+                {journeyScreen.vehicle.colour ? <View style={{ backgroundColor: "#F2F6F3", paddingHorizontal: 10, paddingVertical: 8 }}><Text style={{ color: "#66756D", fontSize: 9, fontWeight: "800" }}>COLOUR</Text><Text style={{ color: "#172820", fontSize: 12, fontWeight: "900", marginTop: 3 }}>{journeyScreen.vehicle.colour}</Text></View> : null}
+                {journeyScreen.vehicle.registration ? <View style={{ backgroundColor: "#F2F6F3", paddingHorizontal: 10, paddingVertical: 8 }}><Text style={{ color: "#66756D", fontSize: 9, fontWeight: "800" }}>REGISTRATION</Text><Text style={{ color: "#172820", fontSize: 12, fontWeight: "900", marginTop: 3 }}>{journeyScreen.vehicle.registration}</Text></View> : null}
+                {journeyScreen.vehicle.passengerCapacity ? <View style={{ backgroundColor: "#F2F6F3", paddingHorizontal: 10, paddingVertical: 8 }}><Text style={{ color: "#66756D", fontSize: 9, fontWeight: "800" }}>PASSENGERS</Text><Text style={{ color: "#172820", fontSize: 12, fontWeight: "900", marginTop: 3 }}>{journeyScreen.vehicle.passengerCapacity}</Text></View> : null}
+              </View>
+            </View> : journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? <Text style={{ color: "#8A5A12", fontSize: 11, marginTop: 12 }}>Vehicle details are not available on the selected Driver profile.</Text> : null}
             <Pressable onPress={() => setContactDrawerOpen(true)} style={{ backgroundColor: "#EDF5F0", borderRadius: 13, minHeight: 47, alignItems: "center", justifyContent: "center", marginTop: 16 }}>
               <Text style={{ color: "#176B55", fontWeight: "900", fontSize: 13 }}>Message your Provider</Text>
             </Pressable>
