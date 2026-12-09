@@ -279,13 +279,6 @@ export class OnboardingService {
     const skillDetails: Prisma.JsonObject[] = Array.isArray(onboarding.skills)
       ? (onboarding.skills as unknown[]).filter((item): item is Prisma.JsonObject => item !== null && typeof item === "object" && !Array.isArray(item))
       : [];
-    if (wantsProvider) {
-      for (const skill of skillDetails) {
-        if (String(skill.category ?? "").trim().toLocaleLowerCase("en-ZA") !== "driving") continue;
-        const serviceType = skill.drivingServiceType;
-        if (!["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(serviceType))) {
-          throw new BadRequestException("Choose Passenger / e-hailing, Delivery or Other driving for your Driving skill.");
-        }
         if (![skill.vehicleMake, skill.vehicleModel, skill.vehicleYear, skill.vehicleRegistration].every((value) => typeof value === "string" && value.trim())) {
           throw new BadRequestException("Complete the vehicle make, model, year and registration for your Driving skill.");
         }
@@ -313,6 +306,14 @@ export class OnboardingService {
     // draft. Provider access remains pending until a reviewer approves it.
     const submittedAt = new Date();
     const wantsProvider = requestedRoles.has("PROVIDER");
+    if (wantsProvider) {
+      for (const skill of skillDetails) {
+        if (String(skill.category ?? "").trim().toLocaleLowerCase("en-ZA") !== "driving") continue;
+        const serviceType = skill.drivingServiceType;
+        if (!["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(serviceType))) {
+          throw new BadRequestException("Choose Passenger / e-hailing, Delivery or Other driving for your Driving skill.");
+        }
+
     if (wantsProvider && skillDetails.some((skill) => {
       const rate = Number(skill.hourlyRate);
       return !Number.isFinite(rate) || rate <= 0 || rate > 1000000 || !/^\d+(\.\d{1,2})?$/.test(String(skill.hourlyRate ?? ""));
