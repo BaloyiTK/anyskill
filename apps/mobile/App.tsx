@@ -310,6 +310,7 @@ export default function App() {
         portfolio?: unknown[];
         sections?: { profile?: boolean; skills?: boolean; portfolio?: boolean };
         submittedAt?: string | null;
+        onboardingApprovedAt?: string | null;
       }>("/profile/onboarding", {}, true),
       apiRequest<IdentitySummary>("/identity-verification/status", {}, true),
     ]);
@@ -319,28 +320,19 @@ export default function App() {
     }
 
     const onboarding = profileResult.value;
-    const registeredRoles = Array.isArray(onboarding?.profile?.marketplaceRoles)
-      ? onboarding.profile.marketplaceRoles
-      : onboarding?.profile?.marketplaceRole
-        ? [onboarding.profile.marketplaceRole]
-        : [];
-    const providerRequired = registeredRoles.includes("PROVIDER")
-      || (initialMode ?? account?.initialMode) === "PROVIDER";
-    // A draft with all fields filled is still incomplete until the user
-    // explicitly submits it. Identity verification is intentionally separate.
-    const requiredSectionsComplete = Boolean(
-      (onboarding?.submittedAt || hasExistingActiveRole)
-      && onboarding.sections?.profile === true
-      && (!providerRequired || onboarding.sections?.skills === true || Boolean(onboarding?.submittedAt) || hasExistingActiveRole),
-    );
-
-    setProfileComplete(requiredSectionsComplete);
+    const onboardingApproved = Boolean(onboarding.onboardingApprovedAt);
+    setAccount((current) => current
+      ? { ...current, onboardingApprovedAt: onboarding.onboardingApprovedAt ?? current.onboardingApprovedAt ?? null }
+      : current);
+    setProfileComplete(onboardingApproved);
     setIdentity(identityResult.status === "fulfilled" ? identityResult.value : null);
-    const identityApproved = identityResult.status === "fulfilled" && isIdentityApproved(identityResult.value);
-    return requiredSectionsComplete && identityApproved;
+    // This timestamp is a permanent, server-issued approval marker. Later
+    // profile/skill/identity maintenance must never send a completed account
+    // back through onboarding.
+    return onboardingApproved;
   };
 
-  const routeAfterAuthentication = async (initialMode?: string, hasExistingActiveRole = false) => {
+  const routeAfterAuthentication = async (initialMode?: string, hasExistingActiveRole = false, onboardingApprovedAt?: string | null) => {
     setScreen("profile-check");
     setError("");
     let onboardingEligible = false;
@@ -348,15 +340,15 @@ export default function App() {
     try {
       onboardingEligible = await refreshHomeEligibility(initialMode, hasExistingActiveRole);
     } catch (e) {
-      // Do not trap returning users in onboarding because a profile-status
-      // request is temporarily unavailable. Protected actions remain gated
-      // by the latest server-side role and identity status.
+      // Use the authenticated account's persisted approval marker if the
+      // onboarding endpoint is temporarily unavailable; otherwise fail closed.
       profileStatusAvailable = false;
-      setProfileComplete(false);
-      console.warn("[AnySkill profile] Could not refresh completion status.", e);
+      onboardingEligible = Boolean(onboardingApprovedAt);
+      setProfileComplete(onboardingEligible);
+      console.warn("[AnySkill onboarding] Could not refresh approval status.", e);
     }
     setActiveTab("home");
-    if (!onboardingEligible && profileStatusAvailable) {
+    if (!onboardingEligible) {
       setScreen("onboarding");
       return;
     }
@@ -509,6 +501,7 @@ export default function App() {
     await routeAfterAuthentication(
       me.initialMode,
       me.seekerRoleStatus === "ACTIVE" || me.providerRoleStatus === "ACTIVE",
+      me.onboardingApprovedAt,
     );
   };
 
@@ -1529,14 +1522,15 @@ export default function App() {
   const verified = isIdentityApproved(identity);
   const identityAwaitingReview = ["pending", "pending_review", "submitted", "in_review", "under_review"].includes(identityCaseStatus);
 
-  // Keep every authenticated route behind the identity gate, including
-  // notification/deep-link navigation and attempts to leave onboarding.
+  // Onboarding is a one-time approval gateway. Once the server has issued
+  // onboardingApprovedAt, later profile or verification changes stay in
+  // Profile Settings and never route the user back here.
   useEffect(() => {
-    if (account && !verified && screen !== "onboarding") {
+    if (account && !account.onboardingApprovedAt && screen !== "onboarding") {
       setActiveTab("home");
       setScreen("onboarding");
     }
-  }, [account?.id, verified, screen, setScreen]);
+  }, [account?.id, account?.onboardingApprovedAt, screen, setScreen]);
 
   const canRequestSkill = profileComplete && verified && roleSummary?.seekerStatus === "ACTIVE";
   // One shared platform header is reused by the app shell and full-screen workflows.
@@ -1607,6 +1601,7 @@ export default function App() {
                 await routeAfterAuthentication(
                   account?.initialMode,
                   account?.seekerRoleStatus === "ACTIVE" || account?.providerRoleStatus === "ACTIVE",
+                  account?.onboardingApprovedAt,
                 );
               } catch (e) {
                 setError(e instanceof Error ? e.message : "Could not restore your active service. Please try again.");
