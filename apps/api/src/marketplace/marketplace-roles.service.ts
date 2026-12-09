@@ -290,7 +290,7 @@ export class MarketplaceRolesService {
       const wantsProvider = user.initialMode === RegistrationMode.PROVIDER || requestedRoles.includes("PROVIDER");
       const wantsSeeker = user.initialMode === RegistrationMode.SEEKER || requestedRoles.includes("SEEKER");
       const identityStatus = decision === "APPROVED" ? IdentityVerificationStatus.VERIFIED : IdentityVerificationStatus.FAILED;
-      const onboardingEligible = decision === "APPROVED" && approvedSkills.length > 0;
+      const onboardingEligible = decision === "APPROVED" && (!wantsProvider || approvedSkills.length > 0);
       const providerActive = onboardingEligible && wantsProvider && activeApprovedSkills.length > 0 && user.providerRoleStatus !== MarketplaceRoleStatus.SUSPENDED;
       if (providerActive) {
         const fullName = [profile.firstName, profile.lastName].filter((value) => typeof value === "string" && value.trim()).join(" ");
@@ -471,7 +471,8 @@ export class MarketplaceRolesService {
         : typeof profile.marketplaceRole === "string" ? [profile.marketplaceRole] : [];
       const wantsProvider = skill.user.initialMode === RegistrationMode.PROVIDER || requestedRoles.includes("PROVIDER");
       const wantsSeeker = skill.user.initialMode === RegistrationMode.SEEKER || requestedRoles.includes("SEEKER");
-      const onboardingEligible = skill.user.identityVerification === IdentityVerificationStatus.VERIFIED && approvedSkills.length > 0;
+      const onboardingEligible = skill.user.identityVerification === IdentityVerificationStatus.VERIFIED &&
+        (!wantsProvider || approvedSkills.length > 0);
       const providerActive = onboardingEligible && wantsProvider &&
         activeApprovedSkills.length > 0 && skill.user.providerRoleStatus !== MarketplaceRoleStatus.SUSPENDED;
       if (providerActive) {
