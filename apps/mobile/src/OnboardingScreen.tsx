@@ -107,6 +107,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [identityStatus, setIdentityStatus] = useState(p.identityStatus);
+  useEffect(() => { setIdentityStatus(p.identityStatus); }, [p.identityStatus]);
   const [idDocumentReady, setIdDocumentReady] = useState(false);
   const [idType, setIdType] = useState<"SMART_ID_CARD" | "GREEN_ID_BOOK">("SMART_ID_CARD");
   const [idFrontReady, setIdFrontReady] = useState(false);
@@ -935,7 +936,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           <Text style={st.status}>Identity: {identityApproved ? "Verified" : verificationPending ? "Pending review — onboarding remains locked until approval" : identityStatus.replace(/_/g, " ") + " — onboarding remains locked until approval"}</Text>
           <Text style={st.status}>Skill approval: {hasApprovedSkill ? "At least one submitted skill has been approved" : (skillsPending ? "One or more skills pending review" : data.skillReviewStatuses?.some((skill) => skill.status === "REJECTED") ? "Changes requested on one or more skills" : status("skills")) + " — at least one skill must be approved before onboarding can be completed"}</Text>
           <Text style={st.help}>You can enter AnySkill only after both your identity and at least one skill are approved. Once approved, future changes happen under Profile Settings.</Text>
-          <Action label="Refresh approval status" onPress={() => { void p.onIdentityUpdated?.(); }} disabled={busy} />
+          <Action label="Refresh approval status" onPress={async () => { await load(); await p.onIdentityUpdated?.(); }} disabled={busy} />
         </View>
 
       </>}
