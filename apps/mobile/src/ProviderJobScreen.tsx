@@ -1577,7 +1577,7 @@ export function ProviderJobScreen(p: Props) {
         method: "POST",
         body: JSON.stringify({
           title: (description.trim().replace(/\\s+/g, " ").slice(0, 120) || displaySkillName(category)), skillCategory: category.trim(), description: description.trim(), ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
-          ...(isDrivingRequest ? { pickupLocation: pickupAddress, pickupLatitude: pickupCoordinates?.latitude, pickupLongitude: pickupCoordinates?.longitude, destinationLocation: destinationAddress, destinationLatitude: destinationCoordinates?.latitude, destinationLongitude: destinationCoordinates?.longitude, searchRadiusKm } : deliveryMode !== "REMOTE" && location.trim() ? { location: location.trim() } : {}),
+          ...(isDrivingRequest ? { location: destinationAddress, latitude: destinationCoordinates?.latitude, longitude: destinationCoordinates?.longitude, pickupLocation: pickupAddress, pickupLatitude: pickupCoordinates?.latitude, pickupLongitude: pickupCoordinates?.longitude, destinationLocation: destinationAddress, destinationLatitude: destinationCoordinates?.latitude, destinationLongitude: destinationCoordinates?.longitude, searchRadiusKm } : deliveryMode !== "REMOTE" && location.trim() ? { location: location.trim() } : {}),
           ...(!isDrivingRequest && deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? { latitude: requestLatitude, longitude: requestLongitude, searchRadiusKm } : {}), deliveryMode: isDrivingRequest ? "ONSITE" : deliveryMode,
           ...(requestImageAssets.length ? { imageAssetIds: requestImageAssets.map((asset) => asset.id) } : {}),
         }),
