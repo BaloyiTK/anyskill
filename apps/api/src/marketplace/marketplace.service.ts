@@ -12,7 +12,7 @@ import {
 } from "@nestjs/common";
 import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
-import { hasExpiredSkillEvidence, isAnySkillEHailingPlatformRegistered, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
+import { hasExpiredSkillEvidence, isAnySkillEHailingEnabled, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
 import { MediaService } from "./media.service";
