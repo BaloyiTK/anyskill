@@ -316,6 +316,16 @@ export class MediaService {
     if (!asset) throw new NotFoundException("Image not found.");
 
     if (asset.purpose === "ID_SELFIE") {
+      // Identity evidence remains available through the dedicated Admin
+      // Identity Verification preview. It must not be exposed as a marketplace
+      // avatar until the owner has been approved.
+      const owner = await this.prisma.user.findUnique({
+        where: { id: asset.userId },
+        select: { identityVerification: true },
+      });
+      if (owner?.identityVerification !== "VERIFIED") {
+        throw new ForbiddenException("This identity photo is not available as a profile image.");
+      }
       if (asset.userId !== userId) {
         const matchedRequest = await this.prisma.serviceRequest.findFirst({
           where: {
