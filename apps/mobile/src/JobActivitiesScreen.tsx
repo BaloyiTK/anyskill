@@ -144,7 +144,6 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
         const skill = item.skillCategory ?? request?.skillCategory ?? "";
         const pickup = request?.pickupLocation?.trim() || item.pickupLocation?.trim();
         const destination = request?.destinationLocation?.trim() || item.destinationLocation?.trim();
-        const tripDistance = request?.tripDistanceKm ?? item.tripDistanceKm ?? item.jobEngagement?.tripDistanceKm;
         if (skill.trim().toLocaleLowerCase() === "driving") {
           return `Pickup: ${pickup || "Unavailable"} · Destination: ${destination || request?.location || item.location || "Unavailable"}`;
         }
