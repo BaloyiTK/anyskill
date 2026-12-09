@@ -18,7 +18,7 @@ export class OnboardingService {
   private validatePayload(input: SectionInput) {
     const allowed = new Set([
       "accountType","marketplaceRole","marketplaceRoles","firstName","lastName","phone","phoneDialCode","profilePhotoUrl",
-      "country","countryCode","province","city","suburb","address","houseNumber",
+      "country","countryCode","province","city","suburb","address","houseNumber","postalCode",
       "businessName","businessRegistrationNumber","businessType","businessEmail","businessPhone","businessCountry","businessProvince","businessCity","businessAddress",
       "contactFirstName","contactLastName","contactJobTitle","contactEmail","contactPhone",
     ]);
