@@ -1,0 +1,100 @@
+import { useEffect, useMemo, useState } from "react";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+
+type Props = {
+  value?: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  placeholder?: string;
+};
+
+const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const weekDays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const pad = (value: number) => String(value).padStart(2, "0");
+const toIsoDate = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+export function DatePickerField({ value = "", onChange, disabled = false, placeholder = "Select expiry date" }: Props) {
+  const [visible, setVisible] = useState(false);
+  const [month, setMonth] = useState(() => {
+    const parsed = value ? new Date(`${value}T12:00:00`) : new Date();
+    return new Date(parsed.getFullYear(), parsed.getMonth(), 1);
+  });
+
+  useEffect(() => {
+    if (!visible) return;
+    const parsed = value ? new Date(`${value}T12:00:00`) : new Date();
+    if (Number.isFinite(parsed.getTime())) setMonth(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
+  }, [visible, value]);
+
+  const cells = useMemo(() => {
+    const firstDay = new Date(month.getFullYear(), month.getMonth(), 1).getDay();
+    const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    return [...Array(firstDay).fill(null), ...Array.from({ length: daysInMonth }, (_, index) => index + 1)];
+  }, [month]);
+
+  const changeMonth = (amount: number) => setMonth((current) => new Date(current.getFullYear(), current.getMonth() + amount, 1));
+
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={value ? `Expiry date ${value}` : placeholder} disabled={disabled} onPress={() => setVisible(true)} style={[styles.field, disabled && styles.disabled]}>
+        <Text style={[styles.value, !value && styles.placeholder]}>{value || placeholder}</Text>
+        <Text style={styles.icon}>▦</Text>
+      </Pressable>
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
+        <View style={styles.backdrop}>
+          <View style={styles.modal}>
+            <View style={styles.header}>
+              <Text style={styles.title}>Select expiry date</Text>
+              <Pressable accessibilityRole="button" onPress={() => setVisible(false)}><Text style={styles.close}>×</Text></Pressable>
+            </View>
+            <View style={styles.monthHeader}>
+              <Pressable accessibilityRole="button" onPress={() => changeMonth(-1)} style={styles.nav}><Text style={styles.navText}>‹</Text></Pressable>
+              <Text style={styles.monthTitle}>{monthNames[month.getMonth()]} {month.getFullYear()}</Text>
+              <Pressable accessibilityRole="button" onPress={() => changeMonth(1)} style={styles.nav}><Text style={styles.navText}>›</Text></Pressable>
+            </View>
+            <View style={styles.grid}>
+              {weekDays.map((day) => <View key={day} style={styles.cell}><Text style={styles.weekDay}>{day}</Text></View>)}
+              {cells.map((day, index) => {
+                if (day === null) return <View key={`blank-${index}`} style={styles.cell} />;
+                const date = toIsoDate(new Date(month.getFullYear(), month.getMonth(), day));
+                const selected = date === value;
+                return <Pressable key={date} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => { onChange(date); setVisible(false); }} style={[styles.cell, styles.dayCell, selected && styles.selectedDay]}><Text style={[styles.dayText, selected && styles.selectedDayText]}>{day}</Text></Pressable>;
+              })}
+            </View>
+            <View style={styles.footer}>
+              <Pressable accessibilityRole="button" onPress={() => { onChange(""); setVisible(false); }}><Text style={styles.clear}>No expiry date</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setVisible(false)}><Text style={styles.cancel}>Cancel</Text></Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  field: { minHeight: 43, borderWidth: 1, borderColor: "#DCE6E9", borderRadius: 10, paddingHorizontal: 11, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  disabled: { opacity: 0.55 },
+  value: { color: "#12313A", fontSize: 12, fontWeight: "600" },
+  placeholder: { color: "#82949A", fontWeight: "400" },
+  icon: { color: "#075B78", fontSize: 17 },
+  backdrop: { flex: 1, backgroundColor: "rgba(5, 23, 31, 0.52)", justifyContent: "center", padding: 22 },
+  modal: { backgroundColor: "#FFFFFF", borderRadius: 16, padding: 16, gap: 14 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  title: { color: "#12313A", fontSize: 16, fontWeight: "900" },
+  close: { color: "#657A80", fontSize: 26, lineHeight: 28, paddingHorizontal: 4 },
+  monthHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  monthTitle: { color: "#12313A", fontSize: 14, fontWeight: "800" },
+  nav: { width: 36, height: 36, borderRadius: 8, backgroundColor: "#EEF5F7", alignItems: "center", justifyContent: "center" },
+  navText: { color: "#075B78", fontSize: 24, lineHeight: 26 },
+  grid: { flexDirection: "row", flexWrap: "wrap" },
+  cell: { width: "14.2857%", height: 40, alignItems: "center", justifyContent: "center" },
+  weekDay: { color: "#657A80", fontSize: 11, fontWeight: "800" },
+  dayCell: { borderRadius: 9 },
+  selectedDay: { backgroundColor: "#075B78" },
+  dayText: { color: "#12313A", fontSize: 12, fontWeight: "600" },
+  selectedDayText: { color: "#FFFFFF", fontWeight: "900" },
+  footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: "#E2EAEC", paddingTop: 12 },
+  clear: { color: "#075B78", fontSize: 11, fontWeight: "800" },
+  cancel: { color: "#657A80", fontSize: 11, fontWeight: "800" },
+});
