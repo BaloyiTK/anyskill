@@ -2324,11 +2324,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   async requestAdditionalHours(providerId: string, requestId: string, input: RequestAdditionalHoursDto) {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw(Prisma.sql`SELECT id FROM job_engagements WHERE request_id = ${requestId}::uuid FOR UPDATE`);
-      const job = await tx.jobEngagement.findUnique({ where: { requestId } });
+      const job = await tx.jobEngagement.findUnique({ where: { requestId }, include: { request: { select: { skillCategory: true } } } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.providerId || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can request extra hours.");
       if (job.status !== "IN_PROGRESS") throw new ConflictException("Extra hours can only be requested while work is in progress.");
-      if (job.assessmentRequired === false) throw new ConflictException("This no-assessment hourly offer is capped at one billable hour. Additional hours cannot be requested or charged.");
+      if (normalise(job.request.skillCategory) === "driving") throw new ConflictException("Driving trips use the agreed route fare. Additional hourly charges are not available.");
+      if (job.assessmentRequired === false) throw new ConflictException("This hourly service has a fixed billable limit. Additional hours cannot be requested or charged.");
       if (!job.workSegmentStartedAt || job.workPausedAt) throw new ConflictException("Additional hours can only be requested while the work timer is running.");
       // Claim the active timer state before creating the request so a concurrent break cannot
       // make an additional-hours request slip through after the timer has been paused.
