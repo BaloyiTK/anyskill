@@ -606,7 +606,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   return <View style={st.container}>
     <View style={st.hero}>
       <View style={st.heroTop}>
-        <Pressable onPress={p.onBack} accessibilityRole="button" style={st.backButton}><Text style={st.back}>Back</Text></Pressable>
+        <Text style={st.kicker}>ONBOARDING APPROVAL REQUIRED</Text>
       </View>
       <Text style={st.heroTitle}>Let's build your profile.</Text>
       <Text style={st.heroSubtitle}>Tell us a little about yourself so we can create the right AnySkill experience.</Text>
@@ -929,10 +929,10 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         <Text style={st.status}>Section: {status("skills")}</Text>
       </>}
       {active === "Submit" && <>
-        <Text style={st.heading}>Review and submit</Text><Text style={st.help}>Submitting saves the information currently available. It does not make your profile mandatory or grant identity-verified permissions. You can edit drafts later.</Text>
+        <Text style={st.heading}>Review and submit</Text><Text style={st.help}>Submit your profile, identity documents and at least one skill for administrator review. Marketplace access remains locked until both identity and at least one skill are approved.</Text>
         <View style={st.card}>
           <Text style={st.status}>Profile: {status("profile")}</Text>
-          <Text style={st.status}>Identity: {identityApproved ? "Verified" : verificationPending ? "Pending review — service access remains locked until identity approval and account activation" : identityStatus.replace(/_/g, " ") + " — service access remains locked until identity approval and account activation"}</Text>
+          <Text style={st.status}>Identity: {identityApproved ? "Verified" : verificationPending ? "Pending review — onboarding remains locked until approval" : identityStatus.replace(/_/g, " ") + " — onboarding remains locked until approval"}</Text>
           <Text style={st.status}>Skill approval: {hasApprovedSkill ? "At least one submitted skill has been approved" : (skillsPending ? "One or more skills pending review" : data.skillReviewStatuses?.some((skill) => skill.status === "REJECTED") ? "Changes requested on one or more skills" : status("skills")) + " — at least one skill must be approved before onboarding can be completed"}</Text>
           <Text style={st.help}>You can enter AnySkill only after both your identity and at least one skill are approved. Once approved, future changes happen under Profile Settings.</Text>
           <Action label="Refresh approval status" onPress={() => { void p.onIdentityUpdated?.(); }} disabled={busy} />
