@@ -286,6 +286,7 @@ test("regulated skills expose scope-specific review requirements", () => {
   assert.ok(electrical.evidenceToCheck.length > 0);
   const plumbing = getSkillRegulatoryReview("Plumbing");
   assert.equal(plumbing.reviewRequired, true);
+  assert.equal(getSkillRegulatoryReview("Plumber").reviewRequired, true);
   assert.match(plumbing.scopeNote, /not.*universal/i);
   const driving = getSkillRegulatoryReview("Driving", { drivingServiceType: "PASSENGER_E_HAILING" });
   assert.equal(driving.reviewRequired, true);
