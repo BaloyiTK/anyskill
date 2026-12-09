@@ -197,12 +197,10 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       const restored: SkillEntry[] = Array.isArray(result.skills) ? (result.skills as unknown[]).map((item: any): SkillEntry => ({ category: String(item?.category ?? ""), description: String(item?.description ?? ""), yearsOfExperience: String(item?.yearsOfExperience ?? ""), hourlyRate: String(item?.hourlyRate ?? ""), perKilometreRate: String(item?.perKilometreRate ?? ""), assessmentRequired: item?.assessmentRequired === false || String(item?.category ?? "").trim().toLocaleLowerCase() === "driving" ? false : true, drivingServiceType: item?.drivingServiceType === "PASSENGER_E_HAILING" || item?.drivingServiceType === "DELIVERY" || item?.drivingServiceType === "OTHER" ? item.drivingServiceType : "", vehicleMake: String(item?.vehicleMake ?? ""), vehicleModel: String(item?.vehicleModel ?? ""), vehicleYear: String(item?.vehicleYear ?? ""), vehicleColour: String(item?.vehicleColour ?? ""), vehicleRegistration: String(item?.vehicleRegistration ?? ""), passengerCapacity: String(item?.passengerCapacity ?? ""), regulatoryReview: item?.regulatoryReview && typeof item.regulatoryReview === "object" ? item.regulatoryReview : undefined, licencesQualifications: Array.isArray(item?.licencesQualifications) ? item.licencesQualifications.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.attachmentUrl ?? q?.url ?? ""), expiryDate: String(q?.expiryDate ?? "") })) : Array.isArray(item?.supportingDocuments) ? item.supportingDocuments.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.url ?? ""), expiryDate: String(q?.expiryDate ?? "") })) : [], portfolio: String(item?.category ?? "").trim().toLocaleLowerCase() === "driving" ? [] : Array.isArray(item?.portfolio) ? item.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: Array.isArray(v?.links) ? v.links.map(String) : [], imageUrls: Array.isArray(v?.imageUrls) ? v.imageUrls.map(String) : [], linkTitle: String(v?.linkTitle ?? ""), linkUrl: String(v?.linkUrl ?? "") })) : [] })) : [];
       if (Array.isArray(result.portfolio) && result.portfolio.length) {
         const legacyPortfolio = result.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: [], imageUrls: [] }));
-        const firstRestoredSkill = restored[0];
-        if (firstRestoredSkill && firstRestoredSkill.category.trim().toLocaleLowerCase() !== "driving") {
-          if (!restored.some((item: SkillEntry) => item.portfolio.length)) {
-            restored[0] = { ...firstRestoredSkill, portfolio: legacyPortfolio };
-          }
-        } else {
+        const portfolioSkillIndex = restored.findIndex((item: SkillEntry) => item.category.trim().toLocaleLowerCase() !== "driving");
+        if (portfolioSkillIndex >= 0 && !restored.some((item: SkillEntry) => item.portfolio.length)) {
+          restored[portfolioSkillIndex] = { ...restored[portfolioSkillIndex], portfolio: legacyPortfolio };
+        } else if (restored.length === 0) {
           restored.push({ ...emptySkill(), portfolio: legacyPortfolio });
         }
       }
