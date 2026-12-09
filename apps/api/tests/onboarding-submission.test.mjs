@@ -182,6 +182,7 @@ test("profile management restores saved Provider skill details when the onboardi
       findUnique: async () => ({ profile: {}, skills: [], portfolio: [], submittedAt: new Date("2026-11-20T00:00:00.000Z") }),
     },
     providerRoleApplication: { findUnique: async () => null },
+    user: { findUnique: async () => ({ onboardingApprovedAt: null }) },
     providerSkill: {
       findMany: async () => [{
         category: "plumbing",
