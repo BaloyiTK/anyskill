@@ -243,7 +243,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         businessName, businessRegistrationNumber, businessType, businessEmail, businessPhone, businessCountry, businessProvince, businessCity, businessAddress,
         contactFirstName, contactLastName, contactJobTitle, contactEmail, contactPhone,
       } }
-        : section === "skills" ? { skills: skills.filter((v) => v.category.trim()).map((v) => ({ ...v, category: v.category.trim(), licencesQualifications: v.licencesQualifications.filter((q) => q.name.trim() && q.attachmentUrl.trim()), portfolio: v.portfolio.filter((item) => item.title.trim() || (item.linkUrl ?? item.links[0] ?? "").trim() || item.imageUrls.length > 0).map(({ imagePreviews: _imagePreviews, ...item }) => item) })), portfolio: [] }
+        : section === "skills" ? { skills: skills.filter((v) => v.category.trim()).map((v) => ({ ...v, category: v.category.trim(), licencesQualifications: v.licencesQualifications.filter((q) => q.name.trim()), portfolio: v.portfolio.filter((item) => item.title.trim() || (item.linkUrl ?? item.links[0] ?? "").trim() || item.imageUrls.length > 0).map(({ imagePreviews: _imagePreviews, ...item }) => item) })), portfolio: [] }
         : { portfolio: [] };
       const result = await apiRequest<Payload>("/profile/onboarding", { method: "PATCH", body: JSON.stringify(body) }, true);
       setData(result);
