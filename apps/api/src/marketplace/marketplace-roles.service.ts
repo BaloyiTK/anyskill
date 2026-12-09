@@ -412,13 +412,12 @@ export class MarketplaceRolesService {
         throw new ConflictException("One or more regulatory documents are unavailable or do not belong to this Provider. Request valid uploaded evidence.");
       }
       if (String(skill.category).trim().toLocaleLowerCase("en-ZA") === "driving") {
-        const requiredTerms = skillDetails.drivingServiceType === "PASSENGER_E_HAILING"
-          ? ["driving licence", "driver licence", "prdp", "operating licence", "vehicle licence disc"]
-          : ["driving licence", "driver licence"];
-        for (const term of requiredTerms) {
-          if (!qualifications.some((item) => typeof item.name === "string" && item.name.toLocaleLowerCase("en-ZA").includes(term) && typeof item.attachmentUrl === "string" && validAssets.has(item.attachmentUrl))) {
-            throw new ConflictException(`A valid uploaded ${term} document is required before approving this Driving skill.`);
-          }
+        const requiredDocumentGroups = skillDetails.drivingServiceType === "PASSENGER_E_HAILING"
+          ? [["driving licence", "driver licence"], ["prdp"], ["operating licence"], ["vehicle licence disc"]]
+          : [["driving licence", "driver licence"]];
+        for (const terms of requiredDocumentGroups) {
+          const found = qualifications.some((item) => typeof item.name === "string" && terms.some((term) => item.name!.toLocaleLowerCase("en-ZA").includes(term)) && typeof item.attachmentUrl === "string" && validAssets.has(item.attachmentUrl));
+          if (!found) throw new ConflictException(`A valid uploaded ${terms.join(" or ")} document is required before approving this Driving skill.`);
         }
       }
     }
