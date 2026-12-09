@@ -101,11 +101,11 @@ test("rejecting the last active skill takes Provider offline and clears live loc
   assert.equal(calls.find(([name]) => name === "user")[1].activeMarketplaceMode, "SEEKER");
 });
 
-test("approving identity completes onboarding for a Seeker with an already-approved skill", async () => {
+test("approving identity completes onboarding for a Seeker without submitting skills", async () => {
   let saved;
   const tx = {
     identityVerificationCase: { updateMany: async () => ({ count: 1 }) },
-    providerSkill: { findMany: async () => [{ category: "Cleaning", isPaused: false }] },
+    providerSkill: { findMany: async () => [] },
     onboardingDraft: { findUnique: async () => ({ profile: { marketplaceRoles: ["SEEKER"] } }) },
     user: {
       findUniqueOrThrow: async () => ({
