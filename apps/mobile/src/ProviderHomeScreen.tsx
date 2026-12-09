@@ -374,34 +374,17 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
         {loading ? (
           <ContentLoader variant="section" rows={3} />
         ) : activeSkills.length ? (
-          <>
-            <View style={styles.skillGrid} accessibilityLabel="Your active skills">
-              {activeSkills.map((skill, index) => {
-                const skillRating = profile?.ratings?.skills?.find(
-                  (item) => item.category.trim().toLowerCase() === skill.trim().toLowerCase(),
-                );
-                return (
-                  <View key={skill + index} style={[styles.skillCard, (index + 1) % 5 === 0 && styles.skillCardLast]}>
-                    <View style={styles.skillCardTop}>
-                      <View style={styles.skillIcon}>
-                        <Text style={styles.skillIconGlyph}>{getSkillGlyph(skill)}</Text>
-                      </View>
-                      <View style={styles.activeIndicator}>
-                        <View style={styles.activeIndicatorDot} />
-                        <Text style={styles.activeIndicatorText}>Active</Text>
-                      </View>
-                    </View>
-                    <Text numberOfLines={2} style={styles.skillName}>{skill}</Text>
-                    <Text numberOfLines={1} style={styles.skillRating}>
-                      {skillRating?.isRated
-                        ? "★ " + skillRating.displayRating.toFixed(1) + " · " + skillRating.reviewCount + (skillRating.reviewCount === 1 ? " review" : " reviews")
-                        : "Not yet rated"}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-          </>
+          <View style={styles.skillGrid} accessibilityLabel="Your active skills">
+            {activeSkills.map((skill, index) => (
+              <View key={skill + index} style={[styles.skillTile, (index + 1) % 5 === 0 && styles.skillTileLast]}>
+                <Text style={styles.skillTileIcon}>{getSkillGlyph(skill)}</Text>
+                <Text numberOfLines={2} style={styles.skillTileName}>{skill}</Text>
+                <View style={styles.skillTileStatus}>
+                  <Text style={styles.skillTileStatusText}>Active</Text>
+                </View>
+              </View>
+            ))}
+          </View>
         ) : (
           <View style={styles.emptySkills}>
             <Text style={styles.emptySkillsTitle}>{hasPausedSkills ? "Your skills are paused" : "No active skills yet"}</Text>
@@ -499,17 +482,13 @@ const styles = StyleSheet.create({
   manageButtonText: { color: C.primary, fontSize: 11, fontWeight: "800" },
   manageArrow: { color: C.primary, fontSize: 19, lineHeight: 21 },
   skillsLoader: { marginTop: 16 },
-  skillGrid: { width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "stretch" },
-  skillCard: { width: "18.8%", minHeight: 78, marginRight: "1.5%", marginBottom: 6, justifyContent: "flex-start", padding: 5, borderWidth: 1, borderColor: C.border, backgroundColor: "#FFFFFF" },
-  skillCardLast: { marginRight: 0 },
-  skillCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 2, marginBottom: 5 },
-  skillIcon: { width: 20, height: 20, borderRadius: 0, backgroundColor: C.soft, borderWidth: 1, borderColor: "#D8E8FF", alignItems: "center", justifyContent: "center" },
-  skillIconGlyph: { color: C.primary, fontSize: 12, lineHeight: 15, fontWeight: "700" },
-  skillName: { color: C.navy, fontSize: 9, lineHeight: 12, fontWeight: "800" },
-  skillRating: { color: C.muted, fontSize: 7, lineHeight: 9, marginTop: 4 },
-  activeIndicator: { flexDirection: "row", alignItems: "center", gap: 2 },
-  activeIndicatorDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: C.online },
-  activeIndicatorText: { color: C.online, fontSize: 6, fontWeight: "800" },
+  skillGrid: { width: "100%", flexDirection: "row", alignItems: "stretch", justifyContent: "space-between" },
+  skillTile: { width: "18.8%", minHeight: 88, paddingVertical: 8, paddingHorizontal: 3, backgroundColor: C.soft, borderRadius: 6, alignItems: "center", justifyContent: "center", gap: 5 },
+  skillTileLast: { marginRight: 0 },
+  skillTileIcon: { color: C.primary, fontSize: 22, lineHeight: 26, fontWeight: "700", textAlign: "center" },
+  skillTileName: { color: C.navy, fontSize: 9, lineHeight: 12, fontWeight: "800", textAlign: "center" },
+  skillTileStatus: { backgroundColor: "#E4F5EA", paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4 },
+  skillTileStatusText: { color: C.online, fontSize: 8, lineHeight: 10, fontWeight: "800" },
   expandSkills: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 7 },
   expandSkillsText: { color: C.primary, fontSize: 11, fontWeight: "800" },
   expandSkillsArrow: { color: C.primary, fontSize: 14, fontWeight: "800" },
