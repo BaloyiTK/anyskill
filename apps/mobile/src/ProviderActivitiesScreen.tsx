@@ -6,9 +6,10 @@ import { apiRequest } from "./api";
 type ProviderOffer = {
   id: string; requestId: string; createdAt: string;
   hourlyRateAtOffer: string | number | null;
+  perKilometreRateAtOffer?: string | number | null;
   assessmentFeeAtOffer: string | number | null;
   assessmentRequiredAtOffer: boolean;
-  request: { id: string; title: string; skillCategory: string; location: string | null };
+  request: { id: string; title: string; skillCategory: string; location: string | null; pickupLocation?: string | null; destinationLocation?: string | null; tripDistanceKm?: string | number | null };
 };
 
 type ProviderJob = {
@@ -16,10 +17,15 @@ type ProviderJob = {
   status: string;
   estimatedHours: string | number | null;
   estimatedTotal: string | number | null;
+  perKilometreRate?: string | number | null;
+  tripDistanceKm?: string | number | null;
   request: {
     id: string;
     title: string;
+    skillCategory: string;
     location: string | null;
+    pickupLocation?: string | null;
+    destinationLocation?: string | null;
   };
 };
 
@@ -124,7 +130,7 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
       {!loading && offers.length > 0 ? (
         <View style={{ marginTop: 22 }}>
           <Text style={{ color: C.ink, fontSize: 18, fontWeight: "900" }}>Offers awaiting Seeker decision</Text>
-          <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 5 }}>Your offer uses the hourly rate saved for this skill. Assessment is included, with no separate call-out or assessment fee.</Text>
+          <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 5 }}>Your offers use the pricing saved for each skill.</Text>
           {offers.map((offer) => (
             <View key={offer.id} style={{ backgroundColor: C.background, borderWidth: 1, borderColor: "#B8DCC7", borderRadius: 16, padding: 16, marginTop: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -132,9 +138,16 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
                 <View style={{ backgroundColor: C.soft, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 6 }}><Text style={{ color: C.primary, fontSize: 9, fontWeight: "900" }}>AWAITING REVIEW</Text></View>
               </View>
               <Text style={{ color: C.muted, fontSize: 11, marginTop: 7 }}>{offer.request.skillCategory}</Text>
-              <Text style={{ color: C.ink, fontSize: 14, fontWeight: "800", marginTop: 10 }}>R {Number(offer.hourlyRateAtOffer ?? 0).toFixed(2)} / hour</Text>
-              <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>"Assessment included · no call-out or assessment fee"</Text>
-              {offer.request.location ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Location: {offer.request.location}</Text> : null}
+              {offer.request.skillCategory.trim().toLocaleLowerCase() === "driving" ? <>
+                <Text style={{ color: C.ink, fontSize: 14, fontWeight: "800", marginTop: 10 }}>R {Number(offer.perKilometreRateAtOffer ?? 0).toFixed(2)} / km</Text>
+                <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Trip: {Number(offer.request.tripDistanceKm ?? 0).toFixed(2)} km · Fare: R {(Number(offer.perKilometreRateAtOffer ?? 0) * Number(offer.request.tripDistanceKm ?? 0)).toFixed(2)}</Text>
+                <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Pickup: {offer.request.pickupLocation || "Unavailable"}</Text>
+                <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Destination: {offer.request.destinationLocation || offer.request.location || "Unavailable"}</Text>
+              </> : <>
+                <Text style={{ color: C.ink, fontSize: 14, fontWeight: "800", marginTop: 10 }}>R {Number(offer.hourlyRateAtOffer ?? 0).toFixed(2)} / hour</Text>
+                <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Assessment included · no call-out or assessment fee</Text>
+                {offer.request.location ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Location: {offer.request.location}</Text> : null}
+              </>}
               <Text style={{ color: C.muted, fontSize: 10, marginTop: 9 }}>Sent {new Date(offer.createdAt).toLocaleString()}</Text>
             </View>
           ))}
@@ -144,14 +157,15 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
       {!loading && jobs.length === 0 && offers.length === 0 && !error ? (
         <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 16, padding: 17, marginTop: 18, backgroundColor: C.background }}>
           <Text style={{ color: C.ink, fontSize: 15, fontWeight: "800" }}>No selected services yet</Text>
-          <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 6 }}>When a Seeker selects your offer, the assessment and service will appear here automatically.</Text>
+          <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 6 }}>When a Seeker selects your offer, the service will appear here automatically.</Text>
         </View>
       ) : null}
 
       {jobs.map((job) => {
         const active = ACTIVE_STATUSES.has(job.status);
         const stage = STAGE_LABELS[job.status] ?? job.status.replaceAll("_", " ");
-        const assessmentStage = ["ASSESSMENT_PENDING", "ESTIMATE_REJECTED"].includes(job.status);
+        const isDrivingJob = job.request.skillCategory.trim().toLocaleLowerCase() === "driving";
+        const assessmentStage = !isDrivingJob && ["ASSESSMENT_PENDING", "ESTIMATE_REJECTED"].includes(job.status);
         return (
           <View key={job.id} style={{ backgroundColor: C.background, borderWidth: 1, borderColor: active ? "#B8DCC7" : C.border, borderRadius: 16, padding: 16, marginTop: 13 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -160,17 +174,24 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
                 <Text style={{ color: active ? C.primary : C.warningInk, fontSize: 9, fontWeight: "900" }}>{active ? "ACTIVE" : job.status}</Text>
               </View>
             </View>
-            <Text style={{ color: active ? C.primary : C.muted, fontSize: 12, fontWeight: "800", marginTop: 8 }}>{stage}</Text>
-            {job.request.location ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>Location: {job.request.location}</Text> : null}
-            {job.estimatedHours != null ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Estimated hours: {Number(job.estimatedHours).toFixed(2)}</Text> : null}
-            {job.estimatedTotal != null ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Estimate: R {Number(job.estimatedTotal).toFixed(2)}</Text> : null}
+            <Text style={{ color: active ? C.primary : C.muted, fontSize: 12, fontWeight: "800", marginTop: 8 }}>{isDrivingJob && job.status === "ESTIMATE_APPROVED" ? "Trip fare agreed · awaiting pickup" : stage}</Text>
+            {isDrivingJob ? <>
+              <Text style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>Pickup: {job.request.pickupLocation || "Unavailable"}</Text>
+              <Text style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>Destination: {job.request.destinationLocation || job.request.location || "Unavailable"}</Text>
+              <Text style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>Trip: {Number(job.tripDistanceKm ?? 0).toFixed(2)} km at R {Number(job.perKilometreRate ?? 0).toFixed(2)}/km</Text>
+              {job.estimatedTotal != null ? <Text style={{ color: C.primary, fontSize: 13, fontWeight: "900", marginTop: 5 }}>Trip fare: R {Number(job.estimatedTotal).toFixed(2)}</Text> : null}
+            </> : <>
+              {job.request.location ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>Location: {job.request.location}</Text> : null}
+              {job.estimatedHours != null ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Estimated hours: {Number(job.estimatedHours).toFixed(2)}</Text> : null}
+              {job.estimatedTotal != null ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Estimate: R {Number(job.estimatedTotal).toFixed(2)}</Text> : null}
+            </>}
             {active ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => onOpenJob(job.request.id)}
                 style={{ backgroundColor: C.primary, borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 14 }}
               >
-                <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "900" }}>{assessmentStage ? "Continue assessment" : "Continue service"}</Text>
+                <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "900" }}>{assessmentStage ? "Continue assessment" : isDrivingJob ? "Continue trip" : "Continue service"}</Text>
               </Pressable>
             ) : (
               <Text style={{ color: C.muted, fontSize: 11, marginTop: 12 }}>This service is no longer active.</Text>
