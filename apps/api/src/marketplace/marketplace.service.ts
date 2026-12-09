@@ -86,10 +86,45 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     return { items: ranked.map(({ name, providerCount }) => ({ name, providerCount })) };
   }
 
+  private async calculateDrivingTripDistanceKm(origin: { latitude: number; longitude: number }, destination: { latitude: number; longitude: number }) {
+    const key = process.env.GOOGLE_ROUTES_API_KEY?.trim();
+    if (!key) throw new ServiceUnavailableException("Google Maps trip distance is not configured. Set GOOGLE_ROUTES_API_KEY and enable the Routes API.");
+    const response = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": "routes.distanceMeters" },
+      signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify({
+        origin: { location: { latLng: { latitude: origin.latitude, longitude: origin.longitude } } },
+        destination: { location: { latLng: { latitude: destination.latitude, longitude: destination.longitude } } },
+        travelMode: "DRIVE",
+        routingPreference: "TRAFFIC_UNAWARE",
+      }),
+    });
+    const payload = await response.json() as { routes?: Array<{ distanceMeters?: number }>; error?: { status?: string; message?: string } };
+    if (!response.ok) throw new BadGatewayException(`Google Maps could not calculate this trip (${payload.error?.status ?? response.status})${payload.error?.message ? `: ${payload.error.message}` : "."}`);
+    const metres = payload.routes?.[0]?.distanceMeters;
+    if (typeof metres !== "number" || !Number.isFinite(metres) || metres <= 0) throw new BadGatewayException("Google Maps did not return a valid driving distance for this trip.");
+    return metres / 1000;
+  }
+
   async createRequest(seekerId: string, input: CreateServiceRequestDto) {
-    if ((input.latitude == null) !== (input.longitude == null)) throw new BadRequestException("Provide both latitude and longitude for the job location.");
-    if (input.deliveryMode !== "REMOTE" && (input.latitude == null || input.longitude == null)) throw new BadRequestException("Choose the job location on the map before publishing an on-site or either-mode request.");
-    if (input.deliveryMode !== "REMOTE" && !input.location?.trim()) throw new BadRequestException("We couldn't identify a readable address for the selected pin. Please choose the location again or search for its address.");
+    const drivingRequest = normalise(input.skillCategory) === "driving";
+    let tripDistanceKm: number | null = null;
+    if (drivingRequest) {
+      if (input.deliveryMode !== "ONSITE") throw new BadRequestException("Driving requests must use on-site pickup and destination addresses.");
+      if (!input.pickupLocation?.trim() || input.pickupLatitude == null || input.pickupLongitude == null
+        || !input.destinationLocation?.trim() || input.destinationLatitude == null || input.destinationLongitude == null) {
+        throw new BadRequestException("Choose both a pickup address and a destination address.");
+      }
+      tripDistanceKm = await this.calculateDrivingTripDistanceKm(
+        { latitude: input.pickupLatitude, longitude: input.pickupLongitude },
+        { latitude: input.destinationLatitude, longitude: input.destinationLongitude },
+      );
+    } else {
+      if ((input.latitude == null) !== (input.longitude == null)) throw new BadRequestException("Provide both latitude and longitude for the job location.");
+      if (input.deliveryMode !== "REMOTE" && (input.latitude == null || input.longitude == null)) throw new BadRequestException("Choose the job location on the map before publishing an on-site or either-mode request.");
+      if (input.deliveryMode !== "REMOTE" && !input.location?.trim()) throw new BadRequestException("We couldn't identify a readable address for the selected pin. Please choose the location again or search for its address.");
+    }
     const seeker = await this.prisma.user.findUnique({
       where: { id: seekerId },
       select: { identityVerification: true },
@@ -173,11 +208,16 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           skillCategory: input.skillCategory.trim(),
           description: input.description?.trim() ?? "",
           imageUrls: input.imageUrls ?? [],
-          location: input.location?.trim() || null,
-          // Remote-only requests must never retain a physical location, even if a
-          // client accidentally includes stale coordinates in its payload.
-          latitude: input.deliveryMode === "REMOTE" ? null : input.latitude ?? null,
-          longitude: input.deliveryMode === "REMOTE" ? null : input.longitude ?? null,
+          location: drivingRequest ? input.destinationLocation!.trim() : input.location?.trim() || null,
+          latitude: drivingRequest ? input.destinationLatitude! : input.deliveryMode === "REMOTE" ? null : input.latitude ?? null,
+          longitude: drivingRequest ? input.destinationLongitude! : input.deliveryMode === "REMOTE" ? null : input.longitude ?? null,
+          pickupLocation: drivingRequest ? input.pickupLocation!.trim() : null,
+          pickupLatitude: drivingRequest ? input.pickupLatitude! : null,
+          pickupLongitude: drivingRequest ? input.pickupLongitude! : null,
+          destinationLocation: drivingRequest ? input.destinationLocation!.trim() : null,
+          destinationLatitude: drivingRequest ? input.destinationLatitude! : null,
+          destinationLongitude: drivingRequest ? input.destinationLongitude! : null,
+          tripDistanceKm: tripDistanceKm == null ? null : new Prisma.Decimal(tripDistanceKm.toFixed(2)),
           searchRadiusKm: input.deliveryMode === "REMOTE" ? 10 : input.searchRadiusKm ?? 10,
           deliveryMode: input.deliveryMode,
           preferredStartAt: input.preferredStartAt ? new Date(input.preferredStartAt) : null,
@@ -188,7 +228,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         },
         select: {
           id: true, title: true, skillCategory: true, description: true,
-          imageUrls: true, location: true, deliveryMode: true, matchingStartedAt: true,
+          imageUrls: true, location: true, latitude: true, longitude: true,
+          pickupLocation: true, pickupLatitude: true, pickupLongitude: true,
+          destinationLocation: true, destinationLatitude: true, destinationLongitude: true, tripDistanceKm: true,
+          deliveryMode: true, matchingStartedAt: true,
           preferredStartAt: true, instructions: true, status: true, createdAt: true,
         },
       });
@@ -1376,7 +1419,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       await tx.$queryRaw(Prisma.sql`SELECT id FROM service_requests WHERE id = ${requestId}::uuid FOR UPDATE`);
       const request = await tx.serviceRequest.findUnique({
         where: { id: requestId },
-        select: { id: true, seekerId: true, skillCategory: true, status: true, title: true },
+        select: { id: true, seekerId: true, skillCategory: true, status: true, title: true, tripDistanceKm: true },
       });
       if (!request) throw new NotFoundException("This service request could not be found.");
       if (request.seekerId !== seekerId) throw new ForbiddenException("Only the Skill Seeker who created this request can select a Provider.");
@@ -1394,7 +1437,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
       const offer = await tx.providerResponse.findFirst({
         where: { id: responseId, requestId, status: "OFFERED" },
-        select: { id: true, providerId: true, hourlyRateAtOffer: true, assessmentFeeAtOffer: true, assessmentRequiredAtOffer: true },
+        select: { id: true, providerId: true, hourlyRateAtOffer: true, perKilometreRateAtOffer: true, assessmentFeeAtOffer: true, assessmentRequiredAtOffer: true },
       });
       if (!offer || !offer.providerId) throw new NotFoundException("This Provider offer is no longer available.");
 
@@ -1439,7 +1482,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (isPassengerEHailingSkill(approvedSkill.details) && !isAnySkillEHailingEnabled()) {
         throw new ForbiddenException({ code: "EHAILING_PLATFORM_NOT_REGISTERED", message: "Passenger / e-hailing services are unavailable until AnySkill completes National Public Transport Regulator platform registration." });
       }
-      if (offer.hourlyRateAtOffer == null) {
+      const drivingRequest = normalise(request.skillCategory) === "driving";
+      if (drivingRequest) {
+        if (offer.perKilometreRateAtOffer == null || request.tripDistanceKm == null) throw new ConflictException("This Driving offer is missing its trip rate or calculated route distance.");
+      } else if (offer.hourlyRateAtOffer == null) {
         throw new ConflictException("This Provider offer has no valid rate and cannot be selected.");
       }
 
@@ -1478,10 +1524,18 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         data: { status: "RESPONDED" },
       });
       const assessmentRequired = offer.assessmentRequiredAtOffer ?? isJobAssessmentRequired(request.skillCategory);
+      const tripTotal = drivingRequest
+        ? new Prisma.Decimal((Number(request.tripDistanceKm) * Number(offer.perKilometreRateAtOffer)).toFixed(2))
+        : null;
+      const selectedStatus = drivingRequest ? "ESTIMATE_APPROVED" : "ASSESSMENT_PENDING";
       await tx.jobEngagement.create({
         data: {
           requestId, responseId: offer.id, seekerId, providerId: offer.providerId,
-          hourlyRate: offer.hourlyRateAtOffer,
+          status: selectedStatus,
+          hourlyRate: offer.hourlyRateAtOffer ?? new Prisma.Decimal(0),
+          perKilometreRate: drivingRequest ? offer.perKilometreRateAtOffer : null,
+          tripDistanceKm: drivingRequest ? request.tripDistanceKm : null,
+          ...(drivingRequest ? { estimatedTotal: tripTotal, finalApprovedAt: new Date() } : {}),
           assessmentFee: 0,
           assessmentRequired,
         },
@@ -1494,12 +1548,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           data: { type: "PROVIDER_SELECTED", requestId, responseId: offer.id },
         },
       });
-      if (assessmentRequired) {
-        await tx.appNotification.create({ data: { userId: offer.providerId, title: "Assessment required", body: `Your offer was selected for: ${request.title}. Complete the assessment and submit an estimate before starting work.`, data: { type: "ASSESSMENT_REQUIRED", requestId } } });
-      } else {
-        await tx.appNotification.create({ data: { userId: offer.providerId, title: "One-hour service selected", body: `Your offer was selected for: ${request.title}. This no-assessment hourly job is capped at one billable hour.`, data: { type: "ONE_HOUR_NO_ASSESSMENT_SELECTED", requestId } } });
+      if (!drivingRequest) {
+        if (assessmentRequired) {
+          await tx.appNotification.create({ data: { userId: offer.providerId, title: "Assessment required", body: `Your offer was selected for: ${request.title}. Complete the assessment and submit an estimate before starting work.`, data: { type: "ASSESSMENT_REQUIRED", requestId } } });
+        } else {
+          await tx.appNotification.create({ data: { userId: offer.providerId, title: "One-hour service selected", body: `Your offer was selected for: ${request.title}. This no-assessment hourly job is capped at one billable hour.`, data: { type: "ONE_HOUR_NO_ASSESSMENT_SELECTED", requestId } } });
+        }
       }
-      return { success: true, requestId, selectedResponseId: offer.id, selectedProviderId: offer.providerId, status: "ASSESSMENT_PENDING" };
+      return { success: true, requestId, selectedResponseId: offer.id, selectedProviderId: offer.providerId, status: selectedStatus };
     });
   }
 
@@ -1513,10 +1569,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     }
     const job = await this.prisma.jobEngagement.findUnique({
       where: { requestId },
-      select: { providerId: true, status: true, request: { select: { latitude: true, longitude: true, deliveryMode: true } } },
+      select: { providerId: true, status: true, request: { select: { skillCategory: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true, deliveryMode: true } } },
     });
     if (!job || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can view this service route.");
-    if (job.request.deliveryMode === "REMOTE" || job.request.latitude == null || job.request.longitude == null) {
+    const drivingRequest = normalise(job.request.skillCategory) === "driving";
+    const destinationLatitude = drivingRequest ? job.request.pickupLatitude : job.request.latitude;
+    const destinationLongitude = drivingRequest ? job.request.pickupLongitude : job.request.longitude;
+    if (job.request.deliveryMode === "REMOTE" || destinationLatitude == null || destinationLongitude == null) {
       throw new BadRequestException("This service does not have a physical destination.");
     }
     if (["COMPLETED", "CANCELLED"].includes(job.status)) throw new ConflictException("This service route is no longer active.");
@@ -1535,7 +1594,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       signal: AbortSignal.timeout(15_000),
       body: JSON.stringify({
         origin: { location: { latLng: { latitude: originLatitude, longitude: originLongitude } } },
-        destination: { location: { latLng: { latitude: job.request.latitude, longitude: job.request.longitude } } },
+        destination: { location: { latLng: { latitude: destinationLatitude, longitude: destinationLongitude } } },
         travelMode: "DRIVE",
         routingPreference: "TRAFFIC_UNAWARE",
         polylineQuality: "OVERVIEW",
@@ -2406,7 +2465,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             status: "APPROVED",
             isPaused: false,
           },
-          select: { id: true, hourlyRate: true, assessmentRequired: true, assessmentFee: true, details: true },
+          select: { id: true, hourlyRate: true, perKilometreRate: true, assessmentRequired: true, assessmentFee: true, details: true },
         });
         if (!approvedSkill || hasExpiredRegulatoryEvidence(request.skillCategory, approvedSkill.details)) {
           throw new ForbiddenException({
@@ -2418,7 +2477,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           throw new ForbiddenException({ code: "EHAILING_PLATFORM_NOT_REGISTERED", message: "Passenger / e-hailing services are unavailable until AnySkill completes National Public Transport Regulator platform registration." });
         }
 
-        if (approvedSkill.hourlyRate == null || !Number.isFinite(Number(approvedSkill.hourlyRate)) || Number(approvedSkill.hourlyRate) < 0.01) {
+        const drivingRequest = normalise(request.skillCategory) === "driving";
+        if (drivingRequest) {
+          if (approvedSkill.perKilometreRate == null || !Number.isFinite(Number(approvedSkill.perKilometreRate)) || Number(approvedSkill.perKilometreRate) < 0.01) {
+            throw new ConflictException("Set your rate per kilometre for Driving in Profile → My Skills before sending an offer.");
+          }
+        } else if (approvedSkill.hourlyRate == null || !Number.isFinite(Number(approvedSkill.hourlyRate)) || Number(approvedSkill.hourlyRate) < 0.01) {
           throw new ConflictException("Set an hourly rate for this skill in Profile → My Skills before sending an offer.");
         }
 
@@ -2441,11 +2505,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             providerId,
             message: null,
             status: "OFFERED",
-            hourlyRateAtOffer: approvedSkill.hourlyRate,
+            hourlyRateAtOffer: drivingRequest ? null : approvedSkill.hourlyRate,
+            perKilometreRateAtOffer: drivingRequest ? approvedSkill.perKilometreRate : null,
             assessmentFeeAtOffer: assessmentFee,
             assessmentRequiredAtOffer: assessmentRequired,
           },
-          select: { id: true, requestId: true, status: true, message: true, hourlyRateAtOffer: true, assessmentFeeAtOffer: true, assessmentRequiredAtOffer: true, createdAt: true },
+          select: { id: true, requestId: true, status: true, message: true, hourlyRateAtOffer: true, perKilometreRateAtOffer: true, assessmentFeeAtOffer: true, assessmentRequiredAtOffer: true, createdAt: true },
         });
         const requestUpdated = await tx.serviceRequest.updateMany({
           where: { id: requestId, seekerId: request.seekerId, status: "OPEN" },
