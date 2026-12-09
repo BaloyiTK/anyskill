@@ -56,7 +56,7 @@ export class OnboardingService {
         const rate = Number(item.hourlyRate);
         if (!Number.isFinite(rate) || rate <= 0 || rate > 1000000 || !/^\d+(\.\d{1,2})?$/.test(String(item.hourlyRate))) throw new BadRequestException("Each skill needs a valid hourly rate greater than R0, with up to two decimal places.");
       }
-      if (item.assessmentRequired !== undefined && typeof item.assessmentRequired !== "boolean") throw new BadRequestException("Assessment required must be Yes or No for each skill.");
+      if (!isDrivingSkill && item.assessmentRequired !== undefined && typeof item.assessmentRequired !== "boolean") throw new BadRequestException("Assessment required must be Yes or No for each skill.");
       if (item.drivingServiceType !== undefined && item.drivingServiceType !== "" && !["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(item.drivingServiceType))) throw new BadRequestException("Choose a valid Driving service type.");
       for (const key of ["vehicleMake", "vehicleModel", "vehicleYear", "vehicleColour", "vehicleRegistration", "passengerCapacity"]) {
         if (item[key] !== undefined && (typeof item[key] !== "string" || item[key].length > 100)) throw new BadRequestException(`Driving field ${key} must be 100 characters or fewer.`);
