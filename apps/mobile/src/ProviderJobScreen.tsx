@@ -2036,13 +2036,13 @@ export function ProviderJobScreen(p: Props) {
     && (!job.seekerArrivalConfirmedAt || isDrivingTripInProgress(job))
     && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS"].includes(job.status));
 
-  const providerHasConfirmedArrival = myJobs.some((job) => !!job.seekerArrivalConfirmedAt && !isDrivingTripInProgress(job));
+  const providerHasConfirmedArrival = myJobs.some((job) => !!job.seekerArrivalConfirmedAt && job.request.skillCategory.trim().toLocaleLowerCase("en-ZA") !== "driving" && !isDrivingTripInProgress(job));
 
   // Native background GPS tracking outlives this screen's foreground watcher.
-  // Stop it once the Seeker confirms arrival/readiness; retain the last saved fix.
+  // Standard services stop sharing after arrival confirmation; Driving keeps sharing through pickup and the complete trip.
   useEffect(() => {
     if (p.mode !== "provider") return;
-    const confirmedJourney = myJobs.some((job) => !!job.seekerArrivalConfirmedAt && !isDrivingTripInProgress(job));
+    const confirmedJourney = myJobs.some((job) => !!job.seekerArrivalConfirmedAt && job.request.skillCategory.trim().toLocaleLowerCase("en-ZA") !== "driving" && !isDrivingTripInProgress(job));
     if (confirmedJourney) {
       // This is an internal lifecycle transition, not a user-facing status.
       // The OS task is stopped silently; the service workflow continues normally.
