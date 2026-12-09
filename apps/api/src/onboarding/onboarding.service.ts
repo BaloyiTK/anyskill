@@ -92,6 +92,7 @@ export class OnboardingService {
     const portfolio = Array.isArray(data.portfolio) ? data.portfolio : [];
     const roles = Array.isArray(p.marketplaceRoles) ? p.marketplaceRoles : p.marketplaceRole ? [p.marketplaceRole] : [];
     const hasRole = roles.some((role: unknown) => role === "SEEKER" || role === "PROVIDER");
+    const providerRequired = roles.includes("PROVIDER");
     const value = (item: unknown) => typeof item === "string" ? item.trim() : "";
     const validEmail = (item: unknown) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value(item));
     const validPhone = (...parts: unknown[]) => {
@@ -114,7 +115,7 @@ export class OnboardingService {
       profile: Boolean(p.accountType && hasRole && (p.accountType === "BUSINESS" ? businessComplete : individualComplete)),
       // One valid skill category satisfies the agreed minimum. A description
       // is useful detail, but it is not a separate completion requirement.
-      skills: skills.some((s) => typeof s?.category === "string" && s.category.trim()),
+      skills: !providerRequired || skills.some((s) => typeof s?.category === "string" && s.category.trim()),
       portfolio: skills.some((skill) => Array.isArray(skill?.portfolio) && skill.portfolio.some((item: any) => Boolean(item?.linkUrl?.trim?.() || item?.links?.length || item?.imageUrls?.length || item?.title?.trim?.()))) || portfolio.some((item) => typeof item?.title === "string" && item.title.trim()),
     };
     const completed = Object.values(sections).filter(Boolean).length;
@@ -252,9 +253,14 @@ export class OnboardingService {
     const roles: unknown[] = Array.isArray(profile.marketplaceRoles)
       ? profile.marketplaceRoles
       : typeof profile.marketplaceRole === "string" ? [profile.marketplaceRole] : [];
+    const requestedRoles = new Set<string>(
+      roles.filter((role): role is string => role === "SEEKER" || role === "PROVIDER"),
+    );
+    if (user?.initialMode === "SEEKER" || user?.initialMode === "PROVIDER") requestedRoles.add(user.initialMode);
+    const wantsProvider = requestedRoles.has("PROVIDER");
     const missingSections = [
       ...(!onboarding.sections.profile ? ["Profile (complete contact details)"] : []),
-      ...(!onboarding.sections.skills ? ["Skills (at least one valid skill)"] : []),
+      ...(wantsProvider && !onboarding.sections.skills ? ["Skills (at least one valid skill)"] : []),
     ];
     if (missingSections.length) {
       throw new BadRequestException(
@@ -264,12 +270,6 @@ export class OnboardingService {
 
     // The initial registration mode is always a requested role, even when
     // older clients have not yet persisted marketplaceRoles in the profile.
-    const requestedRoles = new Set<string>(
-      roles.filter((role): role is string => role === "SEEKER" || role === "PROVIDER"),
-    );
-    if (user?.initialMode === "SEEKER" || user?.initialMode === "PROVIDER") {
-      requestedRoles.add(user.initialMode);
-    }
     if (requestedRoles.size === 0) {
       throw new BadRequestException("Select at least one marketplace role before submitting.");
     }
