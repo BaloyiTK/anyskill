@@ -6,21 +6,28 @@ import { apiRequest } from "./api";
 type Mode = "seeker" | "provider";
 type JobRow = {
   id: string;
+  tripSummary?: string | null;
   title: string;
   skillCategory?: string;
   location: string | null;
+  pickupLocation?: string | null;
+  destinationLocation?: string | null;
+  tripDistanceKm?: string | number | null;
   latitude?: number | null;
   longitude?: number | null;
   deliveryMode?: "ONSITE" | "REMOTE" | "EITHER";
   status: string;
   createdAt?: string;
   preferredStartAt?: string | null;
-  jobEngagement?: { status?: string; providerEnRouteAt?: string | null; providerArrivedAt?: string | null; workStartedAt?: string | null; workEndedAt?: string | null } | null;
+  jobEngagement?: { status?: string; providerEnRouteAt?: string | null; providerArrivedAt?: string | null; workStartedAt?: string | null; workEndedAt?: string | null; perKilometreRate?: string | number | null; tripDistanceKm?: string | number | null; estimatedTotal?: string | number | null } | null;
   request?: {
     id: string;
     title: string;
     skillCategory?: string;
     location: string | null;
+    pickupLocation?: string | null;
+    destinationLocation?: string | null;
+    tripDistanceKm?: string | number | null;
     latitude?: number | null;
     longitude?: number | null;
     deliveryMode?: "ONSITE" | "REMOTE" | "EITHER";
@@ -134,19 +141,29 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
       id: request?.id ?? item.id,
       title: item.skillCategory ?? request?.skillCategory ?? "",
       location: (() => {
+        const skill = item.skillCategory ?? request?.skillCategory ?? "";
+        const pickup = request?.pickupLocation?.trim() || item.pickupLocation?.trim();
+        const destination = request?.destinationLocation?.trim() || item.destinationLocation?.trim();
+        const tripDistance = request?.tripDistanceKm ?? item.tripDistanceKm ?? item.jobEngagement?.tripDistanceKm;
+        if (skill.trim().toLocaleLowerCase() === "driving") {
+          return `Pickup: ${pickup || "Unavailable"} · Destination: ${destination || request?.location || item.location || "Unavailable"}`;
+        }
         const label = request?.location?.trim() || item.location?.trim();
         if (label) return label;
         const latitude = request?.latitude ?? item.latitude;
         const longitude = request?.longitude ?? item.longitude;
         const deliveryMode = request?.deliveryMode ?? item.deliveryMode;
         if (deliveryMode === "REMOTE") return "Remote service";
-        if (latitude != null && longitude != null) {
-          return `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-        }
+        if (latitude != null && longitude != null) return `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
         return "Location unavailable";
       })(),
+      tripSummary: (item.skillCategory ?? request?.skillCategory ?? "").trim().toLocaleLowerCase() === "driving"
+        ? `${Number(request?.tripDistanceKm ?? item.tripDistanceKm ?? item.jobEngagement?.tripDistanceKm ?? 0).toFixed(2)} km · Trip fare R ${Number(item.jobEngagement?.estimatedTotal ?? 0).toFixed(2)}`
+        : null,
       dateTime: eventTime,
-      status: STATUS[status] ?? status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
+      status: (item.skillCategory ?? request?.skillCategory ?? "").trim().toLocaleLowerCase() === "driving" && status === "ESTIMATE_APPROVED"
+        ? "Trip fare agreed"
+        : STATUS[status] ?? status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
     };
   });
 
@@ -180,8 +197,9 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
             <View style={{ marginTop: 12, gap: 9 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <ActivityMetaIcon name="location" />
-                <Text numberOfLines={2} style={{ color: C.muted, fontSize: 12, flex: 1 }}>{job.location || "Location not provided"}</Text>
+                <Text numberOfLines={3} style={{ color: C.muted, fontSize: 12, flex: 1 }}>{job.location || "Location not provided"}</Text>
               </View>
+              {job.tripSummary ? <Text style={{ color: C.primary, fontSize: 11, fontWeight: "800", marginLeft: 27 }}>{job.tripSummary}</Text> : null}
               <View style={{ flexDirection: "row", gap: 22 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
                   <ActivityMetaIcon name="date" />
