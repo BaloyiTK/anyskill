@@ -2385,6 +2385,11 @@ export function ProviderJobScreen(p: Props) {
           const offers = myRequests.find((item) => item.id === matchingRequest.id)?.providerResponses.filter((offer) => offer.status === "OFFERED" && !dismissedOfferIds.includes(offer.id)) ?? [];
           const currentOffer = (activeOfferId ? offers.find((offer) => offer.id === activeOfferId) : null) ?? offers[0] ?? null;
           const activeOffer = currentOffer?.id === activeOfferId ? currentOffer : null;
+          const activeOfferRequest = myRequests.find((item) => item.id === matchingRequest.id);
+          const isDrivingOffer = matchingRequest.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving";
+          const tripDistanceKm = Number(activeOfferRequest?.tripDistanceKm ?? 0);
+          const perKilometreRate = Number(activeOffer?.perKilometreRateAtOffer ?? 0);
+          const tripFare = tripDistanceKm > 0 && perKilometreRate > 0 ? Number((tripDistanceKm * perKilometreRate).toFixed(2)) : null;
           const profile = activeOffer?.provider.providerProfile;
           const rating = profile?.ratings;
           return activeOffer ? (
@@ -2420,12 +2425,22 @@ export function ProviderJobScreen(p: Props) {
                   <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 12 }}>
                     {[["SKILL", matchingRequest.skillCategory], ["EXPERIENCE", profile?.experience || "Not provided"], ["DISTANCE", profile?.distanceKm == null ? "Not available" : `${profile.distanceKm.toFixed(1)} km away`], ["AVAILABILITY", profile?.isAvailable ? "Available now" : "Currently unavailable"]].map(([label,value]) => <View key={label} style={{ width: "50%", paddingVertical: 10 }}><Text style={{ color: "#829087", fontSize: 9, fontWeight: "900" }}>{label}</Text><Text style={{ color: "#24352D", fontSize: 14, fontWeight: "800", marginTop: 5 }}>{value}</Text></View>)}
                   </View>
-                  <View style={{ backgroundColor: "#15251E", borderRadius: 16, padding: 16, marginTop: 8 }}><Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900" }}>PROVIDER'S HOURLY RATE</Text><Text style={{ color: "#FFFFFF", fontSize: 26, fontWeight: "900", marginTop: 5 }}>{activeOffer.hourlyRateAtOffer == null ? "To be confirmed" : `R ${Number(activeOffer.hourlyRateAtOffer).toFixed(2)}`}<Text style={{ color: "#D4E0D9", fontSize: 12 }}> / hr</Text></Text></View>
-                  <View style={{ backgroundColor: "#EAF1EC", borderRadius: 14, padding: 14, marginTop: 9 }}>
-                    <Text style={{ color: "#53645A", fontSize: 10, fontWeight: "900" }}>ASSESSMENT</Text>
-                    <Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900", marginTop: 5 }}>Included · No call-out or assessment fee</Text>
-                  </View>
-                  <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 10 }}>The Provider will assess the work, confirm the scope and submit estimated hours and the final price for your approval before work begins.</Text>
+                  {isDrivingOffer ? <View style={{ backgroundColor: "#15251E", borderRadius: 16, padding: 16, marginTop: 8 }}>
+                    <Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900" }}>DRIVER'S RATE</Text>
+                    <Text style={{ color: "#FFFFFF", fontSize: 25, fontWeight: "900", marginTop: 5 }}>R {perKilometreRate > 0 ? perKilometreRate.toFixed(2) : "—"}<Text style={{ color: "#D4E0D9", fontSize: 12 }}> / km</Text></Text>
+                    <View style={{ height: 1, backgroundColor: "#486056", marginVertical: 12 }}/>
+                    <Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900" }}>GOOGLE MAPS TRIP DISTANCE</Text>
+                    <Text style={{ color: "#FFFFFF", fontSize: 18, fontWeight: "800", marginTop: 4 }}>{tripDistanceKm > 0 ? `${tripDistanceKm.toFixed(2)} km` : "Unavailable"}</Text>
+                    <Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900", marginTop: 13 }}>CALCULATED TRIP FARE</Text>
+                    <Text style={{ color: "#FFFFFF", fontSize: 28, fontWeight: "900", marginTop: 4 }}>{tripFare == null ? "Unavailable" : `R ${tripFare.toFixed(2)}`}</Text>
+                  </View> : <>
+                    <View style={{ backgroundColor: "#15251E", borderRadius: 16, padding: 16, marginTop: 8 }}><Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900" }}>PROVIDER'S HOURLY RATE</Text><Text style={{ color: "#FFFFFF", fontSize: 26, fontWeight: "900", marginTop: 5 }}>{activeOffer.hourlyRateAtOffer == null ? "To be confirmed" : `R ${Number(activeOffer.hourlyRateAtOffer).toFixed(2)}`}<Text style={{ color: "#D4E0D9", fontSize: 12 }}> / hr</Text></Text></View>
+                    <View style={{ backgroundColor: "#EAF1EC", borderRadius: 14, padding: 14, marginTop: 9 }}>
+                      <Text style={{ color: "#53645A", fontSize: 10, fontWeight: "900" }}>ASSESSMENT</Text>
+                      <Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900", marginTop: 5 }}>Included · No call-out or assessment fee</Text>
+                    </View>
+                    <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 10 }}>The Provider will assess the work, confirm the scope and submit estimated hours and the final price for your approval before work begins.</Text>
+                  </>}
                   <Pressable onPress={() => setShowProviderProfile(true)} style={{ paddingVertical: 16, alignItems: "center" }}><Text style={{ color: "#176B55", fontWeight: "900" }}>View full Provider profile →</Text></Pressable>
                   <Text style={{ color: "#829087", fontSize: 10, textAlign: "center" }}>Identity verification confirms identity only.</Text>
                 </View>
