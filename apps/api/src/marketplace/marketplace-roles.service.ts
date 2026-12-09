@@ -331,7 +331,7 @@ export class MarketplaceRolesService {
           ? MarketplaceRoleStatus.SUSPENDED
           : wantsProvider ? (providerActive ? MarketplaceRoleStatus.ACTIVE : MarketplaceRoleStatus.PENDING) : MarketplaceRoleStatus.NOT_REQUESTED,
         activeMarketplaceMode: user.activeMarketplaceMode === RegistrationMode.PROVIDER && !providerActive
-          ? (wantsSeeker && user.seekerRoleStatus !== MarketplaceRoleStatus.SUSPENDED ? RegistrationMode.SEEKER : null)
+          ? (user.seekerRoleStatus === MarketplaceRoleStatus.ACTIVE ? RegistrationMode.SEEKER : null)
           : providerActive && user.activeMarketplaceMode === null && !wantsSeeker
             ? RegistrationMode.PROVIDER
             : onboardingEligible && wantsSeeker && user.activeMarketplaceMode === null ? RegistrationMode.SEEKER : user.activeMarketplaceMode,
@@ -498,7 +498,7 @@ export class MarketplaceRolesService {
           ? MarketplaceRoleStatus.SUSPENDED
           : wantsProvider ? (providerActive ? MarketplaceRoleStatus.ACTIVE : MarketplaceRoleStatus.PENDING) : MarketplaceRoleStatus.NOT_REQUESTED,
         activeMarketplaceMode: skill.user.activeMarketplaceMode === RegistrationMode.PROVIDER && !providerActive
-          ? (wantsSeeker && skill.user.seekerRoleStatus !== MarketplaceRoleStatus.SUSPENDED ? RegistrationMode.SEEKER : null)
+          ? (skill.user.seekerRoleStatus === MarketplaceRoleStatus.ACTIVE ? RegistrationMode.SEEKER : null)
           : providerActive && skill.user.activeMarketplaceMode === null && !wantsSeeker
             ? RegistrationMode.PROVIDER
             : onboardingEligible && wantsSeeker && skill.user.activeMarketplaceMode === null ? RegistrationMode.SEEKER : skill.user.activeMarketplaceMode,
