@@ -2406,7 +2406,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           },
           select: { id: true, hourlyRate: true, assessmentRequired: true, assessmentFee: true, details: true },
         });
-        if (!approvedSkill || hasExpiredSkillEvidence(approvedSkill.details)) {
+        if (!approvedSkill || hasExpiredRegulatoryEvidence(request.skillCategory, approvedSkill.details)) {
           throw new ForbiddenException({
             code: "APPROVED_SKILL_REQUIRED",
             message: "Your requested skill is no longer approved or its supporting evidence has expired. Update your documents before responding.",
