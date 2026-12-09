@@ -405,8 +405,12 @@ export class MarketplaceRolesService {
       const validAssets = new Set<string>();
       for (const item of attached) {
         const assetId = String(item.attachmentUrl);
-        const preview = await this.media.getProviderEvidencePreviewUrl(skill.userId, assetId);
-        if (preview?.url) validAssets.add(assetId);
+        try {
+          const preview = await this.media.getProviderEvidencePreviewUrl(skill.userId, assetId);
+          if (preview?.url) validAssets.add(assetId);
+        } catch {
+          // Treat an invalid or inaccessible attachment as unverified evidence.
+        }
       }
       if (validAssets.size !== attached.length) {
         throw new ConflictException("One or more regulatory documents are unavailable or do not belong to this Provider. Request valid uploaded evidence.");
