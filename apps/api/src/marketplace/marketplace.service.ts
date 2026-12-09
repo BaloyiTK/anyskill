@@ -1434,7 +1434,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           message: "This Provider's approval for the requested skill is no longer valid or its supporting evidence has expired.",
         });
       }
-      if (isPassengerEHailingSkill(approvedSkill.details) && !isAnySkillEHailingPlatformRegistered()) {
+      if (isPassengerEHailingSkill(approvedSkill.details) && !isAnySkillEHailingEnabled()) {
         throw new ForbiddenException({ code: "EHAILING_PLATFORM_NOT_REGISTERED", message: "Passenger / e-hailing services are unavailable until AnySkill completes National Public Transport Regulator platform registration." });
       }
       if (offer.hourlyRateAtOffer == null) {
@@ -2412,7 +2412,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             message: "Your requested skill is no longer approved or its supporting evidence has expired. Update your documents before responding.",
           });
         }
-        if (isPassengerEHailingSkill(approvedSkill.details) && !isAnySkillEHailingPlatformRegistered()) {
+        if (isPassengerEHailingSkill(approvedSkill.details) && !isAnySkillEHailingEnabled()) {
           throw new ForbiddenException({ code: "EHAILING_PLATFORM_NOT_REGISTERED", message: "Passenger / e-hailing services are unavailable until AnySkill completes National Public Transport Regulator platform registration." });
         }
 
@@ -2731,7 +2731,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             select: { id: true },
           }),
         ]);
-        if (!approvedSkills.some((skill) => compact(skill.category) === compact(request.skillCategory) && !hasExpiredSkillEvidence(skill.details) && (!isPassengerEHailingSkill(skill.details) || isAnySkillEHailingPlatformRegistered()))) continue;
+        if (!approvedSkills.some((skill) => compact(skill.category) === compact(request.skillCategory) && !hasExpiredSkillEvidence(skill.details) && (!isPassengerEHailingSkill(skill.details) || isAnySkillEHailingEnabled()))) continue;
         if (activeMatch || pendingOffer || activeJob) continue;
 
         await tx.requestMatch.create({
