@@ -334,7 +334,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const requestedSkillCategories = [...new Set(input.skillCategories.map(normalise).filter(Boolean))];
     const approvedSkillsForProfile = await this.prisma.providerSkill.findMany({
       where: { userId, status: "APPROVED", isPaused: false },
-      select: { category: true, hourlyRate: true },
+      select: { category: true, hourlyRate: true, perKilometreRate: true },
     });
     const approvedCategoryMap = new Map(approvedSkillsForProfile.map((skill) => [normalise(skill.category), skill.category]));
     const skillCategories = requestedSkillCategories
@@ -347,9 +347,11 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     }
     if (input.isAvailable && skillCategories.some((category) => {
       const skill = approvedSkillsForProfile.find((item) => normalise(item.category) === normalise(category));
-      return skill?.hourlyRate == null || Number(skill.hourlyRate) < 0.01;
+      return normalise(category) === "driving"
+        ? skill?.perKilometreRate == null || Number(skill.perKilometreRate) < 0.01
+        : skill?.hourlyRate == null || Number(skill.hourlyRate) < 0.01;
     })) {
-      throw new ConflictException("Set an hourly rate for every active skill under Profile → My Skills before going online.");
+      throw new ConflictException("Set a valid rate for every active skill under Profile → My Skills before going online.");
     }
     if (deliveryModes.length === 0) {
       throw new ConflictException("Choose at least one delivery mode.");
