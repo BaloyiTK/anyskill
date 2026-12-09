@@ -591,10 +591,9 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const identityApproved = ["VERIFIED", "APPROVED", "COMPLETE", "COMPLETED"].includes(identityStatus.toUpperCase());
   const verificationComplete = identityApproved && identityRequirementsComplete;
   const verificationPending = identitySubmitted && !identityApproved;
-  const allSkillsApproved = Boolean(data.skillReviewStatuses?.length)
-    && data.skillReviewStatuses!.every((skill) => skill.status === "APPROVED");
+  const hasApprovedSkill = Boolean(data.skillReviewStatuses?.some((skill) => skill.status === "APPROVED"));
   const skillsPending = Boolean(data.skillReviewStatuses?.some((skill) => skill.status === "PENDING"));
-  const completionStates = [Boolean(data.sections?.profile), verificationComplete, allSkillsApproved, onboardingSubmitted];
+  const completionStates = [Boolean(data.sections?.profile), verificationComplete, hasApprovedSkill, onboardingSubmitted];
   const pendingStates = [false, verificationPending, skillsPending, false];
   const reviewForSkill = (category: string) => data.skillReviewStatuses?.find((item) => item.category.trim().toLocaleLowerCase("en-ZA") === category.trim().toLocaleLowerCase("en-ZA"));
   const completedSectionCount = [Boolean(data.sections?.profile), Boolean(data.sections?.skills)].filter(Boolean).length;
@@ -614,7 +613,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     </View>
     <View style={st.progressWrap}>
       <View style={st.progressMeta}>
-        <View><Text style={st.stepCount}>Step {tabs.indexOf(active) + 1} of {tabs.length}</Text><Text style={st.percent}>"Profile, Identity & Skill Approval"</Text></View>
+        <View><Text style={st.stepCount}>Step {tabs.indexOf(active) + 1} of {tabs.length}</Text><Text style={st.percent}>Profile, Identity & Skill Approval</Text></View>
         <Text style={st.percentStrong}>{completionPercentage}% complete</Text>
       </View>
       <View style={st.track}><View style={[st.fill, { width: `${completionPercentage}%` }]} /></View>
@@ -934,7 +933,9 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         <View style={st.card}>
           <Text style={st.status}>Profile: {status("profile")}</Text>
           <Text style={st.status}>Identity: {identityApproved ? "Verified" : verificationPending ? "Pending review — service access remains locked until identity approval and account activation" : identityStatus.replace(/_/g, " ") + " — service access remains locked until identity approval and account activation"}</Text>
-          <Text style={st.status}>Skill approval: {allSkillsApproved ? "At least one submitted skill has been approved" : (skillsPending ? "One or more skills pending review" : data.skillReviewStatuses?.some((skill) => skill.status === "REJECTED") ? "Changes requested on one or more skills" : status("skills")) + " — at least one skill must be approved before onboarding can be completed"}</Text>
+          <Text style={st.status}>Skill approval: {hasApprovedSkill ? "At least one submitted skill has been approved" : (skillsPending ? "One or more skills pending review" : data.skillReviewStatuses?.some((skill) => skill.status === "REJECTED") ? "Changes requested on one or more skills" : status("skills")) + " — at least one skill must be approved before onboarding can be completed"}</Text>
+          <Text style={st.help}>You can enter AnySkill only after both your identity and at least one skill are approved. Once approved, future changes happen under Profile Settings.</Text>
+          <Action label="Refresh approval status" onPress={() => { void p.onIdentityUpdated?.(); }} disabled={busy} />
         </View>
 
       </>}
