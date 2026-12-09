@@ -977,6 +977,7 @@ const st = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   hero: { backgroundColor: colors.hero, paddingHorizontal: 12, paddingTop: 14, paddingBottom: 21, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
   heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
+  kicker: { color: "#B8C8DE", fontSize: 10, fontWeight: "900", letterSpacing: 1.15 },
   brand: { color: "#FFFFFF", fontSize: 21, fontWeight: "900", letterSpacing: 0.2 }, brandAccent: { color: colors.green },
   backButton: { borderRadius: 22, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: "#263D5B", borderWidth: 1, borderColor: "#3C5270" }, back: { color: "#E3EAFF", fontSize: 12, fontWeight: "800" },
   heroTitle: { color: "#FFFFFF", fontSize: 28, lineHeight: 34, fontWeight: "900", letterSpacing: -0.8 },
