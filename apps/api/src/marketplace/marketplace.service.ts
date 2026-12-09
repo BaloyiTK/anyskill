@@ -1604,12 +1604,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     }
     const job = await this.prisma.jobEngagement.findUnique({
       where: { requestId },
-      select: { providerId: true, status: true, request: { select: { skillCategory: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true, deliveryMode: true } } },
+      select: { providerId: true, status: true, workStartedAt: true, request: { select: { skillCategory: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true, deliveryMode: true } } },
     });
     if (!job || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can view this service route.");
     const drivingRequest = normalise(job.request?.skillCategory ?? "") === "driving";
-    const destinationLatitude = drivingRequest ? job.request.pickupLatitude : job.request.latitude;
-    const destinationLongitude = drivingRequest ? job.request.pickupLongitude : job.request.longitude;
+    const destinationLatitude = drivingRequest && !job.workStartedAt ? job.request.pickupLatitude : job.request.latitude;
+    const destinationLongitude = drivingRequest && !job.workStartedAt ? job.request.pickupLongitude : job.request.longitude;
     if (job.request.deliveryMode === "REMOTE" || destinationLatitude == null || destinationLongitude == null) {
       throw new BadRequestException("This service does not have a physical destination.");
     }
@@ -1774,9 +1774,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
   async submitJobCompletion(providerId: string, requestId: string, input: SubmitJobCompletionDto) {
     return this.prisma.$transaction(async (tx) => {
-      const job = await tx.jobEngagement.findUnique({ where: { requestId } });
+      const job = await tx.jobEngagement.findUnique({ where: { requestId }, include: { request: { select: { skillCategory: true } } } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.providerId || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can submit completion.");
+      if (normalise(job.request.skillCategory) === "driving") {
+        throw new ConflictException("Driving trips are completed by confirming arrival at the destination. Completion notes and work photos are not used.");
+      }
       if (job.status !== "IN_PROGRESS") throw new ConflictException("The job must be in progress before completion can be submitted.");
       if (!job.workSegmentStartedAt || job.workPausedAt) throw new ConflictException("Resume the work timer before submitting completion.");
       const completionTime = new Date();
@@ -1820,9 +1823,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
   async decideJobCompletion(seekerId: string, requestId: string, submissionId: string, input: DecideJobCompletionDto) {
     return this.prisma.$transaction(async (tx) => {
-      const job = await tx.jobEngagement.findUnique({ where: { requestId } });
+      const job = await tx.jobEngagement.findUnique({ where: { requestId }, include: { request: { select: { skillCategory: true } } } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.seekerId || job.seekerId !== seekerId) throw new ForbiddenException("Only the Skill Seeker can review completion.");
+      const drivingTrip = normalise(job.request.skillCategory) === "driving";
+      if (drivingTrip && !input.approved) {
+        throw new ConflictException("A Driving trip can only be completed by the Seeker confirming destination arrival. Use the service dispute option if there is a problem.");
+      }
       if (job.status !== "COMPLETION_PENDING") throw new ConflictException("There is no completion awaiting your review.");
       const submission = await tx.jobCompletionSubmission.findFirst({ where: { id: submissionId, engagementId: job.id, status: "PENDING" } });
       if (!submission) throw new NotFoundException("Pending completion submission not found.");
@@ -2266,6 +2273,47 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  async markDrivingDestinationArrived(providerId: string, requestId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM job_engagements WHERE request_id = ${requestId}::uuid FOR UPDATE`);
+      const job = await tx.jobEngagement.findUnique({
+        where: { requestId },
+        include: { request: { select: { title: true, skillCategory: true, destinationLocation: true } } },
+      });
+      if (!job) throw new NotFoundException("Selected trip not found.");
+      if (job.providerId !== providerId || !job.seekerId) throw new ForbiddenException("Only the selected Driver can confirm destination arrival.");
+      if (normalise(job.request.skillCategory) !== "driving") throw new ConflictException("Destination arrival confirmation is only available for Driving trips.");
+      if (!job.seekerArrivalConfirmedAt || !job.workStartedAt) throw new ConflictException("The Seeker must confirm pickup and the Driver must start the trip first.");
+      if (job.status === "COMPLETION_PENDING" && job.workEndedAt) {
+        const existing = await tx.jobCompletionSubmission.findFirst({
+          where: { engagementId: job.id, status: "PENDING" },
+          select: { id: true },
+        });
+        if (existing) return { success: true, requestId, providerDestinationArrivedAt: job.workEndedAt, submissionId: existing.id };
+      }
+      if (job.status !== "IN_PROGRESS" || job.workEndedAt) throw new ConflictException("This trip is not awaiting destination arrival.");
+      const arrivedAt = new Date();
+      const changed = await tx.jobEngagement.updateMany({
+        where: { id: job.id, providerId, status: "IN_PROGRESS", workEndedAt: null },
+        data: { status: "COMPLETION_PENDING", workEndedAt: arrivedAt, workSegmentStartedAt: null, workPausedAt: null },
+      });
+      if (changed.count !== 1) throw new ConflictException("The trip changed. Refresh and try again.");
+      const submission = await tx.jobCompletionSubmission.create({
+        data: { engagementId: job.id, providerId, notes: "", evidenceUrls: [] },
+        select: { id: true },
+      });
+      await tx.appNotification.create({
+        data: {
+          userId: job.seekerId,
+          title: "Your Driver has arrived at the destination",
+          body: `Your Driver has reached ${job.request.destinationLocation ?? "the destination"} for "${job.request.title}". Confirm that your trip is complete.`,
+          data: { type: "DRIVING_DESTINATION_ARRIVED", requestId },
+        },
+      });
+      return { success: true, requestId, providerDestinationArrivedAt: arrivedAt, submissionId: submission.id };
+    });
+  }
+
   async startWork(providerId: string, requestId: string) {
     return this.prisma.$transaction(async (tx) => {
       const job = await tx.jobEngagement.findUnique({ where: { requestId }, include: { request: { select: { skillCategory: true } } } });
@@ -2285,15 +2333,22 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const now = new Date();
       const claimed = await tx.jobEngagement.updateMany({
         where: { id: job.id, status: job.status, ...(noAssessmentStart ? { assessmentRequired: false, providerArrivedAt: { not: null }, seekerArrivalConfirmedAt: { not: null } } : {}) },
-        data: { status: "IN_PROGRESS", workStartedAt: now, workAccumulatedMs: 0, workSegmentStartedAt: now, workPausedAt: null, workEndedAt: null },
+        data: {
+          status: "IN_PROGRESS",
+          workStartedAt: now,
+          workAccumulatedMs: 0,
+          workSegmentStartedAt: drivingTrip ? null : now,
+          workPausedAt: null,
+          workEndedAt: null,
+        },
       });
       if (claimed.count !== 1) throw new ConflictException("The job status changed. Refresh and try again.");
       if (job.seekerId) await tx.appNotification.create({
         data: {
           userId: job.seekerId,
-          title: "Work has started",
-          body: "Your selected Provider has started work on your job.",
-          data: { type: "JOB_WORK_STARTED", requestId },
+          title: drivingTrip ? "Your trip has started" : "Work has started",
+          body: drivingTrip ? "Your Driver has started the trip to your destination." : "Your selected Provider has started work on your job.",
+          data: { type: drivingTrip ? "DRIVING_TRIP_STARTED" : "JOB_WORK_STARTED", requestId },
         },
       });
       return tx.jobEngagement.findUniqueOrThrow({ where: { id: job.id } });
