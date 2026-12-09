@@ -345,7 +345,7 @@ export function ProviderJobScreen(p: Props) {
       } catch { if (active) setPickupSuggestions([]); }
     }, 250);
     return () => { active = false; clearTimeout(timer); };
-  }, [pickupSearch, pickupCoordinates, isDrivingRequest]);
+  }, [pickupSearch, pickupCoordinates, isDrivingRequest, requestLatitude, requestLongitude]);
 
   useEffect(() => {
     if (!isDrivingRequest || destinationCoordinates || destinationSearch.trim().length < 3) { setDestinationSuggestions([]); return; }
@@ -357,7 +357,7 @@ export function ProviderJobScreen(p: Props) {
       } catch { if (active) setDestinationSuggestions([]); }
     }, 250);
     return () => { active = false; clearTimeout(timer); };
-  }, [destinationSearch, destinationCoordinates, isDrivingRequest]);
+  }, [destinationSearch, destinationCoordinates, isDrivingRequest, requestLatitude, requestLongitude]);
 
   const addSkill = async () => {
     const value = canonicalSkillQuery(skillQuery);
