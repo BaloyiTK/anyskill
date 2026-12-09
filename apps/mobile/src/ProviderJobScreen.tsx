@@ -2486,20 +2486,38 @@ export function ProviderJobScreen(p: Props) {
               </View>
             </View>
             <Text style={{ color: "#15251E", fontSize: 20, lineHeight: 25, fontWeight: "900", marginTop: 9 }}>{job.request.skillCategory}</Text>
-            {(["ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED"].includes(job.status) || (job.status === "ASSESSMENT_PENDING" && (!!job.assessmentStartedAt || !!job.assessmentCompletedAt))) ? <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 13, marginTop: 13 }}>
+            {(["ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED"].includes(job.status) || (job.status === "ASSESSMENT_PENDING" && (!!job.assessmentStartedAt || !!job.assessmentCompletedAt))) ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E1E9E3", padding: 16, marginTop: 14 }}>
               {(job.status === "ASSESSMENT_PENDING" && !!job.assessmentStartedAt) || job.status === "ESTIMATE_REJECTED" ? <>
-                <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Estimated work hours <Text style={{ color: "#B42318" }}>*</Text></Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="Select required estimated work hours" accessibilityState={{ expanded: estimateHoursDropdownOpen }} onPress={() => setEstimateHoursDropdownOpen((open) => !open)} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: !estimateHours ? "#B42318" : "#DCE7DF", borderRadius: 11, minHeight: 48, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
-                  <Text style={{ color: estimateHours ? "#15251E" : "#87948C", fontSize: 14 }}>{estimateHours ? `${Number(estimateHours)} ${Number(estimateHours) === 1 ? "hour" : "hours"}` : "Select hours"}</Text>
-                  <Text style={{ color: "#53645A", fontSize: 16, fontWeight: "900" }}>{estimateHoursDropdownOpen ? "⌃" : "⌄"}</Text>
-                </Pressable>
-                {estimateHoursDropdownOpen ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, marginTop: 5, maxHeight: 180, overflow: "hidden" }}><ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">{Array.from({ length: 48 }, (_, index) => (index + 1) * 0.5).map((hours) => <Pressable key={hours} accessibilityRole="button" onPress={() => { setEstimateHours(String(hours)); setEstimateHoursDropdownOpen(false); }} style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 13, backgroundColor: estimateHours === String(hours) ? "#EAF4EE" : "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#F0F3F1" }}><Text style={{ color: "#15251E", fontSize: 13, fontWeight: estimateHours === String(hours) ? "900" : "600" }}>{hours} {hours === 1 ? "hour" : "hours"}</Text></Pressable>)}</ScrollView></View> : null}
-                {!estimateHours ? <Text style={{ color: "#B42318", fontSize: 11, marginTop: 5 }}>Required — select the estimated work hours.</Text> : null}
-                <Text style={{ color: "#66756D", fontSize: 11, marginTop: 6 }}>Estimated labour total: R {Number(estimateHours) > 0 && Number.isFinite(Number(estimateHours)) ? (Number(estimateHours) * Number(job.hourlyRate)).toFixed(2) : "—"} at R {Number(job.hourlyRate).toFixed(2)} per hour</Text>
-                <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Assessment findings and work required</Text>
-                <TextInput value={estimateNotes} onChangeText={setEstimateNotes} placeholder="Describe what you found, the work required, materials or parts needed, and any assumptions..." multiline style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, minHeight: 110, padding: 12, color: "#15251E", textAlignVertical: "top", marginTop: 6 }} />
-                {job.status === "ASSESSMENT_PENDING" && !!job.assessmentStartedAt && !job.assessmentCompletedAt ? <Text style={{ color: assessmentDraftSaveStatus.startsWith("Save failed") ? "#B42318" : "#66756D", fontSize: 11, marginTop: 7 }}>Assessment draft: {assessmentDraftSaveStatus}. Hours and notes save automatically and are restored when you reopen the app.</Text> : null}
-                {job.assessmentCompletedAt || job.status === "ESTIMATE_REJECTED" ? <Pressable onPress={() => void submitEstimate(job.request.id)} disabled={jobActionBusy || !estimateHours || !(Number(estimateHours) > 0) || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10} style={{ backgroundColor: "#176B55", opacity: jobActionBusy || !estimateHours || !(Number(estimateHours) > 0) || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10 ? 0.45 : 1, borderRadius: 12, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 10 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting..." : "Submit assessment estimate"}</Text></Pressable> : null}
+                <Text style={{ color: "#68786E", fontSize: 10, fontWeight: "900", letterSpacing: 1.15 }}>ASSESSMENT DETAILS</Text>
+                <Text style={{ color: "#17251E", fontSize: 18, fontWeight: "900", letterSpacing: -0.4, marginTop: 5 }}>Work assessment</Text>
+                <Text style={{ color: "#718077", fontSize: 12, lineHeight: 18, marginTop: 4 }}>Record the estimated time and describe the work required.</Text>
+                <View style={{ marginTop: 19 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                    <Text style={{ color: "#34453B", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>ESTIMATED WORK HOURS</Text>
+                    <Text style={{ color: "#B5473D", fontSize: 11, fontWeight: "800" }}>Required *</Text>
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Select estimated work hours" accessibilityState={{ expanded: estimateHoursDropdownOpen }} onPress={() => setEstimateHoursDropdownOpen(true)} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE6DF", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                    <Text style={{ color: estimateHours ? "#17251E" : "#87948B", fontSize: 14, fontWeight: estimateHours ? "750" : "400" }}>{estimateHours ? `${Number(estimateHours)} ${Number(estimateHours) === 1 ? "hour" : "hours"}` : "Select hours"}</Text>
+                    <Text style={{ color: "#176B55", fontSize: 19, fontWeight: "800" }}>⌄</Text>
+                  </Pressable>
+                  <View style={{ backgroundColor: "#F2F7F3", borderRadius: 12, padding: 13, marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: "#68786E", fontSize: 11, fontWeight: "650" }}>Estimated labour total</Text>
+                      <Text style={{ color: "#718077", fontSize: 11, marginTop: 3 }}>At R {Number(job.hourlyRate).toFixed(2)} per hour</Text>
+                    </View>
+                    <Text style={{ color: "#176B55", fontSize: 20, fontWeight: "900", letterSpacing: -0.5 }}>R {Number(estimateHours) > 0 && Number.isFinite(Number(estimateHours)) ? (Number(estimateHours) * Number(job.hourlyRate)).toFixed(2) : "—"}</Text>
+                  </View>
+                </View>
+                <View style={{ marginTop: 21 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                    <Text style={{ color: "#34453B", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>ASSESSMENT FINDINGS</Text>
+                    <Text style={{ color: "#B5473D", fontSize: 11, fontWeight: "800" }}>Required *</Text>
+                  </View>
+                  <TextInput value={estimateNotes} onChangeText={setEstimateNotes} placeholder="Describe what you found, the work needed, materials or parts required, and any assumptions..." multiline style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE6DF", borderRadius: 11, minHeight: 108, padding: 12, color: "#17251E", textAlignVertical: "top", fontSize: 13, lineHeight: 19 }} />
+                  <Text style={{ color: "#718077", fontSize: 11, lineHeight: 16, marginTop: 6 }}>Be clear about the work that will be included in your estimate.</Text>
+                </View>
+                {job.status === "ASSESSMENT_PENDING" && !!job.assessmentStartedAt && !job.assessmentCompletedAt ? <View style={{ flexDirection: "row", alignItems: "center", gap: 7, marginTop: 12 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: assessmentDraftSaveStatus.startsWith("Save failed") ? "#B42318" : "#27936B" }} /><Text style={{ color: assessmentDraftSaveStatus.startsWith("Save failed") ? "#B42318" : "#718077", fontSize: 11 }}>Draft · {assessmentDraftSaveStatus}</Text></View> : null}
+                {job.assessmentCompletedAt || job.status === "ESTIMATE_REJECTED" ? <Pressable onPress={() => void submitEstimate(job.request.id)} disabled={jobActionBusy || !estimateHours || !(Number(estimateHours) > 0) || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10} style={{ backgroundColor: "#176B55", opacity: jobActionBusy || !estimateHours || !(Number(estimateHours) > 0) || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10 ? 0.45 : 1, borderRadius: 12, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 14 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting..." : "Submit assessment estimate"}</Text></Pressable> : null}
               </> : null}
               {job.status === "ESTIMATE_SUBMITTED" ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 9 }}>Awaiting Seeker approval: {job.estimatedHours == null ? "—" : Number(job.estimatedHours).toFixed(2)} hours × agreed R {Number(job.hourlyRate).toFixed(2)}/hour = final price R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text> : null}
               {job.estimateDecisionNote ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>Seeker feedback: {job.estimateDecisionNote}</Text> : null}
@@ -2649,6 +2667,25 @@ export function ProviderJobScreen(p: Props) {
               </Pressable> : null}
             </View>
           </View>
+          {estimateHoursDropdownOpen ? <View style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000, elevation: 20, backgroundColor: "rgba(16,26,20,0.48)", justifyContent: "flex-end" }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close hours selector" onPress={() => setEstimateHoursDropdownOpen(false)} style={{ flex: 1 }} />
+            <View style={{ backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) + 12, maxHeight: "78%" }}>
+              <View style={{ width: 38, height: 4, borderRadius: 3, backgroundColor: "#D8E0DA", alignSelf: "center", marginBottom: 17 }} />
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: "#17251E", fontSize: 18, fontWeight: "900", letterSpacing: -0.4 }}>Select work hours</Text>
+                  <Text style={{ color: "#718077", fontSize: 12, marginTop: 4 }}>How long do you estimate the work will take?</Text>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close hours selector" onPress={() => setEstimateHoursDropdownOpen(false)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: "#F1F5F2", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#526258", fontSize: 21, lineHeight: 24 }}>×</Text></Pressable>
+              </View>
+              <ScrollView style={{ marginTop: 15 }} contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", paddingBottom: 4 }} showsVerticalScrollIndicator>
+                {Array.from({ length: 48 }, (_, index) => (index + 1) * 0.5).map((hours) => <Pressable key={hours} accessibilityRole="button" accessibilityState={{ selected: estimateHours === String(hours) }} onPress={() => { setEstimateHours(String(hours)); setEstimateHoursDropdownOpen(false); }} style={{ width: "31.5%", minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: estimateHours === String(hours) ? "#176B55" : "#E0E8E2", backgroundColor: estimateHours === String(hours) ? "#EAF4EE" : "#FFFFFF", alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
+                  <Text style={{ color: estimateHours === String(hours) ? "#176B55" : "#34453B", fontSize: 12, fontWeight: estimateHours === String(hours) ? "900" : "700" }}>{hours} {hours === 1 ? "hour" : "hours"}</Text>
+                </Pressable>)}
+              </ScrollView>
+              <Text style={{ color: "#7A887F", fontSize: 11, marginTop: 8 }}>Choose the closest estimate. You can review it before submitting.</Text>
+            </View>
+          </View> : null}
         </View>;
       })()}
     </Modal>
