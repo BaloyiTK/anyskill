@@ -750,7 +750,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     <ScrollView ref={scrollViewRef} style={st.body} contentContainerStyle={{ paddingBottom: 36 }} keyboardShouldPersistTaps="handled">
       {busy && <ActivityIndicator color={colors.primary} />}
       {active === "Profile" && <>
-        <Text style={st.help}>Your live identity selfie will be used as your account avatar once you take it during verification. You do not need to upload another profile picture.</Text>
+        <Text style={st.help}>Your live selfie is securely stored for identity review. It will only appear as your account avatar after identity verification and onboarding are approved.</Text>
         <Text style={st.label}>Account type<Text style={st.requiredStar}> *</Text></Text>
         <View style={st.choiceRow}>
           <Choice label="Individual" description="A personal profile" selected={accountType === "INDIVIDUAL"} onPress={() => setAccountType("INDIVIDUAL")} />
