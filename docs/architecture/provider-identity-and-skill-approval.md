@@ -45,6 +45,15 @@ There is no separate manual Provider-profile approval decision. Provider profile
 - Seeker access and Seeker approval are independent of this Provider workflow; dual-role accounts retain their existing Seeker access.
 - Identity verification establishes identity only. It does not certify qualifications, skill proficiency, or work quality.
 
+## Licence and qualification expiry
+
+- Expiry dates are evaluated using the South African calendar date (`Africa/Johannesburg`).
+- For skills with regulatory review requirements, an expired supporting licence/qualification removes that skill from discovery and dispatch eligibility.
+- The Provider cannot accept a matched request or be selected for an offer when required evidence has expired; these checks are repeated at each server-side transition.
+- Expiry reminders are queued at 30, 7, 1 and 0 days before expiry, followed by one expired notice. Reminder records are unique per skill, document, expiry date and threshold so multiple worker instances cannot send duplicates.
+- A valid replacement must be uploaded and submitted for review. The skill becomes eligible again only after approval; other approved skills remain independently available.
+- If all of a Provider's approved skills are ineligible, AnySkill takes the Provider offline for new matching without deleting the account or affecting Seeker access.
+
 ## Administration and audit
 
 - Identity decisions are made in the identity-review workflow by authorised identity reviewers.

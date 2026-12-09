@@ -167,6 +167,7 @@ model User {
   providerResponses        ProviderResponse[]
   providerProfile          ProviderProfile?
   providerSkills           ProviderSkill[]
+  licenceReminders         ProviderLicenceReminder[]
   pushDevices              PushDevice[]
   notifications            AppNotification[]
   welcomeEmailOutbox       WelcomeEmailOutbox?
@@ -350,6 +351,7 @@ model ProviderSkill {
   createdAt      DateTime           @default(now()) @map("created_at")
   updatedAt      DateTime           @updatedAt @map("updated_at")
   user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  licenceReminders ProviderLicenceReminder[]
 
   @@unique([userId, category])
   @@index([status, submittedAt])
@@ -413,6 +415,21 @@ model PushDevice {
   @@map("push_devices")
 }
 
+model ProviderLicenceReminder {
+  id                String        @id @default(uuid()) @db.Uuid
+  userId            String        @db.Uuid @map("user_id")
+  providerSkillId   String        @db.Uuid @map("provider_skill_id")
+  qualificationKey  String        @map("qualification_key") @db.VarChar(255)
+  expiryDate        DateTime      @db.Date @map("expiry_date")
+  daysBeforeExpiry  Int           @map("days_before_expiry")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  providerSkill     ProviderSkill @relation(fields: [providerSkillId], references: [id], onDelete: Cascade)
+
+  @@unique([providerSkillId, qualificationKey, expiryDate, daysBeforeExpiry])
+  @@index([userId, createdAt])
+  @@map("provider_licence_reminders")
+}
 model AppNotification {
   id             String                    @id @default(uuid()) @db.Uuid
   userId         String                    @db.Uuid @map("user_id")

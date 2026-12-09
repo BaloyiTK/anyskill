@@ -1,8 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { OnboardingService } from "../dist/onboarding/onboarding.service.js";
-import { getSkillRegulatoryReview, hasExpiredRegulatoryEvidence, hasExpiredSkillEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired } from "../dist/marketplace/skill-regulatory-requirements.js";
+import { getLicenceExpiryReminders, getSkillRegulatoryReview, hasExpiredRegulatoryEvidence, hasExpiredSkillEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired } from "../dist/marketplace/skill-regulatory-requirements.js";
 
+test("regulated-skill licence reminders use South African calendar dates and staged thresholds", () => {
+  const now = new Date("2026-12-09T10:00:00.000Z");
+  const base = { name: "Driving licence", attachmentUrl: "licence-asset-1" };
+  const details = { drivingServiceType: "OTHER", licencesQualifications: [{ ...base, expiryDate: "2027-01-08" }] };
+  assert.deepEqual(getLicenceExpiryReminders("Driving", details, now), [{
+    qualificationKey: "licence-asset-1", qualificationName: "Driving licence", expiryDate: "2027-01-08", daysBeforeExpiry: 30,
+  }]);
+  for (const [expiryDate, expected] of [["2026-12-16", 7], ["2026-12-10", 1], ["2026-12-09", 0], ["2026-12-08", -1]]) {
+    assert.equal(getLicenceExpiryReminders("Driving", { ...details, licencesQualifications: [{ ...base, expiryDate }] }, now)[0]?.daysBeforeExpiry, expected);
+  }
+});
+
+test("licence expiry reminders do not apply to skills without regulatory review requirements", () => {
+  assert.deepEqual(getLicenceExpiryReminders("Graphic Design", {
+    licencesQualifications: [{ name: "Certificate", attachmentUrl: "asset-1", expiryDate: "2026-12-10" }],
+  }, new Date("2026-12-09T10:00:00.000Z")), []);
+});
 function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMarketplaceMode = null, seekerRoleStatus = "NOT_REQUESTED", providerRoleStatus = "PENDING", skillExists = true, assessmentRequired = true, skillCategory = "electrician", initialMode = "PROVIDER", marketplaceRoles = ["PROVIDER"], hourlyRate = "250", staffMembers = [{ userId: "reviewer-1" }] } = {}) {
   const events = [];
   let savedRoleUpdate = null;

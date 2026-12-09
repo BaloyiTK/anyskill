@@ -98,15 +98,66 @@ export function getSkillRegulatoryReview(category: string, details?: unknown): S
   };
 }
 
+function southAfricanCalendarDate(now: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Johannesburg", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(now);
+}
+
+function validExpiryDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const timestamp = Date.parse(`${value}T00:00:00.000Z`);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+}
+
 export function hasExpiredSkillEvidence(details: unknown, now = new Date()): boolean {
   if (!details || typeof details !== "object" || Array.isArray(details)) return false;
   const qualifications = (details as Record<string, unknown>).licencesQualifications;
   if (!Array.isArray(qualifications)) return false;
-  const today = now.toISOString().slice(0, 10);
+  const today = southAfricanCalendarDate(now);
   return qualifications.some((item) => item && typeof item === "object" && !Array.isArray(item)
-    && typeof (item as Record<string, unknown>).expiryDate === "string"
-    && String((item as Record<string, unknown>).expiryDate) !== ""
+    && validExpiryDate((item as Record<string, unknown>).expiryDate)
     && String((item as Record<string, unknown>).expiryDate) < today);
+}
+
+export type LicenceExpiryReminder = {
+  qualificationKey: string;
+  qualificationName: string;
+  expiryDate: string;
+  daysBeforeExpiry: number;
+};
+
+/** Return the nearest due threshold so a delayed worker does not flood providers with missed reminders. */
+export function getLicenceExpiryReminders(category: string, details: unknown, now = new Date()): LicenceExpiryReminder[] {
+  if (!getSkillRegulatoryReview(category, details).reviewRequired
+    || !details || typeof details !== "object" || Array.isArray(details)) return [];
+  const qualifications = (details as Record<string, unknown>).licencesQualifications;
+  if (!Array.isArray(qualifications)) return [];
+  const today = southAfricanCalendarDate(now);
+  const todayUtc = Date.parse(`${today}T00:00:00.000Z`);
+  const reminders: LicenceExpiryReminder[] = [];
+  qualifications.forEach((item, index) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return;
+    const qualification = item as Record<string, unknown>;
+    const expiryDate = qualification.expiryDate;
+    if (!validExpiryDate(expiryDate)) return;
+    const daysUntilExpiry = Math.round((Date.parse(`${expiryDate}T00:00:00.000Z`) - todayUtc) / 86_400_000);
+    const daysBeforeExpiry = daysUntilExpiry < 0 ? -1
+      : daysUntilExpiry === 0 ? 0
+      : daysUntilExpiry <= 1 ? 1
+      : daysUntilExpiry <= 7 ? 7
+      : daysUntilExpiry <= 30 ? 30
+      : null;
+    if (daysBeforeExpiry === null) return;
+    const name = typeof qualification.name === "string" && qualification.name.trim()
+      ? qualification.name.trim() : "Licence or qualification";
+    const attachment = typeof qualification.attachmentUrl === "string" ? qualification.attachmentUrl.trim() : "";
+    reminders.push({
+      qualificationKey: (attachment || `${name}:${index}`).slice(0, 255),
+      qualificationName: name.slice(0, 200), expiryDate, daysBeforeExpiry,
+    });
+  });
+  return reminders;
 }
 
 export function isPassengerEHailingSkill(details: unknown): boolean {
