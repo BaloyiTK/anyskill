@@ -16,7 +16,7 @@ const REQUIREMENTS: Array<{ match: string[]; value: SkillRegulatoryReview }> = [
     },
   },
   {
-    match: ["electrical"],
+    match: ["electrical", "electrician"],
     value: {
       reviewRequired: true,
       authority: "Department of Employment and Labour",
@@ -25,7 +25,7 @@ const REQUIREMENTS: Array<{ match: string[]; value: SkillRegulatoryReview }> = [
     },
   },
   {
-    match: ["plumbing"],
+    match: ["plumbing", "plumber"],
     value: {
       reviewRequired: true,
       authority: "Plumbing Industry Registration Board (PIRB) — scope-dependent",
@@ -61,7 +61,7 @@ const REQUIREMENTS: Array<{ match: string[]; value: SkillRegulatoryReview }> = [
     },
   },
   {
-    match: ["engineering", "professional engineer", "engineering technologist"],
+    match: ["engineering", "engineer", "professional engineer", "engineering technologist"],
     value: {
       reviewRequired: true,
       authority: "Engineering Council of South Africa (ECSA)",
