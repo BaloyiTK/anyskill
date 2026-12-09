@@ -144,7 +144,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
   const homeAddressSessionToken = useRef(Crypto.randomUUID().replaceAll("-", ""));
   const [skills, setSkills] = useState<SkillEntry[]>([emptySkill()]);
-  const [vehiclePicker, setVehiclePicker] = useState<"make" | "model" | "colour" | null>(null);
+  const [vehiclePicker, setVehiclePicker] = useState<"make" | "model" | "year" | "colour" | null>(null);
   const [vehicleSearch, setVehicleSearch] = useState("");
   const [skillSearch, setSkillSearch] = useState("");
   const [selectedSkillIndex, setSelectedSkillIndex] = useState(0);
@@ -982,9 +982,14 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               </View> : null}
               {Field("Or enter model manually", skill.vehicleModel ?? "", (value) => updateSkill({ vehicleModel: value }))}
               <Text style={st.label}>Vehicle year</Text>
-              <Pressable style={st.selectInput} onPress={() => { Alert.alert("Vehicle year", "Choose a model year from 2010 to 2026.", Array.from({ length: new Date().getFullYear() - 2009 }, (_, index) => String(new Date().getFullYear() - index)).map((year) => ({ text: year, onPress: () => updateSkill({ vehicleYear: year }) })).concat([{ text: "Cancel", style: "cancel" as const }])) ; }}>
-                <Text style={st.selectText}>{skill.vehicleYear || "Select year (2010–2026)"}</Text>
+              <Pressable style={st.selectInput} onPress={() => { setVehiclePicker(vehiclePicker === "year" ? null : "year"); setVehicleSearch(""); }}>
+                <Text style={st.selectText}>{skill.vehicleYear || `Select year (2010–${new Date().getFullYear()})`}</Text>
               </Pressable>
+              {vehiclePicker === "year" ? <View style={st.optionPanel}>
+                <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                  {Array.from({ length: new Date().getFullYear() - 2009 }, (_, index) => String(new Date().getFullYear() - index)).map((year) => <Pressable key={year} style={st.option} onPress={() => { updateSkill({ vehicleYear: year }); setVehiclePicker(null); }}><Text style={st.optionText}>{year}</Text></Pressable>)}
+                </ScrollView>
+              </View> : null}
               <Text style={st.label}>Vehicle colour</Text>
               <Pressable style={[st.selectInput, { flexDirection: "row", alignItems: "center", gap: 10 }]} onPress={() => { setVehiclePicker(vehiclePicker === "colour" ? null : "colour"); setVehicleSearch(""); }}>
                 <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: ({"White":"#FFFFFF","Black":"#111111","Silver":"#C0C0C0","Grey":"#808080","Red":"#D32F2F","Blue":"#1565C0","Brown":"#795548","Beige":"#D8C3A5","Green":"#2E7D32","Yellow":"#FDD835","Orange":"#EF6C00","Gold":"#D4AF37","Maroon":"#800000","Purple":"#7B1FA2"} as Record<string,string>)[skill.vehicleColour ?? ""] ?? "#E5E7EB", borderWidth: 1, borderColor: "#AAB4C0" }}/>
