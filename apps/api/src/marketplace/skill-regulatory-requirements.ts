@@ -97,3 +97,14 @@ export function getSkillRegulatoryReview(category: string, details?: unknown): S
     evidenceToCheck: [],
   };
 }
+
+export function hasExpiredSkillEvidence(details: unknown, now = new Date()): boolean {
+  if (!details || typeof details !== "object" || Array.isArray(details)) return false;
+  const qualifications = (details as Record<string, unknown>).licencesQualifications;
+  if (!Array.isArray(qualifications)) return false;
+  const today = now.toISOString().slice(0, 10);
+  return qualifications.some((item) => item && typeof item === "object" && !Array.isArray(item)
+    && typeof (item as Record<string, unknown>).expiryDate === "string"
+    && String((item as Record<string, unknown>).expiryDate) !== ""
+    && String((item as Record<string, unknown>).expiryDate) < today);
+}
