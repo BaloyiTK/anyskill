@@ -53,7 +53,7 @@ type JobAdjustment = { id: string; requestedHours: string | number; requestedAmo
 type CompletionSubmission = { id: string; notes: string; evidenceUrls: string[]; evidenceAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}>; status: string; reviewNote: string | null; submittedAt: string; reviewedAt: string | null };
 type DisputeMessage = { id: string; author: { id: string }; body: string; createdAt: string; evidenceAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}> };
 type JobDispute = { id: string; status: string; reason: string; resolutionNote: string | null; resolvedAt: string | null; messages: DisputeMessage[] };
-type JobEngagement = { id: string; responseId?: string | null; providerId?: string | null; paymentStatus?: string; paymentSimulatedAt?: string | null; providerPayoutStatus?: string; providerPayoutSimulatedAt?: string | null; assessmentDraftHours?: string | number | null; assessmentDraftNotes?: string | null; assessmentDraftUpdatedAt?: string | null; status: string; finalAmountDue?: string | number | null; finalApprovedAt?: string | null; review?: { id: string; skillRating: number; platformRating: number; comment: string | null } | null; seekerReview?: {id:string;rating:number;comment:string|null}|null; hourlyRate: string | number; assessmentFee: string | number; assessmentRequired?: boolean; seekerArrivalConfirmedAt?: string | null; estimatedHours: string | number | null; estimatedTotal: string | number | null; estimateNotes: string | null; estimateDecisionNote: string | null; providerEnRouteAt?: string | null; providerArrivedAt?: string | null; assessmentStartedAt?: string | null; assessmentCompletedAt?: string | null; workStartedAt?: string | null; workAccumulatedMs?: number; workSegmentStartedAt?: string | null; workPausedAt?: string | null; workEndedAt?: string | null; serverNow?: string; adjustments: JobAdjustment[]; completionSubmissions: CompletionSubmission[]; disputes?: JobDispute[]; agreedWorkTotal?: number; approvedAdditionalAmount?: number; approvedAdditionalHours?: number };
+type JobEngagement = { id: string; responseId?: string | null; providerId?: string | null; paymentStatus?: string; paymentSimulatedAt?: string | null; providerPayoutStatus?: string; providerPayoutSimulatedAt?: string | null; assessmentDraftHours?: string | number | null; assessmentDraftNotes?: string | null; assessmentDraftUpdatedAt?: string | null; status: string; finalAmountDue?: string | number | null; finalApprovedAt?: string | null; review?: { id: string; skillRating: number; platformRating: number; comment: string | null } | null; seekerReview?: {id:string;rating:number;comment:string|null}|null; hourlyRate: string | number; perKilometreRate?: string | number | null; tripDistanceKm?: string | number | null; assessmentFee: string | number; assessmentRequired?: boolean; seekerArrivalConfirmedAt?: string | null; estimatedHours: string | number | null; estimatedTotal: string | number | null; estimateNotes: string | null; estimateDecisionNote: string | null; providerEnRouteAt?: string | null; providerArrivedAt?: string | null; assessmentStartedAt?: string | null; assessmentCompletedAt?: string | null; workStartedAt?: string | null; workAccumulatedMs?: number; workSegmentStartedAt?: string | null; workPausedAt?: string | null; workEndedAt?: string | null; serverNow?: string; adjustments: JobAdjustment[]; completionSubmissions: CompletionSubmission[]; disputes?: JobDispute[]; agreedWorkTotal?: number; approvedAdditionalAmount?: number; approvedAdditionalHours?: number };
 export type ProviderJob = JobEngagement & {
   responseId: string;
   request: { id: string; title: string; skillCategory: string; description: string; location: string | null; latitude: number | null; longitude: number | null; pickupLocation?: string | null; pickupLatitude?: number | null; pickupLongitude?: number | null; destinationLocation?: string | null; destinationLatitude?: number | null; destinationLongitude?: number | null; tripDistanceKm?: string | number | null; instructions?: string | null; preferredStartAt?: string | null; deliveryMode?: string; };
@@ -62,7 +62,7 @@ export type ProviderJob = JobEngagement & {
 type ServiceChatMessage = { id: string; senderId: string; body: string; createdAt: string; isMine: boolean };
 export type SeekerRequest = {
   id: string; title: string; skillCategory: string; description: string;
-  deliveryMode: "ONSITE" | "REMOTE" | "EITHER"; location: string | null; latitude: number | null; longitude: number | null;
+  deliveryMode: "ONSITE" | "REMOTE" | "EITHER"; location: string | null; latitude: number | null; longitude: number | null; pickupLocation?: string | null; pickupLatitude?: number | null; pickupLongitude?: number | null; destinationLocation?: string | null; destinationLatitude?: number | null; destinationLongitude?: number | null; tripDistanceKm?: string | number | null;
   status: string; createdAt: string; matchingStartedAt: string; preferredStartAt: string | null; matchingWave: number; matchingNextAt: string | null; matchingExhaustedAt: string | null; _count?: { matches: number }; jobEngagement: JobEngagement | null;
   providerResponses: Array<{
     id: string; providerId: string; status: string; message: string | null; createdAt: string;
@@ -70,7 +70,7 @@ export type SeekerRequest = {
     provider: { phone?: string | null; providerProfile: { publicName: string; hourlyRate: string | number | null; assessmentFee: string | number; skillCategories: string[]; serviceAreas: string[]; deliveryModes: string[]; isAvailable?: boolean; phone?: string | null; liveLatitude?: number | null; liveLongitude?: number | null; liveLocationUpdatedAt?: string | null; identityVerified?: boolean; experience?: string | null; distanceKm?: number | null; ratings?: {overall:number;overallReviewCount:number;overallIsRated:boolean;requestedSkill:number;requestedSkillReviewCount:number;requestedSkillIsRated:boolean} } | null };
   }>;
 };
-type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
+type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;pickupLocation?:string|null;destinationLocation?:string|null;tripDistanceKm?:number|null;perKilometreRate?:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
 function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null {
   if (!request?.jobEngagement) return null;
   const engagement = request.jobEngagement;
@@ -90,6 +90,9 @@ function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null
     assessmentStartedAt: engagement.assessmentStartedAt ?? null, assessmentCompletedAt: engagement.assessmentCompletedAt ?? null,
     completionSubmissions: engagement.completionSubmissions ?? [], engagementStatus: engagement.status ?? "ASSESSMENT_PENDING", paymentStatus: engagement.paymentStatus ?? "UNPAID", finalAmountDue: engagement.finalAmountDue == null ? null : Number(engagement.finalAmountDue), review: engagement.review ?? null, seekerReview: engagement.seekerReview ?? null,
     estimatedTotal: engagement.estimatedTotal == null ? null : Number(engagement.estimatedTotal),
+    tripDistanceKm: engagement.tripDistanceKm == null ? null : Number(engagement.tripDistanceKm),
+    perKilometreRate: engagement.perKilometreRate == null ? (selectedOffer?.perKilometreRateAtOffer == null ? null : Number(selectedOffer.perKilometreRateAtOffer)) : Number(engagement.perKilometreRate),
+    pickupLocation: request.pickupLocation ?? null, destinationLocation: request.destinationLocation ?? null,
     estimatedHours: engagement.estimatedHours == null ? null : Number(engagement.estimatedHours),
     estimateNotes: engagement.estimateNotes ?? null,
     hourlyRate: selectedOffer?.hourlyRateAtOffer == null ? Number(engagement.hourlyRate) : Number(selectedOffer.hourlyRateAtOffer),
@@ -994,13 +997,15 @@ export function ProviderJobScreen(p: Props) {
       const result = await apiRequest<{success:boolean;requestId:string;selectedResponseId:string;status:string}>(`/marketplace/requests/${requestId}/select-provider`, {
         method: "POST", body: JSON.stringify({ responseId }),
       }, true);
-      // Do not show the Seeker journey unless the server confirms the exact
-      // response selected in this confirmation dialog.
-      if (!result.success || result.requestId !== requestId || result.selectedResponseId !== responseId || result.status !== "ASSESSMENT_PENDING") {
-        throw new Error("The server did not confirm this Provider selection. Refresh your requests before continuing.");
-      }
       const selectedRequest = myRequests.find((item) => item.id === requestId);
       const selectedOffer = selectedRequest?.providerResponses.find((offer) => offer.id === responseId);
+      const selectedSkillCategory = selectedRequest?.skillCategory ?? matchingRequest?.skillCategory ?? "";
+      const expectedStatus = selectedSkillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? "ESTIMATE_APPROVED" : "ASSESSMENT_PENDING";
+      // Do not show the Seeker journey unless the server confirms the exact
+      // response and workflow state selected in this confirmation dialog.
+      if (!result.success || result.requestId !== requestId || result.selectedResponseId !== responseId || result.status !== expectedStatus) {
+        throw new Error("The server did not confirm this Provider selection. Refresh your requests before continuing.");
+      }
       setJourneyScreen({
         requestId,
         responseId,
@@ -1009,6 +1014,10 @@ export function ProviderJobScreen(p: Props) {
         location: selectedRequest?.location ?? matchingRequest?.location ?? null,
         latitude: selectedRequest?.latitude ?? null,
         longitude: selectedRequest?.longitude ?? null,
+        pickupLocation: selectedRequest?.pickupLocation ?? null,
+        destinationLocation: selectedRequest?.destinationLocation ?? null,
+        tripDistanceKm: selectedRequest?.tripDistanceKm == null ? null : Number(selectedRequest.tripDistanceKm),
+        perKilometreRate: selectedOffer?.perKilometreRateAtOffer == null ? null : Number(selectedOffer.perKilometreRateAtOffer),
         deliveryMode: selectedRequest?.deliveryMode ?? matchingRequest?.deliveryMode ?? "ONSITE",
         assessmentRequired: selectedOffer?.assessmentRequiredAtOffer !== false,
         providerName: selectedOffer?.provider.providerProfile?.publicName ?? "Your selected Provider",
