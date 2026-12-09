@@ -2422,9 +2422,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         if (claimed.count !== 1) {
           throw new ConflictException("This incoming request is no longer awaiting your response. Refresh and try again.");
         }
-        // All selected services require an assessment before a final estimate.
-        // Assessment is included; there is no separate call-out or assessment fee.
-        const assessmentRequired = true;
+        // Respect the assessment setting approved for this exact Provider skill.
+        // Driving and other configured no-assessment services bypass the assessment stage.
+        const assessmentRequired = approvedSkill.assessmentRequired;
         const assessmentFee = 0;
         const response = await tx.providerResponse.create({
           data: {
