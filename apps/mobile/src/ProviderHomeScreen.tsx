@@ -90,6 +90,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   const [loading, setLoading] = useState(true);
   const [earningsLoading, setEarningsLoading] = useState(true);
   const [earningsUnavailable, setEarningsUnavailable] = useState(false);
+  const [showEarningsDetails, setShowEarningsDetails] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -303,25 +304,49 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
 
       <View style={styles.earningsSection}>
         <View style={styles.earningsHeader}>
-          <View>
-            <Text style={styles.earningsLabel}>TODAY'S EARNINGS</Text>
+          <View style={styles.earningsCopy}>
+            <Text style={styles.earningsTitle}>Today's Earnings</Text>
+            <Text style={styles.earningsSubtitle}>Your earnings today</Text>
             <Text style={styles.earningsAmount}>{formattedEarnings}</Text>
           </View>
-
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="View earnings"
+            onPress={() => setShowEarningsDetails(true)}
+            hitSlop={8}
+            style={styles.viewEarningsButton}
+          >
+            <Text style={styles.viewEarningsText}>View earnings</Text>
+            <Text style={styles.viewEarningsArrow}>›</Text>
+          </Pressable>
         </View>
-        <View style={styles.earningsDivider} />
-        <View style={styles.earningsFooter}>
-          <Text style={styles.earningsJobs}>
-            {dailyEarnings
-              ? dailyEarnings.completedJobs + (dailyEarnings.completedJobs === 1 ? " job completed today" : " jobs completed today")
-              : earningsLoading ? "Updating today's total…"
-                : earningsUnavailable ? "Earnings temporarily unavailable"
-                  : "No completed jobs today"}
-          </Text>
-          <Text style={styles.earningsBasis}>Recorded earnings</Text>
-        </View>
-        <Text style={styles.earningsNote}>Bank payout status is tracked separately.</Text>
       </View>
+
+      {showEarningsDetails ? (
+        <View style={styles.earningsDetails}>
+          <View style={styles.earningsDetailsHeader}>
+            <Pressable accessibilityRole="button" onPress={() => setShowEarningsDetails(false)} style={styles.earningsBackButton}>
+              <Text style={styles.earningsBackArrow}>‹</Text>
+              <Text style={styles.earningsBackText}>Back</Text>
+            </Pressable>
+            <Text style={styles.earningsDetailsTitle}>Earnings</Text>
+          </View>
+          <Text style={styles.earningsDetailsPeriod}>TODAY</Text>
+          <Text style={styles.earningsDetailsAmount}>{formattedEarnings}</Text>
+          <Text style={styles.earningsDetailsCaption}>Your earnings from completed jobs today</Text>
+          <View style={styles.earningsDetailsDivider} />
+          <View style={styles.earningsDetailsRow}>
+            <Text style={styles.earningsDetailsLabel}>Completed jobs</Text>
+            <Text style={styles.earningsDetailsValue}>{dailyEarnings?.completedJobs ?? (earningsLoading ? "—" : "0")}</Text>
+          </View>
+          <View style={styles.earningsDetailsRow}>
+            <Text style={styles.earningsDetailsLabel}>Your share</Text>
+            <Text style={styles.earningsDetailsValue}>90%</Text>
+          </View>
+          <Text style={styles.earningsDetailsNote}>Earnings are recorded when a job is completed. Bank payout status is tracked separately.</Text>
+          {earningsUnavailable ? <Text style={styles.earningsDetailsNote}>Today's earnings could not be refreshed. The amount shown is the last successfully loaded total.</Text> : null}
+        </View>
+      ) : null}
 
       <View style={styles.skillsSection}>
         <View style={styles.sectionHeader}>
@@ -442,14 +467,28 @@ const styles = StyleSheet.create({
   setupButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
   setupHint: { color: C.muted, fontSize: 11, lineHeight: 17, marginTop: 8, paddingHorizontal: 3 },
   earningsSection: { marginTop: 12, paddingHorizontal: 4, paddingTop: 12, paddingBottom: 12, backgroundColor: C.background, borderBottomWidth: 1, borderBottomColor: C.border },
-  earningsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  earningsLabel: { color: C.muted, fontSize: 10, fontWeight: "900", letterSpacing: 1.05 },
+  earningsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 },
+  earningsCopy: { flex: 1 },
+  earningsTitle: { color: C.navy, fontSize: 17, lineHeight: 21, fontWeight: "900", letterSpacing: -0.3 },
+  earningsSubtitle: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 3 },
   earningsAmount: { color: C.navy, fontSize: 29, lineHeight: 36, fontWeight: "900", letterSpacing: -0.9, marginTop: 5 },
-  earningsDivider: { height: 1, backgroundColor: C.border, marginTop: 12, marginBottom: 10 },
-  earningsFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  earningsJobs: { color: C.ink, fontSize: 12, fontWeight: "700", flex: 1 },
-  earningsBasis: { color: C.muted, fontSize: 9, fontWeight: "700" },
-  earningsNote: { color: C.muted, fontSize: 9, lineHeight: 14, marginTop: 7 },
+  viewEarningsButton: { minHeight: 36, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, paddingLeft: 8 },
+  viewEarningsText: { color: C.primary, fontSize: 11, fontWeight: "800" },
+  viewEarningsArrow: { color: C.primary, fontSize: 20, lineHeight: 22 },
+  earningsDetails: { marginTop: 12, paddingHorizontal: 4, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.border },
+  earningsDetailsHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 22 },
+  earningsBackButton: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 34 },
+  earningsBackArrow: { color: C.primary, fontSize: 24, lineHeight: 25 },
+  earningsBackText: { color: C.primary, fontSize: 12, fontWeight: "800" },
+  earningsDetailsTitle: { color: C.navy, fontSize: 17, fontWeight: "900" },
+  earningsDetailsPeriod: { color: C.muted, fontSize: 10, fontWeight: "900", letterSpacing: 1 },
+  earningsDetailsAmount: { color: C.navy, fontSize: 30, lineHeight: 38, fontWeight: "900", marginTop: 5 },
+  earningsDetailsCaption: { color: C.muted, fontSize: 11, marginTop: 3 },
+  earningsDetailsDivider: { height: 1, backgroundColor: C.border, marginVertical: 14 },
+  earningsDetailsRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 8 },
+  earningsDetailsLabel: { color: C.muted, fontSize: 12 },
+  earningsDetailsValue: { color: C.navy, fontSize: 13, fontWeight: "800" },
+  earningsDetailsNote: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 10 },
   sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 },
   sectionTitle: { color: C.navy, fontSize: 17, lineHeight: 21, fontWeight: "900", letterSpacing: -0.3 },
   skillsSection: { marginTop: 15 },
