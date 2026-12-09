@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type IncomingRequest = {
   id: string; title: string; skillCategory: string; description: string; status: "OPEN" | "CLOSED" | "CANCELLED" | "COMPLETED";
-  location: string | null; deliveryMode: "ONSITE" | "REMOTE" | "EITHER";
+  location: string | null; pickupLocation?: string | null; destinationLocation?: string | null; tripDistanceKm?: string | number | null; deliveryMode: "ONSITE" | "REMOTE" | "EITHER";
   preferredStartAt: string | null; createdAt: string;
   imageAssets?: Array<{id:string;originalName:string;contentType:string;sizeBytes:number}>;
   imageUrls?: string[];
@@ -341,7 +341,26 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               ) : <Text style={styles.ratingMeta}>No Seeker ratings yet</Text>}
             </View>
 
-            {request.location || request.distanceKm != null ? (
+            {request.skillCategory.trim().toLocaleLowerCase() === "driving" ? (
+              <View style={styles.section}>
+                <View style={styles.locationHeadingRow}><Text style={styles.sectionTitle}>Trip details</Text><Text style={styles.sectionLabel}>DRIVING</Text></View>
+                <View style={styles.locationRow}>
+                  <View style={styles.locationIconWrap}><IncomingIcon name="map-pin" size={21} /></View>
+                  <View style={styles.locationCopy}>
+                    <Text style={styles.locationHint}>PICKUP</Text>
+                    <Text style={styles.locationText}>{request.pickupLocation || "Pickup address unavailable"}</Text>
+                    <Text style={[styles.locationHint, { marginTop: 10 }]}>DESTINATION</Text>
+                    <Text style={styles.locationText}>{request.destinationLocation || request.location || "Destination unavailable"}</Text>
+                    <Text style={[styles.locationHint, { marginTop: 10 }]}>GOOGLE MAPS TRIP DISTANCE</Text>
+                    <Text style={styles.locationText}>{request.tripDistanceKm == null ? "Calculating route" : Number(request.tripDistanceKm).toFixed(2) + " km"}</Text>
+                  </View>
+                  {request.distanceKm != null ? <View style={styles.distanceWrap}>
+                    <Text style={styles.distanceValue}>{request.distanceKm < 0.1 ? "<0.1 km" : request.distanceKm.toFixed(1) + " km"}</Text>
+                    <Text style={styles.distanceCaption}>FROM YOUR LOCATION</Text>
+                  </View> : null}
+                </View>
+              </View>
+            ) : request.location || request.distanceKm != null ? (
               <View style={styles.section}>
                 <View style={styles.locationHeadingRow}><Text style={styles.sectionTitle}>Service site</Text><Text style={styles.sectionLabel}>LOCATION</Text></View>
                 <View style={styles.locationRow}>
