@@ -1085,18 +1085,22 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         select: {
           id: true, providerId: true, seekerId: true, status: true,
           providerEnRouteAt: true,
-          request: { select: { title: true, deliveryMode: true, latitude: true, longitude: true } },
+          request: { select: { title: true, skillCategory: true, deliveryMode: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true } },
         },
       });
       if (!job || job.providerId !== providerId || !job.seekerId) throw new NotFoundException("This selected service could not be found.");
-      if (job.status !== "ASSESSMENT_PENDING") throw new ConflictException("You can only confirm that you are coming during the assessment stage.");
-      if (job.request.deliveryMode === "REMOTE" || job.request.latitude == null || job.request.longitude == null) {
+      const drivingTrip = normalise(job.request.skillCategory) === "driving";
+      const activeJourneyStatus = drivingTrip ? "ESTIMATE_APPROVED" : "ASSESSMENT_PENDING";
+      const journeyLatitude = drivingTrip ? job.request.pickupLatitude : job.request.latitude;
+      const journeyLongitude = drivingTrip ? job.request.pickupLongitude : job.request.longitude;
+      if (job.status !== activeJourneyStatus) throw new ConflictException("This service is not ready for the Provider to start the journey.");
+      if (job.request.deliveryMode === "REMOTE" || journeyLatitude == null || journeyLongitude == null) {
         throw new ConflictException("This service has no on-site destination to navigate to.");
       }
       if (job.providerEnRouteAt) return { success: true, requestId, providerEnRouteAt: job.providerEnRouteAt };
       const providerEnRouteAt = new Date();
       const changed = await tx.jobEngagement.updateMany({
-        where: { id: job.id, providerId, status: "ASSESSMENT_PENDING", providerEnRouteAt: null },
+        where: { id: job.id, providerId, status: activeJourneyStatus, providerEnRouteAt: null },
         data: { providerEnRouteAt },
       });
       if (changed.count !== 1) throw new ConflictException("The service changed. Refresh and try again.");
@@ -1104,7 +1108,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         data: {
           userId: job.seekerId,
           title: "Your Provider is on the way",
-          body: `Your Provider is coming to assess "${job.request.title}". You can now follow their live location in AnySkill.`,
+          body: drivingTrip ? `Your Driver is on the way to the pickup address for "${job.request.title}". Follow the live location in AnySkill.` : `Your Provider is coming to assess "${job.request.title}". You can now follow their live location in AnySkill.`,
           data: { type: "PROVIDER_EN_ROUTE", requestId },
         },
       });
@@ -1119,12 +1123,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         select: {
           id: true, providerId: true, seekerId: true, status: true,
           providerEnRouteAt: true, providerArrivedAt: true,
-          request: { select: { title: true, deliveryMode: true } },
+          request: { select: { title: true, skillCategory: true, deliveryMode: true } },
         },
       });
       if (!job || job.providerId !== providerId || !job.seekerId) throw new NotFoundException("This selected service could not be found.");
+      const isDrivingTrip = normalise(job.request.skillCategory) === "driving";
+      const activeJourneyStatus = isDrivingTrip ? "ESTIMATE_APPROVED" : "ASSESSMENT_PENDING";
       const isRemote = job.request.deliveryMode === "REMOTE";
-      if (job.status !== "ASSESSMENT_PENDING" || (!isRemote && !job.providerEnRouteAt)) {
+      if (job.status !== activeJourneyStatus || (!isRemote && !job.providerEnRouteAt)) {
         throw new ConflictException(isRemote
           ? "This remote service is not waiting for a Provider confirmation."
           : "You can only confirm arrival after starting your journey to the service location.");
@@ -1132,7 +1138,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (job.providerArrivedAt) return { success: true, requestId, providerArrivedAt: job.providerArrivedAt };
       const providerArrivedAt = new Date();
       const changed = await tx.jobEngagement.updateMany({
-        where: { id: job.id, providerId, status: "ASSESSMENT_PENDING", providerArrivedAt: null },
+        where: { id: job.id, providerId, status: activeJourneyStatus, providerArrivedAt: null },
         data: { providerArrivedAt },
       });
       if (changed.count !== 1) throw new ConflictException("The service changed. Refresh and try again.");
@@ -1142,7 +1148,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           title: isRemote ? "Your Provider is ready for the remote service" : "Your Provider says they have arrived",
           body: isRemote
             ? `Please confirm that your Provider is ready to begin "${job.request.title}". The assessment or work cannot start until you confirm.`
-            : `Please confirm whether your Provider has arrived at the service location for "${job.request.title}". The assessment cannot start until you confirm.`,
+            : isDrivingTrip ? `Please confirm that your Driver has arrived at the pickup address for "${job.request.title}".` : `Please confirm whether your Provider has arrived at the service location for "${job.request.title}". The assessment cannot start until you confirm.`,
           data: { type: isRemote ? "PROVIDER_REMOTE_READY_CONFIRMATION_REQUIRED" : "PROVIDER_ARRIVAL_CONFIRMATION_REQUIRED", requestId },
         },
       });
@@ -1157,13 +1163,15 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         select: {
           id: true, seekerId: true, providerId: true, status: true,
           providerArrivedAt: true, seekerArrivalConfirmedAt: true,
-          request: { select: { title: true, deliveryMode: true } },
+          request: { select: { title: true, skillCategory: true, deliveryMode: true } },
         },
       });
       if (!job || job.seekerId !== seekerId || !job.providerId) {
         throw new NotFoundException("This selected service could not be found.");
       }
-      if (job.status !== "ASSESSMENT_PENDING" || !job.providerArrivedAt) {
+      const isDrivingTrip = normalise(job.request.skillCategory) === "driving";
+      const activeJourneyStatus = isDrivingTrip ? "ESTIMATE_APPROVED" : "ASSESSMENT_PENDING";
+      if (job.status !== activeJourneyStatus || !job.providerArrivedAt) {
         throw new ConflictException(job.request.deliveryMode === "REMOTE"
           ? "Your Provider has not confirmed readiness for this remote service."
           : "Your Provider has not reported arrival for this service.");
@@ -1174,7 +1182,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const seekerArrivalConfirmedAt = new Date();
       const changed = await tx.jobEngagement.updateMany({
         where: {
-          id: job.id, seekerId, status: "ASSESSMENT_PENDING",
+          id: job.id, seekerId, status: activeJourneyStatus,
           providerArrivedAt: { not: null }, seekerArrivalConfirmedAt: null,
         },
         data: { seekerArrivalConfirmedAt },
@@ -1185,8 +1193,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         data: {
           userId: job.providerId,
           title: isRemote ? "Seeker confirmed remote readiness" : "Seeker confirmed your arrival",
-          body: isRemote
-            ? `The Seeker confirmed that you are ready for "${job.request.title}". You can now start the assessment or agreed work.`
+          body: isDrivingTrip
+            ? `The Seeker confirmed your arrival at the pickup address for "${job.request.title}". You can begin the trip.`
+            : isRemote ? `The Seeker confirmed that you are ready for "${job.request.title}". You can now start the assessment or agreed work.`
             : `The Seeker confirmed your arrival for "${job.request.title}". You can now start the assessment.`,
           data: { type: isRemote ? "PROVIDER_REMOTE_READY_CONFIRMED" : "PROVIDER_ARRIVAL_CONFIRMED", requestId },
         },
