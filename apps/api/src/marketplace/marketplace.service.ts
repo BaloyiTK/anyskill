@@ -2743,7 +2743,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   private async dispatchNextWave(requestId: string, wave: number, force = false) {
     const requestSnapshot = await this.prisma.serviceRequest.findUnique({
       where: { id: requestId },
-      select: { id: true, seekerId: true, skillCategory: true, location: true, latitude: true, longitude: true, searchRadiusKm: true, deliveryMode: true, status: true, matchingStartedAt: true, matchingWave: true },
+      select: { id: true, seekerId: true, skillCategory: true, location: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true, searchRadiusKm: true, deliveryMode: true, status: true, matchingStartedAt: true, matchingWave: true },
     });
     if (!requestSnapshot || requestSnapshot.status !== "OPEN") return { notified: 0, wave };
     if (requestSnapshot.matchingWave >= wave) {
