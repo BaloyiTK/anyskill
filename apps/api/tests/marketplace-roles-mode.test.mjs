@@ -84,7 +84,7 @@ test("rejecting the last active skill takes Provider offline and clears live loc
   const prisma = {
     providerSkill: {
       findUnique: async () => ({
-        id: "skill-1", userId: "provider-1", status: "PENDING",
+        id: "skill-1", userId: "provider-1", category: "Plumber", status: "PENDING",
         user: { identityVerification: "VERIFIED", providerRoleStatus: "ACTIVE", seekerRoleStatus: "ACTIVE", activeMarketplaceMode: "PROVIDER" },
       }),
     },
