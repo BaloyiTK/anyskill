@@ -720,8 +720,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     // from the Seeker's device location. Cache lookups to avoid geocoding on each poll.
     const publicAreaByRequestId = new Map<string, string | null>();
     await Promise.all(requests.map(async (request) => {
-      const areaLabel = request.latitude != null && request.longitude != null
-        ? await this.getPublicServiceArea(request.latitude, request.longitude)
+      const areaLatitude = normalise(request.skillCategory) === "driving" ? request.pickupLatitude : request.latitude;
+      const areaLongitude = normalise(request.skillCategory) === "driving" ? request.pickupLongitude : request.longitude;
+      const areaLabel = areaLatitude != null && areaLongitude != null
+        ? await this.getPublicServiceArea(areaLatitude, areaLongitude)
         : null;
       publicAreaByRequestId.set(request.id, areaLabel);
     }));
@@ -767,15 +769,17 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         + Math.cos(radians(latitude)) * Math.cos(radians(targetLatitude)) * Math.sin(dLon / 2) ** 2;
       return 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     };
-    const items = requests.slice(0, 20).map(({ providerResponses, seeker, matches, requestImages, location, latitude, longitude, ...request }) => {
+    const items = requests.slice(0, 20).map(({ providerResponses, seeker, matches, requestImages, location, latitude, longitude, pickupLatitude, pickupLongitude, destinationLatitude, destinationLongitude, pickupLocation, destinationLocation, ...request }) => {
+      const matchLatitude = normalise(request.skillCategory) === "driving" ? pickupLatitude : latitude;
+      const matchLongitude = normalise(request.skillCategory) === "driving" ? pickupLongitude : longitude;
       const profile = seeker?.onboardingDraft?.profile;
       const seekerProfile = profile && typeof profile === "object" && !Array.isArray(profile)
         ? profile as Record<string, unknown>
         : {};
       const firstName = typeof seekerProfile.firstName === "string" ? seekerProfile.firstName.trim() : "";
       const lastName = typeof seekerProfile.lastName === "string" ? seekerProfile.lastName.trim() : "";
-      const exactDistanceKm = providerLocation && latitude != null && longitude != null
-        ? distanceBetween(providerLocation.latitude, providerLocation.longitude, latitude, longitude)
+      const exactDistanceKm = providerLocation && matchLatitude != null && matchLongitude != null
+        ? distanceBetween(providerLocation.latitude, providerLocation.longitude, matchLatitude, matchLongitude)
         : null;
       // Show the actual distance from the Provider's live location to the
       // service site. The exact service coordinates remain private.
@@ -787,6 +791,8 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         // Never expose the Seeker's formatted street address or exact service
         // coordinates in the pre-acceptance incoming-request payload.
         location: publicAreaByRequestId.get(request.id) ?? null,
+        pickupLocation: pickupLocation ?? null,
+        destinationLocation: destinationLocation ?? null,
         imageAssets: requestImages,
         seeker: {
           firstName,
@@ -929,11 +935,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
                 return typeof entry?.yearsOfExperience === "string" ? entry.yearsOfExperience : entry?.yearsOfExperience == null ? null : String(entry.yearsOfExperience);
               })(),
               distanceKm: (() => {
-                if (request.latitude == null || request.longitude == null || profile.liveLatitude == null || profile.liveLongitude == null) return null;
+                const matchLatitude = normalise(request.skillCategory) === "driving" ? request.pickupLatitude : request.latitude;
+                const matchLongitude = normalise(request.skillCategory) === "driving" ? request.pickupLongitude : request.longitude;
+                if (matchLatitude == null || matchLongitude == null || profile.liveLatitude == null || profile.liveLongitude == null) return null;
                 const radians = (value: number) => value * Math.PI / 180;
-                const dLat = radians(profile.liveLatitude - request.latitude);
-                const dLon = radians(profile.liveLongitude - request.longitude);
-                const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(request.latitude)) * Math.cos(radians(profile.liveLatitude)) * Math.sin(dLon / 2) ** 2;
+                const dLat = radians(profile.liveLatitude - matchLatitude);
+                const dLon = radians(profile.liveLongitude - matchLongitude);
+                const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(matchLatitude)) * Math.cos(radians(profile.liveLatitude)) * Math.sin(dLon / 2) ** 2;
                 return Math.round(6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
               })(),
               ratings: {
@@ -1639,7 +1647,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       longitude += (result & 1) ? ~(result >> 1) : (result >> 1);
       coordinates.push({ latitude: latitude / 1e5, longitude: longitude / 1e5 });
     }
-    return { coordinates, destination: { latitude: job.request.latitude, longitude: job.request.longitude } };
+    return { coordinates, destination: { latitude: destinationLatitude, longitude: destinationLongitude } };
   }
 
   async listMyOffers(providerId: string) {
@@ -2680,10 +2688,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       return match ? Number(match[0]) : 0;
     };
     const radians = (degrees: number) => degrees * Math.PI / 180;
+    const matchLatitude = normalise(request.skillCategory) === "driving" ? request.pickupLatitude : request.latitude;
+    const matchLongitude = normalise(request.skillCategory) === "driving" ? request.pickupLongitude : request.longitude;
     const distanceFromSeeker = (latitude: number, longitude: number) => {
-      if (request.latitude == null || request.longitude == null) return null;
-      const dLat = radians(latitude - request.latitude), dLon = radians(longitude - request.longitude);
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(request.latitude)) * Math.cos(radians(latitude)) * Math.sin(dLon / 2) ** 2;
+      if (matchLatitude == null || matchLongitude == null) return null;
+      const dLat = radians(latitude - matchLatitude), dLon = radians(longitude - matchLongitude);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(matchLatitude)) * Math.cos(radians(latitude)) * Math.sin(dLon / 2) ** 2;
       return 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     };
     const now = Date.now();
