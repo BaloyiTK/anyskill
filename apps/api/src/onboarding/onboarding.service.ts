@@ -395,6 +395,7 @@ export class OnboardingService {
           delete reviewDetails.isPaused;
           delete reviewDetails.hourlyRate;
           delete reviewDetails.perKilometreRate;
+          if (isDrivingSkill) { delete reviewDetails.portfolio; delete reviewDetails.workSamples; delete reviewDetails.portfolioLinks; delete reviewDetails.portfolioImages; }
           delete reviewDetails.assessmentRequired;
           delete reviewDetails.assessmentFee;
           delete reviewDetails.regulatoryReview;
@@ -410,6 +411,7 @@ export class OnboardingService {
           delete existingReviewDetails.isPaused;
           delete existingReviewDetails.hourlyRate;
           delete existingReviewDetails.perKilometreRate;
+          if (isDrivingSkill) { delete existingReviewDetails.portfolio; delete existingReviewDetails.workSamples; delete existingReviewDetails.portfolioLinks; delete existingReviewDetails.portfolioImages; }
           delete existingReviewDetails.assessmentRequired;
           delete existingReviewDetails.assessmentFee;
           delete existingReviewDetails.regulatoryReview;
