@@ -388,7 +388,7 @@ export class MarketplaceRolesService {
     const skillDetails = skill.details && typeof skill.details === "object" && !Array.isArray(skill.details) ? skill.details as Record<string, unknown> : {};
     const today = new Date().toISOString().slice(0, 10);
     const hasExpiredEvidence = Array.isArray(skillDetails.licencesQualifications) && skillDetails.licencesQualifications.some((item) => item && typeof item === "object" && typeof (item as Record<string, unknown>).expiryDate === "string" && String((item as Record<string, unknown>).expiryDate) < today);
-    if (decision === "APPROVED" && hasExpiredEvidence) {
+    if (decision === "APPROVED" && regulatoryReview.reviewRequired && hasExpiredEvidence) {
       throw new ConflictException("This skill includes an expired licence or qualification. Request an updated document before approval.");
     }
     if (decision === "APPROVED" && regulatoryReview.reviewRequired && regulatoryVerified !== true) {
