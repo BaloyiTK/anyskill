@@ -518,9 +518,45 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     return isProvider ? save("skills") : true;
   };
 
+  const validateProfileBeforeContinue = (): boolean => {
+    const missing: string[] = [];
+    const validEmail = (value: string) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value.trim());
+    const validPhone = (dialCode: string, number: string) => {
+      const digits = `${dialCode}${number}`.replace(/\\D/g, "");
+      return digits.length >= 7 && digits.length <= 15;
+    };
+
+    if (!accountType) missing.push("Account type");
+    if (accountType === "INDIVIDUAL") {
+      if (!firstName.trim()) missing.push("First name");
+      if (!lastName.trim()) missing.push("Last name");
+      if (!validPhone(phoneDialCode, phone)) missing.push("A valid phone number");
+    } else if (accountType === "BUSINESS") {
+      if (!businessName.trim()) missing.push("Business name");
+      if (!businessType.trim()) missing.push("Business type");
+      if (!validEmail(businessEmail)) missing.push("Valid business email");
+      if (!validPhone(phoneDialCode, businessPhone)) missing.push("Valid business phone number");
+      if (!businessCountry.trim()) missing.push("Business country");
+      if (!businessProvince.trim()) missing.push("Business province");
+      if (!businessAddress.trim()) missing.push("Business address");
+      if (!contactFirstName.trim()) missing.push("Contact first name");
+      if (!contactLastName.trim()) missing.push("Contact last name");
+      if (!contactJobTitle.trim()) missing.push("Contact job title");
+      if (!validEmail(contactEmail)) missing.push("Valid contact email");
+      if (!validPhone(phoneDialCode, contactPhone)) missing.push("Valid contact phone number");
+    }
+
+    if (missing.length) {
+      setError(`Complete the following profile details before continuing: ${missing.join(", ")}.`);
+      setMessage("");
+      return false;
+    }
+    return true;
+  };
+
   const continueCurrent = async () => {
     if (active === "Profile") {
-      if (!accountType) { setError("Choose Individual or Business before continuing."); return; }
+      if (!validateProfileBeforeContinue()) return;
       if (await save("profile")) setActive("Verification");
       return;
     }
