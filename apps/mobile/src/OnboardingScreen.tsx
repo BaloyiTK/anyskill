@@ -535,7 +535,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       if (!businessName.trim()) missing.push("Business name");
       if (!businessType.trim()) missing.push("Business type");
       if (!validEmail(businessEmail)) missing.push("Valid business email");
-      if (!validPhone(phoneDialCode, businessPhone)) missing.push("Valid business phone number");
+      if (!validPhone("", businessPhone)) missing.push("Valid business phone number");
       if (!businessCountry.trim()) missing.push("Business country");
       if (!businessProvince.trim()) missing.push("Business province");
       if (!businessAddress.trim()) missing.push("Business address");
@@ -543,7 +543,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       if (!contactLastName.trim()) missing.push("Contact last name");
       if (!contactJobTitle.trim()) missing.push("Contact job title");
       if (!validEmail(contactEmail)) missing.push("Valid contact email");
-      if (!validPhone(phoneDialCode, contactPhone)) missing.push("Valid contact phone number");
+      if (!validPhone("", contactPhone)) missing.push("Valid contact phone number");
     }
 
     if (missing.length) {
