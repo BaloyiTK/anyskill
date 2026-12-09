@@ -5,6 +5,7 @@ export interface AuthenticatedUser {
   email: string;
   emailVerified: boolean;
   identityVerification: string;
+  onboardingApprovedAt: Date | null;
   seekerRoleStatus: string;
   providerRoleStatus: string;
   activeMarketplaceMode: "SEEKER" | "PROVIDER" | null;
