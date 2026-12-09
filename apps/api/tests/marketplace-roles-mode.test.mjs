@@ -100,3 +100,64 @@ test("rejecting the last active skill takes Provider offline and clears live loc
   assert.equal(calls.find(([name]) => name === "user")[1].providerRoleStatus, "PENDING");
   assert.equal(calls.find(([name]) => name === "user")[1].activeMarketplaceMode, "SEEKER");
 });
+
+test("approving a Seeker skill completes onboarding when identity is already verified", async () => {
+  let saved;
+  const tx = {
+    providerSkill: {
+      updateMany: async () => ({ count: 1 }),
+      findMany: async () => [{ category: "Cleaning", isPaused: false }],
+    },
+    onboardingDraft: { findUnique: async () => ({ profile: { marketplaceRoles: ["SEEKER"] } }) },
+    providerProfile: { updateMany: async () => ({ count: 0 }) },
+    user: { update: async ({ data }) => { saved = data; } },
+    staffAuditLog: { create: async () => undefined },
+    appNotification: { create: async () => undefined },
+  };
+  const prisma = {
+    providerSkill: {
+      findUnique: async () => ({
+        id: "skill-1", userId: "seeker-1", category: "Cleaning", status: "PENDING", details: {},
+        user: {
+          identityVerification: "VERIFIED", initialMode: "SEEKER", onboardingApprovedAt: null,
+          providerRoleStatus: "NOT_REQUESTED", seekerRoleStatus: "ACTIVE", activeMarketplaceMode: "SEEKER",
+        },
+      }),
+    },
+    $transaction: async (callback) => callback(tx),
+  };
+  const service = new MarketplaceRolesService(prisma, {});
+  await service.decideSkill("reviewer-1", "skill-1", "APPROVED", "");
+  assert.ok(saved.onboardingApprovedAt instanceof Date);
+  assert.equal(saved.seekerRoleStatus, "ACTIVE");
+  assert.equal(saved.providerRoleStatus, "NOT_REQUESTED");
+});
+
+test("approving identity completes onboarding for a Seeker with an already-approved skill", async () => {
+  let saved;
+  const tx = {
+    identityVerificationCase: { updateMany: async () => ({ count: 1 }) },
+    providerSkill: { findMany: async () => [{ category: "Cleaning", isPaused: false }] },
+    onboardingDraft: { findUnique: async () => ({ profile: { marketplaceRoles: ["SEEKER"] } }) },
+    user: {
+      findUniqueOrThrow: async () => ({
+        initialMode: "SEEKER", onboardingApprovedAt: null,
+        providerRoleStatus: "NOT_REQUESTED", seekerRoleStatus: "ACTIVE", activeMarketplaceMode: "SEEKER",
+      }),
+      update: async ({ data }) => { saved = data; },
+    },
+    providerProfile: { updateMany: async () => ({ count: 0 }) },
+    staffAuditLog: { create: async () => undefined },
+    appNotification: { create: async () => undefined },
+  };
+  const prisma = {
+    identityVerificationCase: { findUnique: async () => ({ id: "case-1", userId: "seeker-1", status: "SUBMITTED" }) },
+    $transaction: async (callback) => callback(tx),
+  };
+  const service = new MarketplaceRolesService(prisma, {});
+  await service.decideIdentityVerification("reviewer-1", "case-1", "APPROVED", "");
+  assert.ok(saved.onboardingApprovedAt instanceof Date);
+  assert.equal(saved.identityVerification, "VERIFIED");
+  assert.equal(saved.providerRoleStatus, "NOT_REQUESTED");
+  assert.equal(saved.seekerRoleStatus, "ACTIVE");
+});
