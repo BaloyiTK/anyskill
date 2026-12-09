@@ -287,6 +287,10 @@ test("regulated skills expose scope-specific review requirements", () => {
   const plumbing = getSkillRegulatoryReview("Plumbing");
   assert.equal(plumbing.reviewRequired, true);
   assert.match(plumbing.scopeNote, /not.*universal/i);
+  const driving = getSkillRegulatoryReview("Driving", { drivingServiceType: "PASSENGER_E_HAILING" });
+  assert.equal(driving.reviewRequired, true);
+  assert.ok(driving.evidenceToCheck.some((item) => /PrDP/.test(item)));
+  assert.ok(driving.evidenceToCheck.some((item) => /operating licence/i.test(item)));
   const cleaning = getSkillRegulatoryReview("Cleaning");
   assert.equal(cleaning.reviewRequired, false);
 });
