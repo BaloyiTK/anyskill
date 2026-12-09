@@ -1741,7 +1741,10 @@ export function ProviderJobScreen(p: Props) {
           setError("Add your assessment findings before marking the assessment done (at least 10 characters).");
           return;
         }
-        await persistAssessmentDraft(requestId);
+        // Draft saving is only valid before assessment completion. If the
+        // completion call succeeded but estimate submission failed, or the
+        // Seeker requested a revision, submit the current values directly.
+        if (!assessmentAlreadyCompleted) await persistAssessmentDraft(requestId);
       }
       if (action === "start") {
         const result = await apiRequest<{success:boolean;requestId:string;assessmentStartedAt?:string}>(
@@ -1805,10 +1808,11 @@ export function ProviderJobScreen(p: Props) {
     const activeJob = myJobs.find((job) => job.request.id === activeProviderJobId);
     if (!activeJob || assessmentDraftHydratedRequestIdRef.current === activeJob.request.id) return;
     assessmentDraftHydratedRequestIdRef.current = activeJob.request.id;
-    setEstimateHours("");
+    const restoredHours = activeJob.assessmentDraftHours ?? (activeJob.status === "ESTIMATE_REJECTED" ? activeJob.estimatedHours : null);
+    setEstimateHours(restoredHours == null ? "" : String(Number(restoredHours)));
     setEstimateHoursDropdownOpen(false);
-    setEstimateNotes(activeJob.assessmentDraftNotes ?? "");
-    setAssessmentDraftSaveStatus(activeJob.assessmentDraftUpdatedAt ? "Draft restored" : "Not saved yet");
+    setEstimateNotes(activeJob.assessmentDraftNotes ?? (activeJob.status === "ESTIMATE_REJECTED" ? activeJob.estimateNotes ?? "" : ""));
+    setAssessmentDraftSaveStatus(activeJob.assessmentDraftUpdatedAt ? "Draft restored" : activeJob.status === "ESTIMATE_REJECTED" ? "Previous estimate restored" : "Not saved yet");
     setAssessmentDraftAutosaveEnabled(activeJob.status === "ASSESSMENT_PENDING" && !!activeJob.assessmentStartedAt && !activeJob.assessmentCompletedAt);
   }, [p.mode, myJobs, activeProviderJobId]);
 
@@ -2544,6 +2548,15 @@ export function ProviderJobScreen(p: Props) {
               <Text style={{ color: "#66756D", fontSize: 10, marginTop: 3 }}>No assessment or call-out fee</Text>
             </View>
             {job.status === "IN_PROGRESS" ? <>
+              <View style={{ backgroundColor: "#F2F7F3", borderRadius: 12, padding: 12, marginTop: 13 }}>
+                <Text style={{ color: "#68786E", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>WORK TIMER</Text>
+                <Text style={{ color: "#34453B", fontSize: 12, lineHeight: 18, marginTop: 5 }}>
+                  {job.workSegmentStartedAt && !job.workPausedAt ? "Work timer is running. Pause it for breaks; only active work time is counted." : job.workPausedAt && !job.workSegmentStartedAt ? "Work is paused. Resume the timer before submitting the completed work." : "The work timer is not active. Refresh the service or contact support if this continues."}
+                </Text>
+                {(job.workSegmentStartedAt && !job.workPausedAt) || (job.workPausedAt && !job.workSegmentStartedAt) ? <Pressable accessibilityRole="button" onPress={() => void changeWorkBreak(job.request.id, !!job.workSegmentStartedAt && !job.workPausedAt)} disabled={jobActionBusy} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#176B55", borderRadius: 10, minHeight: 43, alignItems: "center", justifyContent: "center", marginTop: 10, opacity: jobActionBusy ? 0.5 : 1 }}>
+                  <Text style={{ color: "#176B55", fontWeight: "900" }}>{job.workSegmentStartedAt && !job.workPausedAt ? "Pause work" : "Resume work"}</Text>
+                </Pressable> : null}
+              </View>
               <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Completion notes (optional)</Text>
               <TextInput value={completionNotes} onChangeText={setCompletionNotes} placeholder="Add any details about the completed work (optional)..." multiline style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, minHeight: 100, padding: 12, color: "#15251E", textAlignVertical: "top", marginTop: 6 }} />
               <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Photo evidence (optional · up to 8)</Text>
@@ -2655,8 +2668,8 @@ export function ProviderJobScreen(p: Props) {
 
           </ScrollView>
           <View style={{ backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8E3", paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10) + 8 }}>
-            {job.status === "IN_PROGRESS" ? <Pressable accessibilityRole="button" accessibilityLabel="Work completed · Submit for review" onPress={() => void submitCompletion(job.request.id)} disabled={jobActionBusy || uploadingEvidence} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy || uploadingEvidence ? 0.45 : 1 }}>
-              {jobActionBusy || uploadingEvidence ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>Work completed · Submit for review</Text>}
+            {job.status === "IN_PROGRESS" ? <Pressable accessibilityRole="button" accessibilityLabel="Work completed · Submit for review" onPress={() => void submitCompletion(job.request.id)} disabled={jobActionBusy || uploadingEvidence || !job.workSegmentStartedAt || !!job.workPausedAt} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy || uploadingEvidence || !job.workSegmentStartedAt || !!job.workPausedAt ? 0.45 : 1 }}>
+              {jobActionBusy || uploadingEvidence ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>{job.workPausedAt || !job.workSegmentStartedAt ? "Resume work before submitting" : "Work completed · Submit for review"}</Text>}
             </Pressable> : null}
             {job.status === "ESTIMATE_APPROVED" ? <Pressable accessibilityRole="button" accessibilityLabel="Start work" onPress={() => void startWork(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
               {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>Start work</Text>}
