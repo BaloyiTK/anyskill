@@ -148,7 +148,7 @@ export class OnboardingService {
       ...draftSkills.map((skill: any) => {
         const saved = persistedSkillByCategory.get(String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA"));
         const category = String(skill?.category ?? "").trim();
-        return { ...skill, hourlyRate: skill?.hourlyRate ?? (saved?.hourlyRate == null ? "" : String(saved.hourlyRate)), assessmentRequired: category.toLocaleLowerCase("en-ZA") !== "driving", assessmentFee: "0", regulatoryReview: getSkillRegulatoryReview(category, skill) };
+        return { ...skill, hourlyRate: skill?.hourlyRate ?? (saved?.hourlyRate == null ? "" : String(saved.hourlyRate)), assessmentRequired: isJobAssessmentRequired(category), assessmentFee: "0", regulatoryReview: getSkillRegulatoryReview(category, skill) };
       }),
       ...restoredProviderSkills.filter((skill) => !draftCategories.has(String(skill.category ?? "").trim().toLocaleLowerCase("en-ZA"))),
     ];
@@ -375,7 +375,7 @@ export class OnboardingService {
           delete reviewDetails.assessmentFee;
           if (!existingSkill) {
             await tx.providerSkill.create({
-              data: { userId, category, hourlyRate, assessmentRequired: category !== "driving", assessmentFee: new Prisma.Decimal(0), details: reviewDetails as Prisma.InputJsonValue },
+              data: { userId, category, hourlyRate, assessmentRequired: isJobAssessmentRequired(category), assessmentFee: new Prisma.Decimal(0), details: reviewDetails as Prisma.InputJsonValue },
             });
             submittedSkillCategories.push(category);
             continue;
