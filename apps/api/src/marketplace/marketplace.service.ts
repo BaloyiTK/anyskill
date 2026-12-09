@@ -12,7 +12,7 @@ import {
 } from "@nestjs/common";
 import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
-import { hasExpiredSkillEvidence } from "./skill-regulatory-requirements";
+import { hasExpiredSkillEvidence, isAnySkillEHailingPlatformRegistered, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
 import { MediaService } from "./media.service";
@@ -1434,6 +1434,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           message: "This Provider's approval for the requested skill is no longer valid or its supporting evidence has expired.",
         });
       }
+      if (isPassengerEHailingSkill(approvedSkill.details) && !isAnySkillEHailingPlatformRegistered()) {
+        throw new ForbiddenException({ code: "EHAILING_PLATFORM_NOT_REGISTERED", message: "Passenger / e-hailing services are unavailable until AnySkill completes National Public Transport Regulator platform registration." });
+      }
       if (offer.hourlyRateAtOffer == null) {
         throw new ConflictException("This Provider offer has no valid rate and cannot be selected.");
       }
@@ -2409,6 +2412,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             message: "Your requested skill is no longer approved or its supporting evidence has expired. Update your documents before responding.",
           });
         }
+        if (isPassengerEHailingSkill(approvedSkill.details) && !isAnySkillEHailingPlatformRegistered()) {
+          throw new ForbiddenException({ code: "EHAILING_PLATFORM_NOT_REGISTERED", message: "Passenger / e-hailing services are unavailable until AnySkill completes National Public Transport Regulator platform registration." });
+        }
 
         if (approvedSkill.hourlyRate == null || !Number.isFinite(Number(approvedSkill.hourlyRate)) || Number(approvedSkill.hourlyRate) < 0.01) {
           throw new ConflictException("Set an hourly rate for this skill in Profile → My Skills before sending an offer.");
@@ -2725,7 +2731,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             select: { id: true },
           }),
         ]);
-        if (!approvedSkills.some((skill) => compact(skill.category) === compact(request.skillCategory) && !hasExpiredSkillEvidence(skill.details))) continue;
+        if (!approvedSkills.some((skill) => compact(skill.category) === compact(request.skillCategory) && !hasExpiredSkillEvidence(skill.details) && (!isPassengerEHailingSkill(skill.details) || isAnySkillEHailingPlatformRegistered()))) continue;
         if (activeMatch || pendingOffer || activeJob) continue;
 
         await tx.requestMatch.create({
