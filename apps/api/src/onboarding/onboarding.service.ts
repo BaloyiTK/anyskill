@@ -52,6 +52,12 @@ export class OnboardingService {
         if (!Number.isFinite(rate) || rate <= 0 || rate > 1000000 || !/^\d+(\.\d{1,2})?$/.test(String(item.hourlyRate))) throw new BadRequestException("Each skill needs a valid hourly rate greater than R0, with up to two decimal places.");
       }
       if (item.assessmentRequired !== undefined && typeof item.assessmentRequired !== "boolean") throw new BadRequestException("Assessment required must be Yes or No for each skill.");
+      if (item.drivingServiceType !== undefined && item.drivingServiceType !== "" && !["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(item.drivingServiceType))) throw new BadRequestException("Choose a valid Driving service type.");
+      for (const key of ["vehicleMake", "vehicleModel", "vehicleYear", "vehicleRegistration", "passengerCapacity"]) {
+        if (item[key] !== undefined && (typeof item[key] !== "string" || item[key].length > 100)) throw new BadRequestException(`Driving field ${key} must be 100 characters or fewer.`);
+      }
+      if (item.vehicleYear && !/^\\d{4}$/.test(String(item.vehicleYear))) throw new BadRequestException("Enter the vehicle year using four digits.");
+      if (item.passengerCapacity && (!/^\\d{1,2}$/.test(String(item.passengerCapacity)) || Number(item.passengerCapacity) < 1 || Number(item.passengerCapacity) > 50)) throw new BadRequestException("Enter a valid passenger capacity.");
       if (item.assessmentFee !== undefined && item.assessmentFee !== null && item.assessmentFee !== "") {
         const fee = Number(item.assessmentFee);
         if (!Number.isFinite(fee) || fee < 0 || fee > 1000000 || !/^\d+(\.\d{1,2})?$/.test(String(item.assessmentFee))) throw new BadRequestException("Each skill needs a valid assessment fee of R0 or more, with up to two decimal places.");
@@ -273,6 +279,31 @@ export class OnboardingService {
     const skillDetails: Prisma.JsonObject[] = Array.isArray(onboarding.skills)
       ? (onboarding.skills as unknown[]).filter((item): item is Prisma.JsonObject => item !== null && typeof item === "object" && !Array.isArray(item))
       : [];
+    if (wantsProvider) {
+      for (const skill of skillDetails) {
+        if (String(skill.category ?? "").trim().toLocaleLowerCase("en-ZA") !== "driving") continue;
+        const serviceType = skill.drivingServiceType;
+        if (!["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(serviceType))) {
+          throw new BadRequestException("Choose Passenger / e-hailing, Delivery or Other driving for your Driving skill.");
+        }
+        if (![skill.vehicleMake, skill.vehicleModel, skill.vehicleYear, skill.vehicleRegistration].every((value) => typeof value === "string" && value.trim())) {
+          throw new BadRequestException("Complete the vehicle make, model, year and registration for your Driving skill.");
+        }
+        if (serviceType === "PASSENGER_E_HAILING" && (!String(skill.passengerCapacity ?? "").trim() || Number(skill.passengerCapacity) < 1)) {
+          throw new BadRequestException("Enter the passenger capacity for your passenger / e-hailing vehicle.");
+        }
+        const documents = Array.isArray(skill.licencesQualifications) ? skill.licencesQualifications as Array<Record<string, unknown>> : [];
+        const hasAttachedDocument = (term: string) => documents.some((item) => typeof item.name === "string" && item.name.toLocaleLowerCase("en-ZA").includes(term) && typeof item.attachmentUrl === "string" && item.attachmentUrl.trim());
+        if (!hasAttachedDocument("driving licence") && !hasAttachedDocument("driver licence")) {
+          throw new BadRequestException("Attach a copy of the relevant driving licence under Licences & qualifications.");
+        }
+        if (serviceType === "PASSENGER_E_HAILING") {
+          for (const [term, label] of [["prdp", "PrDP"], ["operating licence", "vehicle operating licence"], ["vehicle licence disc", "vehicle licence disc"]] as const) {
+            if (!hasAttachedDocument(term)) throw new BadRequestException(`Attach the ${label} under Licences & qualifications before submitting passenger / e-hailing Driving.`);
+          }
+        }
+      }
+    }
     const publicName = [
       profileData.businessName,
       [profileData.firstName, profileData.lastName].filter((value) => typeof value === "string" && value.trim()).join(" "),
