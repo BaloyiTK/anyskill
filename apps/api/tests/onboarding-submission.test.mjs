@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { OnboardingService } from "../dist/onboarding/onboarding.service.js";
 
-function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMarketplaceMode = null, seekerRoleStatus = "NOT_REQUESTED", providerRoleStatus = "PENDING", skillExists = true, assessmentRequired = true, staffMembers = [{ userId: "reviewer-1" }] } = {}) {
+function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMarketplaceMode = null, seekerRoleStatus = "NOT_REQUESTED", providerRoleStatus = "PENDING", skillExists = true, assessmentRequired = true, skillCategory = "electrician", staffMembers = [{ userId: "reviewer-1" }] } = {}) {
   const events = [];
   let savedRoleUpdate = null;
   const user = {
@@ -18,7 +18,7 @@ function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMar
       phoneDialCode: "+27",
       phone: "821234567",
     },
-    skills: [{ category: "electrician", hourlyRate: "250", assessmentRequired, portfolio: [{ title: "Completed installation" }] }],
+    skills: [{ category: skillCategory, hourlyRate: "250", assessmentRequired, portfolio: [{ title: "Completed installation" }] }],
     portfolio: [],
     submittedAt: alreadySubmittedAt,
   };
@@ -266,4 +266,13 @@ test("new Provider skills can explicitly bypass job assessment", async () => {
   assert.ok(created, "the new Provider skill should be persisted");
   assert.equal(created[1].assessmentRequired, false);
   assert.equal(String(created[1].assessmentFee), "0");
+});
+
+
+test("Driving skills are configured without job assessment even if a client requests one", async () => {
+  const { service, events } = makeService({ skillExists: false, assessmentRequired: true, skillCategory: "Driving" });
+  await service.submit("user-1");
+  const created = events.find((event) => Array.isArray(event) && event[0] === "skill-created");
+  assert.ok(created, "the Driving skill should be persisted");
+  assert.equal(created[1].assessmentRequired, false);
 });
