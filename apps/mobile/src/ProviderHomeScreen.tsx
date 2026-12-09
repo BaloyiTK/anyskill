@@ -41,6 +41,7 @@ type Props = { onManageProfile: () => void; verified: boolean };
 function getSkillGlyph(category: string): string {
   const value = category.trim().toLocaleLowerCase("en-ZA");
   const icons: Array<[string[], string]> = [
+    [["driving", "driver", "chauffeur", "e-hailing", "ride-hailing"], "\u{1F697}"],
     [["plumb", "pipe"], "🔧"],
     [["electric", "wiring"], "⚡"],
     [["clean", "housekeep"], "🧹"],
