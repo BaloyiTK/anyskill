@@ -15,7 +15,7 @@ type AccountType = "INDIVIDUAL" | "BUSINESS";
 type MarketplaceRole = "SEEKER" | "PROVIDER";
 type Qualification = { name: string; attachmentUrl: string; attachmentName?: string; expiryDate?: string };
 type SkillPortfolio = { title: string; description: string; links: string[]; imageUrls: string[]; linkTitle?: string; linkUrl?: string; imagePreviews?: string[] };
-type SkillEntry = { category: string; description: string; yearsOfExperience: string; hourlyRate: string; assessmentRequired: boolean; drivingServiceType?: "PASSENGER_E_HAILING" | "DELIVERY" | "OTHER" | ""; vehicleMake?: string; vehicleModel?: string; vehicleYear?: string; vehicleColour?: string; vehicleRegistration?: string; passengerCapacity?: string; regulatoryReview?: { reviewRequired: boolean; authority: string; scopeNote: string; evidenceToCheck: string[] }; licencesQualifications: Qualification[]; portfolio: SkillPortfolio[] };
+type SkillEntry = { category: string; description: string; yearsOfExperience: string; hourlyRate: string; perKilometreRate: string; assessmentRequired: boolean; drivingServiceType?: "PASSENGER_E_HAILING" | "DELIVERY" | "OTHER" | ""; vehicleMake?: string; vehicleModel?: string; vehicleYear?: string; vehicleColour?: string; vehicleRegistration?: string; passengerCapacity?: string; regulatoryReview?: { reviewRequired: boolean; authority: string; scopeNote: string; evidenceToCheck: string[] }; licencesQualifications: Qualification[]; portfolio: SkillPortfolio[] };
 type Payload = {
   profile: Record<string, string> & { marketplaceRoles?: MarketplaceRole[] };
   skills: SkillEntry[];
@@ -36,7 +36,7 @@ type Payload = {
 };
 
 const empty: Payload = { profile: {}, skills: [], portfolio: [], percentage: 0, sections: { profile: false, skills: false, portfolio: false } };
-const emptySkill = (): SkillEntry => ({ category: "", description: "", yearsOfExperience: "", hourlyRate: "", assessmentRequired: true, drivingServiceType: "", vehicleMake: "", vehicleModel: "", vehicleYear: "", vehicleColour: "", vehicleRegistration: "", passengerCapacity: "", licencesQualifications: [], portfolio: [] });
+const emptySkill = (): SkillEntry => ({ category: "", description: "", yearsOfExperience: "", hourlyRate: "", perKilometreRate: "", assessmentRequired: true, drivingServiceType: "", vehicleMake: "", vehicleModel: "", vehicleYear: "", vehicleColour: "", vehicleRegistration: "", passengerCapacity: "", licencesQualifications: [], portfolio: [] });
 const SKILL_CATALOGUE = ["Accounting", "Automotive Repair", "Beauty Therapy", "Carpentry", "Cleaning", "Driving", "Electrical", "Graphic Design", "Hairdressing", "Landscaping", "Painting", "Photography", "Plumbing", "Software Development", "Tutoring", "Web Development"];
 const regulatoryReviewForCategory = (category: string, details?: { drivingServiceType?: string }): SkillEntry["regulatoryReview"] => {
   const value = category.trim().toLocaleLowerCase();
@@ -194,7 +194,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       setContactJobTitle(profile.contactJobTitle ?? ""); setContactEmail(profile.contactEmail ?? ""); setContactPhone(profile.contactPhone ?? "");
       setHomeLatitude(home?.homeLatitude == null ? "" : String(home.homeLatitude));
       setHomeLongitude(home?.homeLongitude == null ? "" : String(home.homeLongitude));
-      const restored: SkillEntry[] = Array.isArray(result.skills) ? (result.skills as unknown[]).map((item: any): SkillEntry => ({ category: String(item?.category ?? ""), description: String(item?.description ?? ""), yearsOfExperience: String(item?.yearsOfExperience ?? ""), hourlyRate: String(item?.hourlyRate ?? ""), assessmentRequired: item?.assessmentRequired === false || String(item?.category ?? "").trim().toLocaleLowerCase() === "driving" ? false : true, drivingServiceType: item?.drivingServiceType === "PASSENGER_E_HAILING" || item?.drivingServiceType === "DELIVERY" || item?.drivingServiceType === "OTHER" ? item.drivingServiceType : "", vehicleMake: String(item?.vehicleMake ?? ""), vehicleModel: String(item?.vehicleModel ?? ""), vehicleYear: String(item?.vehicleYear ?? ""), vehicleColour: String(item?.vehicleColour ?? ""), vehicleRegistration: String(item?.vehicleRegistration ?? ""), passengerCapacity: String(item?.passengerCapacity ?? ""), regulatoryReview: item?.regulatoryReview && typeof item.regulatoryReview === "object" ? item.regulatoryReview : undefined, licencesQualifications: Array.isArray(item?.licencesQualifications) ? item.licencesQualifications.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.attachmentUrl ?? q?.url ?? ""), expiryDate: String(q?.expiryDate ?? "") })) : Array.isArray(item?.supportingDocuments) ? item.supportingDocuments.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.url ?? ""), expiryDate: String(q?.expiryDate ?? "") })) : [], portfolio: Array.isArray(item?.portfolio) ? item.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: Array.isArray(v?.links) ? v.links.map(String) : [], imageUrls: Array.isArray(v?.imageUrls) ? v.imageUrls.map(String) : [], linkTitle: String(v?.linkTitle ?? ""), linkUrl: String(v?.linkUrl ?? "") })) : [] })) : [];
+      const restored: SkillEntry[] = Array.isArray(result.skills) ? (result.skills as unknown[]).map((item: any): SkillEntry => ({ category: String(item?.category ?? ""), description: String(item?.description ?? ""), yearsOfExperience: String(item?.yearsOfExperience ?? ""), hourlyRate: String(item?.hourlyRate ?? ""), perKilometreRate: String(item?.perKilometreRate ?? ""), assessmentRequired: item?.assessmentRequired === false || String(item?.category ?? "").trim().toLocaleLowerCase() === "driving" ? false : true, drivingServiceType: item?.drivingServiceType === "PASSENGER_E_HAILING" || item?.drivingServiceType === "DELIVERY" || item?.drivingServiceType === "OTHER" ? item.drivingServiceType : "", vehicleMake: String(item?.vehicleMake ?? ""), vehicleModel: String(item?.vehicleModel ?? ""), vehicleYear: String(item?.vehicleYear ?? ""), vehicleColour: String(item?.vehicleColour ?? ""), vehicleRegistration: String(item?.vehicleRegistration ?? ""), passengerCapacity: String(item?.passengerCapacity ?? ""), regulatoryReview: item?.regulatoryReview && typeof item.regulatoryReview === "object" ? item.regulatoryReview : undefined, licencesQualifications: Array.isArray(item?.licencesQualifications) ? item.licencesQualifications.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.attachmentUrl ?? q?.url ?? ""), expiryDate: String(q?.expiryDate ?? "") })) : Array.isArray(item?.supportingDocuments) ? item.supportingDocuments.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.url ?? ""), expiryDate: String(q?.expiryDate ?? "") })) : [], portfolio: Array.isArray(item?.portfolio) ? item.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: Array.isArray(v?.links) ? v.links.map(String) : [], imageUrls: Array.isArray(v?.imageUrls) ? v.imageUrls.map(String) : [], linkTitle: String(v?.linkTitle ?? ""), linkUrl: String(v?.linkUrl ?? "") })) : [] })) : [];
       if (Array.isArray(result.portfolio) && result.portfolio.length) {
         const legacyPortfolio = result.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: [], imageUrls: [] }));
         const firstRestoredSkill = restored[0];
@@ -761,7 +761,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           <RoleChoice label="I also want to register as a Skill Seeker" description="Use the same account to request services from other providers." selected={alsoSeeker} onPress={() => setAlsoSeeker((current) => !current)} />
         </> : <>
           <Text style={st.label}>Additional marketplace role</Text>
-          <RoleChoice label="I also want to register as a Skill Provider" description="Offer your skills and services to people using AnySkill. Skills and portfolio details will be required." selected={alsoProvider} onPress={() => {
+          <RoleChoice label="I also want to register as a Skill Provider" description="Offer your skills and services to people using AnySkill. Add the details relevant to each skill." selected={alsoProvider} onPress={() => {
             const next = !alsoProvider;
             setAlsoProvider(next);
             // This checkbox is only rendered on the Profile step, so no step reset is needed.
@@ -1035,12 +1035,17 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               <View style={st.searchField}><Text style={st.searchGlyph}>⌕</Text><TextInput value={skill.category} onChangeText={(value) => { const regulatoryReview = regulatoryReviewForCategory(value, skill.drivingServiceType ? { drivingServiceType: skill.drivingServiceType } : undefined); updateSkill({ category: value, assessmentRequired: value.trim().toLocaleLowerCase() === "driving" ? false : skill.category.trim().toLocaleLowerCase() === "driving" ? true : skill.assessmentRequired, ...(regulatoryReview ? { regulatoryReview } : {}) }); setSkillSearch(value); }} placeholder="Search skills, e.g. Electrical" placeholderTextColor="#93A099" style={st.searchFieldInput}/></View>
               {skillSearch.trim() ? <View style={st.optionPanel}>{SKILL_CATALOGUE.filter((name) => name.toLowerCase().includes(skillSearch.toLowerCase()) && !skills.some((item, index) => index !== selectedSkillIndex && item.category.trim().toLowerCase() === name.toLowerCase())).slice(0, 6).map((name) => <Pressable key={name} style={st.option} onPress={() => { const regulatoryReview = regulatoryReviewForCategory(name, skill.drivingServiceType ? { drivingServiceType: skill.drivingServiceType } : undefined); updateSkill({ category: name, assessmentRequired: name.toLocaleLowerCase() === "driving" ? false : skill.category.trim().toLocaleLowerCase() === "driving" ? true : skill.assessmentRequired, ...(regulatoryReview ? { regulatoryReview } : {}) }); setSkillSearch(""); }}><Text style={st.optionText}>{name}</Text></Pressable>)}<Text style={st.optionHint}>Not listed? Keep your own skill name.</Text></View> : null}
               {Field("Skill overview / description", skill.description, (value) => updateSkill({ description: value }), true)}
-              {isProvider ? <>
+              {isProvider && skill.category.trim().toLocaleLowerCase() !== "driving" ? <>
                 <Text style={st.label}>Hourly rate (ZAR)</Text>
                 <TextInput value={skill.hourlyRate} onChangeText={(value) => updateSkill({ hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" placeholderTextColor="#93A099" style={st.searchFieldInput}/>
                 <Text style={st.help}>Set the hourly rate for this skill. You can change it later under Profile → My Skills.</Text>
               </> : null}
-              {isProvider ? <>
+              {isProvider && skill.category.trim().toLocaleLowerCase() === "driving" ? <>
+                <Text style={st.label}>Your rate per kilometre (ZAR)</Text>
+                <TextInput value={skill.perKilometreRate} onChangeText={(value) => updateSkill({ perKilometreRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 8.50" keyboardType="decimal-pad" placeholderTextColor="#93A099" style={st.searchFieldInput}/>
+                <Text style={st.help}>Set the amount you charge for each kilometre travelled.</Text>
+              </> : null}
+              {isProvider && skill.category.trim().toLocaleLowerCase() !== "driving" ? <>
               <Text style={st.label}>Job assessment</Text>
               <View style={st.assessmentSetting}>
                 <Text style={st.assessmentSettingTitle}>{skill.category.trim().toLocaleLowerCase() === "driving" ? "Not required" : "Required before work begins"}</Text>
@@ -1072,7 +1077,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               {skill.regulatoryReview.evidenceToCheck.map((item, index) => <Text key={`regulatory-${index}`} style={st.regulatoryEvidence}>• {item}</Text>)}
               <Text style={st.help}>Attach the relevant licences and qualifications above. Your skill remains unavailable until AnySkill has reviewed and approved it.</Text>
             </View> : null}
-            {isProvider ? <View style={st.card}>
+            {isProvider && skill.category.trim().toLocaleLowerCase() !== "driving" ? <View style={st.card}>
               <Text style={st.sectionHeading}>Your portfolio</Text>
               <Text style={st.help}>Add a link to your work and upload images as optional examples.</Text>
               {(() => {
