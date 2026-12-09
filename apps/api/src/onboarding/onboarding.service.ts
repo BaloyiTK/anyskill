@@ -122,7 +122,7 @@ export class OnboardingService {
   }
 
   async get(userId: string) {
-    const [draft, providerApplication, providerSkills] = await Promise.all([
+    const [draft, providerApplication, providerSkills, user] = await Promise.all([
       this.prisma.onboardingDraft.findUnique({ where: { userId } }),
       this.prisma.providerRoleApplication.findUnique({ where: { userId }, select: { status: true } }),
       this.prisma.providerSkill.findMany({
@@ -130,6 +130,7 @@ export class OnboardingService {
         select: { category: true, hourlyRate: true, assessmentRequired: true, assessmentFee: true, details: true, status: true, isPaused: true, decisionReason: true, submittedAt: true, reviewedAt: true },
         orderBy: [{ category: "asc" }],
       }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { onboardingApprovedAt: true } }),
     ]);
     // The onboarding draft is the editable source of truth when it contains
     // skills. Older accounts may only have submitted ProviderSkill records;
@@ -157,6 +158,8 @@ export class OnboardingService {
       ...data,
       ...this.completion(data),
       providerApplicationStatus: providerApplication?.status ?? null,
+      onboardingApprovedAt: user?.onboardingApprovedAt ?? null,
+      approvedSkillCount: providerSkills.filter((skill) => skill.status === "APPROVED").length,
       skillReviewStatuses: providerSkills.map((skill) => ({
         category: skill.category,
         status: skill.status,
@@ -245,7 +248,7 @@ export class OnboardingService {
     const providerRequired = user?.initialMode === "PROVIDER" || roles.includes("PROVIDER");
     const missingSections = [
       ...(!onboarding.sections.profile ? ["Profile (complete contact details)"] : []),
-      ...(providerRequired && !onboarding.sections.skills ? ["Skills (at least one valid skill)"] : []),
+      ...(!onboarding.sections.skills ? ["Skills (at least one valid skill)"] : []),
     ];
     if (missingSections.length) {
       throw new BadRequestException(
@@ -352,7 +355,8 @@ export class OnboardingService {
         seekerRoleStatus = MarketplaceRoleStatus.ACTIVE;
       }
 
-      if (wantsProvider) {
+      if (skillDetails.length > 0) {
+        // Every account must submit at least one skill for administrator approval.
         // Persist each skill independently. Draft saves never enter the
         // review queue; explicit submission creates new reviews and a changed
         // or rejected skill is returned to PENDING without disturbing other
@@ -367,7 +371,9 @@ export class OnboardingService {
             where: { userId_category: { userId, category } },
             select: { status: true, details: true },
           });
-          const hourlyRate = new Prisma.Decimal(String(skill.hourlyRate));
+          const hourlyRate = skill.hourlyRate === undefined || skill.hourlyRate === null || skill.hourlyRate === ""
+            ? null
+            : new Prisma.Decimal(String(skill.hourlyRate));
           const reviewDetails = JSON.parse(JSON.stringify(skill)) as Record<string, unknown>;
           delete reviewDetails.isPaused;
           delete reviewDetails.hourlyRate;
@@ -410,7 +416,7 @@ export class OnboardingService {
           }
         }
 
-        // Notify the Provider as well as the review team. These durable
+        // Notify the account holder as well as the review team. These durable
         // in-app notification records are consumed by the normal push worker.
         if (submittedSkillCategories.length > 0) {
           const submittedLabel = submittedSkillCategories
@@ -442,7 +448,7 @@ export class OnboardingService {
               data: reviewers.map((reviewer) => ({
                 userId: reviewer.userId,
                 title: "New skill awaiting approval",
-                body: `${publicName?.trim() || "A Provider"} submitted ${submittedLabel} for review.`,
+                body: `${publicName?.trim() || "A user"} submitted ${submittedLabel} for review.`,
                 data: {
                   type: "PROVIDER_SKILL_SUBMITTED",
                   providerId: userId,
@@ -462,6 +468,7 @@ export class OnboardingService {
           data: { skillCategories: activeApprovedSkills.map((skill) => skill.category) },
         });
 
+        if (wantsProvider) {
         if (!publicName || skills.length === 0) {
           throw new BadRequestException("Provider applications require a public name and at least one skill.");
         }
@@ -512,6 +519,7 @@ export class OnboardingService {
               data: { type: "PROVIDER_ROLE_APPLICATION_SUBMITTED" },
             },
           });
+        }
         }
       }
 
