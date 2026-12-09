@@ -804,7 +804,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       </>}
       {active === "Skills" && <>
         <Text style={st.heading}>Your skills & expertise</Text>
-        <Text style={st.help}>Add the skills you offer. For each skill, include an overview, your experience, supporting qualifications and examples of your work.</Text>
+        <Text style={st.help}>Every account must add at least one skill for administrator approval. Providers can add rates, licences and work examples; Seekers only need to select and describe a skill area.</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.skillTabs}>
           {skills.map((skill, index) => <Pressable key={`skill-tab-${index}`} onPress={() => { setSelectedSkillIndex(index); setSkillSearch(""); }} style={[st.skillTab, selectedSkillIndex === index && st.skillTabActive]}>
             <Text numberOfLines={1} style={[st.skillTabText, selectedSkillIndex === index && st.skillTabTextActive]}>{skill.category.trim() || `Skill ${index + 1}`}</Text>
