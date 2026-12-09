@@ -12,7 +12,7 @@ import {
 } from "@nestjs/common";
 import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
-import { hasExpiredSkillEvidence, isAnySkillEHailingEnabled, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
+import { hasExpiredSkillEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
 import { MediaService } from "./media.service";
@@ -2431,7 +2431,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         }
         // Respect the assessment setting approved for this exact Provider skill.
         // Driving and other configured no-assessment services bypass the assessment stage.
-        const assessmentRequired = approvedSkill.assessmentRequired;
+        const assessmentRequired = isJobAssessmentRequired(request.skillCategory);
         const assessmentFee = 0;
         const response = await tx.providerResponse.create({
           data: {
