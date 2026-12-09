@@ -52,7 +52,7 @@ export class CreateServiceRequestDto {
   @MaxLength(500)
   location?: string;
 
-  @ValidateIf((input: CreateServiceRequestDto) => input.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving")
+  @ValidateIf((input: CreateServiceRequestDto) => String(input.skillCategory ?? "").trim().toLocaleLowerCase("en-ZA") === "driving")
   @IsString() @MinLength(5) @MaxLength(500)
   pickupLocation?: string;
 
