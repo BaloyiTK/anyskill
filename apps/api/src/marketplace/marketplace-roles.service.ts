@@ -352,7 +352,7 @@ export class MarketplaceRolesService {
       orderBy: { submittedAt: "asc" },
       take: 300,
       select: { id: true, category: true, details: true, status: true, submittedAt: true,
-        user: { select: { id: true, email: true, identityVerification: true } } },
+        user: { select: { id: true, email: true, identityVerification: true, initialMode: true, onboardingDraft: { select: { profile: true } } } } },
     });
 
     return Promise.all(skills.map(async (skill) => {
@@ -381,7 +381,14 @@ export class MarketplaceRolesService {
           return [assetId, null] as const;
         }
       })));
-      return { ...skill, regulatoryReview: getSkillRegulatoryReview(skill.category, skill.details), providerEvidence };
+      const profile = skill.user.onboardingDraft?.profile && typeof skill.user.onboardingDraft.profile === "object" && !Array.isArray(skill.user.onboardingDraft.profile)
+        ? skill.user.onboardingDraft.profile as Record<string, unknown> : {};
+      const roles = Array.isArray(profile.marketplaceRoles) ? profile.marketplaceRoles : typeof profile.marketplaceRole === "string" ? [profile.marketplaceRole] : [];
+      const providerRequested = skill.user.initialMode === RegistrationMode.PROVIDER || roles.includes("PROVIDER");
+      const regulatoryReview = providerRequested
+        ? getSkillRegulatoryReview(skill.category, skill.details)
+        : { reviewRequired: false, authority: "", scopeNote: "", evidenceToCheck: [] };
+      return { ...skill, regulatoryReview, providerEvidence };
     }));
   }
 
@@ -391,11 +398,17 @@ export class MarketplaceRolesService {
       throw new ConflictException("A rejection reason of at least 5 characters is required.");
     }
     const skill = await this.prisma.providerSkill.findUnique({ where: { id: skillId },
-      select: { id: true, userId: true, category: true, details: true, status: true, user: { select: { identityVerification: true, initialMode: true, onboardingApprovedAt: true, providerRoleStatus: true, seekerRoleStatus: true, activeMarketplaceMode: true } } } });
+      select: { id: true, userId: true, category: true, details: true, status: true, user: { select: { identityVerification: true, initialMode: true, onboardingApprovedAt: true, providerRoleStatus: true, seekerRoleStatus: true, activeMarketplaceMode: true, onboardingDraft: { select: { profile: true } } } } } });
     if (!skill) throw new NotFoundException("Skill not found.");
     if (skill.userId === reviewerId) throw new ForbiddenException("Reviewers cannot approve their own skills.");
     if (skill.status !== "PENDING") throw new ConflictException("This skill has already been decided.");
-    const regulatoryReview = getSkillRegulatoryReview(skill.category, skill.details);
+    const skillProfile = skill.user.onboardingDraft?.profile && typeof skill.user.onboardingDraft.profile === "object" && !Array.isArray(skill.user.onboardingDraft.profile)
+      ? skill.user.onboardingDraft.profile as Record<string, unknown> : {};
+    const skillRoles = Array.isArray(skillProfile.marketplaceRoles) ? skillProfile.marketplaceRoles : typeof skillProfile.marketplaceRole === "string" ? [skillProfile.marketplaceRole] : [];
+    const providerRequested = skill.user.initialMode === RegistrationMode.PROVIDER || skillRoles.includes("PROVIDER");
+    const regulatoryReview = providerRequested
+      ? getSkillRegulatoryReview(skill.category, skill.details)
+      : { reviewRequired: false, authority: "", scopeNote: "", evidenceToCheck: [] };
     const skillDetails = skill.details && typeof skill.details === "object" && !Array.isArray(skill.details) ? skill.details as Record<string, unknown> : {};
     const today = new Date().toISOString().slice(0, 10);
     const hasExpiredEvidence = Array.isArray(skillDetails.licencesQualifications) && skillDetails.licencesQualifications.some((item) => item && typeof item === "object" && typeof (item as Record<string, unknown>).expiryDate === "string" && String((item as Record<string, unknown>).expiryDate) < today);
