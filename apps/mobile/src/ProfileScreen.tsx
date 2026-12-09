@@ -18,7 +18,7 @@ type ProfileSkill = {
   perKilometreRate?: string | number | null;
   assessmentRequired?: boolean;
   assessmentFee?: string | number | null;
-  licencesQualifications?: Array<{ name: string; attachmentUrl: string; attachmentName?: string; expiryDate?: string }>;
+  licencesQualifications?: Array<{ name: string; attachmentUrl: string; attachmentName?: string; hasExpiryDate?: boolean; expiryDate?: string }>;
   regulatoryReview?: { reviewRequired?: boolean };
   portfolio?: Array<{ title: string; description: string; links?: string[]; imageUrls?: string[]; linkTitle?: string; linkUrl?: string }>;
   isPaused?: boolean;
@@ -248,7 +248,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       ],
     );
   };
-  const updateQualification = (skillIndex: number, qualificationIndex: number, patch: Partial<{ name: string; attachmentUrl: string; attachmentName?: string; expiryDate?: string }>) => setSkillDraft((current) => current.map((skill, index) => index !== skillIndex ? skill : { ...skill, licencesQualifications: (skill.licencesQualifications ?? []).map((item, qIndex) => qIndex === qualificationIndex ? { ...item, ...patch } : item) }));
+  const updateQualification = (skillIndex: number, qualificationIndex: number, patch: Partial<{ name: string; attachmentUrl: string; attachmentName?: string; hasExpiryDate?: boolean; expiryDate?: string }>) => setSkillDraft((current) => current.map((skill, index) => index !== skillIndex ? skill : { ...skill, licencesQualifications: (skill.licencesQualifications ?? []).map((item, qIndex) => qIndex === qualificationIndex ? { ...item, ...patch } : item) }));
   const uploadQualification = async (skillIndex: number, qualificationIndex: number) => {
     try {
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9 });
@@ -314,6 +314,14 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const submitSkillsForReview = async () => {
     setSavingSkills(true); setSkillError(""); setSkillMessage("");
     try {
+      for (const skill of skillDraft) {
+        for (const document of skill.licencesQualifications ?? []) {
+          const hasExpiryDate = document.hasExpiryDate ?? Boolean(document.expiryDate);
+          if (hasExpiryDate && !/^\d{4}-\d{2}-\d{2}$/.test(document.expiryDate ?? "")) {
+            throw new Error(`Enter the expiry date shown on ${document.name || "each document"}, or uncheck the expiry option if the document has no expiry date.`);
+          }
+        }
+      }
       await persistSkillDraft();
       await apiRequest("/profile/onboarding/submit", { method: "POST", body: "{}" }, true);
       const refreshed = await apiRequest<OnboardingProfile>("/profile/onboarding", {}, true);
@@ -709,9 +717,14 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                     <TextInput value={qualification.name} onChangeText={(value) => updateQualification(selectedSkillIndex, qIndex, { name: value })} placeholder="Qualification or licence name" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>
                     <Pressable disabled={savingSkills} onPress={() => void uploadQualification(selectedSkillIndex, qIndex)} style={[styles.detailAction, savingSkills && styles.skillDisabled]}><Text style={styles.detailActionText}>{qualification.attachmentUrl ? "Replace supporting document" : "Attach supporting document"}</Text></Pressable>
                     <Text style={styles.drawerReadMuted}>{qualification.attachmentName ?? (qualification.attachmentUrl ? "Uploaded securely" : "No document attached")}</Text>
-                     <Text style={styles.fieldLabel}>Expiry date (if applicable)</Text>
-                     <DatePickerField value={qualification.expiryDate ?? ""} onChange={(value) => updateQualification(selectedSkillIndex, qIndex, { expiryDate: value })} />
-                     {qualificationExpiryMessage(skill, qualification.expiryDate) ? <Text style={[styles.drawerReadMuted, { color: "#B33B3B" }]}>{qualificationExpiryMessage(skill, qualification.expiryDate)}</Text> : null}
+                     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: qualification.hasExpiryDate ?? Boolean(qualification.expiryDate) }} onPress={() => { const hasExpiryDate = !(qualification.hasExpiryDate ?? Boolean(qualification.expiryDate)); updateQualification(selectedSkillIndex, qIndex, { hasExpiryDate, ...(hasExpiryDate ? {} : { expiryDate: "" }) }); }} style={styles.detailAction}>
+                      <Text style={styles.detailActionText}>{(qualification.hasExpiryDate ?? Boolean(qualification.expiryDate)) ? "☑ This document has an expiry date" : "□ This document has an expiry date"}</Text>
+                    </Pressable>
+                    {(qualification.hasExpiryDate ?? Boolean(qualification.expiryDate)) ? <>
+                      <Text style={styles.fieldLabel}>Expiry date (required)</Text>
+                      <DatePickerField value={qualification.expiryDate ?? ""} onChange={(value) => updateQualification(selectedSkillIndex, qIndex, { expiryDate: value })} />
+                      {qualificationExpiryMessage(skill, qualification.expiryDate) ? <Text style={[styles.drawerReadMuted, { color: "#B33B3B" }]}>{qualificationExpiryMessage(skill, qualification.expiryDate)}</Text> : null}
+                    </> : <Text style={styles.drawerReadMuted}>No expiry date declared. The administrator will verify this against the uploaded document.</Text>
                     <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: (skill.licencesQualifications ?? []).filter((_, itemIndex) => itemIndex !== qIndex) })}><Text style={styles.skillRemove}>Remove qualification</Text></Pressable>
                   </>}
                 </View>) : <Text style={styles.drawerReadMuted}>No qualifications or licences added.</Text>}
