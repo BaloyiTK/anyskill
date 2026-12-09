@@ -130,8 +130,15 @@ export class OnboardingService {
         select: { category: true, hourlyRate: true, assessmentRequired: true, assessmentFee: true, details: true, status: true, isPaused: true, decisionReason: true, submittedAt: true, reviewedAt: true },
         orderBy: [{ category: "asc" }],
       }),
-      this.prisma.user.findUnique({ where: { id: userId }, select: { onboardingApprovedAt: true } }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { onboardingApprovedAt: true, initialMode: true } }),
     ]);
+    const draftProfile = draft?.profile && typeof draft.profile === "object" && !Array.isArray(draft.profile)
+      ? draft.profile as Record<string, unknown> : {};
+    const requestedRoles = Array.isArray(draftProfile.marketplaceRoles)
+      ? draftProfile.marketplaceRoles
+      : typeof draftProfile.marketplaceRole === "string" ? [draftProfile.marketplaceRole] : [];
+    const providerRequested = user?.initialMode === "PROVIDER" || requestedRoles.includes("PROVIDER");
+    const noRegulatoryReview = { reviewRequired: false, authority: "", scopeNote: "", evidenceToCheck: [] };
     // The onboarding draft is the editable source of truth when it contains
     // skills. Older accounts may only have submitted ProviderSkill records;
     // restore their full saved details instead of returning an empty manager.
@@ -141,7 +148,7 @@ export class OnboardingService {
         ? skill.details as Record<string, unknown>
         : {};
       const category = typeof details.category === "string" && details.category.trim() ? details.category : skill.category;
-      return { ...details, category, hourlyRate: details.hourlyRate ?? (skill.hourlyRate == null ? "" : String(skill.hourlyRate)), assessmentRequired: isJobAssessmentRequired(category), assessmentFee: "0", regulatoryReview: getSkillRegulatoryReview(category, details) };
+      return { ...details, category, hourlyRate: details.hourlyRate ?? (skill.hourlyRate == null ? "" : String(skill.hourlyRate)), assessmentRequired: isJobAssessmentRequired(category), assessmentFee: "0", regulatoryReview: providerRequested ? getSkillRegulatoryReview(category, details) : noRegulatoryReview };
     });
     const persistedSkillByCategory = new Map(providerSkills.map((skill) => [skill.category.trim().toLocaleLowerCase("en-ZA"), skill]));
     const draftCategories = new Set(draftSkills.map((skill: any) => String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA")).filter(Boolean));
@@ -149,7 +156,7 @@ export class OnboardingService {
       ...draftSkills.map((skill: any) => {
         const saved = persistedSkillByCategory.get(String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA"));
         const category = String(skill?.category ?? "").trim();
-        return { ...skill, hourlyRate: skill?.hourlyRate ?? (saved?.hourlyRate == null ? "" : String(saved.hourlyRate)), assessmentRequired: isJobAssessmentRequired(category), assessmentFee: "0", regulatoryReview: getSkillRegulatoryReview(category, skill) };
+        return { ...skill, hourlyRate: skill?.hourlyRate ?? (saved?.hourlyRate == null ? "" : String(saved.hourlyRate)), assessmentRequired: isJobAssessmentRequired(category), assessmentFee: "0", regulatoryReview: providerRequested ? getSkillRegulatoryReview(category, skill) : noRegulatoryReview };
       }),
       ...restoredProviderSkills.filter((skill) => !draftCategories.has(String(skill.category ?? "").trim().toLocaleLowerCase("en-ZA"))),
     ];
