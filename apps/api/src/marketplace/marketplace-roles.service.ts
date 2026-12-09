@@ -280,13 +280,19 @@ export class MarketplaceRolesService {
       });
       const activeApprovedSkills = approvedSkills.filter((skill) => !skill.isPaused);
       const user = await tx.user.findUniqueOrThrow({ where: { id: verificationCase.userId },
-        select: { providerRoleStatus: true, seekerRoleStatus: true, activeMarketplaceMode: true } });
+        select: { initialMode: true, onboardingApprovedAt: true, providerRoleStatus: true, seekerRoleStatus: true, activeMarketplaceMode: true } });
+      const draft = await tx.onboardingDraft.findUnique({ where: { userId: verificationCase.userId }, select: { profile: true } });
+      const profile = draft?.profile && typeof draft.profile === "object" && !Array.isArray(draft.profile)
+        ? draft.profile as Record<string, unknown> : {};
+      const requestedRoles = Array.isArray(profile.marketplaceRoles)
+        ? profile.marketplaceRoles
+        : typeof profile.marketplaceRole === "string" ? [profile.marketplaceRole] : [];
+      const wantsProvider = user.initialMode === RegistrationMode.PROVIDER || requestedRoles.includes("PROVIDER");
+      const wantsSeeker = user.initialMode === RegistrationMode.SEEKER || requestedRoles.includes("SEEKER");
       const identityStatus = decision === "APPROVED" ? IdentityVerificationStatus.VERIFIED : IdentityVerificationStatus.FAILED;
-      const providerActive = decision === "APPROVED" && activeApprovedSkills.length > 0 && user.providerRoleStatus !== MarketplaceRoleStatus.SUSPENDED;
+      const onboardingEligible = decision === "APPROVED" && approvedSkills.length > 0;
+      const providerActive = onboardingEligible && wantsProvider && activeApprovedSkills.length > 0 && user.providerRoleStatus !== MarketplaceRoleStatus.SUSPENDED;
       if (providerActive) {
-        const draft = await tx.onboardingDraft.findUnique({ where: { userId: verificationCase.userId }, select: { profile: true } });
-        const profile = draft?.profile && typeof draft.profile === "object" && !Array.isArray(draft.profile)
-          ? draft.profile as Record<string, unknown> : {};
         const fullName = [profile.firstName, profile.lastName].filter((value) => typeof value === "string" && value.trim()).join(" ");
         const publicName = [profile.businessName, fullName].find((value) => typeof value === "string" && value.trim()) as string | undefined;
         // Keep the matcher's profile skill index in sync with the authoritative
@@ -317,13 +323,18 @@ export class MarketplaceRolesService {
       }
       await tx.user.update({ where: { id: verificationCase.userId }, data: {
         identityVerification: identityStatus, identityVerifiedAt: decision === "APPROVED" ? now : null,
+        onboardingApprovedAt: onboardingEligible ? user.onboardingApprovedAt ?? now : user.onboardingApprovedAt,
+        seekerRoleStatus: user.seekerRoleStatus === MarketplaceRoleStatus.SUSPENDED
+          ? MarketplaceRoleStatus.SUSPENDED
+          : wantsSeeker && onboardingEligible ? MarketplaceRoleStatus.ACTIVE : user.seekerRoleStatus,
         providerRoleStatus: user.providerRoleStatus === MarketplaceRoleStatus.SUSPENDED
           ? MarketplaceRoleStatus.SUSPENDED
-          : providerActive ? MarketplaceRoleStatus.ACTIVE : MarketplaceRoleStatus.PENDING,
+          : wantsProvider ? (providerActive ? MarketplaceRoleStatus.ACTIVE : MarketplaceRoleStatus.PENDING) : MarketplaceRoleStatus.NOT_REQUESTED,
         activeMarketplaceMode: user.activeMarketplaceMode === RegistrationMode.PROVIDER && !providerActive
-          ? (user.seekerRoleStatus === MarketplaceRoleStatus.ACTIVE ? RegistrationMode.SEEKER : null)
-          : providerActive && user.activeMarketplaceMode === null && user.seekerRoleStatus !== MarketplaceRoleStatus.ACTIVE
-            ? RegistrationMode.PROVIDER : user.activeMarketplaceMode,
+          ? (wantsSeeker && user.seekerRoleStatus !== MarketplaceRoleStatus.SUSPENDED ? RegistrationMode.SEEKER : null)
+          : providerActive && user.activeMarketplaceMode === null && !wantsSeeker
+            ? RegistrationMode.PROVIDER
+            : onboardingEligible && wantsSeeker && user.activeMarketplaceMode === null ? RegistrationMode.SEEKER : user.activeMarketplaceMode,
       } });
       await tx.staffAuditLog.create({ data: { actorId: reviewerId, targetUserId: verificationCase.userId,
         action: `IDENTITY_VERIFICATION_${decision}`, metadata: { caseId, reason: trimmedReason || null } } });
@@ -380,7 +391,7 @@ export class MarketplaceRolesService {
       throw new ConflictException("A rejection reason of at least 5 characters is required.");
     }
     const skill = await this.prisma.providerSkill.findUnique({ where: { id: skillId },
-      select: { id: true, userId: true, category: true, details: true, status: true, user: { select: { identityVerification: true, providerRoleStatus: true, seekerRoleStatus: true, activeMarketplaceMode: true } } } });
+      select: { id: true, userId: true, category: true, details: true, status: true, user: { select: { identityVerification: true, initialMode: true, onboardingApprovedAt: true, providerRoleStatus: true, seekerRoleStatus: true, activeMarketplaceMode: true } } } });
     if (!skill) throw new NotFoundException("Skill not found.");
     if (skill.userId === reviewerId) throw new ForbiddenException("Reviewers cannot approve their own skills.");
     if (skill.status !== "PENDING") throw new ConflictException("This skill has already been decided.");
@@ -439,12 +450,18 @@ export class MarketplaceRolesService {
         orderBy: { category: "asc" },
       });
       const activeApprovedSkills = approvedSkills.filter((item) => !item.isPaused);
-      const providerActive = skill.user.identityVerification === IdentityVerificationStatus.VERIFIED &&
+      const draft = await tx.onboardingDraft.findUnique({ where: { userId: skill.userId }, select: { profile: true } });
+      const profile = draft?.profile && typeof draft.profile === "object" && !Array.isArray(draft.profile)
+        ? draft.profile as Record<string, unknown> : {};
+      const requestedRoles = Array.isArray(profile.marketplaceRoles)
+        ? profile.marketplaceRoles
+        : typeof profile.marketplaceRole === "string" ? [profile.marketplaceRole] : [];
+      const wantsProvider = skill.user.initialMode === RegistrationMode.PROVIDER || requestedRoles.includes("PROVIDER");
+      const wantsSeeker = skill.user.initialMode === RegistrationMode.SEEKER || requestedRoles.includes("SEEKER");
+      const onboardingEligible = skill.user.identityVerification === IdentityVerificationStatus.VERIFIED && approvedSkills.length > 0;
+      const providerActive = onboardingEligible && wantsProvider &&
         activeApprovedSkills.length > 0 && skill.user.providerRoleStatus !== MarketplaceRoleStatus.SUSPENDED;
       if (providerActive) {
-        const draft = await tx.onboardingDraft.findUnique({ where: { userId: skill.userId }, select: { profile: true } });
-        const profile = draft?.profile && typeof draft.profile === "object" && !Array.isArray(draft.profile)
-          ? draft.profile as Record<string, unknown> : {};
         const fullName = [profile.firstName, profile.lastName]
           .filter((value) => typeof value === "string" && value.trim()).join(" ");
         const publicName = [profile.businessName, fullName]
@@ -473,13 +490,18 @@ export class MarketplaceRolesService {
         });
       }
       await tx.user.update({ where: { id: skill.userId }, data: {
+        onboardingApprovedAt: onboardingEligible ? skill.user.onboardingApprovedAt ?? now : skill.user.onboardingApprovedAt,
+        seekerRoleStatus: skill.user.seekerRoleStatus === MarketplaceRoleStatus.SUSPENDED
+          ? MarketplaceRoleStatus.SUSPENDED
+          : wantsSeeker && onboardingEligible ? MarketplaceRoleStatus.ACTIVE : skill.user.seekerRoleStatus,
         providerRoleStatus: skill.user.providerRoleStatus === MarketplaceRoleStatus.SUSPENDED
           ? MarketplaceRoleStatus.SUSPENDED
-          : providerActive ? MarketplaceRoleStatus.ACTIVE : MarketplaceRoleStatus.PENDING,
+          : wantsProvider ? (providerActive ? MarketplaceRoleStatus.ACTIVE : MarketplaceRoleStatus.PENDING) : MarketplaceRoleStatus.NOT_REQUESTED,
         activeMarketplaceMode: skill.user.activeMarketplaceMode === RegistrationMode.PROVIDER && !providerActive
-          ? (skill.user.seekerRoleStatus === MarketplaceRoleStatus.ACTIVE ? RegistrationMode.SEEKER : null)
-          : providerActive && skill.user.activeMarketplaceMode === null &&
-            skill.user.seekerRoleStatus !== MarketplaceRoleStatus.ACTIVE ? RegistrationMode.PROVIDER : skill.user.activeMarketplaceMode,
+          ? (wantsSeeker && skill.user.seekerRoleStatus !== MarketplaceRoleStatus.SUSPENDED ? RegistrationMode.SEEKER : null)
+          : providerActive && skill.user.activeMarketplaceMode === null && !wantsSeeker
+            ? RegistrationMode.PROVIDER
+            : onboardingEligible && wantsSeeker && skill.user.activeMarketplaceMode === null ? RegistrationMode.SEEKER : skill.user.activeMarketplaceMode,
       } });
       await tx.staffAuditLog.create({ data: { actorId: reviewerId, targetUserId: skill.userId,
         action: `PROVIDER_SKILL_${decision}`, metadata: { skillId, reason: trimmedReason || null, regulatoryReviewRequired: regulatoryReview.reviewRequired, regulatoryVerified: regulatoryReview.reviewRequired ? regulatoryVerified : null } } });
