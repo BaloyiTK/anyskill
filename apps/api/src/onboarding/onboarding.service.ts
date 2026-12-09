@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { MarketplaceRoleStatus, Prisma, ProviderApplicationStatus, RegistrationMode } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
 import { MailService } from "../mail/mail.service";
-import { getSkillRegulatoryReview } from "../marketplace/skill-regulatory-requirements";
+import { getSkillRegulatoryReview, isJobAssessmentRequired } from "../marketplace/skill-regulatory-requirements";
 
 type SectionInput = { profile?: Record<string, unknown>; skills?: unknown[]; portfolio?: unknown[] };
 
@@ -140,7 +140,7 @@ export class OnboardingService {
         ? skill.details as Record<string, unknown>
         : {};
       const category = typeof details.category === "string" && details.category.trim() ? details.category : skill.category;
-      return { ...details, category, hourlyRate: details.hourlyRate ?? (skill.hourlyRate == null ? "" : String(skill.hourlyRate)), assessmentRequired: category.toLocaleLowerCase("en-ZA") !== "driving", assessmentFee: "0", regulatoryReview: getSkillRegulatoryReview(category, details) };
+      return { ...details, category, hourlyRate: details.hourlyRate ?? (skill.hourlyRate == null ? "" : String(skill.hourlyRate)), assessmentRequired: isJobAssessmentRequired(category), assessmentFee: "0", regulatoryReview: getSkillRegulatoryReview(category, details) };
     });
     const persistedSkillByCategory = new Map(providerSkills.map((skill) => [skill.category.trim().toLocaleLowerCase("en-ZA"), skill]));
     const draftCategories = new Set(draftSkills.map((skill: any) => String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA")).filter(Boolean));
@@ -203,7 +203,7 @@ export class OnboardingService {
           const update: Prisma.ProviderSkillUpdateManyMutationInput = {
             ...(typeof skill.isPaused === "boolean" ? { isPaused: skill.isPaused } : {}),
             ...(skill.hourlyRate !== undefined ? { hourlyRate: skill.hourlyRate === null || skill.hourlyRate === "" ? null : new Prisma.Decimal(String(skill.hourlyRate)) } : {}),
-            assessmentRequired: category !== "driving",
+            assessmentRequired: isJobAssessmentRequired(category),
             assessmentFee: new Prisma.Decimal(0),
           };
           if (Object.keys(update).length) await tx.providerSkill.updateMany({ where: { userId, category }, data: update });
