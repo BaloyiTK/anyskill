@@ -232,6 +232,36 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
     ? `ZAR ${new Intl.NumberFormat("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(dailyEarnings.amount)}`
     : earningsLoading ? "Loading…" : "—";
 
+  if (showEarningsDetails) {
+    return (
+      <View style={styles.root}>
+        <View style={styles.earningsDetails}>
+          <View style={styles.earningsDetailsHeader}>
+            <Pressable accessibilityRole="button" onPress={() => setShowEarningsDetails(false)} style={styles.earningsBackButton}>
+              <Text style={styles.earningsBackArrow}>‹</Text>
+              <Text style={styles.earningsBackText}>Back</Text>
+            </Pressable>
+            <Text style={styles.earningsDetailsTitle}>Earnings</Text>
+          </View>
+          <Text style={styles.earningsDetailsPeriod}>TODAY</Text>
+          <Text style={styles.earningsDetailsAmount}>{formattedEarnings}</Text>
+          <Text style={styles.earningsDetailsCaption}>Your earnings from completed jobs today</Text>
+          <View style={styles.earningsDetailsDivider} />
+          <View style={styles.earningsDetailsRow}>
+            <Text style={styles.earningsDetailsLabel}>Completed jobs</Text>
+            <Text style={styles.earningsDetailsValue}>{dailyEarnings?.completedJobs ?? (earningsLoading ? "—" : "0")}</Text>
+          </View>
+          <View style={styles.earningsDetailsRow}>
+            <Text style={styles.earningsDetailsLabel}>Your share</Text>
+            <Text style={styles.earningsDetailsValue}>90%</Text>
+          </View>
+          <Text style={styles.earningsDetailsNote}>Earnings are recorded when a job is completed. Bank payout status is tracked separately.</Text>
+          {earningsUnavailable ? <Text style={styles.earningsDetailsNote}>Today's earnings could not be refreshed. The amount shown is the last successfully loaded total.</Text> : null}
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.root}>
       <View style={styles.welcomeRow}>
@@ -321,32 +351,6 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
           </Pressable>
         </View>
       </View>
-
-      {showEarningsDetails ? (
-        <View style={styles.earningsDetails}>
-          <View style={styles.earningsDetailsHeader}>
-            <Pressable accessibilityRole="button" onPress={() => setShowEarningsDetails(false)} style={styles.earningsBackButton}>
-              <Text style={styles.earningsBackArrow}>‹</Text>
-              <Text style={styles.earningsBackText}>Back</Text>
-            </Pressable>
-            <Text style={styles.earningsDetailsTitle}>Earnings</Text>
-          </View>
-          <Text style={styles.earningsDetailsPeriod}>TODAY</Text>
-          <Text style={styles.earningsDetailsAmount}>{formattedEarnings}</Text>
-          <Text style={styles.earningsDetailsCaption}>Your earnings from completed jobs today</Text>
-          <View style={styles.earningsDetailsDivider} />
-          <View style={styles.earningsDetailsRow}>
-            <Text style={styles.earningsDetailsLabel}>Completed jobs</Text>
-            <Text style={styles.earningsDetailsValue}>{dailyEarnings?.completedJobs ?? (earningsLoading ? "—" : "0")}</Text>
-          </View>
-          <View style={styles.earningsDetailsRow}>
-            <Text style={styles.earningsDetailsLabel}>Your share</Text>
-            <Text style={styles.earningsDetailsValue}>90%</Text>
-          </View>
-          <Text style={styles.earningsDetailsNote}>Earnings are recorded when a job is completed. Bank payout status is tracked separately.</Text>
-          {earningsUnavailable ? <Text style={styles.earningsDetailsNote}>Today's earnings could not be refreshed. The amount shown is the last successfully loaded total.</Text> : null}
-        </View>
-      ) : null}
 
       <View style={styles.skillsSection}>
         <View style={styles.sectionHeader}>
