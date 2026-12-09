@@ -80,10 +80,17 @@ const REQUIREMENTS: Array<{ match: string[]; value: SkillRegulatoryReview }> = [
   },
 ];
 
-export function getSkillRegulatoryReview(category: string): SkillRegulatoryReview {
+export function getSkillRegulatoryReview(category: string, details?: unknown): SkillRegulatoryReview {
   const normalized = category.trim().toLocaleLowerCase("en-ZA");
   const match = REQUIREMENTS.find((entry) => entry.match.some((term) => normalized.includes(term)));
-  return match ? { ...match.value, evidenceToCheck: [...match.value.evidenceToCheck] } : {
+  if (match?.match.includes("driving") || match?.match.includes("e-hailing")) {
+    const data = details && typeof details === "object" && !Array.isArray(details) ? details as Record<string, unknown> : {};
+    const serviceType = data.drivingServiceType;
+    if (serviceType === "PASSENGER_E_HAILING") return { ...match.value, scopeNote: "Passenger transport for reward/e-hailing requires the applicable driver licence, PrDP and a valid operating licence for the vehicle. Verify vehicle safety requirements too. AnySkill platform registration is a separate platform-level obligation.", evidenceToCheck: ["Relevant driving licence", "Valid PrDP for passenger transport", "Valid operating licence for this vehicle", "Vehicle licence disc / registration and required safety equipment"] };
+    if (serviceType === "DELIVERY") return { ...match.value, scopeNote: "Verify the delivery vehicle and goods class. A PrDP is required for the vehicle categories and goods transport covered by the National Road Traffic Act; operating permits may also apply to the vehicle and service.", evidenceToCheck: ["Relevant driving licence", "PrDP where required for the vehicle / goods class", "Vehicle licence disc / registration", "Operating permit where applicable"] };
+    if (serviceType === "OTHER") return { ...match.value, scopeNote: "Confirm the precise driving activity and vehicle class, then verify every permit required for that activity before approval.", evidenceToCheck: ["Relevant driving licence", "PrDP / operating permit where required for this activity", "Vehicle licence disc / registration"] };
+  }
+  return match ? { ...match.value, scopeNote: normalized === "driving" ? "Select the driving service type and confirm the applicable driver and vehicle documents before approval." : match.value.scopeNote, evidenceToCheck: [...match.value.evidenceToCheck] } : {
     reviewRequired: false,
     authority: "",
     scopeNote: "",
