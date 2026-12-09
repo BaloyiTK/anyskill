@@ -60,8 +60,10 @@ const colors = { ink: "#0B2545", muted: "#5D6D80", primary: "#0066CC", green: "#
 export function OnboardingScreen(p: { identityStatus: string; initialMode: MarketplaceRole; seekerRoleStatus: string; onBack: () => void; onStartVerification: () => void; onIdentityUpdated?: () => void | Promise<unknown>; onComplete: () => void | Promise<void> }) {
   const [alsoProvider, setAlsoProvider] = useState(false);
   const isProvider = p.initialMode === "PROVIDER" || alsoProvider;
-  // Every account type must submit at least one skill for approval.
-  const tabs: Section[] = ["Profile", "Verification", "Skills", "Submit"];
+  // Only Provider registration requires a skill submission and skill approval.
+  const tabs: Section[] = isProvider
+    ? ["Profile", "Verification", "Skills", "Submit"]
+    : ["Profile", "Verification", "Submit"];
   const [active, setActive] = useState<Section>("Profile");
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
@@ -513,7 +515,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       return true;
     }
     if (!await save("profile")) return false;
-    return save("skills");
+    return isProvider ? save("skills") : true;
   };
 
   const continueCurrent = async () => {
@@ -533,11 +535,11 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       }
       if (!identityAttemptFailed) setError("");
       setMessage(identitySent
-        ? "Identity verification is submitted and may remain pending while you complete your skill submission. Marketplace access stays locked until both approvals are complete."
+        ? (isProvider ? "Identity verification is submitted and may remain pending while you complete your skill submission. Marketplace access stays locked until both approvals are complete." : "Identity verification is submitted and awaiting administrator approval. You can enter AnySkill once it is approved.")
         : identityAttemptFailed
-          ? "Your identity submission could not be completed. You can continue preparing your skill, but identity approval is required before entering AnySkill."
-          : "Complete identity verification and submit at least one skill. Both must be approved before you can enter AnySkill.");
-      setActive("Skills");
+          ? "Your identity submission could not be completed. Please retry before entering AnySkill."
+          : "Complete identity verification before entering AnySkill.");
+      setActive(isProvider ? "Skills" : "Submit");
       return;
     }
     if (active === "Skills") {
@@ -545,7 +547,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       if (await save("skills")) setActive("Submit");
       return;
     }
-    if (!skills.some((v) => v.category.trim())) {
+    if (isProvider && !skills.some((v) => v.category.trim())) {
       setError("Add at least one skill before continuing.");
       return;
     }
@@ -588,11 +590,15 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const verificationPending = identitySubmitted && !identityApproved;
   const hasApprovedSkill = Boolean(data.skillReviewStatuses?.some((skill) => skill.status === "APPROVED"));
   const skillsPending = Boolean(data.skillReviewStatuses?.some((skill) => skill.status === "PENDING"));
-  const completionStates = [Boolean(data.sections?.profile), verificationComplete, hasApprovedSkill, onboardingSubmitted];
-  const pendingStates = [false, verificationPending, skillsPending, false];
+  const completionStates = isProvider
+    ? [Boolean(data.sections?.profile), verificationComplete, hasApprovedSkill, onboardingSubmitted]
+    : [Boolean(data.sections?.profile), verificationComplete, onboardingSubmitted];
+  const pendingStates = isProvider
+    ? [false, verificationPending, skillsPending, false]
+    : [false, verificationPending, false];
   const reviewForSkill = (category: string) => data.skillReviewStatuses?.find((item) => item.category.trim().toLocaleLowerCase("en-ZA") === category.trim().toLocaleLowerCase("en-ZA"));
-  const completedSectionCount = [Boolean(data.sections?.profile), Boolean(data.sections?.skills)].filter(Boolean).length;
-  const completionPercentage = Math.round((completedSectionCount / 2) * 100);
+  const completedSectionCount = [Boolean(data.sections?.profile), ...(isProvider ? [Boolean(data.sections?.skills)] : [])].filter(Boolean).length;
+  const completionPercentage = Math.round((completedSectionCount / (isProvider ? 2 : 1)) * 100);
   const status = (key: "profile" | "skills" | "portfolio") => data.sections?.[key] ? "Complete" : "Not complete";
   const Field = (label: string, value: string, change: (v: string) => void, multiline = false) => (
     <View style={st.field} key={label}><Text style={st.label}>{label}</Text><TextInput value={value} onChangeText={change} multiline={multiline} placeholder={label} placeholderTextColor="#93A099" style={[st.input, multiline && st.multiline]} /></View>
@@ -608,7 +614,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     </View>
     <View style={st.progressWrap}>
       <View style={st.progressMeta}>
-        <View><Text style={st.stepCount}>Step {tabs.indexOf(active) + 1} of {tabs.length}</Text><Text style={st.percent}>Profile, Identity & Skill Approval</Text></View>
+        <View><Text style={st.stepCount}>Step {tabs.indexOf(active) + 1} of {tabs.length}</Text><Text style={st.percent}>{isProvider ? "Profile, Identity & Skill Approval" : "Profile & Identity Approval"}</Text></View>
         <Text style={st.percentStrong}>{completionPercentage}% complete</Text>
       </View>
       <View style={st.track}><View style={[st.fill, { width: `${completionPercentage}%` }]} /></View>
@@ -722,7 +728,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       </>}
       {active === "Verification" && <>
         <Text style={st.heading}>Identity verification</Text>
-        <Text style={st.help}>Every AnySkill account must receive administrator approval for both identity verification and at least one submitted skill before entering the marketplace. You will remain in onboarding until both approvals are complete. After onboarding approval, identity and skill updates are managed in Profile Settings.</Text>
+        <Text style={st.help}>{isProvider ? "Provider accounts remain in onboarding until identity verification and at least one Provider skill are approved. After onboarding approval, future changes are managed in Profile Settings." : "Seeker accounts remain in onboarding until identity verification is approved. Seekers do not submit skills. After onboarding approval, future profile changes are managed in Profile Settings."}</Text>
         <View style={st.card}>
           <Text style={st.label}>Current identity status</Text>
           <Text style={st.statusValue}>{identityStatus.toLowerCase().includes("pending") || ["submitted", "in_review", "under_review"].includes(identityStatus.toLowerCase()) ? "Pending review" : identityStatus.replace(/_/g, " ")}</Text>
@@ -926,12 +932,12 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         <Text style={st.status}>Section: {status("skills")}</Text>
       </>}
       {active === "Submit" && <>
-        <Text style={st.heading}>Review and submit</Text><Text style={st.help}>Submit your profile, identity documents and at least one skill for administrator review. Marketplace access remains locked until both identity and at least one skill are approved.</Text>
+        <Text style={st.heading}>Review and submit</Text><Text style={st.help}>Submit your profile and identity documents for administrator review. Seeker marketplace access is unlocked once identity verification is approved.</Text>
         <View style={st.card}>
           <Text style={st.status}>Profile: {status("profile")}</Text>
           <Text style={st.status}>Identity: {identityApproved ? "Verified" : verificationPending ? "Pending review — onboarding remains locked until approval" : identityStatus.replace(/_/g, " ") + " — onboarding remains locked until approval"}</Text>
-          <Text style={st.status}>Skill approval: {hasApprovedSkill ? "At least one submitted skill has been approved" : (skillsPending ? "One or more skills pending review" : data.skillReviewStatuses?.some((skill) => skill.status === "REJECTED") ? "Changes requested on one or more skills" : status("skills")) + " — at least one skill must be approved before onboarding can be completed"}</Text>
-          <Text style={st.help}>You can enter AnySkill only after both your identity and at least one skill are approved. Once approved, future changes happen under Profile Settings.</Text>
+          {isProvider ? <Text style={st.status}>Skill approval: {hasApprovedSkill ? "At least one submitted Provider skill has been approved" : (skillsPending ? "One or more skills pending review" : data.skillReviewStatuses?.some((skill) => skill.status === "REJECTED") ? "Changes requested on one or more skills" : status("skills")) + " — at least one Provider skill must be approved before onboarding can be completed"}</Text> : <Text style={st.help}>No skill submission or approval is required for Seekers.</Text>}
+          <Text style={st.help}>{isProvider ? "You can enter AnySkill only after identity verification and at least one Provider skill are approved." : "You can enter AnySkill once identity verification is approved."} After onboarding approval, future changes happen under Profile Settings.</Text>
           <Action label="Refresh approval status" onPress={async () => { await load(); await p.onIdentityUpdated?.(); }} disabled={busy} />
         </View>
 
