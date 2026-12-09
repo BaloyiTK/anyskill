@@ -1793,7 +1793,7 @@ export function ProviderJobScreen(p: Props) {
     const activeJob = myJobs.find((job) => job.request.id === activeProviderJobId);
     if (!activeJob || assessmentDraftHydratedRequestIdRef.current === activeJob.request.id) return;
     assessmentDraftHydratedRequestIdRef.current = activeJob.request.id;
-    setEstimateHours(activeJob.assessmentDraftHours == null ? "" : String(activeJob.assessmentDraftHours));
+    setEstimateHours("");
     setEstimateHoursDropdownOpen(false);
     setEstimateNotes(activeJob.assessmentDraftNotes ?? "");
     setAssessmentDraftSaveStatus(activeJob.assessmentDraftUpdatedAt ? "Draft restored" : "Not saved yet");
