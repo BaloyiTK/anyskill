@@ -405,7 +405,17 @@ export function ProviderJobScreen(p: Props) {
           assessmentFee: selectedOffer?.assessmentFeeAtOffer == null ? Number(engagement.assessmentFee) : Number(selectedOffer.assessmentFeeAtOffer),
         }));
       } else {
-        setJourneyScreen(null);
+        // Keep a completed rating open only when the user explicitly opened it
+                    // from Activities. Closing it leaves current null, so polling cannot
+                    // reopen the completed service workspace.
+                    setJourneyScreen((current) => {
+                      const stillAwaitingOwnReview = !!current
+                        && current.engagementStatus === "COMPLETED"
+                        && result.some((item) => item.id === current.requestId
+                          && item.jobEngagement?.status === "COMPLETED"
+                          && !item.jobEngagement.review);
+                      return stillAwaitingOwnReview ? current : null;
+                    });
       }
 
       const activeOfferRequest = activeOfferIdRef.current
@@ -578,7 +588,17 @@ export function ProviderJobScreen(p: Props) {
               return current && JSON.stringify(current) === JSON.stringify(next) ? current : next;
             });
           } else {
-            setJourneyScreen(null);
+            // Keep a completed rating open only when the user explicitly opened it
+                        // from Activities. Closing it leaves current null, so polling cannot
+                        // reopen the completed service workspace.
+                        setJourneyScreen((current) => {
+                          const stillAwaitingOwnReview = !!current
+                            && current.engagementStatus === "COMPLETED"
+                            && result.some((item) => item.id === current.requestId
+                              && item.jobEngagement?.status === "COMPLETED"
+                              && !item.jobEngagement.review);
+                          return stillAwaitingOwnReview ? current : null;
+                        });
           }
           const activeOfferRequest = activeOfferIdRef.current
             ? result.find((item) => item.status === "OPEN" && item.providerResponses.some((offer) => offer.id === activeOfferIdRef.current && offer.status === "OFFERED"))
