@@ -5,4 +5,4 @@ UPDATE provider_skills
 SET assessment_required = FALSE,
     assessment_fee = 0,
     updated_at = NOW()
-WHERE LOWER(BTRIM(category)) = 'driving';
+WHERE LOWER(BTRIM(category)) IN ('driving', 'e-hailing', 'ride-hailing');
