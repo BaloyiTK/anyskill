@@ -1406,10 +1406,10 @@ export function ProviderJobScreen(p: Props) {
   const continueToReview = () => {
     setError(""); setNotice("");
     if (category.trim().length < 2) { setError("Choose the service you need before continuing."); return; }
-    if (description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
+    if (!isDrivingRequest && description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
     if (isDrivingRequest && (!pickupAddress.trim() || !pickupCoordinates || !destinationAddress.trim() || !destinationCoordinates)) { setError("Choose both a pickup address and a destination from the Google Maps suggestions."); return; }
     if (!isDrivingRequest && deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null || !location.trim())) { setError("Choose a job location with a readable address. Use your current location or search for the job address."); return; }
-    setTitle(description.trim().replace(/\\s+/g, " ").slice(0, 120));
+    setTitle(isDrivingRequest ? "Driving trip" : description.trim().replace(/\\s+/g, " ").slice(0, 120));
     setReviewingRequest(true);
   };
 
@@ -1573,7 +1573,7 @@ export function ProviderJobScreen(p: Props) {
       setError("You already have an active service request. Continue with your existing service instead.");
       return;
     }
-    if (description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
+    if (!isDrivingRequest && description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
     if (category.trim().length < 2) { setError("Choose a skill from the suggestions or use Add skill before publishing."); return; }
     if (isDrivingRequest && (!pickupAddress.trim() || !pickupCoordinates || !destinationAddress.trim() || !destinationCoordinates)) { setError("Choose both a pickup address and a destination from the Google Maps suggestions."); return; }
     if (!isDrivingRequest && deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null || !location.trim())) { setError("Choose a job location with a readable address. Use your current location or search for the job address."); return; }
@@ -1586,7 +1586,7 @@ export function ProviderJobScreen(p: Props) {
       }>("/marketplace/requests", {
         method: "POST",
         body: JSON.stringify({
-          title: (description.trim().replace(/\\s+/g, " ").slice(0, 120) || displaySkillName(category)), skillCategory: category.trim(), description: description.trim(), ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+          title: isDrivingRequest ? "Driving trip" : (description.trim().replace(/\\s+/g, " ").slice(0, 120) || displaySkillName(category)), skillCategory: category.trim(), description: description.trim(), ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
           ...(isDrivingRequest ? { location: destinationAddress, latitude: destinationCoordinates?.latitude, longitude: destinationCoordinates?.longitude, pickupLocation: pickupAddress, pickupLatitude: pickupCoordinates?.latitude, pickupLongitude: pickupCoordinates?.longitude, destinationLocation: destinationAddress, destinationLatitude: destinationCoordinates?.latitude, destinationLongitude: destinationCoordinates?.longitude, searchRadiusKm } : deliveryMode !== "REMOTE" && location.trim() ? { location: location.trim() } : {}),
           ...(!isDrivingRequest && deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? { latitude: requestLatitude, longitude: requestLongitude, searchRadiusKm } : {}), deliveryMode: isDrivingRequest ? "ONSITE" : deliveryMode,
           ...(requestImageAssets.length ? { imageAssetIds: requestImageAssets.map((asset) => asset.id) } : {}),
@@ -2276,8 +2276,8 @@ export function ProviderJobScreen(p: Props) {
         <Text style={s.helper}>Search the skill catalogue and select a matching service from the dropdown.</Text>
         {category ? <Text style={s.selectedSkill}>Selected: {displaySkillName(category)}</Text> : null}
 
-        <Text style={s.label}>Describe the work</Text>
-        <TextInput value={description} onChangeText={setDescription} maxLength={5000} placeholder="e.g. Repair a leaking kitchen tap" multiline style={[s.input, s.multiline]} />
+        <Text style={s.label}>{isDrivingRequest ? "Driver special note (optional)" : "Describe the work"}</Text>
+        <TextInput value={description} onChangeText={setDescription} maxLength={5000} placeholder={isDrivingRequest ? "Add any important instructions for the Driver (optional)" : "e.g. Repair a leaking kitchen tap"} multiline style={[s.input, s.multiline]} />
 
         <Text style={s.label}>Related images (optional)</Text>
         <Text style={s.helper}>Add up to 5 photos to help Providers understand the work. JPEG, PNG or WebP · max 10 MB each.</Text>
@@ -2360,7 +2360,7 @@ export function ProviderJobScreen(p: Props) {
             <Pressable onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
           </View>
           <Text style={s.body}>{displaySkillName(category)}</Text>
-          <Text style={s.helper}>{description.trim()}</Text>
+          {description.trim() ? <Text style={s.helper}>{isDrivingRequest ? `Driver special note: ${description.trim()}` : description.trim()}</Text> : isDrivingRequest ? <Text style={s.helper}>No special note added.</Text> : null}
           {requestImageAssets.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>{requestImageAssets.map((asset) => <Image key={asset.id} source={{ uri: asset.uri }} style={{ width: 64, height: 64, borderRadius: 9 }} />)}</View> : null}
         </View>
         <View style={s.offerCard}>
