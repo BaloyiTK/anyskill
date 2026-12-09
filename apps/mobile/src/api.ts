@@ -186,6 +186,7 @@ export type AccountSummary = {
   email: string;
   emailVerified: boolean;
   identityVerification: string;
+  onboardingApprovedAt?: string | null;
   googleLinked: boolean;
   seekerRoleStatus: string;
   providerRoleStatus: string;
