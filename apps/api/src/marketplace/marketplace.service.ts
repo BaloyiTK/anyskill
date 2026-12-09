@@ -488,7 +488,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     if (!profile) return null;
     const approvedSkills = await this.prisma.providerSkill.findMany({
       where: { userId, status: "APPROVED", isPaused: false },
-      select: { category: true, hourlyRate: true },
+      select: { category: true, hourlyRate: true, perKilometreRate: true },
     });
     const activeSkillCategories = approvedSkills.map((skill) => skill.category);
     const [overallGroups, skillGroups] = await Promise.all([
