@@ -19,7 +19,13 @@ export class MarketplaceRoleGuard implements CanActivate {
     if (!role) return true;
 
     const user = context.switchToHttp().getRequest<{ user?: AuthenticatedUser }>().user;
-    const status = role === "SEEKER" ? user?.seekerRoleStatus : user?.providerRoleStatus;
+    if (!user?.onboardingApprovedAt) {
+      throw new ForbiddenException({
+        code: "ONBOARDING_APPROVAL_REQUIRED",
+        message: "Complete onboarding approval before accessing marketplace features.",
+      });
+    }
+    const status = role === "SEEKER" ? user.seekerRoleStatus : user.providerRoleStatus;
     if (status !== "ACTIVE") {
       throw new ForbiddenException({
         code: "MARKETPLACE_ROLE_NOT_ACTIVE",
