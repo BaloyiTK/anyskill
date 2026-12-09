@@ -12,7 +12,7 @@ type AccountType = "INDIVIDUAL" | "BUSINESS";
 type MarketplaceRole = "SEEKER" | "PROVIDER";
 type Qualification = { name: string; attachmentUrl: string; attachmentName?: string };
 type SkillPortfolio = { title: string; description: string; links: string[]; imageUrls: string[]; linkTitle?: string; linkUrl?: string; imagePreviews?: string[] };
-type SkillEntry = { category: string; description: string; yearsOfExperience: string; hourlyRate: string; assessmentRequired: boolean; licencesQualifications: Qualification[]; portfolio: SkillPortfolio[] };
+type SkillEntry = { category: string; description: string; yearsOfExperience: string; hourlyRate: string; assessmentRequired: boolean; regulatoryReview?: { reviewRequired: boolean; authority: string; scopeNote: string; evidenceToCheck: string[] }; licencesQualifications: Qualification[]; portfolio: SkillPortfolio[] };
 type Payload = {
   profile: Record<string, string> & { marketplaceRoles?: MarketplaceRole[] };
   skills: SkillEntry[];
@@ -155,7 +155,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       setContactJobTitle(profile.contactJobTitle ?? ""); setContactEmail(profile.contactEmail ?? ""); setContactPhone(profile.contactPhone ?? "");
       setHomeLatitude(home?.homeLatitude == null ? "" : String(home.homeLatitude));
       setHomeLongitude(home?.homeLongitude == null ? "" : String(home.homeLongitude));
-      const restored: SkillEntry[] = Array.isArray(result.skills) ? (result.skills as unknown[]).map((item: any): SkillEntry => ({ category: String(item?.category ?? ""), description: String(item?.description ?? ""), yearsOfExperience: String(item?.yearsOfExperience ?? ""), hourlyRate: String(item?.hourlyRate ?? ""), assessmentRequired: item?.assessmentRequired === false || String(item?.category ?? "").trim().toLocaleLowerCase() === "driving" ? false : true, licencesQualifications: Array.isArray(item?.licencesQualifications) ? item.licencesQualifications.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.attachmentUrl ?? q?.url ?? "") })) : Array.isArray(item?.supportingDocuments) ? item.supportingDocuments.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.url ?? "") })) : [], portfolio: Array.isArray(item?.portfolio) ? item.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: Array.isArray(v?.links) ? v.links.map(String) : [], imageUrls: Array.isArray(v?.imageUrls) ? v.imageUrls.map(String) : [], linkTitle: String(v?.linkTitle ?? ""), linkUrl: String(v?.linkUrl ?? "") })) : [] })) : [];
+      const restored: SkillEntry[] = Array.isArray(result.skills) ? (result.skills as unknown[]).map((item: any): SkillEntry => ({ category: String(item?.category ?? ""), description: String(item?.description ?? ""), yearsOfExperience: String(item?.yearsOfExperience ?? ""), hourlyRate: String(item?.hourlyRate ?? ""), assessmentRequired: item?.assessmentRequired === false || String(item?.category ?? "").trim().toLocaleLowerCase() === "driving" ? false : true, regulatoryReview: item?.regulatoryReview && typeof item.regulatoryReview === "object" ? item.regulatoryReview : undefined, licencesQualifications: Array.isArray(item?.licencesQualifications) ? item.licencesQualifications.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.attachmentUrl ?? q?.url ?? "") })) : Array.isArray(item?.supportingDocuments) ? item.supportingDocuments.map((q: any) => ({ name: String(q?.name ?? ""), attachmentUrl: String(q?.url ?? "") })) : [], portfolio: Array.isArray(item?.portfolio) ? item.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: Array.isArray(v?.links) ? v.links.map(String) : [], imageUrls: Array.isArray(v?.imageUrls) ? v.imageUrls.map(String) : [], linkTitle: String(v?.linkTitle ?? ""), linkUrl: String(v?.linkUrl ?? "") })) : [] })) : [];
       if (Array.isArray(result.portfolio) && result.portfolio.length) {
         const legacyPortfolio = result.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: [], imageUrls: [] }));
         const firstRestoredSkill = restored[0];
@@ -837,6 +837,14 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               </View>)}
               <Action label="＋ Add qualification" onPress={() => updateSkill({ licencesQualifications: [...skill.licencesQualifications, { name: "", attachmentUrl: "" }] })} disabled={busy}/>
             </View>
+            {skill.regulatoryReview?.reviewRequired ? <View style={st.card}>
+              <Text style={st.sectionHeading}>Regulatory verification may apply</Text>
+              <Text style={st.help}>{skill.regulatoryReview.authority}</Text>
+              <Text style={st.help}>{skill.regulatoryReview.scopeNote}</Text>
+              <Text style={st.label}>Evidence the reviewer may need to verify</Text>
+              {skill.regulatoryReview.evidenceToCheck.map((item, index) => <Text key={`regulatory-${index}`} style={st.regulatoryEvidence}>• {item}</Text>)}
+              <Text style={st.help}>Attach the relevant licences and qualifications above. Your skill remains unavailable until AnySkill has reviewed and approved it.</Text>
+            </View> : null}
             <View style={st.card}>
               <Text style={st.sectionHeading}>Your portfolio</Text>
               <Text style={st.help}>Add a link to your work and upload images as optional examples.</Text>
@@ -977,6 +985,7 @@ const st = StyleSheet.create({
   searchGlyph: { color: colors.muted, fontSize: 23, marginRight: 9 },
   searchFieldInput: { flex: 1, minHeight: 50, color: colors.ink, fontSize: 14 },
   assessmentSetting: { borderWidth: 1, borderColor: "#DCE5EF", borderRadius: 12, padding: 12, marginBottom: 15, backgroundColor: "#F8FAFC" },
+  regulatoryEvidence: { color: colors.ink, fontSize: 12, lineHeight: 18, marginBottom: 5 },
   assessmentSettingTitle: { color: colors.ink, fontSize: 12, fontWeight: "900" },
   assessmentSettingHint: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 4 },
   experienceOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 },
