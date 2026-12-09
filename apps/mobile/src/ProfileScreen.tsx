@@ -4,7 +4,8 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressa
 import { PayFastCheckout } from "./PayFastCheckout";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest } from "./api";
-import { getInitialProviderLocation } from "./provider-location";\nimport { DatePickerField } from "./DatePickerField";
+import { getInitialProviderLocation } from "./provider-location";
+import { DatePickerField } from "./DatePickerField";
 
 type Mode = "seeker" | "provider";
 type ProfileSkill = {
