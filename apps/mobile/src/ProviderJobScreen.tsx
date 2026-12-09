@@ -1041,7 +1041,7 @@ export function ProviderJobScreen(p: Props) {
         finalAmountDue: null,
         review: null,
         seekerReview: null,
-        estimatedTotal: null,
+        estimatedTotal: selectedSkillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? Number((Number(selectedRequest?.tripDistanceKm ?? 0) * Number(selectedOffer?.perKilometreRateAtOffer ?? 0)).toFixed(2)) : null,
         estimatedHours: null,
         estimateNotes: null,
         hourlyRate: selectedOffer?.hourlyRateAtOffer == null ? null : Number(selectedOffer.hourlyRateAtOffer),
