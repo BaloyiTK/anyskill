@@ -47,7 +47,12 @@ export class OnboardingService {
       if (!skill || typeof skill !== "object" || Array.isArray(skill)) throw new BadRequestException("Each skill must be an object.");
       const item = skill as Record<string, unknown>;
       if (typeof item.category !== "string" || item.category.trim().length < 2 || item.category.length > 100) throw new BadRequestException("Each skill needs a valid category.");
-      if (item.hourlyRate !== undefined && item.hourlyRate !== null && item.hourlyRate !== "") {
+      const isDrivingSkill = String(item.category).trim().toLocaleLowerCase("en-ZA") === "driving";
+      if (isDrivingSkill && item.perKilometreRate !== undefined && item.perKilometreRate !== null && item.perKilometreRate !== "") {
+        const rate = Number(item.perKilometreRate);
+        if (!Number.isFinite(rate) || rate <= 0 || rate > 1000000 || !/^\\d+(\\.\\d{1,2})?$/.test(String(item.perKilometreRate))) throw new BadRequestException("Each Driving skill needs a valid rate per kilometre greater than R0, with up to two decimal places.");
+      }
+      if (!isDrivingSkill && item.hourlyRate !== undefined && item.hourlyRate !== null && item.hourlyRate !== "") {
         const rate = Number(item.hourlyRate);
         if (!Number.isFinite(rate) || rate <= 0 || rate > 1000000 || !/^\d+(\.\d{1,2})?$/.test(String(item.hourlyRate))) throw new BadRequestException("Each skill needs a valid hourly rate greater than R0, with up to two decimal places.");
       }
@@ -128,7 +133,7 @@ export class OnboardingService {
       this.prisma.providerRoleApplication.findUnique({ where: { userId }, select: { status: true } }),
       this.prisma.providerSkill.findMany({
         where: { userId },
-        select: { category: true, hourlyRate: true, assessmentRequired: true, assessmentFee: true, details: true, status: true, isPaused: true, decisionReason: true, submittedAt: true, reviewedAt: true },
+        select: { category: true, hourlyRate: true, perKilometreRate: true, assessmentRequired: true, assessmentFee: true, details: true, status: true, isPaused: true, decisionReason: true, submittedAt: true, reviewedAt: true },
         orderBy: [{ category: "asc" }],
       }),
       this.prisma.user.findUnique({ where: { id: userId }, select: { onboardingApprovedAt: true, initialMode: true } }),
@@ -149,7 +154,7 @@ export class OnboardingService {
         ? skill.details as Record<string, unknown>
         : {};
       const category = typeof details.category === "string" && details.category.trim() ? details.category : skill.category;
-      return { ...details, category, hourlyRate: details.hourlyRate ?? (skill.hourlyRate == null ? "" : String(skill.hourlyRate)), assessmentRequired: isJobAssessmentRequired(category), assessmentFee: "0", regulatoryReview: providerRequested ? getSkillRegulatoryReview(category, details) : noRegulatoryReview };
+      return { ...details, category, hourlyRate: details.hourlyRate ?? (skill.hourlyRate == null ? "" : String(skill.hourlyRate)), perKilometreRate: details.perKilometreRate ?? (skill.perKilometreRate == null ? "" : String(skill.perKilometreRate)), assessmentRequired: isJobAssessmentRequired(category), assessmentFee: "0", regulatoryReview: providerRequested ? getSkillRegulatoryReview(category, details) : noRegulatoryReview };
     });
     const persistedSkillByCategory = new Map(providerSkills.map((skill) => [skill.category.trim().toLocaleLowerCase("en-ZA"), skill]));
     const draftCategories = new Set(draftSkills.map((skill: any) => String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA")).filter(Boolean));
@@ -157,7 +162,7 @@ export class OnboardingService {
       ...draftSkills.map((skill: any) => {
         const saved = persistedSkillByCategory.get(String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA"));
         const category = String(skill?.category ?? "").trim();
-        return { ...skill, hourlyRate: skill?.hourlyRate ?? (saved?.hourlyRate == null ? "" : String(saved.hourlyRate)), assessmentRequired: isJobAssessmentRequired(category), assessmentFee: "0", regulatoryReview: providerRequested ? getSkillRegulatoryReview(category, skill) : noRegulatoryReview };
+        return { ...skill, hourlyRate: skill?.hourlyRate ?? (saved?.hourlyRate == null ? "" : String(saved.hourlyRate)), perKilometreRate: skill?.perKilometreRate ?? (saved?.perKilometreRate == null ? "" : String(saved.perKilometreRate)), assessmentRequired: isJobAssessmentRequired(category), assessmentFee: "0", regulatoryReview: providerRequested ? getSkillRegulatoryReview(category, skill) : noRegulatoryReview };
       }),
       ...restoredProviderSkills.filter((skill) => !draftCategories.has(String(skill.category ?? "").trim().toLocaleLowerCase("en-ZA"))),
     ];
@@ -214,6 +219,7 @@ export class OnboardingService {
           const update: Prisma.ProviderSkillUpdateManyMutationInput = {
             ...(typeof skill.isPaused === "boolean" ? { isPaused: skill.isPaused } : {}),
             ...(skill.hourlyRate !== undefined ? { hourlyRate: skill.hourlyRate === null || skill.hourlyRate === "" ? null : new Prisma.Decimal(String(skill.hourlyRate)) } : {}),
+            ...(skill.perKilometreRate !== undefined ? { perKilometreRate: skill.perKilometreRate === null || skill.perKilometreRate === "" ? null : new Prisma.Decimal(String(skill.perKilometreRate)) } : {}),
             assessmentRequired: isJobAssessmentRequired(category),
             assessmentFee: new Prisma.Decimal(0),
           };
@@ -323,10 +329,12 @@ export class OnboardingService {
       }
     }
     if (wantsProvider && skillDetails.some((skill) => {
-      const rate = Number(skill.hourlyRate);
-      return !Number.isFinite(rate) || rate <= 0 || rate > 1000000 || !/^\d+(\.\d{1,2})?$/.test(String(skill.hourlyRate ?? ""));
+      const driving = String(skill.category ?? "").trim().toLocaleLowerCase("en-ZA") === "driving";
+      const value = driving ? skill.perKilometreRate : skill.hourlyRate;
+      const rate = Number(value);
+      return !Number.isFinite(rate) || rate <= 0 || rate > 1000000 || !/^\\d+(\\.\\d{1,2})?$/.test(String(value ?? ""));
     })) {
-      throw new BadRequestException("Set a valid hourly rate for every skill before submitting your Provider application.");
+      throw new BadRequestException("Set a valid rate for every Provider skill before submitting your application.");
     }
     await this.prisma.$transaction(async (tx) => {
       // Atomically claim the first submission so concurrent submit calls
@@ -377,26 +385,31 @@ export class OnboardingService {
             where: { userId_category: { userId, category } },
             select: { status: true, details: true },
           });
-          const hourlyRate = skill.hourlyRate === undefined || skill.hourlyRate === null || skill.hourlyRate === ""
+          const isDrivingSkill = category === "driving";
+          const hourlyRate = isDrivingSkill || skill.hourlyRate === undefined || skill.hourlyRate === null || skill.hourlyRate === ""
             ? null
             : new Prisma.Decimal(String(skill.hourlyRate));
+          const perKilometreRate = isDrivingSkill && skill.perKilometreRate !== undefined && skill.perKilometreRate !== null && skill.perKilometreRate !== ""
+            ? new Prisma.Decimal(String(skill.perKilometreRate)) : null;
           const reviewDetails = JSON.parse(JSON.stringify(skill)) as Record<string, unknown>;
           delete reviewDetails.isPaused;
           delete reviewDetails.hourlyRate;
+          delete reviewDetails.perKilometreRate;
           delete reviewDetails.assessmentRequired;
           delete reviewDetails.assessmentFee;
           delete reviewDetails.regulatoryReview;
           if (!existingSkill) {
             await tx.providerSkill.create({
-              data: { userId, category, hourlyRate, assessmentRequired: isJobAssessmentRequired(category), assessmentFee: new Prisma.Decimal(0), details: reviewDetails as Prisma.InputJsonValue },
+              data: { userId, category, hourlyRate, perKilometreRate, assessmentRequired: isJobAssessmentRequired(category), assessmentFee: new Prisma.Decimal(0), details: reviewDetails as Prisma.InputJsonValue },
             });
             submittedSkillCategories.push(category);
             continue;
           }
-          await tx.providerSkill.update({ where: { userId_category: { userId, category } }, data: { hourlyRate, assessmentRequired: isJobAssessmentRequired(category), assessmentFee: new Prisma.Decimal(0) } });
+          await tx.providerSkill.update({ where: { userId_category: { userId, category } }, data: { hourlyRate, perKilometreRate, assessmentRequired: isJobAssessmentRequired(category), assessmentFee: new Prisma.Decimal(0) } });
           const existingReviewDetails = JSON.parse(JSON.stringify(existingSkill.details ?? {})) as Record<string, unknown>;
           delete existingReviewDetails.isPaused;
           delete existingReviewDetails.hourlyRate;
+          delete existingReviewDetails.perKilometreRate;
           delete existingReviewDetails.assessmentRequired;
           delete existingReviewDetails.assessmentFee;
           delete existingReviewDetails.regulatoryReview;
@@ -417,7 +430,7 @@ export class OnboardingService {
           } else if (existingSkill.status === "PENDING") {
             await tx.providerSkill.update({
               where: { userId_category: { userId, category } },
-              data: { details: reviewDetails as Prisma.InputJsonValue, hourlyRate, submittedAt, assessmentRequired: isJobAssessmentRequired(category), assessmentFee: new Prisma.Decimal(0) },
+              data: { details: reviewDetails as Prisma.InputJsonValue, hourlyRate, perKilometreRate, submittedAt, assessmentRequired: isJobAssessmentRequired(category), assessmentFee: new Prisma.Decimal(0) },
             });
           }
         }
