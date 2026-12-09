@@ -212,6 +212,7 @@ test("profile management merges legacy submitted skills with draft details witho
       findUnique: async () => ({ profile: {}, skills: [{ category: "Plumbing", description: "Updated draft" }], portfolio: [] }),
     },
     providerRoleApplication: { findUnique: async () => null },
+    user: { findUnique: async () => ({ onboardingApprovedAt: null }) },
     providerSkill: {
       findMany: async () => [
         { category: "plumbing", hourlyRate: 260, details: { category: "Plumbing", description: "Old submitted detail" }, status: "APPROVED", decisionReason: null, submittedAt: null, reviewedAt: null },
