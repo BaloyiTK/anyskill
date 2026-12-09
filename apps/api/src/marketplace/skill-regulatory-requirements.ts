@@ -11,7 +11,7 @@ const REQUIREMENTS: Array<{ match: string[]; value: SkillRegulatoryReview }> = [
     value: {
       reviewRequired: true,
       authority: "Department of Transport / Provincial Regulatory Entity",
-      scopeNote: "Confirm the actual service type. Passenger transport for reward/e-hailing requires the applicable driver permit and a valid operating licence for the vehicle. Delivery and other driving work have different vehicle- and goods-class requirements. AnySkill platform registration is a separate platform-level obligation.",
+      scopeNote: "Confirm the actual service type. Passenger transport for reward/e-hailing requires the applicable driver permit and a valid operating licence for the vehicle. Delivery and other driving work have different vehicle- and goods-class requirements. AnySkill must separately register its app and platform with the NPTR; passenger/e-hailing dispatch stays disabled until that registration is confirmed.",
       evidenceToCheck: ["Relevant driving licence", "PrDP where required for the vehicle/service class", "Vehicle operating licence for passenger/e-hailing services", "Vehicle documents and required safety equipment where applicable"],
     },
   },
