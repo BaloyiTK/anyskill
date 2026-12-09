@@ -3,23 +3,23 @@ import assert from "node:assert/strict";
 import { OnboardingService } from "../dist/onboarding/onboarding.service.js";
 import { getSkillRegulatoryReview, hasExpiredRegulatoryEvidence, hasExpiredSkillEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired } from "../dist/marketplace/skill-regulatory-requirements.js";
 
-function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMarketplaceMode = null, seekerRoleStatus = "NOT_REQUESTED", providerRoleStatus = "PENDING", skillExists = true, assessmentRequired = true, skillCategory = "electrician", staffMembers = [{ userId: "reviewer-1" }] } = {}) {
+function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMarketplaceMode = null, seekerRoleStatus = "NOT_REQUESTED", providerRoleStatus = "PENDING", skillExists = true, assessmentRequired = true, skillCategory = "electrician", initialMode = "PROVIDER", marketplaceRoles = ["PROVIDER"], hourlyRate = "250", staffMembers = [{ userId: "reviewer-1" }] } = {}) {
   const events = [];
   let savedRoleUpdate = null;
   const user = {
     email: "member@example.com",
-    initialMode: "PROVIDER",
+    initialMode,
   };
   const draft = {
     profile: {
       accountType: "INDIVIDUAL",
-      marketplaceRoles: ["PROVIDER"],
+      marketplaceRoles,
       firstName: "Sam",
       lastName: "Example",
       phoneDialCode: "+27",
       phone: "821234567",
     },
-    skills: [{ category: skillCategory, hourlyRate: "250", assessmentRequired, ...(skillCategory === "Driving" ? { drivingServiceType: "OTHER", vehicleMake: "Toyota", vehicleModel: "Corolla", vehicleYear: "2018", vehicleRegistration: "ABC123GP", licencesQualifications: [{ name: "Driving licence", attachmentUrl: "asset-id" }] } : {}), portfolio: [{ title: "Completed installation" }] }],
+    skills: [{ category: skillCategory, hourlyRate, assessmentRequired, ...(skillCategory === "Driving" ? { drivingServiceType: "OTHER", vehicleMake: "Toyota", vehicleModel: "Corolla", vehicleYear: "2018", vehicleRegistration: "ABC123GP", licencesQualifications: [{ name: "Driving licence", attachmentUrl: "asset-id" }] } : {}), portfolio: [{ title: "Completed installation" }] }],
     portfolio: [],
     submittedAt: alreadySubmittedAt,
   };
@@ -115,6 +115,22 @@ test("profile skill updates accept the required zero assessment fee", () => {
   assert.doesNotThrow(() => service.validatePayload({
     skills: [{ category: "Plumbing", hourlyRate: "250", assessmentRequired: true, assessmentFee: "0" }],
   }));
+});
+
+test("Seeker-only onboarding also submits a skill for administrator approval without requiring an hourly rate", async () => {
+  const { service, events } = makeService({
+    initialMode: "SEEKER",
+    marketplaceRoles: ["SEEKER"],
+    hourlyRate: "",
+    skillExists: false,
+    seekerRoleStatus: "ACTIVE",
+    providerRoleStatus: "NOT_REQUESTED",
+  });
+  await service.submit("seeker-1");
+  const created = events.find((event) => Array.isArray(event) && event[0] === "skill-created");
+  assert.ok(created, "a Seeker skill must enter the same administrator review queue");
+  assert.equal(created[1].hourlyRate, null);
+  assert.equal(created[1].category, "electrician");
 });
 
 test("new Provider skills preserve their assessment setting and have no separate fee", async () => {
