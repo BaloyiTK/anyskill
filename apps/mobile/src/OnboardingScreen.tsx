@@ -8,7 +8,8 @@ type AddressSuggestion = { placeId: string; label: string };
 type PlaceAddressDetails = { placeId: string; label: string; street: string; houseNumber: string; suburb: string; city: string; province: string; country: string; postcode: string; latitude: number; longitude: number };
 import { ActivityIndicator, Alert, Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
-import { VEHICLE_CATALOGUE } from "./vehicle-catalogue";\nimport { DatePickerField } from "./DatePickerField";
+import { VEHICLE_CATALOGUE } from "./vehicle-catalogue";
+import { DatePickerField } from "./DatePickerField";
 
 type Section = "Profile" | "Verification" | "Skills" | "Portfolio" | "Submit";
 type AccountType = "INDIVIDUAL" | "BUSINESS";
