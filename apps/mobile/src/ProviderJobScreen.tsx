@@ -6,7 +6,6 @@ import * as ImagePicker from "expo-image-picker";
 import { File, UploadType } from "expo-file-system";
 import * as Location from "expo-location";
 import { resolveJobLocationLabel } from "./job-location-geocoding";
-import { MapPinPicker } from "./MapPinPicker";
 import { Alert, AppState, Linking, Platform } from "react-native";
 import {
   ActivityIndicator, Image, type ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
@@ -2587,17 +2586,6 @@ export function ProviderJobScreen(p: Props) {
 
             </> : null}
             <View style={{ padding: 13 }}>
-              {destinationReady && Boolean(job.providerEnRouteAt) && !job.seekerArrivalConfirmedAt ? <>
-                <View style={{ borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#E3EBE6" }}>
-                  <MapPinPicker latitude={job.request.latitude!} longitude={job.request.longitude!} selectedLatitude={job.request.latitude} selectedLongitude={job.request.longitude} onSelect={() => undefined} readOnly {...(providerRoute?.requestId === job.request.id ? { routeCoordinates: providerRoute.coordinates } : {})} liveLatitude={providerRoute?.requestId === job.request.id ? providerRoute.origin.latitude : null} liveLongitude={providerRoute?.requestId === job.request.id ? providerRoute.origin.longitude : null} />
-                </View>
-                <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 13, marginTop: 11, marginBottom: 2 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#176B55" }} /><Text style={{ color: "#53665C", fontSize: 10, fontWeight: "700" }}>Driving route</Text></View>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#1684E8" }} /><Text style={{ color: "#53665C", fontSize: 10, fontWeight: "700" }}>Your live location</Text></View>
-                </View>
-                <Text style={{ color: "#718078", fontSize: 11, lineHeight: 16, marginTop: 5 }}>{providerRouteLoading ? "Updating route…" : providerRoute?.requestId === job.request.id ? "Live location shared while travelling." : "Route unavailable."}</Text>
-              </> : job.seekerArrivalConfirmedAt && job.status !== "COMPLETED" ? null : job.request.deliveryMode === "REMOTE" ? <View style={{ backgroundColor: "#F1F6F3", borderRadius: 16, padding: 15 }}><Text style={{ color: "#176B55", fontSize: 13, fontWeight: "900" }}>No travel required</Text></View> : !job.providerEnRouteAt ? null : <View style={{ backgroundColor: "#FFF6E8", borderRadius: 16, padding: 15 }}><Text style={{ color: "#8A5A12", fontSize: 12, fontWeight: "800" }}>Route unavailable</Text><Text style={{ color: "#78551A", fontSize: 11, lineHeight: 17, marginTop: 4 }}>We could not display directions for this service location.</Text></View>}
-
               {destinationReady && job.providerEnRouteAt && !job.providerArrivedAt ? <View style={{ flexDirection: "row", gap: 9, marginTop: 15 }}>
                 <Pressable onPress={() => void openProviderNavigation(job.request.id, job.request.latitude!, job.request.longitude!)} disabled={jobActionBusy} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#176B55", borderRadius: 15, minHeight: 52, alignItems: "center", justifyContent: "center", opacity: jobActionBusy ? 0.55 : 1, flexDirection: "row", gap: 7 }}><Text style={{ color: "#176B55", fontSize: 16 }}>↗</Text><Text style={{ color: "#176B55", fontWeight: "900", fontSize: 13 }}>Navigate</Text></Pressable>
                 <Pressable onPress={() => void markProviderArrived(job.request.id)} disabled={jobActionBusy} style={{ flex: 1, backgroundColor: "#176B55", borderRadius: 15, minHeight: 52, alignItems: "center", justifyContent: "center", opacity: jobActionBusy ? 0.55 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 13 }}>{jobActionBusy ? "Updating…" : "I've Arrived"}</Text></Pressable>
