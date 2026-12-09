@@ -2432,6 +2432,12 @@ export function ProviderJobScreen(p: Props) {
                   </View>
                   <Text style={{ color: "#15251E", fontWeight: "800", marginTop: 16 }}>★ {rating?.overallIsRated ? rating.overall.toFixed(1) : "New Provider"} · {rating?.overallReviewCount ?? 0} reviews</Text>
                   <View style={{ backgroundColor: "#F4F7F5", borderRadius: 14, padding: 14, marginTop: 15 }}><Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900" }}>PROVIDER MESSAGE</Text><Text style={{ color: "#24352D", fontSize: 14, lineHeight: 21, marginTop: 8 }}>{activeOffer.message || "I am available to assist with your request."}</Text></View>
+                  {isDrivingOffer ? <View style={{ backgroundColor: "#F4F7F5", borderRadius: 13, padding: 13, marginTop: 12 }}>
+                    <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900" }}>PICKUP</Text>
+                    <Text style={{ color: "#24352D", fontSize: 12, fontWeight: "800", marginTop: 4 }}>{activeOfferRequest?.pickupLocation || "Pickup unavailable"}</Text>
+                    <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900", marginTop: 10 }}>DESTINATION</Text>
+                    <Text style={{ color: "#24352D", fontSize: 12, fontWeight: "800", marginTop: 4 }}>{activeOfferRequest?.destinationLocation || activeOfferRequest?.location || "Destination unavailable"}</Text>
+                  </View> : null}
                   <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 12 }}>
                     {[["SKILL", matchingRequest.skillCategory], ["EXPERIENCE", profile?.experience || "Not provided"], ["DISTANCE", profile?.distanceKm == null ? "Not available" : `${profile.distanceKm.toFixed(1)} km away`], ["AVAILABILITY", profile?.isAvailable ? "Available now" : "Currently unavailable"]].map(([label,value]) => <View key={label} style={{ width: "50%", paddingVertical: 10 }}><Text style={{ color: "#829087", fontSize: 9, fontWeight: "900" }}>{label}</Text><Text style={{ color: "#24352D", fontSize: 14, fontWeight: "800", marginTop: 5 }}>{value}</Text></View>)}
                   </View>
