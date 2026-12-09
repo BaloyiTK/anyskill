@@ -178,12 +178,12 @@ export function ProviderJobScreen(p: Props) {
     );
     return buildSeekerJourney(active);
   });
-  const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string;hourlyRateAtOffer?:string|number|null}|null>(() => {
+  const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string;hourlyRateAtOffer?:string|number|null;perKilometreRateAtOffer?:string|number|null}|null>(() => {
     const request = p.initialProviderRequests?.find((item) => item.id === p.pendingOfferRequestId);
     const response = request?.myResponse;
     return request && response ? { requestId: request.id, title: request.title, skillCategory: request.skillCategory,
       seekerName: [request.seeker?.firstName, request.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker",
-      responseId: response.id, status: response.status, hourlyRateAtOffer: response.hourlyRateAtOffer ?? null } : null;
+      responseId: response.id, status: response.status, hourlyRateAtOffer: response.hourlyRateAtOffer ?? null, perKilometreRateAtOffer: response.perKilometreRateAtOffer ?? null } : null;
   });
   const [pendingDotCount, setPendingDotCount] = useState(1);
   const [providerOfferResolution, setProviderOfferResolution] = useState<"DECLINED" | "CANCELLED" | "SELECTED" | null>(null);
@@ -953,12 +953,12 @@ export function ProviderJobScreen(p: Props) {
     if (!p.verified) { p.onIdentityRequired(request.id); return; }
     setBusy(true); setError(""); setNotice("");
     try {
-      const response = await apiRequest<{id:string;status:string;hourlyRateAtOffer?:string|number|null}>(`/marketplace/requests/${request.id}/accept`, {
+      const response = await apiRequest<{id:string;status:string;hourlyRateAtOffer?:string|number|null;perKilometreRateAtOffer?:string|number|null}>(`/marketplace/requests/${request.id}/accept`, {
         method: "POST",
       }, true);
       const seekerName = [request.seeker?.firstName, request.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker";
       setProviderSelectionWatch({ requestId: request.id, responseId: response.id });
-      setProviderOfferReview({ requestId: request.id, title: request.title, skillCategory: request.skillCategory, seekerName, responseId: response.id, status: response.status, hourlyRateAtOffer: response.hourlyRateAtOffer ?? request.myResponse?.hourlyRateAtOffer ?? null });
+      setProviderOfferReview({ requestId: request.id, title: request.title, skillCategory: request.skillCategory, seekerName, responseId: response.id, status: response.status, hourlyRateAtOffer: response.hourlyRateAtOffer ?? request.myResponse?.hourlyRateAtOffer ?? null, perKilometreRateAtOffer: response.perKilometreRateAtOffer ?? request.myResponse?.perKilometreRateAtOffer ?? null });
       setNotice("");
       await loadRequests();
     } catch (e) {
@@ -2508,14 +2508,21 @@ export function ProviderJobScreen(p: Props) {
                 <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>SERVICE</Text>
                 <Text style={{ color: "#15251E", fontSize: 19, lineHeight: 25, fontWeight: "900", marginTop: 6 }}>{providerOfferReview?.skillCategory || "Skill unavailable"}</Text>
                 <View style={{ height: 1, backgroundColor: "#E6ECE8", marginVertical: 14 }} />
-                <View style={{ backgroundColor: "#F1F7F3", borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12 }}>
+                {providerOfferReview?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? <View style={{ backgroundColor: "#F1F7F3", borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12 }}>
+                  <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>YOUR DRIVING RATE</Text>
+                  <Text style={{ color: "#145B46", fontSize: 23, lineHeight: 29, fontWeight: "900", marginTop: 4 }}>R {Number(providerOfferReview?.perKilometreRateAtOffer ?? providerOfferRequest?.myResponse?.perKilometreRateAtOffer ?? 0).toFixed(2)} / km</Text>
+                  <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", marginTop: 12 }}>GOOGLE MAPS TRIP DISTANCE</Text>
+                  <Text style={{ color: "#15251E", fontSize: 17, fontWeight: "900", marginTop: 4 }}>{Number(providerOfferRequest?.tripDistanceKm ?? 0).toFixed(2)} km</Text>
+                  <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", marginTop: 12 }}>CALCULATED TRIP FARE</Text>
+                  <Text style={{ color: "#145B46", fontSize: 22, fontWeight: "900", marginTop: 4 }}>R {(Number(providerOfferReview?.perKilometreRateAtOffer ?? providerOfferRequest?.myResponse?.perKilometreRateAtOffer ?? 0) * Number(providerOfferRequest?.tripDistanceKm ?? 0)).toFixed(2)}</Text>
+                </View> : <View style={{ backgroundColor: "#F1F7F3", borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12 }}>
                   <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>YOUR QUOTED HOURLY RATE</Text>
                   <Text style={{ color: "#145B46", fontSize: 23, lineHeight: 29, fontWeight: "900", marginTop: 4 }}>
                     {(providerOfferReview?.hourlyRateAtOffer ?? providerOfferRequest?.myResponse?.hourlyRateAtOffer) != null
                       ? `R ${Number(providerOfferReview?.hourlyRateAtOffer ?? providerOfferRequest?.myResponse?.hourlyRateAtOffer).toFixed(2)}/hr`
                       : "Rate unavailable"}
                   </Text>
-                </View>
+                </View>}
               </View>
 
               <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 12 }}>
