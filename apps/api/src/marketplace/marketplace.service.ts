@@ -693,6 +693,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         select: {
           id: true, seekerId: true, title: true, skillCategory: true, description: true,
           imageUrls: true, requestImages: { where: { status: "READY" }, select: { id: true, originalName: true, contentType: true, sizeBytes: true } }, location: true, latitude: true, longitude: true,
+          pickupLocation: true, pickupLatitude: true, pickupLongitude: true, destinationLocation: true, destinationLatitude: true, destinationLongitude: true, tripDistanceKm: true,
           deliveryMode: true, preferredStartAt: true, instructions: true,
           status: true, createdAt: true,
           seeker: {
@@ -703,7 +704,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           },
           providerResponses: {
             where: { providerId },
-            select: { id: true, status: true, createdAt: true, hourlyRateAtOffer: true },
+            select: { id: true, status: true, createdAt: true, hourlyRateAtOffer: true, perKilometreRateAtOffer: true },
           },
           matches: {
             where: { providerId },
