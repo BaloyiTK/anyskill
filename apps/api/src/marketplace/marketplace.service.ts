@@ -2352,9 +2352,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
   async decideAdditionalHours(seekerId: string, requestId: string, adjustmentId: string, input: DecideAdditionalHoursDto) {
     return this.prisma.$transaction(async (tx) => {
-      const job = await tx.jobEngagement.findUnique({ where: { requestId } });
+      const job = await tx.jobEngagement.findUnique({ where: { requestId }, include: { request: { select: { skillCategory: true } } } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.seekerId || job.seekerId !== seekerId) throw new ForbiddenException("Only the Skill Seeker can decide additional hours.");
+      if (normalise(job.request.skillCategory) === "driving") throw new ConflictException("Driving trips use the agreed route fare. Additional hourly charges are not available.");
       if (job.status !== "IN_PROGRESS" || !job.workPausedAt || job.workSegmentStartedAt) throw new ConflictException("The job must remain paused while the additional-hours decision is pending.");
       const adjustment = await tx.jobCostAdjustment.findFirst({ where: { id: adjustmentId, engagementId: job.id, status: "PENDING" } });
       if (!adjustment) throw new NotFoundException("Pending additional-hours request not found.");
