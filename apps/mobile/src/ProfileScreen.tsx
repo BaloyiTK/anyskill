@@ -188,7 +188,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const closeSkillDrawer = () => { if (savingSkills) return; setSkillDrawerVisible(false); setSkillError(""); setSkillMessage(""); };
   const reviewForSkill = (category: string) => profile?.skillReviewStatuses?.find((item) => item.category.trim().toLowerCase() === category.trim().toLowerCase());
   const qualificationExpiryMessage = (skill: ProfileSkill, expiryDate?: string) => {
-    if (!skill.regulatoryReview?.reviewRequired || !expiryDate || !/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)) return null;
+    if (!expiryDate || !/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)) return null;
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     const days = Math.round((Date.parse(`${expiryDate}T00:00:00.000Z`) - Date.parse(`${today}T00:00:00.000Z`)) / 86_400_000);
     if (days < 0) return "Expired — upload a valid replacement and submit it for approval before this skill can receive new requests.";
