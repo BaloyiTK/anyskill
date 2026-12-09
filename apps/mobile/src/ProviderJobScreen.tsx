@@ -1564,8 +1564,8 @@ export function ProviderJobScreen(p: Props) {
         method: "POST",
         body: JSON.stringify({
           title: (description.trim().replace(/\\s+/g, " ").slice(0, 120) || displaySkillName(category)), skillCategory: category.trim(), description: description.trim(), ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
-          ...(deliveryMode !== "REMOTE" && location.trim() ? { location: location.trim() } : {}),
-          ...(deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? { latitude: requestLatitude, longitude: requestLongitude, searchRadiusKm } : {}), deliveryMode,
+          ...(isDrivingRequest ? { pickupLocation: pickupAddress, pickupLatitude: pickupCoordinates?.latitude, pickupLongitude: pickupCoordinates?.longitude, destinationLocation: destinationAddress, destinationLatitude: destinationCoordinates?.latitude, destinationLongitude: destinationCoordinates?.longitude, searchRadiusKm } : deliveryMode !== "REMOTE" && location.trim() ? { location: location.trim() } : {}),
+          ...(!isDrivingRequest && deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? { latitude: requestLatitude, longitude: requestLongitude, searchRadiusKm } : {}), deliveryMode: isDrivingRequest ? "ONSITE" : deliveryMode,
           ...(requestImageAssets.length ? { imageAssetIds: requestImageAssets.map((asset) => asset.id) } : {}),
         }),
       }, true);
@@ -1574,7 +1574,7 @@ export function ProviderJobScreen(p: Props) {
         id: published.id, title: published.title, skillCategory: published.skillCategory,
         location: published.location, deliveryMode, createdAt: published.matchingStartedAt, notified: published.matching?.notified ?? 0, wave: published.matching?.wave ?? 1, exhausted: published.matching?.exhausted ?? false,
       });
-      setTitle(""); setCategory(""); setSkillQuery(""); setDescription(""); setInstructions(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setSearchRadiusKm(10); setRequestImageAssets([]);
+      setTitle(""); setCategory(""); setSkillQuery(""); setDescription(""); setInstructions(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setPickupSearch(""); setDestinationSearch(""); setPickupAddress(""); setPickupCoordinates(null); setDestinationAddress(""); setDestinationCoordinates(null); setPickupSuggestions([]); setDestinationSuggestions([]); setSearchRadiusKm(10); setRequestImageAssets([]);
       await loadMyRequests();
       setNotice("Your service request has been published.");
     } catch (e) {
@@ -2263,24 +2263,40 @@ export function ProviderJobScreen(p: Props) {
         </View>
         {requestImageAssets.length < 5 ? <Secondary label={uploadingRequestImages ? "Uploading images..." : "＋ Add related images"} onPress={() => void pickRequestImages()} disabled={uploadingRequestImages || busy} /> : <Text style={s.helper}>Maximum of 5 images added.</Text>}
 
-        <Text style={s.label}>Where is the service needed?</Text>
-        <Text style={s.helper}>Your current location is selected automatically. Change it if the job is somewhere else.</Text>
-        <View style={[s.offerCard, { padding: 14 }]}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text style={s.offerTitle}>Your job location</Text>
-            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "800" }}> {locationBusy ? "LOCATING..." : requestLatitude != null ? "LOCATION SELECTED" : "LOCATION NEEDED"}</Text>
+        {isDrivingRequest ? <View style={{ marginTop: 12 }}>
+          <Text style={s.label}>Pickup address</Text>
+          <Text style={s.helper}>Where should the Driver collect you or the item?</Text>
+          <TextInput value={pickupSearch} onChangeText={(value) => { setPickupSearch(value); setPickupCoordinates(null); setPickupAddress(""); }} placeholder="Start typing the pickup address" style={s.input}/>
+          {pickupSuggestions.length ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 10, marginTop: 4, overflow: "hidden" }}>
+            {pickupSuggestions.map((item) => <Pressable key={item.placeId} onPress={() => void selectTripAddress(item.placeId, "pickup")} style={{ padding: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}><Text style={s.body}>{item.label}</Text></Pressable>)}
+          </View> : null}
+          {pickupAddress ? <Text style={s.selectedSkill}>✓ {pickupAddress}</Text> : null}
+          <Text style={[s.label, { marginTop: 18 }]}>Destination address</Text>
+          <Text style={s.helper}>Where is the trip ending?</Text>
+          <TextInput value={destinationSearch} onChangeText={(value) => { setDestinationSearch(value); setDestinationCoordinates(null); setDestinationAddress(""); }} placeholder="Start typing the destination address" style={s.input}/>
+          {destinationSuggestions.length ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 10, marginTop: 4, overflow: "hidden" }}>
+            {destinationSuggestions.map((item) => <Pressable key={item.placeId} onPress={() => void selectTripAddress(item.placeId, "destination")} style={{ padding: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}><Text style={s.body}>{item.label}</Text></Pressable>)}
+          </View> : null}
+          {destinationAddress ? <Text style={s.selectedSkill}>✓ {destinationAddress}</Text> : null}
+          <Text style={s.helper}>Google Maps calculates the driving distance between these selected addresses.</Text>
+        </View> : <>
+          <Text style={s.label}>Where is the service needed?</Text>
+          <Text style={s.helper}>Your current location is selected automatically. Change it if the job is somewhere else.</Text>
+          <View style={[s.offerCard, { padding: 14 }]}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <Text style={s.offerTitle}>Your job location</Text>
+              <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "800" }}>{locationBusy ? "LOCATING..." : requestLatitude != null ? "LOCATION SELECTED" : "LOCATION NEEDED"}</Text>
+            </View>
+            <Text style={[s.body, { marginTop: 7 }]}>{location || (locationBusy ? "Finding your current location..." : "Current location unavailable")}</Text>
+            <Secondary label={editingLocation ? "Cancel" : "Change location"} onPress={() => { setEditingLocation((value) => !value); setAddressSearch(""); }} />
+            {editingLocation ? <>
+              <TextInput value={addressSearch} onChangeText={setAddressSearch} maxLength={300} placeholder="Search another address or suburb" style={[s.input, { marginTop: 10 }]} />
+              <Primary label={locationBusy ? "Searching..." : "Use this address"} onPress={() => void searchJobAddress()} disabled={locationBusy || !addressSearch.trim()} />
+              <Secondary label="Use my current location" onPress={() => { setEditingLocation(false); void useCurrentJobLocation(); }} disabled={locationBusy} />
+            </> : null}
+            {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null && editingLocation ? <Secondary label="Use saved Home Location" onPress={useSavedHomeLocation} /> : null}
           </View>
-          <Text style={[s.body, { marginTop: 7 }]}>{location || (locationBusy ? "Finding your current location..." : "Current location unavailable")}</Text>
-          <Secondary label={editingLocation ? "Cancel" : "Change location"} onPress={() => { setEditingLocation((value) => !value); setAddressSearch(""); }} />
-          {editingLocation ? <>
-            <TextInput value={addressSearch} onChangeText={setAddressSearch} maxLength={300} placeholder="Search another address or suburb" style={[s.input, { marginTop: 10 }]} />
-            <Primary label={locationBusy ? "Searching..." : "Use this address"} onPress={() => void searchJobAddress()} disabled={locationBusy || !addressSearch.trim()} />
-            <Secondary label="Use my current location" onPress={() => { setEditingLocation(false); void useCurrentJobLocation(); }} disabled={locationBusy} />
-          </> : null}
-          {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null && editingLocation ? <Secondary label="Use saved Home Location" onPress={useSavedHomeLocation} /> : null}
-
-        </View>
-
+        </>}
         {deliveryMode !== "REMOTE" ? <>
           <Text style={s.label}>Provider search radius</Text>
           <Text style={s.helper}>Choose how far away Providers may be from the service location.</Text>
@@ -2291,10 +2307,12 @@ export function ProviderJobScreen(p: Props) {
           </View>
         </> : null}
 
+        {!isDrivingRequest ? <>
         <Text style={s.label}>How should the service happen?</Text>
         <View style={s.choiceRow}>
           {(["ONSITE", "REMOTE", "EITHER"] as const).map((value) => <Pressable key={value} onPress={() => setDeliveryMode(value)} style={[s.choice, deliveryMode === value && s.choiceActive]}><Text style={[s.choiceText, deliveryMode === value && s.choiceTextActive]}>{value === "ONSITE" ? "On-site" : value === "REMOTE" ? "Remote" : "Either"}</Text></Pressable>)}
         </View>
+        </> : <Text style={s.helper}>Driving trips are on-site and priced using the selected route distance.</Text>}
         <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 14, marginTop: 14 }}>
           <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>You're in control</Text>
           <Text style={{ color: "#52665B", fontSize: 11, lineHeight: 17, marginTop: 5 }}>Review your request before it is published. Skilled people are only notified after you confirm.</Text>
@@ -2321,7 +2339,7 @@ export function ProviderJobScreen(p: Props) {
             <Text style={s.offerTitle}>Job location</Text>
             <Pressable onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
           </View>
-          <Text style={s.body}>{deliveryMode === "REMOTE" ? "No physical location required" : location || "Location unavailable"}</Text>
+          {isDrivingRequest ? <><Text style={s.body}>Pickup: {pickupAddress || "Not selected"}</Text><Text style={s.body}>Destination: {destinationAddress || "Not selected"}</Text></> : <Text style={s.body}>{deliveryMode === "REMOTE" ? "No physical location required" : location || "Location unavailable"}</Text>}
 
         </View>
         <View style={s.offerCard}>
@@ -2329,7 +2347,7 @@ export function ProviderJobScreen(p: Props) {
             <Text style={s.offerTitle}>Service arrangement</Text>
             <Pressable onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
           </View>
-          <Text style={s.body}>{deliveryMode === "ONSITE" ? "On-site" : deliveryMode === "REMOTE" ? "Remote" : "Either"}</Text>
+          <Text style={s.body}>{isDrivingRequest ? "Driving trip" : deliveryMode === "ONSITE" ? "On-site" : deliveryMode === "REMOTE" ? "Remote" : "Either"}</Text>
           {deliveryMode !== "REMOTE" ? <Text style={s.helper}>Provider search radius: {searchRadiusKm} km</Text> : null}
         </View>
         <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 14, marginTop: 14 }}>
