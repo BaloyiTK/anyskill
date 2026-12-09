@@ -426,8 +426,8 @@ model ProviderLicenceReminder {
   user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   providerSkill     ProviderSkill @relation(fields: [providerSkillId], references: [id], onDelete: Cascade)
 
-  @@unique([providerSkillId, qualificationKey, expiryDate, daysBeforeExpiry])
-  @@index([userId, createdAt])
+  @@unique([providerSkillId, qualificationKey, expiryDate, daysBeforeExpiry], map: "provider_licence_reminders_skill_document_expiry_threshold_key")
+  @@index([userId, createdAt], map: "provider_licence_reminders_user_id_created_at_idx")
   @@map("provider_licence_reminders")
 }
 model AppNotification {
