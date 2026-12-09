@@ -50,7 +50,7 @@ export class OnboardingService {
       const isDrivingSkill = String(item.category).trim().toLocaleLowerCase("en-ZA") === "driving";
       if (isDrivingSkill && item.perKilometreRate !== undefined && item.perKilometreRate !== null && item.perKilometreRate !== "") {
         const rate = Number(item.perKilometreRate);
-        if (!Number.isFinite(rate) || rate <= 0 || rate > 1000000 || !/^\\d+(\\.\\d{1,2})?$/.test(String(item.perKilometreRate))) throw new BadRequestException("Each Driving skill needs a valid rate per kilometre greater than R0, with up to two decimal places.");
+        if (!Number.isFinite(rate) || rate <= 0 || rate > 1000000 || !/^\d+(\.\d{1,2})?$/.test(String(item.perKilometreRate))) throw new BadRequestException("Each Driving skill needs a valid rate per kilometre greater than R0, with up to two decimal places.");
       }
       if (!isDrivingSkill && item.hourlyRate !== undefined && item.hourlyRate !== null && item.hourlyRate !== "") {
         const rate = Number(item.hourlyRate);
@@ -332,7 +332,7 @@ export class OnboardingService {
       const driving = String(skill.category ?? "").trim().toLocaleLowerCase("en-ZA") === "driving";
       const value = driving ? skill.perKilometreRate : skill.hourlyRate;
       const rate = Number(value);
-      return !Number.isFinite(rate) || rate <= 0 || rate > 1000000 || !/^\\d+(\\.\\d{1,2})?$/.test(String(value ?? ""));
+      return !Number.isFinite(rate) || rate <= 0 || rate > 1000000 || !/^\d+(\.\d{1,2})?$/.test(String(value ?? ""));
     })) {
       throw new BadRequestException("Set a valid rate for every Provider skill before submitting your application.");
     }
