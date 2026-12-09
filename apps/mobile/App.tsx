@@ -639,7 +639,11 @@ export default function App() {
     return () => { cancelled = true; subscription.remove(); };
   }, [account?.id]);
 
-  const avatarAssetId = identity?.previewAssetIds?.ID_SELFIE ?? null;
+  // A verification selfie is private review evidence until the complete
+  // onboarding approval gate has passed. Never expose a pending/rejected
+  // applicant's selfie in the shared account avatar.
+  const avatarApproved = Boolean(account?.onboardingApprovedAt) && isIdentityApproved(identity);
+  const avatarAssetId = avatarApproved ? identity?.previewAssetIds?.ID_SELFIE ?? null : null;
   useEffect(() => {
     if (!account || !avatarAssetId) {
       setAvatarImageSource(null);
