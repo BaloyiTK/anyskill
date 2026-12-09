@@ -52,6 +52,30 @@ export class CreateServiceRequestDto {
   @MaxLength(500)
   location?: string;
 
+  @ValidateIf((input: CreateServiceRequestDto) => input.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving")
+  @IsString() @MinLength(5) @MaxLength(500)
+  pickupLocation?: string;
+
+  @ValidateIf((input: CreateServiceRequestDto) => input.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving")
+  @IsNumber({ maxDecimalPlaces: 7 }) @Min(-90) @Max(90)
+  pickupLatitude?: number;
+
+  @ValidateIf((input: CreateServiceRequestDto) => input.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving")
+  @IsNumber({ maxDecimalPlaces: 7 }) @Min(-180) @Max(180)
+  pickupLongitude?: number;
+
+  @ValidateIf((input: CreateServiceRequestDto) => input.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving")
+  @IsString() @MinLength(5) @MaxLength(500)
+  destinationLocation?: string;
+
+  @ValidateIf((input: CreateServiceRequestDto) => input.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving")
+  @IsNumber({ maxDecimalPlaces: 7 }) @Min(-90) @Max(90)
+  destinationLatitude?: number;
+
+  @ValidateIf((input: CreateServiceRequestDto) => input.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving")
+  @IsNumber({ maxDecimalPlaces: 7 }) @Min(-180) @Max(180)
+  destinationLongitude?: number;
+
   @IsIn(["ONSITE", "REMOTE", "EITHER"])
   deliveryMode!: "ONSITE" | "REMOTE" | "EITHER";
 
