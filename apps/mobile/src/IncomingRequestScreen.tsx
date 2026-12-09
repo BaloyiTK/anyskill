@@ -294,7 +294,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               </View>
               {request.description?.trim() ? (
                 <View style={styles.descriptionBlock}>
-                  <Text style={styles.sectionLabel}>WHAT NEEDS TO BE DONE</Text>
+                  <Text style={styles.sectionLabel}>{request.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? "DRIVER SPECIAL NOTE" : "WHAT NEEDS TO BE DONE"}</Text>
                   <Text style={styles.description}>{request.description}</Text>
                 </View>
               ) : null}
