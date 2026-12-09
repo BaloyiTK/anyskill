@@ -3115,6 +3115,12 @@ export function ProviderJobScreen(p: Props) {
             <Primary label={jobActionBusy ? "Submitting rating..." : "Submit rating"} onPress={() => void submitProviderRating(journeyScreen.requestId)} disabled={jobActionBusy} />
           </View> : null}
           {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.completionSubmissions.filter((submission) => submission.status === "PENDING").map((submission) => <View key={submission.id} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2EAE5", borderRadius: 20, padding: 17, marginTop: 14 }}>
+            {journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? <>
+              <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>DESTINATION ARRIVAL</Text>
+              <Text style={{ color: "#172820", fontSize: 19, fontWeight: "900", marginTop: 8 }}>Your Driver has arrived at the destination</Text>
+              <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 19, marginTop: 10 }}>Confirm that you have reached your destination and the trip is complete. This confirmation finalises the trip and records the fare for payment.</Text>
+              <Primary label={jobActionBusy ? "Confirming trip..." : "Confirm Trip Completed"} onPress={() => void reviewCompletion(journeyScreen.requestId, submission.id, true)} disabled={jobActionBusy} />
+            </> : <>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>COMPLETION REVIEW</Text>
             <Text style={{ color: "#172820", fontSize: 19, fontWeight: "900", marginTop: 8 }}>Your Provider says the work is complete</Text>
             <Text style={{ color: "#829087", fontSize: 10, marginTop: 5 }}>Submitted {new Date(submission.submittedAt).toLocaleString()}</Text>
@@ -3126,6 +3132,7 @@ export function ProviderJobScreen(p: Props) {
             <TextInput value={completionReviewNote} onChangeText={setCompletionReviewNote} placeholder="Describe the work that needs correction (at least 10 characters)..." multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 13, padding: 13, minHeight: 84, textAlignVertical: "top", marginTop: 8, color: "#172820", backgroundColor: "#FAFCFA" }} />
             <Primary label={jobActionBusy ? "Processing..." : "Approve completed work"} onPress={() => void reviewCompletion(journeyScreen.requestId, submission.id, true)} disabled={jobActionBusy} />
             <Secondary label="Request corrections" onPress={() => { if (!jobActionBusy && completionReviewNote.trim().length >= 10) void reviewCompletion(journeyScreen.requestId, submission.id, false); }} />
+            </>}
           </View>) : null}
 
           {!journeyScreen?.isCancelled ? (
