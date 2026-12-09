@@ -25,6 +25,8 @@ type Payload = {
     status: "PENDING" | "APPROVED" | "REJECTED";
     decisionReason?: string | null;
     submittedAt?: string | null;
+  onboardingApprovedAt?: string | null;
+  approvedSkillCount?: number;
     reviewedAt?: string | null;
   }>;
   submittedAt?: string | null;
@@ -58,9 +60,8 @@ const colors = { ink: "#0B2545", muted: "#5D6D80", primary: "#0066CC", green: "#
 export function OnboardingScreen(p: { identityStatus: string; initialMode: MarketplaceRole; seekerRoleStatus: string; onBack: () => void; onStartVerification: () => void; onIdentityUpdated?: () => void | Promise<unknown>; onComplete: () => void | Promise<void> }) {
   const [alsoProvider, setAlsoProvider] = useState(false);
   const isProvider = p.initialMode === "PROVIDER" || alsoProvider;
-  const tabs: Section[] = isProvider
-    ? ["Profile", "Verification", "Skills", "Submit"]
-    : ["Profile", "Verification", "Submit"];
+  // Every account type must submit at least one skill for approval.
+  const tabs: Section[] = ["Profile", "Verification", "Skills", "Submit"];
   const [active, setActive] = useState<Section>("Profile");
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
@@ -536,7 +537,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         : identityAttemptFailed
           ? "Your identity submission could not be completed. You can continue setup, but retry identity submission before using protected marketplace actions."
           : "Identity verification can be completed separately. Continue with your profile setup.");
-      setActive(isProvider ? "Skills" : "Submit");
+      setActive("Skills");
       return;
     }
     if (active === "Skills") {
@@ -593,11 +594,11 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const allSkillsApproved = Boolean(data.skillReviewStatuses?.length)
     && data.skillReviewStatuses!.every((skill) => skill.status === "APPROVED");
   const skillsPending = Boolean(data.skillReviewStatuses?.some((skill) => skill.status === "PENDING"));
-  const completionStates = isProvider ? [Boolean(data.sections?.profile), verificationComplete, allSkillsApproved, onboardingSubmitted] : [Boolean(data.sections?.profile), verificationComplete, onboardingSubmitted];
-  const pendingStates = isProvider ? [false, verificationPending, skillsPending, false] : [false, verificationPending, false];
+  const completionStates = [Boolean(data.sections?.profile), verificationComplete, allSkillsApproved, onboardingSubmitted];
+  const pendingStates = [false, verificationPending, skillsPending, false];
   const reviewForSkill = (category: string) => data.skillReviewStatuses?.find((item) => item.category.trim().toLocaleLowerCase("en-ZA") === category.trim().toLocaleLowerCase("en-ZA"));
-  const completedSectionCount = [Boolean(data.sections?.profile), ...(isProvider ? [Boolean(data.sections?.skills)] : [])].filter(Boolean).length;
-  const completionPercentage = Math.round((completedSectionCount / (isProvider ? 2 : 1)) * 100);
+  const completedSectionCount = [Boolean(data.sections?.profile), Boolean(data.sections?.skills)].filter(Boolean).length;
+  const completionPercentage = Math.round((completedSectionCount / 2) * 100);
   const status = (key: "profile" | "skills" | "portfolio") => data.sections?.[key] ? "Complete" : "Not complete";
   const Field = (label: string, value: string, change: (v: string) => void, multiline = false) => (
     <View style={st.field} key={label}><Text style={st.label}>{label}</Text><TextInput value={value} onChangeText={change} multiline={multiline} placeholder={label} placeholderTextColor="#93A099" style={[st.input, multiline && st.multiline]} /></View>
@@ -613,7 +614,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     </View>
     <View style={st.progressWrap}>
       <View style={st.progressMeta}>
-        <View><Text style={st.stepCount}>Step {tabs.indexOf(active) + 1} of {tabs.length}</Text><Text style={st.percent}>{isProvider ? "Profile, Skills & Portfolio" : "Seeker Profile Setup"}</Text></View>
+        <View><Text style={st.stepCount}>Step {tabs.indexOf(active) + 1} of {tabs.length}</Text><Text style={st.percent}>"Profile, Identity & Skill Approval"</Text></View>
         <Text style={st.percentStrong}>{completionPercentage}% complete</Text>
       </View>
       <View style={st.track}><View style={[st.fill, { width: `${completionPercentage}%` }]} /></View>
@@ -727,7 +728,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       </>}
       {active === "Verification" && <>
         <Text style={st.heading}>Identity verification</Text>
-        <Text style={st.help}>Identity verification is a separate review from your profile and skills. Upload the required ID images and take a live selfie when ready. You can continue with profile setup while verification is pending, but protected marketplace actions remain restricted until approval. Skill Seekers cannot create service requests until identity is approved. Providers cannot accept incoming requests until identity is approved, their Provider account is active, and the requested skill is approved.</Text>
+        <Text style={st.help}>Every AnySkill account must receive administrator approval for both identity verification and at least one submitted skill before entering the marketplace. You will remain in onboarding until both approvals are complete. After onboarding approval, identity and skill updates are managed in Profile Settings.</Text>
         <View style={st.card}>
           <Text style={st.label}>Current identity status</Text>
           <Text style={st.statusValue}>{identityStatus.toLowerCase().includes("pending") || ["submitted", "in_review", "under_review"].includes(identityStatus.toLowerCase()) ? "Pending review" : identityStatus.replace(/_/g, " ")}</Text>
@@ -864,9 +865,11 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               <View style={st.searchField}><Text style={st.searchGlyph}>⌕</Text><TextInput value={skill.category} onChangeText={(value) => { const regulatoryReview = regulatoryReviewForCategory(value, skill.drivingServiceType ? { drivingServiceType: skill.drivingServiceType } : undefined); updateSkill({ category: value, assessmentRequired: value.trim().toLocaleLowerCase() === "driving" ? false : skill.category.trim().toLocaleLowerCase() === "driving" ? true : skill.assessmentRequired, ...(regulatoryReview ? { regulatoryReview } : {}) }); setSkillSearch(value); }} placeholder="Search skills, e.g. Electrical" placeholderTextColor="#93A099" style={st.searchFieldInput}/></View>
               {skillSearch.trim() ? <View style={st.optionPanel}>{SKILL_CATALOGUE.filter((name) => name.toLowerCase().includes(skillSearch.toLowerCase()) && !skills.some((item, index) => index !== selectedSkillIndex && item.category.trim().toLowerCase() === name.toLowerCase())).slice(0, 6).map((name) => <Pressable key={name} style={st.option} onPress={() => { const regulatoryReview = regulatoryReviewForCategory(name, skill.drivingServiceType ? { drivingServiceType: skill.drivingServiceType } : undefined); updateSkill({ category: name, assessmentRequired: name.toLocaleLowerCase() === "driving" ? false : skill.category.trim().toLocaleLowerCase() === "driving" ? true : skill.assessmentRequired, ...(regulatoryReview ? { regulatoryReview } : {}) }); setSkillSearch(""); }}><Text style={st.optionText}>{name}</Text></Pressable>)}<Text style={st.optionHint}>Not listed? Keep your own skill name.</Text></View> : null}
               {Field("Skill overview / description", skill.description, (value) => updateSkill({ description: value }), true)}
-              <Text style={st.label}>Hourly rate (ZAR)</Text>
-              <TextInput value={skill.hourlyRate} onChangeText={(value) => updateSkill({ hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" placeholderTextColor="#93A099" style={st.searchFieldInput}/>
-              <Text style={st.help}>Set the hourly rate for this skill. You can change it later under Profile → My Skills.</Text>
+              {isProvider ? <>
+                <Text style={st.label}>Hourly rate (ZAR)</Text>
+                <TextInput value={skill.hourlyRate} onChangeText={(value) => updateSkill({ hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" placeholderTextColor="#93A099" style={st.searchFieldInput}/>
+                <Text style={st.help}>Set the hourly rate for this skill. You can change it later under Profile → My Skills.</Text>
+              </> : null}
               <Text style={st.label}>Job assessment</Text>
               <View style={st.assessmentSetting}>
                 <Text style={st.assessmentSettingTitle}>{skill.category.trim().toLocaleLowerCase() === "driving" ? "Not required" : "Required before work begins"}</Text>
@@ -931,7 +934,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         <View style={st.card}>
           <Text style={st.status}>Profile: {status("profile")}</Text>
           <Text style={st.status}>Identity: {identityApproved ? "Verified" : verificationPending ? "Pending review — service access remains locked until identity approval and account activation" : identityStatus.replace(/_/g, " ") + " — service access remains locked until identity approval and account activation"}</Text>
-          {isProvider ? <Text style={st.status}>Skill reviews: {allSkillsApproved ? "All submitted skills approved" : (skillsPending ? "One or more skills pending review" : data.skillReviewStatuses?.some((skill) => skill.status === "REJECTED") ? "Changes requested on one or more skills" : status("skills")) + " — incoming requests require the requested skill to be approved and the Provider account to be active"}</Text> : null}
+          <Text style={st.status}>Skill approval: {allSkillsApproved ? "At least one submitted skill has been approved" : (skillsPending ? "One or more skills pending review" : data.skillReviewStatuses?.some((skill) => skill.status === "REJECTED") ? "Changes requested on one or more skills" : status("skills")) + " — at least one skill must be approved before onboarding can be completed"}</Text>
         </View>
 
       </>}
