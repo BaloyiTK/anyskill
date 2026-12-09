@@ -154,6 +154,7 @@ model User {
   emailVerifiedAt          DateTime?                   @map("email_verified_at")
   identityVerification     IdentityVerificationStatus  @default(NOT_STARTED) @map("identity_verification_status")
   identityVerifiedAt       DateTime?                   @map("identity_verified_at")
+  onboardingApprovedAt     DateTime?                   @map("onboarding_approved_at")
   createdAt                DateTime                    @default(now()) @map("created_at")
   updatedAt                DateTime                    @updatedAt @map("updated_at")
   deletedAt                DateTime?                   @map("deleted_at")
