@@ -166,7 +166,8 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const identityVerified = ["verified", "approved"].includes(identityValue.toLowerCase());
   const skills = profile?.skills ?? [];
   const skillNames = skills.map((skill) => skill.category?.trim()).filter((value): value is string => Boolean(value));
-  const portfolioCount = skills.reduce((total, skill) => total + (skill.portfolio?.length ?? 0), 0);
+  const portfolioSkills = skills.filter((skill) => skill.category.trim().toLocaleLowerCase() !== "driving");
+  const portfolioCount = portfolioSkills.reduce((total, skill) => total + (skill.portfolio?.length ?? 0), 0);
   const approvedSkillCount = (profile?.skillReviewStatuses ?? []).filter((item) => item.status === "APPROVED").length;
   const pendingSkillCount = (profile?.skillReviewStatuses ?? []).filter((item) => item.status === "PENDING" || item.status === "UNDER_REVIEW").length;
   const rejectedSkillCount = (profile?.skillReviewStatuses ?? []).filter((item) => item.status === "REJECTED").length;
@@ -355,17 +356,17 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     { id: "personal", title: "Personal information", summary: personName || email, detail: [personName, profile?.profile?.phone, location].filter(Boolean).join("\n") || "Your personal details will appear here once saved." },
     { id: "identity", title: "Identity verification", summary: identityVerified ? "Verified" : statusLabel(identityValue), detail: identityVerified ? "Your identity verification has been approved." : "Complete or check your identity verification to unlock protected marketplace actions." },
     ...(mode === "provider" ? [
-      { id: "skills", title: "Skills & Portfolio", summary: `${skillNames.length} skills · ${approvedSkillCount} approved · ${pendingSkillCount} pending · ${rejectedSkillCount} rejected`, detail: skillNames.length ? skills.map((skill) => {
+      { id: "skills", title: "Skills & Pricing", summary: `${skillNames.length} skills · ${approvedSkillCount} approved · ${pendingSkillCount} pending · ${rejectedSkillCount} rejected`, detail: skillNames.length ? skills.map((skill) => {
         const review = profile?.skillReviewStatuses?.find((item) => item.category.trim().toLowerCase() === skill.category.trim().toLowerCase());
         const parts = [`${skill.category} — ${statusLabel(review?.status ?? "NOT_SUBMITTED")}`];
         if (skill.category.trim().toLocaleLowerCase() === "driving" && skill.perKilometreRate != null && String(skill.perKilometreRate).trim()) parts.push(`Rate: R${skill.perKilometreRate}/km`);
         else if (skill.hourlyRate != null && String(skill.hourlyRate).trim()) parts.push(`Rate: R${skill.hourlyRate}/hour`);
-        parts.push("Assessment required · no additional fee");
+        if (skill.category.trim().toLocaleLowerCase() !== "driving") parts.push("Assessment required · no additional fee");
         if (skill.yearsOfExperience) parts.push(`Experience: ${skill.yearsOfExperience}`);
         if (skill.description) parts.push(skill.description);
         if (review?.decisionReason) parts.push(`Review feedback: ${review.decisionReason}`);
         return parts.join("\n");
-      }).join("\n\n") + `\n\n${portfolioCount} portfolio entries` : "No skills have been added yet. Add your skills and supporting details here." },
+      }).join("\n\n") + (portfolioSkills.length ? `\n\n${portfolioCount} portfolio entries` : "") : "No skills have been added yet. Add your skills and supporting details here." },
       { id: "areas", title: "Service areas", summary: provider?.serviceAreas?.length ? provider.serviceAreas.join(", ") : location || "Not configured", detail: provider?.serviceAreas?.length ? provider.serviceAreas.join("\n") : "Your service locations will appear here when configured." },
       { id: "availability", title: "Availability", summary: provider?.isAvailable ? "Online" : "Offline", detail: provider?.isAvailable ? "You are currently available to receive matching service requests." : "You are currently offline and will not receive new matching requests." },
     ] : [
