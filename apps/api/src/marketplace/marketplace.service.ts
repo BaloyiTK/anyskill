@@ -41,6 +41,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   private worker: ReturnType<typeof setInterval> | undefined;
   private workerRunning = false;
   private lastLicenceEligibilitySweepAt = 0;
+  private lastLicenceReminderSweepAt = 0;
   private readonly publicServiceAreaCache = new Map<string, Promise<string | null>>();
 
   constructor(
@@ -344,13 +345,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const skillCategories = requestedSkillCategories
       .map((category) => approvedCategoryMap.get(category))
       .filter((category): category is string => Boolean(category));
-    if (input.isAvailable && skillCategories.length === 0) {
-      throw new ForbiddenException("At least one approved skill with current required licences is needed before you can go online.");
-    }
     const serviceAreas = [...new Set(input.serviceAreas.map(normalise).filter(Boolean))];
     const deliveryModes = [...new Set(input.deliveryModes)];
     if (input.isAvailable && skillCategories.length === 0) {
-      throw new ConflictException("Add at least one approved, active skill category before becoming available.");
+      throw new ConflictException("At least one approved, active skill with current required licences is needed before you can go online.");
     }
     if (input.isAvailable && skillCategories.some((category) => {
       const skill = approvedSkillsForProfile.find((item) => normalise(item.category) === normalise(category));
@@ -528,6 +526,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     });
     return {
       ...profile,
+      isAvailable: profile.isAvailable && activeSkillCategories.length > 0,
       skillCategories: activeSkillCategories,
       skillRates: approvedSkills.map((skill) => ({ category: skill.category, hourlyRate: skill.hourlyRate, perKilometreRate: skill.perKilometreRate })),
       ratings: {
@@ -2610,7 +2609,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       });
       await this.expandExpiredWaves();
       await this.retryExhaustedRequests();
-      await this.dispatchLicenceExpiryReminders();
+      if (Date.now() - this.lastLicenceReminderSweepAt >= 60 * 60_000) {
+        await this.dispatchLicenceExpiryReminders();
+        this.lastLicenceReminderSweepAt = Date.now();
+      }
       if (Date.now() - this.lastLicenceEligibilitySweepAt >= 5 * 60_000) {
         await this.reconcileExpiredProviderSkills();
         this.lastLicenceEligibilitySweepAt = Date.now();

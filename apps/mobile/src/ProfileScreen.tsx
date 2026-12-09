@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import * as ImagePicker from "expo-image-picker";
+import { File, UploadType } from "expo-file-system";
 import { ContentLoader } from "./ContentLoader";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { PayFastCheckout } from "./PayFastCheckout";
@@ -189,9 +191,9 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     if (!skill.regulatoryReview?.reviewRequired || !expiryDate || !/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)) return null;
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     const days = Math.round((Date.parse(`${expiryDate}T00:00:00.000Z`) - Date.parse(`${today}T00:00:00.000Z`)) / 86_400_000);
-    if (days < 0) return "Expired — this skill cannot receive new requests until a valid replacement is approved.";
-    if (days === 0) return "Expires today. Renew it before it expires.";
-    if (days <= 30) return `Expires in ${days} days. Renew it before expiry.`;
+    if (days < 0) return "Expired — upload a valid replacement and submit it for approval before this skill can receive new requests.";
+    if (days === 0) return "Expires today. Upload the renewal and submit it for approval.";
+    if (days <= 30) return `Expires in ${days} days. Upload the renewal and submit it for approval.`;
     return null;
   };
   const updateSkill = (index: number, patch: Partial<ProfileSkill>) => setSkillDraft((current) => current.map((skill, itemIndex) => itemIndex === index ? { ...skill, ...patch } : skill));
@@ -247,7 +249,38 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     );
   };
   const updateQualification = (skillIndex: number, qualificationIndex: number, patch: Partial<{ name: string; attachmentUrl: string; attachmentName?: string; expiryDate?: string }>) => setSkillDraft((current) => current.map((skill, index) => index !== skillIndex ? skill : { ...skill, licencesQualifications: (skill.licencesQualifications ?? []).map((item, qIndex) => qIndex === qualificationIndex ? { ...item, ...patch } : item) }));
-  const updatePortfolio = (skillIndex: number, portfolioIndex: number, patch: Partial<{ title: string; description: string; links?: string[]; imageUrls?: string[]; linkTitle?: string; linkUrl?: string }>) => setSkillDraft((current) => current.map((skill, index) => index !== skillIndex ? skill : { ...skill, portfolio: (skill.portfolio ?? []).map((item, pIndex) => pIndex === portfolioIndex ? { ...item, ...patch } : item) }));
+  const uploadQualification = async (skillIndex: number, qualificationIndex: number) => {
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9 });
+      if (picked.canceled || !picked.assets[0]) return;
+      const asset = picked.assets[0];
+      const file = new File(asset.uri);
+      const fileName = asset.fileName ?? file.name ?? "qualification-image.jpg";
+      const extension = fileName.split(".").pop()?.toLowerCase();
+      const extensionMime: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+      const contentType = [file.type, asset.mimeType, extensionMime[extension ?? ""]]
+        .map((value) => value?.toLowerCase().split(";")[0]?.trim())
+        .find((value) => value && ["image/jpeg", "image/png", "image/webp"].includes(value));
+      if (!contentType || !Number.isFinite(file.size) || file.size < 1) throw new Error("Choose a valid JPEG, PNG or WebP image.");
+      if (file.size > 10 * 1024 * 1024) throw new Error("The selected image must be 10 MB or smaller.");
+      setSavingSkills(true); setSkillError(""); setSkillMessage("");
+      const reservation = await apiRequest<{ assetId: string; cloudName: string; apiKey: string; timestamp: number; signature: string; publicId: string; assetFolder: string }>("/identity-verification/uploads", {
+        method: "POST", body: JSON.stringify({ fileName, contentType, sizeBytes: file.size, purpose: "PROVIDER_QUALIFICATION" }),
+      }, true);
+      if (!reservation.cloudName || !reservation.signature || !reservation.apiKey) throw new Error("Secure upload is not configured. Please contact support.");
+      const upload = await file.upload(`https://api.cloudinary.com/v1_1/${reservation.cloudName}/image/upload`, {
+        httpMethod: "POST", uploadType: UploadType.MULTIPART, fieldName: "file", mimeType: contentType,
+        parameters: { api_key: reservation.apiKey, timestamp: String(reservation.timestamp), signature: reservation.signature, public_id: reservation.publicId, folder: reservation.assetFolder, type: "authenticated", overwrite: "false", unique_filename: "false", use_filename: "false" },
+      });
+      if (upload.status < 200 || upload.status >= 300) throw new Error("The document upload was rejected. Please try again.");
+      await apiRequest("/identity-verification/uploads/confirm", { method: "POST", body: JSON.stringify({ assetId: reservation.assetId }) }, true);
+      updateQualification(skillIndex, qualificationIndex, { attachmentUrl: reservation.assetId, attachmentName: fileName });
+      setSkillMessage("Supporting document uploaded securely. Submit the updated skill for approval.");
+    } catch (e) {
+      setSkillError(e instanceof Error ? e.message : "Could not upload this document.");
+    } finally { setSavingSkills(false); }
+  };
+  const updatePortfolio = (skillIndex: number, portfolioIndex: number, patch: Partial<{ title: string; description: string; links?: string[]; imageUrls?: string[]; linkTitle?: string; linkUrl?: string }>) setSkillDraft((current) => current.map((skill, index) => index !== skillIndex ? skill : { ...skill, portfolio: (skill.portfolio ?? []).map((item, pIndex) => pIndex === portfolioIndex ? { ...item, ...patch } : item) }));
   const addSkill = (category: string) => {
     const normalized = category.trim();
     if (!normalized || skillDraft.length >= 5 || skillDraft.some((skill) => skill.category?.trim().toLowerCase() === normalized.toLowerCase())) return;
@@ -674,7 +707,8 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                 {(skill.licencesQualifications ?? []).length ? (skill.licencesQualifications ?? []).map((qualification, qIndex) => <View key={qIndex} style={styles.nestedEditor}>
                   {isReadOnly ? <><Text style={styles.drawerReadValue}>{qualification.name || "Qualification"}</Text><Text style={styles.drawerReadMuted}>{qualification.attachmentName || qualification.attachmentUrl || "No document attached"}</Text>{qualification.expiryDate ? <Text style={styles.drawerReadMuted}>Expires: {qualification.expiryDate}</Text> : null}{qualificationExpiryMessage(skill, qualification.expiryDate) ? <Text style={[styles.drawerReadMuted, { color: "#B33B3B" }]}>{qualificationExpiryMessage(skill, qualification.expiryDate)}</Text> : null}</> : <>
                     <TextInput value={qualification.name} onChangeText={(value) => updateQualification(selectedSkillIndex, qIndex, { name: value })} placeholder="Qualification or licence name" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>
-                    <TextInput value={qualification.attachmentUrl} onChangeText={(value) => updateQualification(selectedSkillIndex, qIndex, { attachmentUrl: value })} placeholder="Document URL / attachment reference" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>
+                    <Pressable disabled={savingSkills} onPress={() => void uploadQualification(selectedSkillIndex, qIndex)} style={[styles.detailAction, savingSkills && styles.skillDisabled]}><Text style={styles.detailActionText}>{qualification.attachmentUrl ? "Replace supporting document" : "Attach supporting document"}</Text></Pressable>
+                    <Text style={styles.drawerReadMuted}>{qualification.attachmentName ?? (qualification.attachmentUrl ? "Uploaded securely" : "No document attached")}</Text>
                      <Text style={styles.fieldLabel}>Expiry date (if applicable)</Text>
                      <DatePickerField value={qualification.expiryDate ?? ""} onChange={(value) => updateQualification(selectedSkillIndex, qIndex, { expiryDate: value })} />
                      {qualificationExpiryMessage(skill, qualification.expiryDate) ? <Text style={[styles.drawerReadMuted, { color: "#B33B3B" }]}>{qualificationExpiryMessage(skill, qualification.expiryDate)}</Text> : null}
