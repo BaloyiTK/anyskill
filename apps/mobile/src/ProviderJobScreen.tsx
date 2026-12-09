@@ -2716,14 +2716,18 @@ export function ProviderJobScreen(p: Props) {
               {job.estimateDecisionNote ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>Seeker feedback: {job.estimateDecisionNote}</Text> : null}
             </View> : null}
             {job.request.instructions ? <Text style={{ color: "#53645A", fontSize: 12, lineHeight: 18, marginTop: 9 }}>Instructions: {job.request.instructions}</Text> : null}
-            <View style={{ borderTopWidth: 1, borderTopColor: "#E8EEE9", marginTop: 13, paddingTop: 12 }}>
+            {isDrivingJob ? <View style={{ borderTopWidth: 1, borderTopColor: "#E8EEE9", marginTop: 13, paddingTop: 12 }}>
+              <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900", letterSpacing: 1 }}>AGREED TRIP FARE</Text>
+              <Text style={{ color: "#176B55", fontSize: 25, fontWeight: "900", letterSpacing: -0.5, marginTop: 3 }}>R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text>
+              <Text style={{ color: "#66756D", fontSize: 11, marginTop: 4 }}>{Number(job.tripDistanceKm ?? job.request.tripDistanceKm ?? 0).toFixed(2)} km × R {Number(job.perKilometreRate ?? 0).toFixed(2)} / km</Text>
+            </View> : <View style={{ borderTopWidth: 1, borderTopColor: "#E8EEE9", marginTop: 13, paddingTop: 12 }}>
               <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900", letterSpacing: 1 }}>AGREED RATE</Text>
               <View style={{ flexDirection: "row", alignItems: "baseline", marginTop: 3 }}>
                 <Text style={{ color: "#176B55", fontSize: 23, fontWeight: "900", letterSpacing: -0.5 }}>R {Number(job.hourlyRate).toFixed(2)}</Text>
                 <Text style={{ color: "#66756D", fontSize: 11, marginLeft: 5 }}>/ hour</Text>
               </View>
               <Text style={{ color: "#66756D", fontSize: 10, marginTop: 3 }}>No assessment or call-out fee</Text>
-            </View>
+            </View>}
             {job.status === "IN_PROGRESS" ? <>
               <View style={{ backgroundColor: "#F2F7F3", borderRadius: 12, padding: 12, marginTop: 13 }}>
                 <Text style={{ color: "#68786E", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>WORK TIMER</Text>
