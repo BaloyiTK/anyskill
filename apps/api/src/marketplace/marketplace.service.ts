@@ -746,7 +746,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         seeker: {
           firstName,
           lastName,
-          profilePhotoAssetId: request.seekerId ? seekerSelfieAssetIds.get(request.seekerId) ?? null : null,
+          profilePhotoAssetId: seeker?.identityVerification === "VERIFIED" && request.seekerId
+            ? seekerSelfieAssetIds.get(request.seekerId) ?? null
+            : null,
           identityVerified: seeker?.identityVerification === "VERIFIED",
           rating: (() => {
             const group = seekerRatingGroups.find((item) => item.seekerId === request.seekerId);
