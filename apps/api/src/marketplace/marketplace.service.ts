@@ -1098,7 +1098,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         },
       });
       if (!job || job.providerId !== providerId || !job.seekerId) throw new NotFoundException("This selected service could not be found.");
-      const drivingTrip = normalise(job.request.skillCategory) === "driving";
+      const drivingTrip = normalise(job.request?.skillCategory ?? "") === "driving";
       const activeJourneyStatus = drivingTrip ? "ESTIMATE_APPROVED" : "ASSESSMENT_PENDING";
       const journeyLatitude = drivingTrip ? job.request.pickupLatitude : job.request.latitude;
       const journeyLongitude = drivingTrip ? job.request.pickupLongitude : job.request.longitude;
@@ -1136,7 +1136,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         },
       });
       if (!job || job.providerId !== providerId || !job.seekerId) throw new NotFoundException("This selected service could not be found.");
-      const isDrivingTrip = normalise(job.request.skillCategory) === "driving";
+      const isDrivingTrip = normalise(job.request?.skillCategory ?? "") === "driving";
       const activeJourneyStatus = isDrivingTrip ? "ESTIMATE_APPROVED" : "ASSESSMENT_PENDING";
       const isRemote = job.request.deliveryMode === "REMOTE";
       if (job.status !== activeJourneyStatus || (!isRemote && !job.providerEnRouteAt)) {
@@ -1178,7 +1178,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (!job || job.seekerId !== seekerId || !job.providerId) {
         throw new NotFoundException("This selected service could not be found.");
       }
-      const isDrivingTrip = normalise(job.request.skillCategory) === "driving";
+      const isDrivingTrip = normalise(job.request?.skillCategory ?? "") === "driving";
       const activeJourneyStatus = isDrivingTrip ? "ESTIMATE_APPROVED" : "ASSESSMENT_PENDING";
       if (job.status !== activeJourneyStatus || !job.providerArrivedAt) {
         throw new ConflictException(job.request.deliveryMode === "REMOTE"
@@ -1592,7 +1592,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       select: { providerId: true, status: true, request: { select: { skillCategory: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true, deliveryMode: true } } },
     });
     if (!job || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can view this service route.");
-    const drivingRequest = normalise(job.request.skillCategory) === "driving";
+    const drivingRequest = normalise(job.request?.skillCategory ?? "") === "driving";
     const destinationLatitude = drivingRequest ? job.request.pickupLatitude : job.request.latitude;
     const destinationLongitude = drivingRequest ? job.request.pickupLongitude : job.request.longitude;
     if (job.request.deliveryMode === "REMOTE" || destinationLatitude == null || destinationLongitude == null) {
@@ -2207,7 +2207,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const job = await tx.jobEngagement.findUnique({ where: { requestId }, include: { request: { select: { skillCategory: true } } } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.providerId || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can submit this estimate.");
-      if (normalise(job.request.skillCategory) === "driving") throw new ConflictException("The Driving trip fare has already been agreed and cannot be replaced by an hourly estimate.");
+      if (normalise(job.request?.skillCategory ?? "") === "driving") throw new ConflictException("The Driving trip fare has already been agreed and cannot be replaced by an hourly estimate.");
       if (job.assessmentRequired === false) throw new ConflictException("This service has a fixed price and does not accept a later estimate.");
       if (!["ASSESSMENT_PENDING", "ESTIMATE_REJECTED"].includes(job.status)) throw new ConflictException("An estimate cannot be submitted at this stage.");
       if (job.status === "ASSESSMENT_PENDING" && !job.assessmentCompletedAt) throw new ConflictException("Complete the assessment before submitting the final estimate.");
@@ -2256,7 +2256,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const job = await tx.jobEngagement.findUnique({ where: { requestId }, include: { request: { select: { skillCategory: true } } } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.providerId || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can start this job.");
-      const drivingTrip = normalise(job.request.skillCategory) === "driving";
+      const drivingTrip = normalise(job.request?.skillCategory ?? "") === "driving";
       if (drivingTrip && (!job.providerArrivedAt || !job.seekerArrivalConfirmedAt)) {
         throw new ConflictException("The Driver must arrive at the pickup address and receive the Seeker’s confirmation before starting the trip.");
       }
@@ -2329,7 +2329,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.providerId || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can request extra hours.");
       if (job.status !== "IN_PROGRESS") throw new ConflictException("Extra hours can only be requested while work is in progress.");
-      if (normalise(job.request.skillCategory) === "driving") throw new ConflictException("Driving trips use the agreed route fare. Additional hourly charges are not available.");
+      if (normalise(job.request?.skillCategory ?? "") === "driving") throw new ConflictException("Driving trips use the agreed route fare. Additional hourly charges are not available.");
       if (job.assessmentRequired === false) throw new ConflictException("This hourly service has a fixed billable limit. Additional hours cannot be requested or charged.");
       if (!job.workSegmentStartedAt || job.workPausedAt) throw new ConflictException("Additional hours can only be requested while the work timer is running.");
       // Claim the active timer state before creating the request so a concurrent break cannot
@@ -2356,7 +2356,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const job = await tx.jobEngagement.findUnique({ where: { requestId }, include: { request: { select: { skillCategory: true } } } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.seekerId || job.seekerId !== seekerId) throw new ForbiddenException("Only the Skill Seeker can decide additional hours.");
-      if (normalise(job.request.skillCategory) === "driving") throw new ConflictException("Driving trips use the agreed route fare. Additional hourly charges are not available.");
+      if (normalise(job.request?.skillCategory ?? "") === "driving") throw new ConflictException("Driving trips use the agreed route fare. Additional hourly charges are not available.");
       if (job.status !== "IN_PROGRESS" || !job.workPausedAt || job.workSegmentStartedAt) throw new ConflictException("The job must remain paused while the additional-hours decision is pending.");
       const adjustment = await tx.jobCostAdjustment.findFirst({ where: { id: adjustmentId, engagementId: job.id, status: "PENDING" } });
       if (!adjustment) throw new NotFoundException("Pending additional-hours request not found.");
