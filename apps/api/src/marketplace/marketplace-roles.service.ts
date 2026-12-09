@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { IdentityVerificationStatus, MarketplaceRoleStatus, ProviderApplicationStatus, RegistrationMode, StaffRole, VerificationCaseStatus } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
+import { getSkillRegulatoryReview } from "./skill-regulatory-requirements";
 import { MediaService } from "./media.service";
 
 export type StaffMemberUpdate = { role?: StaffRole; isActive?: boolean };
@@ -369,20 +370,24 @@ export class MarketplaceRolesService {
           return [assetId, null] as const;
         }
       })));
-      return { ...skill, providerEvidence };
+      return { ...skill, regulatoryReview: getSkillRegulatoryReview(skill.category), providerEvidence };
     }));
   }
 
-  async decideSkill(reviewerId: string, skillId: string, decision: "APPROVED" | "REJECTED", reason: string) {
+  async decideSkill(reviewerId: string, skillId: string, decision: "APPROVED" | "REJECTED", reason: string, regulatoryVerified = false) {
     const trimmedReason = reason.trim();
     if (decision === "REJECTED" && trimmedReason.length < 5) {
       throw new ConflictException("A rejection reason of at least 5 characters is required.");
     }
     const skill = await this.prisma.providerSkill.findUnique({ where: { id: skillId },
-      select: { id: true, userId: true, status: true, user: { select: { identityVerification: true, providerRoleStatus: true, seekerRoleStatus: true, activeMarketplaceMode: true } } } });
+      select: { id: true, userId: true, category: true, status: true, user: { select: { identityVerification: true, providerRoleStatus: true, seekerRoleStatus: true, activeMarketplaceMode: true } } } });
     if (!skill) throw new NotFoundException("Skill not found.");
     if (skill.userId === reviewerId) throw new ForbiddenException("Reviewers cannot approve their own skills.");
     if (skill.status !== "PENDING") throw new ConflictException("This skill has already been decided.");
+    const regulatoryReview = getSkillRegulatoryReview(skill.category);
+    if (decision === "APPROVED" && regulatoryReview.reviewRequired && regulatoryVerified !== true) {
+      throw new ConflictException("Confirm that the applicable regulatory registration, scope and supporting evidence have been checked before approving this skill.");
+    }
     if (decision === "APPROVED" && skill.user.identityVerification !== IdentityVerificationStatus.VERIFIED) {
       throw new ConflictException("Identity must be verified before a skill can be approved.");
     }
@@ -440,13 +445,13 @@ export class MarketplaceRolesService {
             skill.user.seekerRoleStatus !== MarketplaceRoleStatus.ACTIVE ? RegistrationMode.PROVIDER : skill.user.activeMarketplaceMode,
       } });
       await tx.staffAuditLog.create({ data: { actorId: reviewerId, targetUserId: skill.userId,
-        action: `PROVIDER_SKILL_${decision}`, metadata: { skillId, reason: trimmedReason || null } } });
+        action: `PROVIDER_SKILL_${decision}`, metadata: { skillId, reason: trimmedReason || null, regulatoryReviewRequired: regulatoryReview.reviewRequired, regulatoryVerified: regulatoryReview.reviewRequired ? regulatoryVerified : null } } });
       await tx.appNotification.create({ data: { userId: skill.userId,
         title: decision === "APPROVED" ? "Skill approved" : "Skill rejected",
         body: decision === "APPROVED" ? `Your skill "${skillId}" has been approved.` : trimmedReason,
         data: { type: "PROVIDER_SKILL_DECISION", skillId, decision } } });
     });
-    return { skillId, status: decision, reason: trimmedReason || null };
+    return { skillId, status: decision, reason: trimmedReason || null, regulatoryVerified: regulatoryReview.reviewRequired ? regulatoryVerified : null };
   }
 
   async getAdminDashboardMetrics() {
