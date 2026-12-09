@@ -245,7 +245,6 @@ export class OnboardingService {
     const roles: unknown[] = Array.isArray(profile.marketplaceRoles)
       ? profile.marketplaceRoles
       : typeof profile.marketplaceRole === "string" ? [profile.marketplaceRole] : [];
-    const providerRequired = user?.initialMode === "PROVIDER" || roles.includes("PROVIDER");
     const missingSections = [
       ...(!onboarding.sections.profile ? ["Profile (complete contact details)"] : []),
       ...(!onboarding.sections.skills ? ["Skills (at least one valid skill)"] : []),
