@@ -1475,7 +1475,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         where: { requestId, providerId: offer.providerId },
         data: { status: "RESPONDED" },
       });
-      const assessmentRequired = offer.assessmentRequiredAtOffer;
+      const assessmentRequired = offer.assessmentRequiredAtOffer ?? isJobAssessmentRequired(request.skillCategory);
       await tx.jobEngagement.create({
         data: {
           requestId, responseId: offer.id, seekerId, providerId: offer.providerId,
