@@ -2649,7 +2649,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
   private async rankedProviders(request: {
     id: string; seekerId: string; skillCategory: string; location: string | null;
-    latitude?: number | null; longitude?: number | null; deliveryMode: string; searchRadiusKm: number;
+    latitude?: number | null; longitude?: number | null; pickupLatitude?: number | null; pickupLongitude?: number | null; deliveryMode: string; searchRadiusKm: number;
   }): Promise<RankedProvider[]> {
     const profiles = await this.prisma.providerProfile.findMany({
       where: {
