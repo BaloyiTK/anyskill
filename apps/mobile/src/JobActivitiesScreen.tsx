@@ -157,7 +157,7 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
         return "Location unavailable";
       })(),
       tripSummary: (item.skillCategory ?? request?.skillCategory ?? "").trim().toLocaleLowerCase() === "driving"
-        ? `${Number(request?.tripDistanceKm ?? item.tripDistanceKm ?? item.jobEngagement?.tripDistanceKm ?? 0).toFixed(2)} km · Trip fare R ${Number(item.jobEngagement?.estimatedTotal ?? 0).toFixed(2)}`
+        ? Number(request?.tripDistanceKm ?? item.tripDistanceKm ?? item.jobEngagement?.tripDistanceKm ?? 0).toFixed(2) + " km · " + (item.jobEngagement?.estimatedTotal == null ? "Awaiting Driver offer" : "Trip fare R " + Number(item.jobEngagement.estimatedTotal).toFixed(2))
         : null,
       dateTime: eventTime,
       status: (item.skillCategory ?? request?.skillCategory ?? "").trim().toLocaleLowerCase() === "driving" && status === "ESTIMATE_APPROVED"
