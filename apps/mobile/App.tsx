@@ -92,6 +92,16 @@ type Screen = "welcome" | "register" | "login" | "verify-email" | "verify-otp" |
 type UserMode = "seeker" | "provider";
 type AppTab = "home" | "activities" | "notifications" | "account";
 type Tokens = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number };
+
+function isIdentityApproved(summary: IdentitySummary | null | undefined): boolean {
+  if (!summary) return false;
+  const latestCaseStatus = summary.latestCase?.status?.toLowerCase();
+  // A latest review decision takes precedence over a potentially stale
+  // account-level status. Legacy verified accounts without a case remain valid.
+  if (latestCaseStatus) return latestCaseStatus === "verified" || latestCaseStatus === "approved";
+  const accountStatus = summary.status.toLowerCase();
+  return accountStatus === "verified" || accountStatus === "approved" || accountStatus === "identity_verified";
+}
 type MarketplaceRoleSummary = {
   seekerStatus: string;
   providerStatus: string;
@@ -291,8 +301,8 @@ export default function App() {
   const goTo = (next: Screen) => { feedback(); setScreen(next); };
 
   const refreshHomeEligibility = async (initialMode?: string, hasExistingActiveRole = false) => {
-    // Profile completion controls the first screen after login. Identity
-    // verification is tracked separately and must not force onboarding.
+    // Profile completion and identity approval are both required before
+    // entering the marketplace. A failed identity-status lookup is fail-closed.
     const [profileResult, identityResult] = await Promise.allSettled([
       apiRequest<{
         profile?: { marketplaceRoles?: string[]; marketplaceRole?: string };
@@ -326,16 +336,17 @@ export default function App() {
 
     setProfileComplete(requiredSectionsComplete);
     setIdentity(identityResult.status === "fulfilled" ? identityResult.value : null);
-    return requiredSectionsComplete;
+    const identityApproved = identityResult.status === "fulfilled" && isIdentityApproved(identityResult.value);
+    return requiredSectionsComplete && identityApproved;
   };
 
   const routeAfterAuthentication = async (initialMode?: string, hasExistingActiveRole = false) => {
     setScreen("profile-check");
     setError("");
-    let profileIsComplete = false;
+    let onboardingEligible = false;
     let profileStatusAvailable = true;
     try {
-      profileIsComplete = await refreshHomeEligibility(initialMode, hasExistingActiveRole);
+      onboardingEligible = await refreshHomeEligibility(initialMode, hasExistingActiveRole);
     } catch (e) {
       // Do not trap returning users in onboarding because a profile-status
       // request is temporarily unavailable. Protected actions remain gated
@@ -345,7 +356,7 @@ export default function App() {
       console.warn("[AnySkill profile] Could not refresh completion status.", e);
     }
     setActiveTab("home");
-    if (!profileIsComplete && profileStatusAvailable) {
+    if (!onboardingEligible && profileStatusAvailable) {
       setScreen("onboarding");
       return;
     }
@@ -417,16 +428,24 @@ export default function App() {
   const navigateHome = async () => {
     feedback();
     setActiveTab("home");
-    setScreen("dashboard", { preserveCurrent: true });
+    setScreen("profile-check");
     try {
-      await refreshHomeEligibility(
+      const eligible = await refreshHomeEligibility(
         account?.initialMode,
         account?.seekerRoleStatus === "ACTIVE" || account?.providerRoleStatus === "ACTIVE",
       );
+      if (!eligible) {
+        setScreen("onboarding");
+        return;
+      }
+      setScreen("dashboard", { preserveCurrent: true });
     } catch (e) {
-      // Home remains available even if the profile-status endpoint is down.
+      // Never expose marketplace screens when profile or identity status
+      // cannot be confirmed. The user can retry from onboarding.
       setProfileComplete(false);
+      setIdentity(null);
       setError(e instanceof Error ? e.message : "Could not refresh profile status.");
+      setScreen("onboarding");
     }
   };
 
@@ -1507,8 +1526,18 @@ export default function App() {
   const avatarAssetKey = avatarAssetId ?? "profile-photo";
   // The latest verification case is authoritative when the account-level
   // summary has not yet caught up with an administrator's decision.
-  const verified = identityStatus.toLowerCase() === "verified" || identityCaseStatus === "verified" || identityCaseStatus === "approved";
+  const verified = isIdentityApproved(identity);
   const identityAwaitingReview = ["pending", "pending_review", "submitted", "in_review", "under_review"].includes(identityCaseStatus);
+
+  // Keep every authenticated route behind the identity gate, including
+  // notification/deep-link navigation and attempts to leave onboarding.
+  useEffect(() => {
+    if (account && !verified && screen !== "onboarding") {
+      setActiveTab("home");
+      setScreen("onboarding");
+    }
+  }, [account?.id, verified, screen, setScreen]);
+
   const canRequestSkill = profileComplete && verified && roleSummary?.seekerStatus === "ACTIVE";
   // One shared platform header is reused by the app shell and full-screen workflows.
   const platformHeader: ReactNode = (
