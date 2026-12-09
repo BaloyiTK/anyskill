@@ -336,7 +336,7 @@ export function ProviderJobScreen(p: Props) {
   }, []);
 
   useEffect(() => {
-    if (!isDrivingRequest || pickupSearch.trim().length < 3) { setPickupSuggestions([]); return; }
+    if (!isDrivingRequest || pickupCoordinates || pickupSearch.trim().length < 3) { setPickupSuggestions([]); return; }
     let active = true;
     const timer = setTimeout(async () => {
       try {
@@ -345,10 +345,10 @@ export function ProviderJobScreen(p: Props) {
       } catch { if (active) setPickupSuggestions([]); }
     }, 250);
     return () => { active = false; clearTimeout(timer); };
-  }, [pickupSearch, isDrivingRequest]);
+  }, [pickupSearch, pickupCoordinates, isDrivingRequest]);
 
   useEffect(() => {
-    if (!isDrivingRequest || destinationSearch.trim().length < 3) { setDestinationSuggestions([]); return; }
+    if (!isDrivingRequest || destinationCoordinates || destinationSearch.trim().length < 3) { setDestinationSuggestions([]); return; }
     let active = true;
     const timer = setTimeout(async () => {
       try {
@@ -357,7 +357,7 @@ export function ProviderJobScreen(p: Props) {
       } catch { if (active) setDestinationSuggestions([]); }
     }, 250);
     return () => { active = false; clearTimeout(timer); };
-  }, [destinationSearch, isDrivingRequest]);
+  }, [destinationSearch, destinationCoordinates, isDrivingRequest]);
 
   const addSkill = async () => {
     const value = canonicalSkillQuery(skillQuery);
