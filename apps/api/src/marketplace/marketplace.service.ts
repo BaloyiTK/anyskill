@@ -1115,7 +1115,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       await tx.appNotification.create({
         data: {
           userId: job.seekerId,
-          title: "Your Provider is on the way",
+          title: drivingTrip ? "Your Driver is on the way" : "Your Provider is on the way",
           body: drivingTrip ? `Your Driver is on the way to the pickup address for "${job.request.title}". Follow the live location in AnySkill.` : `Your Provider is coming to assess "${job.request.title}". You can now follow their live location in AnySkill.`,
           data: { type: "PROVIDER_EN_ROUTE", requestId },
         },
@@ -1153,7 +1153,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       await tx.appNotification.create({
         data: {
           userId: job.seekerId,
-          title: isRemote ? "Your Provider is ready for the remote service" : "Your Provider says they have arrived",
+          title: isDrivingTrip ? "Your Driver has arrived at pickup" : isRemote ? "Your Provider is ready for the remote service" : "Your Provider says they have arrived",
           body: isRemote
             ? `Please confirm that your Provider is ready to begin "${job.request.title}". The assessment or work cannot start until you confirm.`
             : isDrivingTrip ? `Please confirm that your Driver has arrived at the pickup address for "${job.request.title}".` : `Please confirm whether your Provider has arrived at the service location for "${job.request.title}". The assessment cannot start until you confirm.`,
@@ -1219,7 +1219,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         select: { id: true, providerId: true, seekerId: true, status: true, providerArrivedAt: true, seekerArrivalConfirmedAt: true, assessmentStartedAt: true, assessmentRequired: true, request: { select: { title: true } } },
       });
       if (!job || job.providerId !== providerId || !job.seekerId) throw new NotFoundException("This selected service could not be found.");
-      if (job.assessmentRequired === false) throw new ConflictException("This offer does not require an assessment. Start the agreed work after the Seeker confirms your arrival.");
+      if (job.assessmentRequired === false) throw new ConflictException("This service is ready to start after the Seeker confirms arrival.");
       if (job.status !== "ASSESSMENT_PENDING" || !job.providerArrivedAt || !job.seekerArrivalConfirmedAt) throw new ConflictException("Wait for the Seeker to confirm your arrival before starting the assessment.");
       if (job.assessmentStartedAt) return { success: true, requestId, assessmentStartedAt: job.assessmentStartedAt };
       const assessmentStartedAt = new Date();
