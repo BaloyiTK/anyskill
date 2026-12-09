@@ -157,7 +157,12 @@ export function ProviderJobScreen(p: Props) {
     const selected = p.initialSeekerRequestId
       ? p.initialSeekerRequests?.find((request) => request.id === p.initialSeekerRequestId && isAwaitingJourneyAction(request))
       : null;
-    const active = selected ?? p.initialSeekerRequests?.find(isAwaitingJourneyAction);
+    // Only unfinished engagements auto-open. A completed engagement awaiting
+    // this user's review is an Activities task, not an active service journey.
+    const active = selected ?? p.initialSeekerRequests?.find((request) =>
+      !!request.jobEngagement
+      && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status),
+    );
     return buildSeekerJourney(active);
   });
   const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string;hourlyRateAtOffer?:string|number|null}|null>(() => {
@@ -359,7 +364,7 @@ export function ProviderJobScreen(p: Props) {
       const activeJourney = result.find((item) =>
         item.jobEngagement
         && !ratedProviderRequestIdsRef.current.has(item.id)
-        && (["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status) || (item.jobEngagement.status === "COMPLETED" && !item.jobEngagement.review)),
+        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
       );
       if (activeJourney?.jobEngagement) {
         const engagement = activeJourney.jobEngagement;
@@ -528,7 +533,7 @@ export function ProviderJobScreen(p: Props) {
           const activeJourney = result.find((item) =>
             item.jobEngagement
             && !ratedProviderRequestIdsRef.current.has(item.id)
-        && (["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status) || (item.jobEngagement.status === "COMPLETED" && !item.jobEngagement.review)),
+        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
           );
           if (activeJourney?.jobEngagement) {
             const engagement = activeJourney.jobEngagement;
@@ -2719,7 +2724,7 @@ export function ProviderJobScreen(p: Props) {
             <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 5 }}>No call-out or assessment fee applies.</Text>
           </View> : null}
 
-          {journeyScreen?.providerArrivedAt && !journeyScreen.seekerArrivalConfirmedAt ? <View style={{ backgroundColor: "#EAF4EE", borderRadius: 16, padding: 15, marginTop: 14 }}>
+          {journeyScreen?.engagementStatus !== "COMPLETED" && journeyScreen?.providerArrivedAt && !journeyScreen.seekerArrivalConfirmedAt ? <View style={{ backgroundColor: "#EAF4EE", borderRadius: 16, padding: 15, marginTop: 14 }}>
             <Primary label={jobActionBusy ? "Confirming..." : journeyScreen.deliveryMode === "REMOTE" ? "Confirm Provider is Ready" : "Confirm Provider Arrival"} onPress={() => void confirmProviderArrival(journeyScreen.requestId)} disabled={jobActionBusy} />
           </View> : null}
 
