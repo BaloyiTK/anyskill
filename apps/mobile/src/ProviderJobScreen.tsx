@@ -1014,21 +1014,6 @@ export function ProviderJobScreen(p: Props) {
     } finally { setJobActionBusy(false); }
   };
 
-  const submitEstimate = async (requestId: string) => {
-    setJobActionBusy(true); setError(""); setNotice("");
-    try {
-      const hours = Number(estimateHours);
-      if (!estimateHours || !Number.isFinite(hours) || hours <= 0) {
-        setError("Select the estimated work hours before submitting the assessment.");
-        return;
-      }
-      await apiRequest(`/marketplace/requests/${requestId}/estimate`, { method: "POST", body: JSON.stringify({ estimatedHours: hours, notes: estimateNotes.trim() }) }, true);
-      setNotice("Estimate submitted. Work cannot start until the Seeker approves it.");
-      setEstimateNotes(""); await loadMyJobs();
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not submit estimate."); }
-    finally { setJobActionBusy(false); }
-  };
-
   const startWork = async (requestId: string) => {
     setJobActionBusy(true); setError("");
     try { await apiRequest(`/marketplace/requests/${requestId}/start-work`, { method: "POST" }, true); await loadMyJobs(); }
@@ -1742,25 +1727,52 @@ export function ProviderJobScreen(p: Props) {
     setAssessmentDraftSaveStatus("Saved");
   };
 
-  const updateAssessmentStage = async (requestId: string, action: "start" | "complete") => {
+  const updateAssessmentStage = async (requestId: string, action: "start" | "complete", assessmentAlreadyCompleted = false) => {
     if (jobActionBusy) return;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
-      if (action === "complete") await persistAssessmentDraft(requestId);
-      const result = await apiRequest<{success:boolean;requestId:string;assessmentStartedAt?:string;assessmentCompletedAt?:string}>(
-        "/marketplace/requests/" + requestId + "/assessment/" + action,
-        { method: "POST" }, true,
-      );
-      if (!result.success || result.requestId !== requestId || (action === "start" ? !result.assessmentStartedAt : !result.assessmentCompletedAt)) {
-        throw new Error("The assessment stage was not confirmed. Refresh and try again.");
+      if (action === "complete") {
+        const hours = Number(estimateHours);
+        if (!estimateHours || !Number.isFinite(hours) || hours < 1) {
+          setError("Select the estimated work hours before marking the assessment done.");
+          return;
+        }
+        if (estimateNotes.trim().length < 10) {
+          setError("Add your assessment findings before marking the assessment done (at least 10 characters).");
+          return;
+        }
+        await persistAssessmentDraft(requestId);
       }
-      updateProviderJobs((jobs) => jobs.map((job) => job.request.id !== requestId ? job : {
-        ...job,
-        ...(result.assessmentStartedAt ? { assessmentStartedAt: result.assessmentStartedAt } : {}),
-        ...(result.assessmentCompletedAt ? { assessmentCompletedAt: result.assessmentCompletedAt } : {}),
-      }));
-      if (action === "complete") setAssessmentDraftAutosaveEnabled(false);
-      setNotice(action === "start" ? "Assessment started. The Seeker has been notified." : "Assessment marked done. The Seeker has been notified. Submit the final estimate for approval.");
+      if (action === "start") {
+        const result = await apiRequest<{success:boolean;requestId:string;assessmentStartedAt?:string}>(
+          "/marketplace/requests/" + requestId + "/assessment/start",
+          { method: "POST" }, true,
+        );
+        if (!result.success || result.requestId !== requestId || !result.assessmentStartedAt) {
+          throw new Error("The assessment stage was not confirmed. Refresh and try again.");
+        }
+        updateProviderJobs((jobs) => jobs.map((job) => job.request.id !== requestId ? job : { ...job, assessmentStartedAt: result.assessmentStartedAt! }));
+        setNotice("Assessment started. The Seeker has been notified.");
+      } else {
+        if (!assessmentAlreadyCompleted) {
+          const result = await apiRequest<{success:boolean;requestId:string;assessmentCompletedAt?:string}>(
+            "/marketplace/requests/" + requestId + "/assessment/complete",
+            { method: "POST" }, true,
+          );
+          if (!result.success || result.requestId !== requestId || !result.assessmentCompletedAt) {
+            throw new Error("The assessment stage was not confirmed. Refresh and try again.");
+          }
+          updateProviderJobs((jobs) => jobs.map((job) => job.request.id !== requestId ? job : { ...job, assessmentCompletedAt: result.assessmentCompletedAt! }));
+        }
+        const hours = Number(estimateHours);
+        await apiRequest(`/marketplace/requests/${requestId}/estimate`, {
+          method: "POST",
+          body: JSON.stringify({ estimatedHours: hours, notes: estimateNotes.trim() }),
+        }, true);
+        setAssessmentDraftAutosaveEnabled(false);
+        setEstimateNotes("");
+        setNotice("Assessment and estimate submitted. The Seeker has been notified to review and approve the final price.");
+      }
       await loadMyJobs();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update the assessment.");
@@ -2517,7 +2529,7 @@ export function ProviderJobScreen(p: Props) {
                   <Text style={{ color: "#718077", fontSize: 11, lineHeight: 16, marginTop: 6 }}>Be clear about the work that will be included in your estimate.</Text>
                 </View>
                 {job.status === "ASSESSMENT_PENDING" && !!job.assessmentStartedAt && !job.assessmentCompletedAt ? <View style={{ flexDirection: "row", alignItems: "center", gap: 7, marginTop: 12 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: assessmentDraftSaveStatus.startsWith("Save failed") ? "#B42318" : "#27936B" }} /><Text style={{ color: assessmentDraftSaveStatus.startsWith("Save failed") ? "#B42318" : "#718077", fontSize: 11 }}>Draft · {assessmentDraftSaveStatus}</Text></View> : null}
-                {job.assessmentCompletedAt || job.status === "ESTIMATE_REJECTED" ? <Pressable onPress={() => void submitEstimate(job.request.id)} disabled={jobActionBusy || !estimateHours || !(Number(estimateHours) > 0) || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10} style={{ backgroundColor: "#176B55", opacity: jobActionBusy || !estimateHours || !(Number(estimateHours) > 0) || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10 ? 0.45 : 1, borderRadius: 12, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 14 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting..." : "Submit assessment estimate"}</Text></Pressable> : null}
+                
               </> : null}
               {job.status === "ESTIMATE_SUBMITTED" ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 9 }}>Awaiting Seeker approval: {job.estimatedHours == null ? "—" : Number(job.estimatedHours).toFixed(2)} hours × agreed R {Number(job.hourlyRate).toFixed(2)}/hour = final price R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text> : null}
               {job.estimateDecisionNote ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>Seeker feedback: {job.estimateDecisionNote}</Text> : null}
@@ -2652,7 +2664,7 @@ export function ProviderJobScreen(p: Props) {
             {job.status === "ASSESSMENT_PENDING" && job.assessmentRequired !== false && !job.assessmentStartedAt && job.providerArrivedAt && job.seekerArrivalConfirmedAt ? <Pressable accessibilityRole="button" accessibilityLabel="Start Assessment" onPress={() => void startAssessment(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
               {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>Start Assessment</Text>}
             </Pressable> : null}
-            {job.status === "ASSESSMENT_PENDING" && !!job.assessmentStartedAt && !job.assessmentCompletedAt ? <Pressable accessibilityRole="button" accessibilityLabel="Assessment Done" onPress={() => void updateAssessmentStage(job.request.id, "complete")} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
+            {job.status === "ASSESSMENT_PENDING" && !!job.assessmentStartedAt && (!job.assessmentCompletedAt || job.status === "ESTIMATE_REJECTED") ? <Pressable accessibilityRole="button" accessibilityLabel="Assessment Done" onPress={() => void updateAssessmentStage(job.request.id, "complete", !!job.assessmentCompletedAt)} disabled={jobActionBusy || !estimateHours || Number(estimateHours) < 1 || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy || !estimateHours || Number(estimateHours) < 1 || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10 ? 0.45 : 1 }}>
               {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>Assessment Done</Text>}
             </Pressable> : null}
             {job.status === "ASSESSMENT_PENDING" && !job.providerEnRouteAt && !job.providerArrivedAt ? <Pressable accessibilityRole="button" accessibilityLabel={job.request.deliveryMode === "REMOTE" ? "I'm Ready" : "I'm Coming"} onPress={() => job.request.deliveryMode === "REMOTE" ? void markProviderArrived(job.request.id) : destinationReady ? void markProviderEnRoute(job.request.id) : setError("A service location is required before confirming that you are coming.")} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
