@@ -200,7 +200,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         const legacyPortfolio = result.portfolio.map((v: any) => ({ title: String(v?.title ?? ""), description: String(v?.description ?? ""), links: [], imageUrls: [] }));
         const portfolioSkillIndex = restored.findIndex((item: SkillEntry) => item.category.trim().toLocaleLowerCase() !== "driving");
         if (portfolioSkillIndex >= 0 && !restored.some((item: SkillEntry) => item.portfolio.length)) {
-          restored[portfolioSkillIndex] = { ...restored[portfolioSkillIndex], category: String(restored[portfolioSkillIndex].category ?? ""), portfolio: legacyPortfolio };
+          const existingSkill = restored[portfolioSkillIndex];
+          if (existingSkill) restored[portfolioSkillIndex] = { ...existingSkill, portfolio: legacyPortfolio };
         } else if (restored.length === 0) {
           restored.push({ ...emptySkill(), portfolio: legacyPortfolio });
         }
@@ -1059,7 +1060,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               <Text style={st.help}>Add each qualification separately and attach its supporting document.</Text>
               {skill.licencesQualifications.map((qualification, index) => <View key={`qualification-${selectedSkillIndex}-${index}`} style={st.evidenceCard}>
                 {Field("Qualification name", qualification.name, (value) => updateSkill({ licencesQualifications: skill.licencesQualifications.map((item, i) => i === index ? { ...item, name: value } : item) }))}
-                <Text style={st.label}>Expiry date (if applicable)</Text>\n                <DatePickerField value={qualification.expiryDate ?? ""} disabled={busy} onChange={(value) => updateSkill({ licencesQualifications: skill.licencesQualifications.map((item, i) => i === index ? { ...item, expiryDate: value } : item) })} />
+                <Text style={st.label}>Expiry date (if applicable)</Text>
+                <DatePickerField value={qualification.expiryDate ?? ""} disabled={busy} onChange={(value) => updateSkill({ licencesQualifications: skill.licencesQualifications.map((item, i) => i === index ? { ...item, expiryDate: value } : item) })} />
                 <Pressable disabled={busy} style={st.uploadTile} onPress={() => void uploadSkillEvidence("PROVIDER_QUALIFICATION", (assetId, fileName) => updateSkill({ licencesQualifications: skill.licencesQualifications.map((item, i) => i === index ? { ...item, attachmentUrl: assetId, attachmentName: fileName } : item) }))}>
                   <Text style={st.uploadTileIcon}>↥</Text><View style={st.uploadTileCopy}><Text style={st.uploadTileTitle}>{qualification.attachmentUrl ? "Replace attachment" : "Attach document"}</Text><Text style={st.uploadTileHint}>{qualification.attachmentName ?? (qualification.attachmentUrl ? "Uploaded securely" : "Choose an image from your device")}</Text></View>
                   <Text style={st.uploadTileAction}>{qualification.attachmentUrl ? "Change" : "Browse files"}</Text>
