@@ -1777,7 +1777,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const job = await tx.jobEngagement.findUnique({ where: { requestId }, include: { request: { select: { skillCategory: true } } } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.providerId || job.providerId !== providerId) throw new ForbiddenException("Only the selected Provider can submit completion.");
-      if (normalise(job.request.skillCategory) === "driving") {
+      if (normalise(job.request?.skillCategory ?? "") === "driving") {
         throw new ConflictException("Driving trips are completed by confirming arrival at the destination. Completion notes and work photos are not used.");
       }
       if (job.status !== "IN_PROGRESS") throw new ConflictException("The job must be in progress before completion can be submitted.");
@@ -1826,7 +1826,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const job = await tx.jobEngagement.findUnique({ where: { requestId }, include: { request: { select: { skillCategory: true } } } });
       if (!job) throw new NotFoundException("Selected job not found.");
       if (!job.seekerId || job.seekerId !== seekerId) throw new ForbiddenException("Only the Skill Seeker can review completion.");
-      const drivingTrip = normalise(job.request.skillCategory) === "driving";
+      const drivingTrip = normalise(job.request?.skillCategory ?? "") === "driving";
       if (drivingTrip && !input.approved) {
         throw new ConflictException("A Driving trip can only be completed by the Seeker confirming destination arrival. Use the service dispute option if there is a problem.");
       }
