@@ -235,7 +235,8 @@ export function ProviderJobScreen(p: Props) {
   const seekerRequestsLoadVersionRef = useRef(0);
   const [clockNow, setClockNow] = useState(Date.now());
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
-  const [estimateHours, setEstimateHours] = useState("2");
+  const [estimateHours, setEstimateHours] = useState("");
+  const [estimateHoursDropdownOpen, setEstimateHoursDropdownOpen] = useState(false);
   const [estimateNotes, setEstimateNotes] = useState("");
   const [assessmentDraftSaveStatus, setAssessmentDraftSaveStatus] = useState("Not saved yet");
   const [assessmentDraftAutosaveEnabled, setAssessmentDraftAutosaveEnabled] = useState(false);
@@ -1016,7 +1017,12 @@ export function ProviderJobScreen(p: Props) {
   const submitEstimate = async (requestId: string) => {
     setJobActionBusy(true); setError(""); setNotice("");
     try {
-      await apiRequest(`/marketplace/requests/${requestId}/estimate`, { method: "POST", body: JSON.stringify({ estimatedHours: Number(estimateHours), notes: estimateNotes.trim() }) }, true);
+      const hours = Number(estimateHours);
+      if (!estimateHours || !Number.isFinite(hours) || hours <= 0) {
+        setError("Select the estimated work hours before submitting the assessment.");
+        return;
+      }
+      await apiRequest(`/marketplace/requests/${requestId}/estimate`, { method: "POST", body: JSON.stringify({ estimatedHours: hours, notes: estimateNotes.trim() }) }, true);
       setNotice("Estimate submitted. Work cannot start until the Seeker approves it.");
       setEstimateNotes(""); await loadMyJobs();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit estimate."); }
@@ -1787,7 +1793,8 @@ export function ProviderJobScreen(p: Props) {
     const activeJob = myJobs.find((job) => job.request.id === activeProviderJobId);
     if (!activeJob || assessmentDraftHydratedRequestIdRef.current === activeJob.request.id) return;
     assessmentDraftHydratedRequestIdRef.current = activeJob.request.id;
-    setEstimateHours(activeJob.assessmentDraftHours == null ? "2" : String(activeJob.assessmentDraftHours));
+    setEstimateHours(activeJob.assessmentDraftHours == null ? "" : String(activeJob.assessmentDraftHours));
+    setEstimateHoursDropdownOpen(false);
     setEstimateNotes(activeJob.assessmentDraftNotes ?? "");
     setAssessmentDraftSaveStatus(activeJob.assessmentDraftUpdatedAt ? "Draft restored" : "Not saved yet");
     setAssessmentDraftAutosaveEnabled(activeJob.status === "ASSESSMENT_PENDING" && !!activeJob.assessmentStartedAt && !activeJob.assessmentCompletedAt);
@@ -2481,13 +2488,18 @@ export function ProviderJobScreen(p: Props) {
             <Text style={{ color: "#15251E", fontSize: 20, lineHeight: 25, fontWeight: "900", marginTop: 9 }}>{job.request.skillCategory}</Text>
             {(["ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED"].includes(job.status) || (job.status === "ASSESSMENT_PENDING" && (!!job.assessmentStartedAt || !!job.assessmentCompletedAt))) ? <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 13, marginTop: 13 }}>
               {(job.status === "ASSESSMENT_PENDING" && !!job.assessmentStartedAt) || job.status === "ESTIMATE_REJECTED" ? <>
-                <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Estimated work hours</Text>
-                <TextInput value={estimateHours} onChangeText={setEstimateHours} keyboardType="decimal-pad" placeholder="e.g. 2" style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, minHeight: 48, paddingHorizontal: 12, color: "#15251E", marginTop: 6 }} />
+                <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Estimated work hours <Text style={{ color: "#B42318" }}>*</Text></Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="Select required estimated work hours" accessibilityState={{ expanded: estimateHoursDropdownOpen }} onPress={() => setEstimateHoursDropdownOpen((open) => !open)} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: !estimateHours ? "#B42318" : "#DCE7DF", borderRadius: 11, minHeight: 48, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
+                  <Text style={{ color: estimateHours ? "#15251E" : "#87948C", fontSize: 14 }}>{estimateHours ? `${Number(estimateHours).toFixed(2).replace(/\\.00$/, "").replace(/0$/, "")} ${Number(estimateHours) === 1 ? "hour" : "hours"}` : "Select estimated work hours"}</Text>
+                  <Text style={{ color: "#53645A", fontSize: 16, fontWeight: "900" }}>{estimateHoursDropdownOpen ? "⌃" : "⌄"}</Text>
+                </Pressable>
+                {estimateHoursDropdownOpen ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, marginTop: 5, maxHeight: 180, overflow: "hidden" }}><ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">{Array.from({ length: 48 }, (_, index) => (index + 1) * 0.5).map((hours) => <Pressable key={hours} accessibilityRole="button" onPress={() => { setEstimateHours(String(hours)); setEstimateHoursDropdownOpen(false); }} style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 13, backgroundColor: estimateHours === String(hours) ? "#EAF4EE" : "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#F0F3F1" }}><Text style={{ color: "#15251E", fontSize: 13, fontWeight: estimateHours === String(hours) ? "900" : "600" }}>{hours} {hours === 1 ? "hour" : "hours"}</Text></Pressable>)}</ScrollView></View> : null}
+                {!estimateHours ? <Text style={{ color: "#B42318", fontSize: 11, marginTop: 5 }}>Required — select the estimated work hours.</Text> : null}
                 <Text style={{ color: "#66756D", fontSize: 11, marginTop: 6 }}>Estimated labour total: R {Number(estimateHours) > 0 && Number.isFinite(Number(estimateHours)) ? (Number(estimateHours) * Number(job.hourlyRate)).toFixed(2) : "—"} at R {Number(job.hourlyRate).toFixed(2)} per hour</Text>
                 <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Assessment findings and work required</Text>
                 <TextInput value={estimateNotes} onChangeText={setEstimateNotes} placeholder="Describe what you found, the work required, materials or parts needed, and any assumptions..." multiline style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, minHeight: 110, padding: 12, color: "#15251E", textAlignVertical: "top", marginTop: 6 }} />
                 {job.status === "ASSESSMENT_PENDING" && !!job.assessmentStartedAt && !job.assessmentCompletedAt ? <Text style={{ color: assessmentDraftSaveStatus.startsWith("Save failed") ? "#B42318" : "#66756D", fontSize: 11, marginTop: 7 }}>Assessment draft: {assessmentDraftSaveStatus}. Hours and notes save automatically and are restored when you reopen the app.</Text> : null}
-                {job.assessmentCompletedAt || job.status === "ESTIMATE_REJECTED" ? <Pressable onPress={() => void submitEstimate(job.request.id)} disabled={jobActionBusy || !(Number(estimateHours) > 0) || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10} style={{ backgroundColor: "#176B55", opacity: jobActionBusy || !(Number(estimateHours) > 0) || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10 ? 0.45 : 1, borderRadius: 12, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 10 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting..." : "Submit assessment estimate"}</Text></Pressable> : null}
+                {job.assessmentCompletedAt || job.status === "ESTIMATE_REJECTED" ? <Pressable onPress={() => void submitEstimate(job.request.id)} disabled={jobActionBusy || !estimateHours || !(Number(estimateHours) > 0) || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10} style={{ backgroundColor: "#176B55", opacity: jobActionBusy || !estimateHours || !(Number(estimateHours) > 0) || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10 ? 0.45 : 1, borderRadius: 12, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 10 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting..." : "Submit assessment estimate"}</Text></Pressable> : null}
               </> : null}
               {job.status === "ESTIMATE_SUBMITTED" ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 9 }}>Awaiting Seeker approval: {job.estimatedHours == null ? "—" : Number(job.estimatedHours).toFixed(2)} hours × agreed R {Number(job.hourlyRate).toFixed(2)}/hour = final price R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text> : null}
               {job.estimateDecisionNote ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>Seeker feedback: {job.estimateDecisionNote}</Text> : null}
