@@ -12,6 +12,7 @@ import {
 } from "@nestjs/common";
 import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
+import { hasExpiredSkillEvidence } from "./skill-regulatory-requirements";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
 import { MediaService } from "./media.service";
@@ -1425,12 +1426,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           status: "APPROVED",
           isPaused: false,
         },
-        select: { id: true },
+        select: { id: true, details: true },
       });
-      if (!approvedSkill) {
+      if (!approvedSkill || hasExpiredSkillEvidence(approvedSkill.details)) {
         throw new ForbiddenException({
           code: "APPROVED_SKILL_REQUIRED",
-          message: "This Provider's approval for the requested skill is no longer valid.",
+          message: "This Provider's approval for the requested skill is no longer valid or its supporting evidence has expired.",
         });
       }
       if (offer.hourlyRateAtOffer == null) {
@@ -2400,12 +2401,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             status: "APPROVED",
             isPaused: false,
           },
-          select: { id: true, hourlyRate: true, assessmentRequired: true, assessmentFee: true },
+          select: { id: true, hourlyRate: true, assessmentRequired: true, assessmentFee: true, details: true },
         });
-        if (!approvedSkill) {
+        if (!approvedSkill || hasExpiredSkillEvidence(approvedSkill.details)) {
           throw new ForbiddenException({
             code: "APPROVED_SKILL_REQUIRED",
-            message: "Your requested skill is no longer approved. Update your skills or wait for approval before responding.",
+            message: "Your requested skill is no longer approved or its supporting evidence has expired. Update your documents before responding.",
           });
         }
 
@@ -2700,7 +2701,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         const [approvedSkills, activeMatch, pendingOffer, activeJob] = await Promise.all([
           tx.providerSkill.findMany({
             where: { userId: provider.userId, status: "APPROVED", isPaused: false },
-            select: { category: true },
+            select: { category: true, details: true },
           }),
           tx.requestMatch.findFirst({
             where: { providerId: provider.userId, status: { in: ["NOTIFIED", "RESPONDED"] }, request: { status: "OPEN" } },
@@ -2724,7 +2725,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             select: { id: true },
           }),
         ]);
-        if (!approvedSkills.some((skill) => compact(skill.category) === compact(request.skillCategory))) continue;
+        if (!approvedSkills.some((skill) => compact(skill.category) === compact(request.skillCategory) && !hasExpiredSkillEvidence(skill.details))) continue;
         if (activeMatch || pendingOffer || activeJob) continue;
 
         await tx.requestMatch.create({
