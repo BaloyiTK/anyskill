@@ -53,10 +53,10 @@ export class OnboardingService {
       }
       if (item.assessmentRequired !== undefined && typeof item.assessmentRequired !== "boolean") throw new BadRequestException("Assessment required must be Yes or No for each skill.");
       if (item.drivingServiceType !== undefined && item.drivingServiceType !== "" && !["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(item.drivingServiceType))) throw new BadRequestException("Choose a valid Driving service type.");
-      for (const key of ["vehicleMake", "vehicleModel", "vehicleYear", "vehicleRegistration", "passengerCapacity"]) {
+      for (const key of ["vehicleMake", "vehicleModel", "vehicleYear", "vehicleColour", "vehicleRegistration", "passengerCapacity"]) {
         if (item[key] !== undefined && (typeof item[key] !== "string" || item[key].length > 100)) throw new BadRequestException(`Driving field ${key} must be 100 characters or fewer.`);
       }
-      if (item.vehicleYear && !/^\d{4}$/.test(String(item.vehicleYear))) throw new BadRequestException("Enter the vehicle year using four digits.");
+      if (item.vehicleYear && (!/^\d{4}$/.test(String(item.vehicleYear)) || Number(item.vehicleYear) < 2010 || Number(item.vehicleYear) > new Date().getFullYear())) throw new BadRequestException("Choose a vehicle model year from 2010 to the current year.");
       if (item.passengerCapacity && (!/^\d{1,2}$/.test(String(item.passengerCapacity)) || Number(item.passengerCapacity) < 1 || Number(item.passengerCapacity) > 50)) throw new BadRequestException("Enter a valid passenger capacity.");
       if (item.assessmentFee !== undefined && item.assessmentFee !== null && item.assessmentFee !== "") {
         const fee = Number(item.assessmentFee);
@@ -304,8 +304,8 @@ export class OnboardingService {
         if (!["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(serviceType))) {
           throw new BadRequestException("Choose Passenger / e-hailing, Delivery or Other driving for your Driving skill.");
         }
-        if (![skill.vehicleMake, skill.vehicleModel, skill.vehicleYear, skill.vehicleRegistration].every((value) => typeof value === "string" && value.trim())) {
-          throw new BadRequestException("Complete the vehicle make, model, year and registration for your Driving skill.");
+        if (![skill.vehicleMake, skill.vehicleModel, skill.vehicleYear, skill.vehicleColour, skill.vehicleRegistration].every((value) => typeof value === "string" && value.trim())) {
+          throw new BadRequestException("Complete the vehicle make, model, year, colour and registration for your Driving skill.");
         }
         if (serviceType === "PASSENGER_E_HAILING" && (!String(skill.passengerCapacity ?? "").trim() || Number(skill.passengerCapacity) < 1)) {
           throw new BadRequestException("Enter the passenger capacity for your passenger / e-hailing vehicle.");
