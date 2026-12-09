@@ -56,8 +56,8 @@ export class OnboardingService {
       for (const key of ["vehicleMake", "vehicleModel", "vehicleYear", "vehicleRegistration", "passengerCapacity"]) {
         if (item[key] !== undefined && (typeof item[key] !== "string" || item[key].length > 100)) throw new BadRequestException(`Driving field ${key} must be 100 characters or fewer.`);
       }
-      if (item.vehicleYear && !/^\\d{4}$/.test(String(item.vehicleYear))) throw new BadRequestException("Enter the vehicle year using four digits.");
-      if (item.passengerCapacity && (!/^\\d{1,2}$/.test(String(item.passengerCapacity)) || Number(item.passengerCapacity) < 1 || Number(item.passengerCapacity) > 50)) throw new BadRequestException("Enter a valid passenger capacity.");
+      if (item.vehicleYear && !/^\d{4}$/.test(String(item.vehicleYear))) throw new BadRequestException("Enter the vehicle year using four digits.");
+      if (item.passengerCapacity && (!/^\d{1,2}$/.test(String(item.passengerCapacity)) || Number(item.passengerCapacity) < 1 || Number(item.passengerCapacity) > 50)) throw new BadRequestException("Enter a valid passenger capacity.");
       if (item.assessmentFee !== undefined && item.assessmentFee !== null && item.assessmentFee !== "") {
         const fee = Number(item.assessmentFee);
         if (!Number.isFinite(fee) || fee < 0 || fee > 1000000 || !/^\d+(\.\d{1,2})?$/.test(String(item.assessmentFee))) throw new BadRequestException("Each skill needs a valid assessment fee of R0 or more, with up to two decimal places.");
