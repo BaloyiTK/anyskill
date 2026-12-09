@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { OnboardingService } from "../dist/onboarding/onboarding.service.js";
 
-function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMarketplaceMode = null, seekerRoleStatus = "NOT_REQUESTED", providerRoleStatus = "PENDING", skillExists = true, staffMembers = [{ userId: "reviewer-1" }] } = {}) {
+function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMarketplaceMode = null, seekerRoleStatus = "NOT_REQUESTED", providerRoleStatus = "PENDING", skillExists = true, assessmentRequired = true, staffMembers = [{ userId: "reviewer-1" }] } = {}) {
   const events = [];
   let savedRoleUpdate = null;
   const user = {
@@ -18,7 +18,7 @@ function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMar
       phoneDialCode: "+27",
       phone: "821234567",
     },
-    skills: [{ category: "electrician", hourlyRate: "250", assessmentRequired: true, portfolio: [{ title: "Completed installation" }] }],
+    skills: [{ category: "electrician", hourlyRate: "250", assessmentRequired, portfolio: [{ title: "Completed installation" }] }],
     portfolio: [],
     submittedAt: alreadySubmittedAt,
   };
@@ -260,9 +260,10 @@ test("unchanged pending skills do not generate duplicate staff review notificati
 
 
 test("new Provider skills can explicitly bypass job assessment", async () => {
-  const state = makeService({ skillExists: false });
-  const draft = { category: "Driving", hourlyRate: "250", assessmentRequired: false, portfolio: [] };
-  // Use a focused service fixture with a no-assessment draft.
-  const originalSubmit = state.service.submit.bind(state.service);
-  assert.equal(typeof originalSubmit, "function");
+  const { service, events } = makeService({ skillExists: false, assessmentRequired: false });
+  await service.submit("user-1");
+  const created = events.find((event) => Array.isArray(event) && event[0] === "skill-created");
+  assert.ok(created, "the new Provider skill should be persisted");
+  assert.equal(created[1].assessmentRequired, false);
+  assert.equal(String(created[1].assessmentFee), "0");
 });
