@@ -312,3 +312,16 @@ input,select,textarea{accent-color:#0f6cbd}
 .sidebar-brand .brand-logo{display:block;width:174px;height:50px;object-fit:contain;object-position:left center}
 .sidebar-brand>small{display:block;margin:0 0 0 4px;font:700 8px 'DM Sans';letter-spacing:2px;color:#8bb4a2}
 @media(max-width:720px){.sidebar-brand{align-items:center;margin:0 auto 42px}.sidebar-brand .brand-logo{width:38px;height:38px;object-fit:contain}.sidebar-brand>small{display:none}}
+
+/* Per-document qualification expiry review */
+.qualification-review-list{display:grid;gap:12px}
+.qualification-review-item{border:1px solid #e2e8f0;padding:14px;background:#fff}
+.qualification-review-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.qualification-expiry-status{display:inline-flex;align-items:center;padding:5px 9px;font-size:10px;font-weight:800;letter-spacing:.2px}
+.qualification-expiry-status.valid{background:#e8f5ed;color:#176b39}
+.qualification-expiry-status.expiring{background:#fff4d6;color:#865900}
+.qualification-expiry-status.expired{background:#fde8e7;color:#a32925}
+.qualification-expiry-status.no-expiry,.qualification-expiry-status.date-unknown{background:#eef1f5;color:#526071}
+.qualification-expiry-date{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-size:12px}
+.qualification-expiry-date span{color:#64748b}
+.qualification-review-evidence{font-size:12px}
