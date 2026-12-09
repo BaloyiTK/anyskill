@@ -821,14 +821,26 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           const skillReview = reviewForSkill(skill.category);
           const updateSkill = (patch: Partial<SkillEntry>) => setSkills((all) => all.map((item, index) => index === selectedSkillIndex ? { ...item, ...patch } : item));
           const experienceOptions = ["1–2 years", "3–5 years", "6–10 years", "10+ years"];
+          const chooseDrivingServiceType = (serviceType: "PASSENGER_E_HAILING" | "DELIVERY" | "OTHER") => {
+            const requiredNames = serviceType === "PASSENGER_E_HAILING"
+              ? ["Driving licence", "PrDP", "Vehicle operating licence", "Vehicle licence disc"]
+              : ["Driving licence"];
+            const qualifications = [...skill.licencesQualifications];
+            for (const name of requiredNames) {
+              if (!qualifications.some((item) => item.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase())) {
+                qualifications.push({ name, attachmentUrl: "", expiryDate: "" });
+              }
+            }
+            updateSkill({ drivingServiceType: serviceType, licencesQualifications: qualifications, regulatoryReview: regulatoryReviewForCategory(skill.category, { drivingServiceType: serviceType }) });
+          };
           return <>
             {skill.category.trim().toLocaleLowerCase() === "driving" ? <View style={st.card}>
               <Text style={st.sectionHeading}>Driving service details</Text>
               <Text style={st.label}>Service type</Text>
               <Pressable style={st.selectInput} onPress={() => Alert.alert("Driving service type", "Select the type of driving service you provide.", [
-                { text: "Passenger / e-hailing", onPress: () => updateSkill({ drivingServiceType: "PASSENGER_E_HAILING", regulatoryReview: regulatoryReviewForCategory(skill.category, { drivingServiceType: "PASSENGER_E_HAILING" }) }) },
-                { text: "Delivery", onPress: () => updateSkill({ drivingServiceType: "DELIVERY", regulatoryReview: regulatoryReviewForCategory(skill.category, { drivingServiceType: "DELIVERY" }) }) },
-                { text: "Other driving", onPress: () => updateSkill({ drivingServiceType: "OTHER", regulatoryReview: regulatoryReviewForCategory(skill.category, { drivingServiceType: "OTHER" }) }) },
+                { text: "Passenger / e-hailing", onPress: () => chooseDrivingServiceType("PASSENGER_E_HAILING") },
+                { text: "Delivery", onPress: () => chooseDrivingServiceType("DELIVERY") },
+                { text: "Other driving", onPress: () => chooseDrivingServiceType("OTHER") },
                 { text: "Cancel", style: "cancel" },
               ])}>
                 <Text style={st.selectText}>{skill.drivingServiceType === "PASSENGER_E_HAILING" ? "Passenger / e-hailing" : skill.drivingServiceType === "DELIVERY" ? "Delivery" : skill.drivingServiceType === "OTHER" ? "Other driving" : "Choose service type"}</Text>
