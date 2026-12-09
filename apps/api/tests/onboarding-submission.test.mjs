@@ -305,6 +305,7 @@ test("expired licence evidence is not eligible for skill matching", () => {
 
 test("assessment policy is independent from regulatory review", () => {
   assert.equal(isJobAssessmentRequired("Driving"), false);
+  assert.equal(isJobAssessmentRequired("E-hailing"), false);
   assert.equal(isJobAssessmentRequired("Electrical"), true);
   assert.equal(getSkillRegulatoryReview("Driving").reviewRequired, true);
 });
