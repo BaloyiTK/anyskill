@@ -338,6 +338,11 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
             <Text style={styles.earningsTitle}>Today's Earnings</Text>
             <Text style={styles.earningsSubtitle}>Your earnings today</Text>
             <Text style={styles.earningsAmount}>{formattedEarnings}</Text>
+            <Text style={styles.earningsJobsCount}>
+              {earningsLoading && !dailyEarnings
+                ? "Loading completed jobs…"
+                : `${dailyEarnings?.completedJobs ?? 0} ${dailyEarnings?.completedJobs === 1 ? "job" : "jobs"} completed today`}
+            </Text>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -476,6 +481,7 @@ const styles = StyleSheet.create({
   earningsTitle: { color: C.navy, fontSize: 17, lineHeight: 21, fontWeight: "900", letterSpacing: -0.3 },
   earningsSubtitle: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 3 },
   earningsAmount: { color: C.navy, fontSize: 29, lineHeight: 36, fontWeight: "900", letterSpacing: -0.9, marginTop: 5 },
+  earningsJobsCount: { color: C.muted, fontSize: 10, lineHeight: 15, fontWeight: "700", marginTop: 3 },
   viewEarningsButton: { minHeight: 36, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, paddingLeft: 8 },
   viewEarningsText: { color: C.primary, fontSize: 11, fontWeight: "800" },
   viewEarningsArrow: { color: C.primary, fontSize: 20, lineHeight: 22 },
