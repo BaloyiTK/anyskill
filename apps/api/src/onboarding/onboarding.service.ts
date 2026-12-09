@@ -194,7 +194,7 @@ export class OnboardingService {
           const update: Prisma.ProviderSkillUpdateManyMutationInput = {
             ...(typeof skill.isPaused === "boolean" ? { isPaused: skill.isPaused } : {}),
             ...(skill.hourlyRate !== undefined ? { hourlyRate: skill.hourlyRate === null || skill.hourlyRate === "" ? null : new Prisma.Decimal(String(skill.hourlyRate)) } : {}),
-            assessmentRequired: true,
+            ...(typeof skill.assessmentRequired === "boolean" ? { assessmentRequired: skill.assessmentRequired } : {}),
             assessmentFee: new Prisma.Decimal(0),
           };
           if (Object.keys(update).length) await tx.providerSkill.updateMany({ where: { userId, category }, data: update });
@@ -341,7 +341,7 @@ export class OnboardingService {
           delete reviewDetails.assessmentFee;
           if (!existingSkill) {
             await tx.providerSkill.create({
-              data: { userId, category, hourlyRate, assessmentRequired: true, assessmentFee: new Prisma.Decimal(0), details: reviewDetails as Prisma.InputJsonValue },
+              data: { userId, category, hourlyRate, assessmentRequired: skill.assessmentRequired !== false, assessmentFee: new Prisma.Decimal(0), details: reviewDetails as Prisma.InputJsonValue },
             });
             submittedSkillCategories.push(category);
             continue;
@@ -369,7 +369,7 @@ export class OnboardingService {
           } else if (existingSkill.status === "PENDING") {
             await tx.providerSkill.update({
               where: { userId_category: { userId, category } },
-              data: { details: reviewDetails as Prisma.InputJsonValue, hourlyRate, submittedAt, assessmentRequired: true, assessmentFee: new Prisma.Decimal(0) },
+              data: { details: reviewDetails as Prisma.InputJsonValue, hourlyRate, submittedAt, assessmentRequired: skill.assessmentRequired !== false, assessmentFee: new Prisma.Decimal(0) },
             });
           }
         }
