@@ -628,6 +628,29 @@ test("Seeker selection creates one engagement and notifies only after the exact 
   assert.equal(calls.find((item) => Array.isArray(item) && item[0] === "job")[1].data.hourlyRate, 250);
 });
 
+test("Selecting a Driving offer carries the no-assessment rule into the job", async () => {
+  const calls = [];
+  const tx = {
+    $queryRaw: async () => [],
+    serviceRequest: {
+      findUnique: async () => ({ id: "request-1", seekerId: "seeker-1", status: "OPEN", title: "Driving service", skillCategory: "Driving" }),
+      updateMany: async () => ({ count: 1 }),
+    },
+    providerResponse: {
+      findFirst: async () => ({ id: "offer-1", providerId: "provider-1", hourlyRateAtOffer: 250, assessmentFeeAtOffer: 0, assessmentRequiredAtOffer: false }),
+      updateMany: async () => ({ count: 1 }),
+    },
+    user: { findUnique: async () => ({ identityVerification: "VERIFIED", providerRoleStatus: "ACTIVE" }) },
+    providerSkill: { findFirst: async () => ({ id: "skill-1", details: { drivingServiceType: "OTHER" } }) },
+    requestMatch: { updateMany: async () => ({ count: 1 }) },
+    jobEngagement: { create: async (args) => { calls.push(["job", args]); } },
+    appNotification: { create: async (args) => { calls.push(["notification", args]); } },
+  };
+  await serviceWith(tx).selectProvider("seeker-1", "request-1", "offer-1");
+  assert.equal(calls.find(([name]) => name === "job")[1].data.assessmentRequired, false);
+  assert.ok(calls.some(([name, args]) => name === "notification" && args.data.data.type === "ONE_HOUR_NO_ASSESSMENT_SELECTED"));
+});
+
 test("no-assessment hourly jobs reject all additional-hours requests", async () => {
   const job = { id: "job-1", providerId: "provider-1", status: "IN_PROGRESS", assessmentRequired: false, workSegmentStartedAt: new Date(), workPausedAt: null, workAccumulatedMs: 0 };
   const tx = {
