@@ -394,6 +394,34 @@ export class MarketplaceRolesService {
     if (decision === "APPROVED" && regulatoryReview.reviewRequired && regulatoryVerified !== true) {
       throw new ConflictException("Confirm that the applicable regulatory registration, scope and supporting evidence have been checked before approving this skill.");
     }
+    if (decision === "APPROVED" && regulatoryReview.reviewRequired) {
+      const qualifications = Array.isArray(skillDetails.licencesQualifications)
+        ? skillDetails.licencesQualifications.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object" && !Array.isArray(item)))
+        : [];
+      const attached = qualifications.filter((item) => typeof item.attachmentUrl === "string" && item.attachmentUrl.trim());
+      if (!attached.length || qualifications.some((item) => typeof item.name === "string" && item.name.trim() && !(typeof item.attachmentUrl === "string" && item.attachmentUrl.trim()))) {
+        throw new ConflictException("Attach supporting documents for every licence or qualification listed before approving this regulated skill.");
+      }
+      const validAssets = new Set<string>();
+      for (const item of attached) {
+        const assetId = String(item.attachmentUrl);
+        const preview = await this.media.getProviderEvidencePreviewUrl(skill.userId, assetId);
+        if (preview?.url) validAssets.add(assetId);
+      }
+      if (validAssets.size !== attached.length) {
+        throw new ConflictException("One or more regulatory documents are unavailable or do not belong to this Provider. Request valid uploaded evidence.");
+      }
+      if (String(skill.category).trim().toLocaleLowerCase("en-ZA") === "driving") {
+        const requiredTerms = skillDetails.drivingServiceType === "PASSENGER_E_HAILING"
+          ? ["driving licence", "driver licence", "prdp", "operating licence", "vehicle licence disc"]
+          : ["driving licence", "driver licence"];
+        for (const term of requiredTerms) {
+          if (!qualifications.some((item) => typeof item.name === "string" && item.name.toLocaleLowerCase("en-ZA").includes(term) && typeof item.attachmentUrl === "string" && validAssets.has(item.attachmentUrl))) {
+            throw new ConflictException(`A valid uploaded ${term} document is required before approving this Driving skill.`);
+          }
+        }
+      }
+    }
     if (decision === "APPROVED" && skill.user.identityVerification !== IdentityVerificationStatus.VERIFIED) {
       throw new ConflictException("Identity must be verified before a skill can be approved.");
     }
