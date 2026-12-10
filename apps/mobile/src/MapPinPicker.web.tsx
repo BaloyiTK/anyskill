@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { loadGoogleMaps, type GoogleMapsWindow } from "./google-maps-loader.web";
+import { bearingBetween, interpolateAlongRoute, projectToRoute } from "./driving-route-marker";
 
 type Props = {
   latitude: number;
@@ -32,14 +33,6 @@ export function MapPinPicker(p: Props) {
   const [mapReady, setMapReady] = useState(false);
   const latestProps = useRef(p);
   latestProps.current = p;
-
-function bearingBetween(from: { latitude: number; longitude: number }, to: { latitude: number; longitude: number }) {
-  const radians = (value: number) => value * Math.PI / 180;
-  const y = Math.sin(radians(to.longitude - from.longitude)) * Math.cos(radians(to.latitude));
-  const x = Math.cos(radians(from.latitude)) * Math.sin(radians(to.latitude))
-    - Math.sin(radians(from.latitude)) * Math.cos(radians(to.latitude)) * Math.cos(radians(to.longitude - from.longitude));
-  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-}
 
   useEffect(() => {
     let active = true;
@@ -115,41 +108,61 @@ function bearingBetween(from: { latitude: number; longitude: number }, to: { lat
       currentMarker.current.setMap(null);
     }
     if (p.liveLatitude != null && p.liveLongitude != null) {
+      const carSymbol = (rotation: number) => ({
+        path: "M 0,-14 C 5,-14 7,-10 7,-5 L 7,9 Q 7,14 0,14 Q -7,14 -7,9 L -7,-5 C -7,-10 -5,-14 0,-14 Z M -5,-5 L 5,-5 L 5,1 L -5,1 Z",
+        scale: 0.9,
+        fillColor: "#202A32",
+        fillOpacity: 1,
+        strokeColor: "#FFFFFF",
+        strokeWeight: 1.2,
+        rotation,
+        anchor: new google.maps.Point(0, 0),
+      });
+      const blueDot = { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#0066CC", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 3 };
       if (!liveMarker.current) liveMarker.current = new google.maps.Marker({
         map, title: p.liveMarkerType === "car" ? "Driver live location" : "Provider live location", clickable: false,
-        icon: p.liveMarkerType === "car"
-          ? { path: google.maps.SymbolPath.CIRCLE, scale: 1, fillColor: "#176B55", fillOpacity: 0, strokeColor: "#176B55", strokeOpacity: 0, strokeWeight: 0, rotation: liveHeading.current, anchor: new google.maps.Point(0, 0) }
-          : { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#0066CC", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 3 },
-        label: undefined,
+        icon: p.liveMarkerType === "car" ? carSymbol(liveHeading.current) : blueDot,
         zIndex: 1000,
       });
       liveMarker.current.setTitle(p.liveMarkerType === "car" ? "Driver live location" : "Provider live location");
-      liveMarker.current.setLabel(p.liveMarkerType === "car" ? { text: "🚗", fontSize: "28px" } : null);
-      liveMarker.current.setIcon(p.liveMarkerType === "car"
-        ? { path: google.maps.SymbolPath.CIRCLE, scale: 1, fillColor: "#176B55", fillOpacity: 0, strokeColor: "#176B55", strokeOpacity: 0, strokeWeight: 0, rotation: liveHeading.current, anchor: new google.maps.Point(0, 0) }
-        : { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#0066CC", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 3 });
-      const target = { lat: p.liveLatitude, lng: p.liveLongitude };
+      const route = p.routeCoordinates ?? [];
+      const rawTarget = { latitude: p.liveLatitude, longitude: p.liveLongitude };
+      const projectedTarget = p.liveMarkerType === "car" && route.length > 1 ? projectToRoute(rawTarget, route) : null;
+      const targetCoordinate = projectedTarget?.coordinate ?? rawTarget;
+      const target = { lat: targetCoordinate.latitude, lng: targetCoordinate.longitude };
       const currentPosition = liveMarker.current.getPosition?.();
       if (shouldAnimateLiveMarker && currentPosition) {
         if (liveAnimationFrame.current != null) window.cancelAnimationFrame(liveAnimationFrame.current);
-        const from = { lat: currentPosition.lat(), lng: currentPosition.lng() };
+        const from = { latitude: currentPosition.lat(), longitude: currentPosition.lng() };
         const startedAt = performance.now();
-        const durationMs = 4500;
+        const durationMs = 2800;
         const animate = (now: number) => {
           const progress = Math.min(1, (now - startedAt) / durationMs);
           const eased = progress * progress * (3 - 2 * progress);
-          liveMarker.current?.setPosition({
-            lat: from.lat + (target.lat - from.lat) * eased,
-            lng: from.lng + (target.lng - from.lng) * eased,
-          });
+          const routePosition = p.liveMarkerType === "car" && route.length > 1
+            ? interpolateAlongRoute(route, from, rawTarget, eased)
+            : null;
+          const coordinate = routePosition?.coordinate ?? {
+            latitude: from.latitude + (targetCoordinate.latitude - from.latitude) * eased,
+            longitude: from.longitude + (targetCoordinate.longitude - from.longitude) * eased,
+          };
+          const heading = routePosition?.heading ?? bearingBetween(from, targetCoordinate);
+          liveMarker.current?.setPosition({ lat: coordinate.latitude, lng: coordinate.longitude });
+          if (p.liveMarkerType === "car") liveMarker.current?.setIcon(carSymbol(heading));
           if (progress < 1) liveAnimationFrame.current = window.requestAnimationFrame(animate);
-          else liveAnimationFrame.current = null;
+          else {
+            liveAnimationFrame.current = null;
+            liveMarker.current?.setPosition(target);
+            if (projectedTarget && p.liveMarkerType === "car") liveMarker.current?.setIcon(carSymbol(projectedTarget.heading));
+          }
         };
         liveAnimationFrame.current = window.requestAnimationFrame(animate);
       } else {
         if (liveAnimationFrame.current != null) window.cancelAnimationFrame(liveAnimationFrame.current);
         liveAnimationFrame.current = null;
         liveMarker.current.setPosition(target);
+        if (p.liveMarkerType === "car") liveMarker.current.setIcon(carSymbol(projectedTarget?.heading ?? liveHeading.current));
+        else liveMarker.current.setIcon(blueDot);
       }
       liveMarker.current.setMap(map);
     } else if (liveMarker.current) {
