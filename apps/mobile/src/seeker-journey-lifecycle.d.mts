@@ -18,3 +18,10 @@ export function shouldPreserveCompletedJourney(
   requests: readonly SeekerRequestSnapshot[],
   explicitlyOpenedRequestId?: string | null,
 ): boolean;
+
+export function findNextUnratedCompletedRequest<T extends SeekerRequestSnapshot>(
+  requests: readonly T[],
+  currentRequestId: string,
+  ratedRequestIds: ReadonlySet<string>,
+  dismissedRequestIds: ReadonlySet<string>,
+): T | undefined;

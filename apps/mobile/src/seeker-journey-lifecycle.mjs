@@ -23,3 +23,14 @@ export function shouldPreserveCompletedJourney(current, requests, explicitlyOpen
   if (current.requestId === explicitlyOpenedRequestId) return true;
   return currentRequest.jobEngagement.review == null;
 }
+
+export function findNextUnratedCompletedRequest(requests, currentRequestId, ratedRequestIds, dismissedRequestIds) {
+  return requests.find((request) =>
+    request.id !== currentRequestId
+    && request.status !== "CANCELLED"
+    && request.jobEngagement?.status === "COMPLETED"
+    && request.jobEngagement.review == null
+    && !ratedRequestIds.has(request.id)
+    && !dismissedRequestIds.has(request.id),
+  );
+}

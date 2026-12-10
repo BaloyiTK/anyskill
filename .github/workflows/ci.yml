@@ -114,6 +114,8 @@ jobs:
 
       - name: Verify native Expo configuration
         run: node scripts/check-expo-config.mjs /tmp/anyskill-expo-config.json
+      - name: Export mobile app for web
+        run: pnpm --filter @anyskill/mobile exec expo export --platform web --output-dir /tmp/anyskill-web-export
 
       - name: Set up Java for Android native compilation
         uses: actions/setup-java@v4

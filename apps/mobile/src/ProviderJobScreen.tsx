@@ -18,7 +18,7 @@ import { fetchMarketplaceData, readServiceChatCache, writeServiceChatCache } fro
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderLocationUpdates } from "./provider-location";
 import { skillDisplayNameForSeeker, canonicalSkillCategoryForSeekerQuery } from "./skill-display";
-import { shouldPreserveCompletedJourney } from "./seeker-journey-lifecycle.mjs";
+import { findNextUnratedCompletedRequest, shouldPreserveCompletedJourney } from "./seeker-journey-lifecycle.mjs";
 
 const DISMISSED_RATINGS_STORAGE_KEY = "anyskill.dismissed-rating-request-ids";
 
@@ -1564,12 +1564,11 @@ export function ProviderJobScreen(p: Props) {
       updateSeekerRequests((items) => items.map((item) => item.id === requestId && item.jobEngagement
         ? { ...item, jobEngagement: { ...item.jobEngagement, review: result.review } }
         : item));
-      const nextUnratedRequest = myRequestsRef.current.find((item) =>
-        item.id !== requestId
-        && item.status !== "CANCELLED"
-        && item.jobEngagement?.status === "COMPLETED"
-        && !item.jobEngagement.review
-        && !ratedProviderRequestIdsRef.current.has(item.id),
+      const nextUnratedRequest = findNextUnratedCompletedRequest(
+        myRequestsRef.current,
+        requestId,
+        ratedProviderRequestIdsRef.current,
+        dismissedRatingRequestIdsRef.current,
       );
       const nextJourney = buildSeekerJourney(nextUnratedRequest);
       if (nextJourney) {
