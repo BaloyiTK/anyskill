@@ -74,7 +74,7 @@ export function MapPinPicker(p: Props) {
     const start = latestLiveCoordinate.current;
     if (liveAnimationFrame.current != null) cancelAnimationFrame(liveAnimationFrame.current);
     const startedAt = { value: 0 };
-    const durationMs = 2800;
+    const durationMs = 4500;
     const animate = (timestamp: number) => {
       if (!startedAt.value) startedAt.value = timestamp;
       const progress = Math.min(1, (timestamp - startedAt.value) / durationMs);
@@ -111,7 +111,7 @@ export function MapPinPicker(p: Props) {
     if (p.routeCoordinates && p.routeCoordinates.length > 1) {
       const first = p.routeCoordinates[0];
       const last = p.routeCoordinates[p.routeCoordinates.length - 1];
-      const routeKey = `${p.routeCoordinates.length}:${first.latitude.toFixed(6)},${first.longitude.toFixed(6)}:${last.latitude.toFixed(6)},${last.longitude.toFixed(6)}`;
+      const routeKey = `${last.latitude.toFixed(6)},${last.longitude.toFixed(6)}`;
       if (lastFittedRouteKey.current !== routeKey) {
         mapRef.current?.fitToCoordinates(p.routeCoordinates, { edgePadding: { top: 38, right: 38, bottom: 38, left: 38 }, animated: true });
         lastFittedRouteKey.current = routeKey;
