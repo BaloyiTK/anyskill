@@ -125,8 +125,8 @@ export default function WelcomeMap({
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
             color: "#18352C",
-            fontSize: "9px",
-            lineHeight: "11px",
+            fontSize: "10px",
+            lineHeight: "13px",
             fontWeight: "700",
           });
 
@@ -134,8 +134,8 @@ export default function WelcomeMap({
           distance.textContent = `📍 ${marker.distanceKm.toFixed(1)} km away`;
           Object.assign(distance.style, {
             color: "#687970",
-            fontSize: "10px",
-            lineHeight: "13px",
+            fontSize: "9px",
+            lineHeight: "11px",
             fontWeight: "400",
           });
           card.append(skill, distance);

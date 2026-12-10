@@ -131,8 +131,8 @@ const styles = StyleSheet.create({
   },
   skillText: {
     color: "#18352C",
-    fontSize: 9,
-    lineHeight: 11,
+    fontSize: 10,
+    lineHeight: 13,
     fontWeight: "700",
   },
   skillIcon: {
@@ -140,8 +140,8 @@ const styles = StyleSheet.create({
   },
   distanceText: {
     color: "#687970",
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: 9,
+    lineHeight: 11,
     fontWeight: "400",
   },
   locationDot: {
