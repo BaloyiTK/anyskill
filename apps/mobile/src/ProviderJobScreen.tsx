@@ -1397,10 +1397,28 @@ export function ProviderJobScreen(p: Props) {
     setNotice("Payment status refreshed.");
   };
 
+  // A Provider rating is available only after the API-backed request record confirms
+  // completion. The request editor / Preview Request flow must never create a rating.
+  const completedRequestAwaitingRating = p.mode === "seeker"
+    && !!journeyScreen
+    && journeyScreen.engagementStatus === "COMPLETED"
+    && !journeyScreen.isCancelled
+    && !journeyScreen.review
+    && !ratedProviderRequestIdsRef.current.has(journeyScreen.requestId)
+    && myRequests.some((request) => request.id === journeyScreen.requestId
+      && request.status !== "CANCELLED"
+      && request.jobEngagement?.status === "COMPLETED"
+      && !request.jobEngagement.review);
+
   useEffect(() => {
-    if (p.mode !== "seeker" || journeyScreen?.engagementStatus !== "COMPLETED" || journeyScreen.review || ratedProviderRequestIdsRef.current.has(journeyScreen.requestId)) return;
-    setRatingDraft((current) => current?.requestId === journeyScreen.requestId ? current : { requestId: journeyScreen.requestId, skillRating: 5, platformRating: 5, comment: "" });
-  }, [p.mode, journeyScreen?.requestId, journeyScreen?.engagementStatus, journeyScreen?.review]);
+    if (!completedRequestAwaitingRating || !journeyScreen) {
+      setRatingDraft(null);
+      return;
+    }
+    setRatingDraft((current) => current?.requestId === journeyScreen.requestId ? current : {
+      requestId: journeyScreen.requestId, skillRating: 5, platformRating: 5, comment: "",
+    });
+  }, [completedRequestAwaitingRating, journeyScreen?.requestId]);
 
   useEffect(() => {
     if (p.mode !== "provider") return;
@@ -3179,7 +3197,7 @@ export function ProviderJobScreen(p: Props) {
             <Primary label={jobActionBusy ? "Processing approval..." : "Approve final price"} onPress={() => void decideEstimate(journeyScreen.requestId, true)} disabled={jobActionBusy} />
           </View> : null}
 
-          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" && !journeyScreen.review && !ratedProviderRequestIdsRef.current.has(journeyScreen.requestId) && ratingDraft?.requestId === journeyScreen.requestId ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 18, padding: 17, marginTop: 14 }}>
+          {completedRequestAwaitingRating && journeyScreen && ratingDraft?.requestId === journeyScreen.requestId ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 18, padding: 17, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>RATE YOUR PROVIDER</Text>
             <Text style={{ color: "#172820", fontSize: 21, fontWeight: "900", marginTop: 8 }}>Rate the service Provider</Text>
             <Text style={{ color: "#66756D", fontSize: 12, marginTop: 5 }}>{journeyScreen.providerName}</Text>
