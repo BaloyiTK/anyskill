@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import MapView, { Circle, Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import type { WelcomeMapProps } from "./WelcomeMap.types";
-import { skillDisplayNameForSeekerMap, skillIconFor } from "./WelcomeMap.types";
+import { skillBorderColorFor, skillDisplayNameForSeekerMap, skillIconFor } from "./WelcomeMap.types";
 
 const CARD_WIDTH = 86;
 const CARD_HEIGHT = 28;
@@ -90,6 +90,8 @@ export default function WelcomeMap({
                   style={[styles.skillCard, {
                     left: side * (CARD_WIDTH + CARD_GAP_X),
                     top,
+                    borderColor: skillBorderColorFor(category),
+                    borderWidth: marker.id === selectedMarkerId ? 2 : 1,
                   }]}
                 >
                   <Text numberOfLines={1} style={styles.skillText}>

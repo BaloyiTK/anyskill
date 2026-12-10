@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { WelcomeMapProps } from "./WelcomeMap.types";
-import { skillDisplayNameForSeekerMap, skillIconFor } from "./WelcomeMap.types";
+import { skillBorderColorFor, skillDisplayNameForSeekerMap, skillIconFor } from "./WelcomeMap.types";
 import { loadGoogleMaps, type GoogleMapsWindow } from "./google-maps-loader.web";
 
 const CARD_WIDTH = 86;
@@ -114,7 +114,7 @@ export default function WelcomeMap({
             justifyContent: "center",
             gap: "0px",
             background: "#FFFFFF",
-            border: selected ? "1px solid #13875E" : "1px solid #DCE5DF",
+            border: `${selected ? 2 : 1}px solid ${skillBorderColorFor(category)}`,
             borderRadius: "5px",
             boxShadow: "0 2px 7px rgba(20, 45, 32, 0.14)",
             fontFamily: "Arial, sans-serif",

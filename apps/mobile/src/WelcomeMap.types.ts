@@ -31,3 +31,13 @@ export function skillIconFor(category: string): string {
   if (/hair|beauty|barber/.test(value)) return "✂️";
   return "🛠️";
 }
+
+/** Stable per-skill accent so every trade is identifiable across map cards. */
+export function skillBorderColorFor(category: string): string {
+  let hash = 0;
+  const normalized = category.trim().toLocaleLowerCase("en-ZA");
+  for (let index = 0; index < normalized.length; index += 1) {
+    hash = (hash * 31 + normalized.charCodeAt(index)) >>> 0;
+  }
+  return `hsl(${hash % 360}, 64%, 42%)`;
+}
