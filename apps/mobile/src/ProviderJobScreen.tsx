@@ -16,6 +16,7 @@ import { apiRequest, authenticatedImageSource } from "./api";
 import { fetchMarketplaceData, readServiceChatCache, writeServiceChatCache } from "./marketplace-cache";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderLocationUpdates } from "./provider-location";
+import { skillDisplayNameForSeeker, canonicalSkillCategoryForSeekerQuery } from "./skill-display";
 
 type Mode = "seeker" | "provider";
 type PlaceSuggestion = { placeId: string; label: string };
