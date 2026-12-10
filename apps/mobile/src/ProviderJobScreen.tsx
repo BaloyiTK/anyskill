@@ -2386,8 +2386,6 @@ export function ProviderJobScreen(p: Props) {
 
   if (p.mode === "seeker" && completedRequestAwaitingRating && journeyScreen && ratingDraft?.requestId === journeyScreen.requestId) {
     return <RatingScreen
-      header={p.platformHeader}
-      topInset={insets.top}
       role="provider"
       personName={journeyScreen.providerName}
       serviceTitle={journeyScreen.title}
@@ -3335,8 +3333,6 @@ export function ProviderJobScreen(p: Props) {
 }
 
 function RatingScreen(p: {
-  header: ReactNode;
-  topInset: number;
   role: "provider" | "seeker";
   personName: string;
   serviceTitle: string;
@@ -3350,8 +3346,7 @@ function RatingScreen(p: {
   onSubmit: () => void;
 }) {
   const isProvider = p.role === "provider";
-  return <View style={{ flex: 1, backgroundColor: "#F5F7F5", paddingTop: p.topInset }}>
-    {p.header}
+  return <View style={{ flex: 1, backgroundColor: "#F5F7F5" }}>
     <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 28 }} keyboardShouldPersistTaps="handled">
       <View style={{ width: "100%", maxWidth: 480, alignSelf: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE8E0", padding: 22 }}>
         <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.3 }}>{isProvider ? "RATE YOUR PROVIDER" : "RATE YOUR SEEKER"}</Text>
