@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentProps, ComponentType } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import MapView, { AnimatedRegion, Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
+
+const AnimatedMarker = Marker.Animated as ComponentType<Omit<ComponentProps<typeof Marker>, "coordinate"> & { coordinate: AnimatedRegion }>;
 
 type Props = {
   latitude: number;
@@ -50,7 +53,7 @@ export function MapPinPicker(p: Props) {
     if (previousLivePosition.current) {
       const movedMetres = Math.hypot((next.latitude - previousLivePosition.current.latitude) * 111000, (next.longitude - previousLivePosition.current.longitude) * 111000 * Math.cos(next.latitude * Math.PI / 180));
       if (movedMetres > 2) setLiveHeading(bearingBetween(previousLivePosition.current, next));
-      animatedLiveCoordinate.timing({ ...next, duration: 1100, useNativeDriver: false }).start();
+      animatedLiveCoordinate.timing({ ...next, latitudeDelta: 0, longitudeDelta: 0 }, { duration: 1100, useNativeDriver: false }).start();
     } else animatedLiveCoordinate.setValue({ ...next, latitudeDelta: 0, longitudeDelta: 0 });
     previousLivePosition.current = next;
   }, [p.liveLatitude, p.liveLongitude, animatedLiveCoordinate]);
@@ -104,9 +107,9 @@ export function MapPinPicker(p: Props) {
           <Polyline coordinates={p.routeCoordinates} strokeColor="#176B55" strokeWidth={5} lineCap="round" lineJoin="round" />
         ) : null}
         {p.liveLatitude != null && p.liveLongitude != null ? (
-          <Marker.Animated coordinate={animatedLiveCoordinate} rotation={p.liveMarkerType === "car" ? liveHeading : 0} flat={p.liveMarkerType === "car"} title={p.liveMarkerType === "car" ? "Driver live location" : "Provider live location"} description="Live position shared by your selected Provider" anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+          <AnimatedMarker coordinate={animatedLiveCoordinate} rotation={p.liveMarkerType === "car" ? liveHeading : 0} flat={p.liveMarkerType === "car"} title={p.liveMarkerType === "car" ? "Driver live location" : "Provider live location"} description="Live position shared by your selected Provider" anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
             {p.liveMarkerType === "car" ? <View style={styles.carMarker}><Text style={styles.carMarkerIcon}>🚗</Text></View> : <View style={styles.currentDot} />}
-          </Marker.Animated>
+          </AnimatedMarker>
         ) : null}
         {p.showCenterMarker ? (
           <Marker
@@ -124,7 +127,7 @@ export function MapPinPicker(p: Props) {
         <Pressable accessibilityLabel="Zoom out" onPress={() => changeZoom(-1)} style={styles.zoomButton}><Text style={styles.zoomText}>−</Text></Pressable>
       </View>
     </View>
-    <Text style={styles.help}>{p.liveLatitude != null ? `${mapProviderName} · Blue dot: Provider's live location. Pin: service destination.` : p.routeCoordinates?.length ? `${mapProviderName} · Green line: driving route. Pin: service destination.` : p.readOnly ? `${mapProviderName} · Blue dot: your current location. Pin: the job location.` : `${mapProviderName} · Tap the map to place the job-location pin. Use + / − to change zoom.`}</Text>
+    <Text style={styles.help}>{p.liveLatitude != null ? `${mapProviderName} · Car icon: Driver's live location. Pin: service destination.` : p.routeCoordinates?.length ? `${mapProviderName} · Green line: driving route. Pin: service destination.` : p.readOnly ? `${mapProviderName} · Blue dot: your current location. Pin: the job location.` : `${mapProviderName} · Tap the map to place the job-location pin. Use + / − to change zoom.`}</Text>
     {p.showCoordinates === false ? null : p.selectedLatitude != null && p.selectedLongitude != null
       ? <Text style={styles.coords}>Selected pin: {p.selectedLatitude.toFixed(6)}, {p.selectedLongitude.toFixed(6)}</Text>
       : <Text style={styles.coords}>No pin selected yet.</Text>}
