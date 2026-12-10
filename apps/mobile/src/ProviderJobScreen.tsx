@@ -2988,7 +2988,7 @@ export function ProviderJobScreen(p: Props) {
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 12 }}>
           <View>
             <Text style={{ color: "#718078", fontSize: 10, fontWeight: "900", letterSpacing: 1.5 }}>YOUR SERVICE</Text>
-            <Text style={{ color: "#172820", fontSize: 14, fontWeight: "800", marginTop: 3 }}>Request tracking</Text>
+            <Text style={{ color: "#172820", fontSize: 14, fontWeight: "800", marginTop: 3 }}>{journeyScreen?.engagementStatus === "COMPLETED" ? journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? "Trip summary" : "Service summary" : "Request tracking"}</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Close service tracking" onPress={() => setJourneyScreen(null)} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: "#E8EEEA", alignItems: "center", justifyContent: "center" }}>
             <Text style={{ color: "#34483D", fontSize: 20, fontWeight: "700" }}>×</Text>
@@ -3013,7 +3013,7 @@ export function ProviderJobScreen(p: Props) {
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 22, paddingTop: 16, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.18)" }}>
               <Text style={{ color: "#BFE3CC", fontSize: 11, fontWeight: "800" }}>ANY SKILL SERVICE</Text>
               <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: "#82B99A", marginHorizontal: 9 }} />
-              <Text style={{ color: "#BFE3CC", fontSize: 11 }}>Updates appear here</Text>
+              <Text style={{ color: "#BFE3CC", fontSize: 11 }}>{journeyScreen?.engagementStatus === "COMPLETED" ? "Service completed" : "Updates appear here"}</Text>
             </View>
           </View>
 
@@ -3163,7 +3163,7 @@ export function ProviderJobScreen(p: Props) {
             </>}
           </View>) : null}
 
-          {!journeyScreen?.isCancelled ? (
+          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus !== "COMPLETED" ? (
             <>
               <Pressable onPress={() => setContactDrawerOpen(true)} style={{ backgroundColor: "#176B55", borderRadius: 15, minHeight: 55, alignItems: "center", justifyContent: "center", marginTop: 16 }}>
                 <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "900" }}>Open service chat</Text>
@@ -3173,6 +3173,7 @@ export function ProviderJobScreen(p: Props) {
               </Pressable>
             </>
           ) : null}
+          {journeyScreen?.engagementStatus === "COMPLETED" ? <Primary label="Back to AnySkill Home" onPress={() => { setJourneyScreen(null); setContactDrawerOpen(false); p.onBack(); }} /> : null}
         </ScrollView>
       </View>
     </Modal>
