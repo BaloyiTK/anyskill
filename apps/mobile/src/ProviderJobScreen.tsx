@@ -3289,7 +3289,7 @@ export function ProviderJobScreen(p: Props) {
               </View>
               <View style={{ flex: 1, marginLeft: 13 }}>
                 <Text style={{ color: "#172820", fontSize: 18, fontWeight: "900" }}>{journeyScreen?.providerName ?? "Your selected Provider"}</Text>
-                <Text style={{ color: "#66756D", fontSize: 12, marginTop: 4 }}>{journeyScreen?.assessmentRequired !== false && journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") !== "driving" ? skillDisplayNameForSeeker(journeyScreen.skillCategory) : journeyScreen?.providerSkills?.join(" · ") || "Your selected skill Provider"}</Text>
+                <Text style={{ color: "#66756D", fontSize: 12, marginTop: 4 }}>{journeyScreen?.assessmentRequired !== false && journeyScreen?.skillCategory && journeyScreen.skillCategory.trim().toLocaleLowerCase("en-ZA") !== "driving" ? skillDisplayNameForSeeker(journeyScreen.skillCategory) : journeyScreen?.providerSkills?.join(" · ") || "Your selected skill Provider"}</Text>
                 <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", marginTop: 7 }}>✓ SELECTED BY YOU</Text>
               </View>
             </View>
