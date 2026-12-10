@@ -97,6 +97,9 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/anyskill?schema=public
 
+      - name: Test service contact privacy
+        run: node --test apps/api/tests/service-contact-policy.test.mjs
+
       - name: Test account deletion safety
         run: pnpm --filter @anyskill/api test:account-deletion
 

@@ -13,6 +13,7 @@ import {
 import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
 import { getLicenceExpiryReminders, hasExpiredRegulatoryEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
+import { serviceContactPhone } from "./service-contact-policy";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
 import { MediaService } from "./media.service";
@@ -932,8 +933,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           provider: {
             ...response.provider,
             phone: request.jobEngagement?.providerId === response.providerId
-              && !["COMPLETED", "CANCELLED"].includes(request.jobEngagement.status)
-              ? response.provider.phone ?? null : null,
+              ? serviceContactPhone(request.jobEngagement.status, response.provider.phone) : null,
             providerProfile: {
               publicName: profile.publicName,
               hourlyRate: profile.hourlyRate,
@@ -1831,7 +1831,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         request: { ...job.request, seeker: undefined },
         seeker: {
           firstName, lastName, profilePhotoUrl: profilePhotoUrl || null,
-          phone: job.request.seeker?.phone ?? null,
+          phone: serviceContactPhone(job.status, job.request.seeker?.phone),
           identityVerified: job.request.seeker?.identityVerification === "VERIFIED",
         },
         serverNow,
