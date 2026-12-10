@@ -118,7 +118,7 @@ function bearingBetween(from: { latitude: number; longitude: number }, to: { lat
       if (!liveMarker.current) liveMarker.current = new google.maps.Marker({
         map, title: p.liveMarkerType === "car" ? "Driver live location" : "Provider live location", clickable: false,
         icon: p.liveMarkerType === "car"
-          ? { path: "M 0,-23 C 7,-23 10,-18 11,-10 L 14,5 L 11,17 Q 10,22 5,22 L -5,22 Q -10,22 -11,17 L -14,5 L -11,-10 Q -10,-23 0,-23 Z", fillColor: "#176B55", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 2, scale: 1, rotation: liveHeading.current }
+          ? { path: google.maps.SymbolPath.CIRCLE, scale: 1, fillColor: "#176B55", fillOpacity: 0, strokeColor: "#176B55", strokeOpacity: 0, strokeWeight: 0, rotation: liveHeading.current, anchor: new google.maps.Point(0, 0) }
           : { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#0066CC", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 3 },
         label: undefined,
         zIndex: 1000,
@@ -126,7 +126,7 @@ function bearingBetween(from: { latitude: number; longitude: number }, to: { lat
       liveMarker.current.setTitle(p.liveMarkerType === "car" ? "Driver live location" : "Provider live location");
       liveMarker.current.setLabel(p.liveMarkerType === "car" ? { text: "🚗", fontSize: "28px" } : null);
       liveMarker.current.setIcon(p.liveMarkerType === "car"
-        ? { path: "M 0,-23 C 7,-23 10,-18 11,-10 L 14,5 L 11,17 Q 10,22 5,22 L -5,22 Q -10,22 -11,17 L -14,5 L -11,-10 Q -10,-23 0,-23 Z", fillColor: "#176B55", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 2, scale: 1, rotation: liveHeading.current }
+        ? { path: google.maps.SymbolPath.CIRCLE, scale: 1, fillColor: "#176B55", fillOpacity: 0, strokeColor: "#176B55", strokeOpacity: 0, strokeWeight: 0, rotation: liveHeading.current, anchor: new google.maps.Point(0, 0) }
         : { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#0066CC", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 3 });
       const target = { lat: p.liveLatitude, lng: p.liveLongitude };
       const currentPosition = liveMarker.current.getPosition?.();
