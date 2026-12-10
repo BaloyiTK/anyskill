@@ -695,7 +695,7 @@ export function ProviderJobScreen(p: Props) {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") void refreshJobState();
     });
-    const refresh = setInterval(() => { void refreshJobState(); }, 10000);
+    const refresh = setInterval(() => { void refreshJobState(); }, 5000);
     return () => {
       active = false;
       subscription.remove();
@@ -1738,16 +1738,8 @@ export function ProviderJobScreen(p: Props) {
       // Obtain a fresh, accurate GPS fix before confirming departure. This keeps
       // the Seeker's first live-location update tied to the actual trip.
       const position = await getInitialProviderLocation();
-      await startProviderLocationUpdates();
-      locationTrackingStarted = true;
-      await apiRequest("/marketplace/provider-location/live", {
-        method: "POST",
-        body: JSON.stringify({
-          latitude: Number(position.coords.latitude.toFixed(7)),
-          longitude: Number(position.coords.longitude.toFixed(7)),
-          accuracyM: Number(position.coords.accuracy?.toFixed(1)),
-        }),
-      }, true);
+      // Mark departure first: the API only accepts GPS updates for an
+      // explicitly en-route service when the Provider is offline for matching.
       const result = await apiRequest<{success:boolean;requestId:string;providerEnRouteAt:string}>(
         "/marketplace/requests/" + requestId + "/provider-en-route",
         { method: "POST" }, true,
@@ -1758,6 +1750,16 @@ export function ProviderJobScreen(p: Props) {
       updateProviderJobs((jobs) => jobs.map((job) => job.request.id === requestId
         ? { ...job, providerEnRouteAt: result.providerEnRouteAt }
         : job));
+      await startProviderLocationUpdates();
+      locationTrackingStarted = true;
+      await apiRequest("/marketplace/provider-location/live", {
+        method: "POST",
+        body: JSON.stringify({
+          latitude: Number(position.coords.latitude.toFixed(7)),
+          longitude: Number(position.coords.longitude.toFixed(7)),
+          accuracyM: Number(position.coords.accuracy?.toFixed(1)),
+        }),
+      }, true);
       setNotice("The Seeker has been notified. Live location sharing is now active for this service.");
       return true;
     } catch (e) {
