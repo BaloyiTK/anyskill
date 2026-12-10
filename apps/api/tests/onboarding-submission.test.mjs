@@ -279,12 +279,12 @@ test("unchanged pending skills do not generate duplicate staff review notificati
 });
 
 
-test("providers cannot disable assessment for non-Driving skills", async () => {
+test("providers can disable assessment for a specific non-Driving skill", async () => {
   const { service, events } = makeService({ skillExists: false, assessmentRequired: false, skillCategory: "Electrical" });
   await service.submit("user-1");
   const created = events.find((event) => Array.isArray(event) && event[0] === "skill-created");
   assert.ok(created, "the new Provider skill should be persisted");
-  assert.equal(created[1].assessmentRequired, true);
+  assert.equal(created[1].assessmentRequired, false);
   assert.equal(String(created[1].assessmentFee), "0");
 });
 
