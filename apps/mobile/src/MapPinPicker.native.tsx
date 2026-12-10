@@ -43,6 +43,7 @@ export function MapPinPicker(p: Props) {
   const previousLivePosition = useRef<{ latitude: number; longitude: number } | null>(null);
   const latestLiveCoordinate = useRef({ latitude: p.liveLatitude ?? p.latitude, longitude: p.liveLongitude ?? p.longitude });
   const liveAnimationFrame = useRef<number | null>(null);
+  const lastFittedRouteKey = useRef<string | null>(null);
   const [liveHeading, setLiveHeading] = useState(0);
   const [zoom, setZoom] = useState(p.readOnly ? 11 : 14);
   const region = useMemo(() => regionFor(p.latitude, p.longitude, zoom), [p.latitude, p.longitude, zoom]);
@@ -108,7 +109,13 @@ export function MapPinPicker(p: Props) {
 
   useEffect(() => {
     if (p.routeCoordinates && p.routeCoordinates.length > 1) {
-      mapRef.current?.fitToCoordinates(p.routeCoordinates, { edgePadding: { top: 38, right: 38, bottom: 38, left: 38 }, animated: true });
+      const first = p.routeCoordinates[0];
+      const last = p.routeCoordinates[p.routeCoordinates.length - 1];
+      const routeKey = `${p.routeCoordinates.length}:${first.latitude.toFixed(6)},${first.longitude.toFixed(6)}:${last.latitude.toFixed(6)},${last.longitude.toFixed(6)}`;
+      if (lastFittedRouteKey.current !== routeKey) {
+        mapRef.current?.fitToCoordinates(p.routeCoordinates, { edgePadding: { top: 38, right: 38, bottom: 38, left: 38 }, animated: true });
+        lastFittedRouteKey.current = routeKey;
+      }
       return;
     }
     if (p.liveLatitude != null && p.liveLongitude != null && p.selectedLatitude != null && p.selectedLongitude != null) {
