@@ -28,6 +28,7 @@ export function MapPinPicker(p: Props) {
   const liveMarker = useRef<any>(null);
   const liveAnimationFrame = useRef<number | null>(null);
   const routeLine = useRef<any>(null);
+  const lastFittedRouteKey = useRef<string | null>(null);
   const clickListener = useRef<any>(null);
   const [mapError, setMapError] = useState("");
   const [mapReady, setMapReady] = useState(false);
@@ -173,9 +174,15 @@ export function MapPinPicker(p: Props) {
       if (!routeLine.current) routeLine.current = new google.maps.Polyline({ map, strokeColor: "#176B55", strokeOpacity: 0.95, strokeWeight: 6, geodesic: true });
       routeLine.current.setPath(path);
       routeLine.current.setMap(map);
-      const bounds = new google.maps.LatLngBounds();
-      path.forEach((point) => bounds.extend(point));
-      map.fitBounds(bounds, 42);
+      const first = p.routeCoordinates[0];
+      const last = p.routeCoordinates[p.routeCoordinates.length - 1];
+      const routeKey = `${p.routeCoordinates.length}:${first.latitude.toFixed(6)},${first.longitude.toFixed(6)}:${last.latitude.toFixed(6)},${last.longitude.toFixed(6)}`;
+      if (lastFittedRouteKey.current !== routeKey) {
+        const bounds = new google.maps.LatLngBounds();
+        path.forEach((point) => bounds.extend(point));
+        map.fitBounds(bounds, 42);
+        lastFittedRouteKey.current = routeKey;
+      }
     } else if (routeLine.current) {
       routeLine.current.setMap(null);
     }
