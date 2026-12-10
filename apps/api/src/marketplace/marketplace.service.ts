@@ -1697,6 +1697,78 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     return { coordinates, destination: { latitude: destinationLatitude, longitude: destinationLongitude } };
   }
 
+
+  async getSeekerRoute(seekerId: string, requestId: string, originLatitudeValue: string, originLongitudeValue: string) {
+    const originLatitude = Number(originLatitudeValue);
+    const originLongitude = Number(originLongitudeValue);
+    if (!Number.isFinite(originLatitude) || originLatitude < -90 || originLatitude > 90
+      || !Number.isFinite(originLongitude) || originLongitude < -180 || originLongitude > 180) {
+      throw new BadRequestException("A valid current Provider location is required to calculate the route.");
+    }
+    const job = await this.prisma.jobEngagement.findUnique({
+      where: { requestId },
+      select: { providerId: true, seekerId: true, status: true, workStartedAt: true, request: { select: { skillCategory: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true, deliveryMode: true } } },
+    });
+    if (!job || job.seekerId !== seekerId) throw new ForbiddenException("Only the Seeker who created this request can view its route.");
+    const drivingRequest = normalise(job.request?.skillCategory ?? "") === "driving";
+    const destinationLatitude = drivingRequest && !job.workStartedAt ? job.request.pickupLatitude : job.request.latitude;
+    const destinationLongitude = drivingRequest && !job.workStartedAt ? job.request.pickupLongitude : job.request.longitude;
+    if (job.request.deliveryMode === "REMOTE" || destinationLatitude == null || destinationLongitude == null) {
+      throw new BadRequestException("This service does not have a physical destination.");
+    }
+    if (["COMPLETED", "CANCELLED"].includes(job.status)) throw new ConflictException("This service route is no longer active.");
+
+    // Routes API uses a separate server-side key and a POST request with an explicit response field mask.
+    const key = process.env.GOOGLE_ROUTES_API_KEY?.trim();
+    if (!key) throw new ServiceUnavailableException("Google Maps route directions are not configured. Set GOOGLE_ROUTES_API_KEY on the AnySkill API and enable the Routes API for that key.");
+
+    const response = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": key,
+        "X-Goog-FieldMask": "routes.polyline.encodedPolyline",
+      },
+      signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify({
+        origin: { location: { latLng: { latitude: originLatitude, longitude: originLongitude } } },
+        destination: { location: { latLng: { latitude: destinationLatitude, longitude: destinationLongitude } } },
+        travelMode: "DRIVE",
+        routingPreference: "TRAFFIC_UNAWARE",
+        polylineQuality: "OVERVIEW",
+        polylineEncoding: "ENCODED_POLYLINE",
+      }),
+    });
+
+    const payload = await response.json() as {
+      routes?: Array<{ polyline?: { encodedPolyline?: string } }>;
+      error?: { code?: number; status?: string; message?: string };
+    };
+    if (!response.ok) {
+      const googleStatus = payload.error?.status ?? response.status;
+      const googleMessage = payload.error?.message;
+      throw new BadGatewayException(
+        `Google Maps Routes API failed (${googleStatus})${googleMessage ? `: ${googleMessage}` : "."}`,
+      );
+    }
+
+    const encoded = payload.routes?.[0]?.polyline?.encodedPolyline;
+    if (!encoded) throw new BadGatewayException("Google Maps Routes API did not return a driving route for this destination.");
+
+    const coordinates: Array<{ latitude: number; longitude: number }> = [];
+    let index = 0, latitude = 0, longitude = 0;
+    while (index < encoded.length) {
+      let result = 0, shift = 0, byte = 0;
+      do { byte = encoded.charCodeAt(index++) - 63; result |= (byte & 0x1f) << shift; shift += 5; } while (byte >= 0x20 && index < encoded.length);
+      latitude += (result & 1) ? ~(result >> 1) : (result >> 1);
+      result = 0; shift = 0;
+      do { byte = encoded.charCodeAt(index++) - 63; result |= (byte & 0x1f) << shift; shift += 5; } while (byte >= 0x20 && index < encoded.length);
+      longitude += (result & 1) ? ~(result >> 1) : (result >> 1);
+      coordinates.push({ latitude: latitude / 1e5, longitude: longitude / 1e5 });
+    }
+    return { coordinates, destination: { latitude: destinationLatitude, longitude: destinationLongitude } };
+  }
+
   async listMyOffers(providerId: string) {
     return this.prisma.providerResponse.findMany({
       where: { providerId, status: "OFFERED", request: { status: "OPEN" } },
