@@ -4,6 +4,7 @@ import WelcomeMap from "./WelcomeMap";
 import * as Location from "expo-location";
 import * as Crypto from "expo-crypto";
 import { apiRequest, liveWebSocketUrl } from "./api";
+import { skillDisplayNameForSeeker } from "./skill-display";
 
 type LocationSuggestion = { placeId: string; label: string };
 
@@ -259,7 +260,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
           onSelectMarker={setSelectedProviderId}
         />
         {selectedProvider ? <View pointerEvents="none" style={styles.providerCallout}>
-          <Text style={styles.calloutSkill}>{selectedProvider.skills.join(" · ")} · {selectedProvider.distanceKm.toFixed(1)} km away</Text>
+          <Text style={styles.calloutSkill}>{selectedProvider.skills.map(skillDisplayNameForSeeker).join(" · ")} · {selectedProvider.distanceKm.toFixed(1)} km away</Text>
         </View> : null}
         {!coordinates ? <View style={styles.mapPrompt}>
           <Text style={styles.mapPromptTitle}>Set your location</Text>

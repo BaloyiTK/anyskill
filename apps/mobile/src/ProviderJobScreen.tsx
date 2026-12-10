@@ -329,8 +329,8 @@ export function ProviderJobScreen(p: Props) {
   useEffect(() => { if (isDrivingRequest) setDeliveryMode("ONSITE"); }, [isDrivingRequest]);
 
 
-  const displaySkillName = (name: string) => name.trim().toLocaleLowerCase("en-ZA") === "cleaning" ? "Cleaner" : name;
-  const canonicalSkillQuery = (query: string) => query.trim().toLocaleLowerCase("en-ZA") === "cleaner" ? "Cleaning" : query.trim();
+  const displaySkillName = skillDisplayNameForSeeker;
+  const canonicalSkillQuery = canonicalSkillCategoryForSeekerQuery;
   const searchSkills = useCallback(async (query: string) => {
     try {
       const normalized = canonicalSkillQuery(query);
@@ -2619,7 +2619,7 @@ export function ProviderJobScreen(p: Props) {
             <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E1E8E3", padding: 16, marginTop: 25 }}>
               <Text style={{ color: "#66756D", fontSize: 11, fontWeight: "800" }}>YOUR REQUEST</Text>
               <Text style={{ color: "#0B2545", fontSize: 17, fontWeight: "900", marginTop: 7 }}>{matchingRequest.title}</Text>
-              <Text style={{ color: "#0066CC", fontSize: 13, fontWeight: "800", marginTop: 5 }}>{matchingRequest.skillCategory}</Text>
+              <Text style={{ color: "#0066CC", fontSize: 13, fontWeight: "800", marginTop: 5 }}>{displaySkillName(matchingRequest.skillCategory)}</Text>
               {matchingRequest.location ? <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }}>📍 {matchingRequest.location}</Text> : null}
               <Text style={{ color: "#66756D", fontSize: 12, marginTop: 8 }}>Matching attempt {matchingRequest.wave} · AnySkill contacts one Provider at a time</Text>
             </View>
