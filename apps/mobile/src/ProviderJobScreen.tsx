@@ -239,6 +239,9 @@ export function ProviderJobScreen(p: Props) {
   const [providerRoute, setProviderRoute] = useState<{requestId:string;origin:{latitude:number;longitude:number};coordinates:Array<{latitude:number;longitude:number}>}|null>(null);
   const [providerRouteLoading, setProviderRouteLoading] = useState(false);
   const [seekerRoute, setSeekerRoute] = useState<{requestId:string;coordinates:Array<{latitude:number;longitude:number}>}|null>(null);
+  const seekerLiveLocationRef = useRef<{latitude:number;longitude:number}|null>(null);
+  seekerLiveLocationRef.current = journeyScreen?.liveLatitude != null && journeyScreen?.liveLongitude != null
+    ? { latitude: journeyScreen.liveLatitude, longitude: journeyScreen.liveLongitude } : null;
   const [navigationOpenedRequestIds, setNavigationOpenedRequestIds] = useState<string[]>([]);
   const activeChatRequestIdRef = useRef<string | null>(null);
   const hasLoadedIncomingRequestsRef = useRef(p.initialProviderRequests != null);
@@ -979,15 +982,17 @@ export function ProviderJobScreen(p: Props) {
       || !journeyScreen.providerEnRouteAt
       || journeyScreen.isCancelled
       || ["COMPLETED", "CANCELLED"].includes(journeyScreen.engagementStatus)
-      || journeyScreen.liveLatitude == null || journeyScreen.liveLongitude == null) {
+      || seekerLiveLocationRef.current == null) {
       setSeekerRoute(null);
       return;
     }
     let active = true;
     const loadSeekerRoute = async () => {
       try {
+        const origin = seekerLiveLocationRef.current;
+        if (!origin) return;
         const route = await apiRequest<{coordinates:Array<{latitude:number;longitude:number}>}>(
-          `/marketplace/requests/${journeyScreen.requestId}/seeker-route?originLatitude=${journeyScreen.liveLatitude}&originLongitude=${journeyScreen.liveLongitude}`,
+          `/marketplace/requests/${journeyScreen.requestId}/seeker-route?originLatitude=${origin.latitude}&originLongitude=${origin.longitude}`,
           {}, true,
         );
         if (active && route.coordinates?.length > 1) setSeekerRoute({ requestId: journeyScreen.requestId, coordinates: route.coordinates });
@@ -998,7 +1003,7 @@ export function ProviderJobScreen(p: Props) {
     void loadSeekerRoute();
     const interval = setInterval(() => { void loadSeekerRoute(); }, 30_000);
     return () => { active = false; clearInterval(interval); };
-  }, [p.mode, journeyScreen?.requestId, journeyScreen?.skillCategory, journeyScreen?.providerEnRouteAt, journeyScreen?.isCancelled, journeyScreen?.engagementStatus, journeyScreen?.liveLatitude, journeyScreen?.liveLongitude]);
+  }, [p.mode, journeyScreen?.requestId, journeyScreen?.skillCategory, journeyScreen?.providerEnRouteAt, journeyScreen?.isCancelled, journeyScreen?.engagementStatus, journeyScreen?.liveLatitude != null && journeyScreen?.liveLongitude != null]);
 
   const acceptRequest = async (request: ProviderIncomingRequest) => {
     if (!p.verified) { p.onIdentityRequired(request.id); return; }
