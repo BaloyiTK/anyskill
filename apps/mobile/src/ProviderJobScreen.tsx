@@ -165,13 +165,12 @@ export function ProviderJobScreen(p: Props) {
     const isAwaitingJourneyAction = (request: SeekerRequest | undefined) => !!request
       && request.status !== "CANCELLED"
       && !!request.jobEngagement
-      && (["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status)
-        || (request.jobEngagement.status === "COMPLETED" && !request.jobEngagement.review));
+      && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status);
     const selected = p.initialSeekerRequestId
       ? p.initialSeekerRequests?.find((request) => request.id === p.initialSeekerRequestId && isAwaitingJourneyAction(request))
       : null;
-    // Only unfinished engagements auto-open. A completed engagement awaiting
-    // this user's review is an Activities task, not an active service journey.
+    // Only unfinished engagements auto-open. Completed services return to Home;
+    // any outstanding Provider rating remains available from Activities.
     const active = selected ?? p.initialSeekerRequests?.find((request) =>
       !!request.jobEngagement
       && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status),
@@ -416,7 +415,7 @@ export function ProviderJobScreen(p: Props) {
       const activeJourney = result.find((item) =>
         item.jobEngagement
         && !ratedProviderRequestIdsRef.current.has(item.id)
-        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "COMPLETED", "DISPUTED"].includes(item.jobEngagement.status),
+        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
       );
       if (activeJourney?.jobEngagement) {
         const engagement = activeJourney.jobEngagement;
@@ -606,7 +605,7 @@ export function ProviderJobScreen(p: Props) {
           const activeJourney = result.find((item) =>
             item.jobEngagement
             && !ratedProviderRequestIdsRef.current.has(item.id)
-        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "COMPLETED", "DISPUTED"].includes(item.jobEngagement.status),
+        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
           );
           if (activeJourney?.jobEngagement) {
             const engagement = activeJourney.jobEngagement;
@@ -1336,7 +1335,16 @@ export function ProviderJobScreen(p: Props) {
               ? `Completion approved, but the saved-card charge could not be started: ${payment.message ?? "Please update your PayFast payment method and retry."}`
               : `Completion approved. Payment of R ${Number(result.finalAmountDue ?? 0).toFixed(2)} is still pending. The Provider's 90% share (R ${Number(result.providerPayoutAmount ?? 0).toFixed(2)}) and AnySkill's 10% commission (R ${Number(result.platformCommissionAmount ?? 0).toFixed(2)}) are recorded, but no debit or payout is confirmed yet.`
         : "Corrections requested. The Provider can update the work and resubmit.");
-      setCompletionReviewNote(""); await loadMyRequests();
+      setCompletionReviewNote("");
+      await loadMyRequests();
+      const completedDrivingTrip = approved
+        && journeyScreen?.requestId === requestId
+        && journeyScreen.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving";
+      if (completedDrivingTrip) {
+        setJourneyScreen(null);
+        setContactDrawerOpen(false);
+        p.onBack();
+      }
     } catch (e) { setError(e instanceof Error ? e.message : "Could not review job completion."); }
     finally { setJobActionBusy(false); }
   };
