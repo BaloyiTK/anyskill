@@ -134,7 +134,7 @@ export default function WelcomeMap({
           });
 
           const distance = document.createElement("span");
-          distance.textContent = `${marker.distanceKm.toFixed(1)} km`;
+          distance.textContent = `${marker.distanceKm.toFixed(1)} km away`;
           Object.assign(distance.style, {
             color: "#687970",
             fontSize: "8px",
