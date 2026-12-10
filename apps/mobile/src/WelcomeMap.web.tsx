@@ -4,15 +4,15 @@ import type { WelcomeMapProps } from "./WelcomeMap.types";
 import { skillIconFor } from "./WelcomeMap.types";
 import { loadGoogleMaps, type GoogleMapsWindow } from "./google-maps-loader.web";
 
-const CARD_WIDTH = 108;
-const CARD_HEIGHT = 48;
-const CARD_GAP_X = 10;
+const CARD_WIDTH = 92;
+const CARD_HEIGHT = 36;
+const CARD_GAP_X = 8;
 const CLUSTER_WIDTH = CARD_WIDTH * 2 + CARD_GAP_X;
 
 function clusterHeight(skillCount: number) {
   const pairs = Math.ceil(skillCount / 2);
   const maxOuterRow = Math.max(0, Math.floor((pairs - 1) / 2));
-  return 116 + maxOuterRow * 116;
+  return 92 + maxOuterRow * 92;
 }
 
 export default function WelcomeMap({
@@ -94,8 +94,8 @@ export default function WelcomeMap({
           const isTop = pair % 2 === 0;
           const centerY = height / 2;
           const top = isTop
-            ? centerY - 58 - outerRow * 116
-            : centerY + 10 + outerRow * 116;
+            ? centerY - 46 - outerRow * 92
+            : centerY + 10 + outerRow * 92;
 
           const card = document.createElement("div");
           Object.assign(card.style, {
@@ -105,11 +105,11 @@ export default function WelcomeMap({
             width: `${CARD_WIDTH}px`,
             height: `${CARD_HEIGHT}px`,
             boxSizing: "border-box",
-            padding: "0 7px",
+            padding: "0 5px",
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
-            gap: "1px",
+            gap: "0px",
             background: "#FFFFFF",
             border: selected ? "1px solid #13875E" : "1px solid #DCE5DF",
             borderRadius: "5px",
@@ -125,17 +125,17 @@ export default function WelcomeMap({
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
             color: "#18352C",
-            fontSize: "10px",
-            lineHeight: "13px",
+            fontSize: "9px",
+            lineHeight: "11px",
             fontWeight: "700",
           });
 
           const distance = document.createElement("span");
-          distance.textContent = `📍 ${marker.distanceKm.toFixed(1)} km away`;
+          distance.textContent = `${marker.distanceKm.toFixed(1)} km`;
           Object.assign(distance.style, {
             color: "#687970",
-            fontSize: "9px",
-            lineHeight: "11px",
+            fontSize: "8px",
+            lineHeight: "10px",
             fontWeight: "400",
           });
           card.append(skill, distance);

@@ -4,14 +4,14 @@ import MapView, { Circle, Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import type { WelcomeMapProps } from "./WelcomeMap.types";
 import { skillIconFor } from "./WelcomeMap.types";
 
-const CARD_WIDTH = 108;
-const CARD_HEIGHT = 48;
-const CARD_GAP_X = 10;
+const CARD_WIDTH = 92;
+const CARD_HEIGHT = 36;
+const CARD_GAP_X = 8;
 
 function clusterHeight(skillCount: number) {
   const pairs = Math.ceil(skillCount / 2);
   const maxOuterRow = Math.max(0, Math.floor((pairs - 1) / 2));
-  return 116 + maxOuterRow * 116;
+  return 92 + maxOuterRow * 92;
 }
 
 function regionFor(center: WelcomeMapProps["center"], zoom: number) {
@@ -80,8 +80,8 @@ export default function WelcomeMap({
               const outerRow = Math.floor(pair / 2);
               const isTop = pair % 2 === 0;
               const top = isTop
-                ? centerY - 58 - outerRow * 116
-                : centerY + 10 + outerRow * 116;
+                ? centerY - 46 - outerRow * 92
+                : centerY + 10 + outerRow * 92;
               return (
                 <View
                   key={`${marker.id}-${category}-${index}`}
@@ -93,7 +93,7 @@ export default function WelcomeMap({
                   <Text numberOfLines={1} style={styles.skillText}>
                     <Text style={styles.skillIcon}>{skillIconFor(category)} </Text>{category}
                   </Text>
-                  <Text style={styles.distanceText}>📍 {marker.distanceKm.toFixed(1)} km away</Text>
+                  <Text style={styles.distanceText}>{marker.distanceKm.toFixed(1)} km</Text>
                 </View>
               );
             })}
@@ -115,14 +115,14 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    paddingHorizontal: 5,
+    paddingHorizontal: 4,
     paddingVertical: 0,
     borderRadius: 5,
     borderWidth: 1,
     borderColor: "#DCE5DF",
     backgroundColor: "#FFFFFF",
     justifyContent: "center",
-    gap: 1,
+    gap: 0,
     shadowColor: "#142D20",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.14,
@@ -131,8 +131,8 @@ const styles = StyleSheet.create({
   },
   skillText: {
     color: "#18352C",
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: 9,
+    lineHeight: 11,
     fontWeight: "700",
   },
   skillIcon: {
@@ -140,8 +140,8 @@ const styles = StyleSheet.create({
   },
   distanceText: {
     color: "#687970",
-    fontSize: 9,
-    lineHeight: 11,
+    fontSize: 8,
+    lineHeight: 10,
     fontWeight: "400",
   },
   locationDot: {
