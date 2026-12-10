@@ -1703,13 +1703,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const originLongitude = Number(originLongitudeValue);
     if (!Number.isFinite(originLatitude) || originLatitude < -90 || originLatitude > 90
       || !Number.isFinite(originLongitude) || originLongitude < -180 || originLongitude > 180) {
-      throw new BadRequestException("A valid current Provider location is required to calculate the route.");
+      throw new BadRequestException("A valid live Driver location is required to calculate the route.");
     }
     const job = await this.prisma.jobEngagement.findUnique({
       where: { requestId },
-      select: { providerId: true, seekerId: true, status: true, workStartedAt: true, request: { select: { skillCategory: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true, deliveryMode: true } } },
+      select: { providerId: true, seekerId: true, status: true, providerEnRouteAt: true, workStartedAt: true, request: { select: { skillCategory: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true, deliveryMode: true } } },
     });
     if (!job || job.seekerId !== seekerId) throw new ForbiddenException("Only the Seeker who created this request can view its route.");
+    if (!job.providerEnRouteAt) throw new ConflictException("The Driver has not started travelling to this destination yet.");
     const drivingRequest = normalise(job.request?.skillCategory ?? "") === "driving";
     const destinationLatitude = drivingRequest && !job.workStartedAt ? job.request.pickupLatitude : job.request.latitude;
     const destinationLongitude = drivingRequest && !job.workStartedAt ? job.request.pickupLongitude : job.request.longitude;
