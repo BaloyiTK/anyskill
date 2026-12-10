@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import * as Notifications from "expo-notifications";
 import * as ImagePicker from "expo-image-picker";
 import * as Crypto from "expo-crypto";
+import * as SecureStore from "expo-secure-store";
 import { File, UploadType } from "expo-file-system";
 import * as Location from "expo-location";
 import { resolveJobLocationLabel } from "./job-location-geocoding";
@@ -278,6 +279,31 @@ export function ProviderJobScreen(p: Props) {
   const [uploadingDisputeEvidence, setUploadingDisputeEvidence] = useState(false);
   const [ratingDraft, setRatingDraft] = useState<{requestId:string;skillRating:number;platformRating:number;comment:string}|null>(null);
   const [seekerRatingDraft, setSeekerRatingDraft] = useState<{requestId:string;rating:number;comment:string}|null>(null);
+  const [dismissedRatingRequestIds, setDismissedRatingRequestIds] = useState<string[]>([]);
+  const [dismissedRatingsLoaded, setDismissedRatingsLoaded] = useState(false);
+  const dismissedRatingRequestIdsRef = useRef(new Set<string>());
+  useEffect(() => {
+    let active = true;
+    void SecureStore.getItemAsync("anyskill.dismissed-rating-request-ids")
+      .then((raw) => {
+        if (!active) return;
+        const ids = raw ? JSON.parse(raw) as string[] : [];
+        dismissedRatingRequestIdsRef.current = new Set(ids);
+        setDismissedRatingRequestIds(ids);
+      })
+      .catch(() => {})
+      .finally(() => { if (active) setDismissedRatingsLoaded(true); });
+    return () => { active = false; };
+  }, []);
+  const dismissRatingOpportunity = (requestId: string) => {
+    if (!requestId || dismissedRatingRequestIdsRef.current.has(requestId)) return;
+    const next = new Set(dismissedRatingRequestIdsRef.current);
+    next.add(requestId);
+    dismissedRatingRequestIdsRef.current = next;
+    const ids = [...next];
+    setDismissedRatingRequestIds(ids);
+    void SecureStore.setItemAsync("anyskill.dismissed-rating-request-ids", JSON.stringify(ids)).catch(() => {});
+  };
   // Prevent a poll started before a successful rating POST from reopening its form.
   const ratedProviderRequestIdsRef = useRef(new Set<string>());
   const ratedSeekerRequestIdsRef = useRef(new Set<string>());
@@ -1412,6 +1438,7 @@ export function ProviderJobScreen(p: Props) {
     && !journeyScreen.isCancelled
     && !journeyScreen.review
     && !ratedProviderRequestIdsRef.current.has(journeyScreen.requestId)
+    && !dismissedRatingRequestIdsRef.current.has(journeyScreen.requestId)
     && myRequests.some((request) => request.id === journeyScreen.requestId
       && request.status !== "CANCELLED"
       && request.jobEngagement?.status === "COMPLETED"
@@ -1430,9 +1457,9 @@ export function ProviderJobScreen(p: Props) {
   useEffect(() => {
     if (p.mode !== "provider") return;
     const completedJob = activeProviderJobId ? myJobs.find((job) => job.request.id === activeProviderJobId) : null;
-    if (!completedJob || completedJob.status !== "COMPLETED" || completedJob.seekerReview || ratedSeekerRequestIdsRef.current.has(completedJob.request.id)) return;
+    if (!completedJob || completedJob.status !== "COMPLETED" || completedJob.seekerReview || ratedSeekerRequestIdsRef.current.has(completedJob.request.id) || dismissedRatingRequestIdsRef.current.has(completedJob.request.id)) return;
     setSeekerRatingDraft((current) => current?.requestId === completedJob.request.id ? current : { requestId: completedJob.request.id, rating: 5, comment: "" });
-  }, [p.mode, activeProviderJobId, myJobs]);
+  }, [p.mode, activeProviderJobId, myJobs, dismissedRatingRequestIds]);
 
   const submitProviderRating = async (requestId: string) => {
     if (!ratingDraft || ratingDraft.requestId !== requestId) return;
@@ -2376,8 +2403,46 @@ export function ProviderJobScreen(p: Props) {
   }
 
   const completedProviderJobForRating = p.mode === "provider" && activeProviderJobId
-    ? myJobs.find((job) => job.request.id === activeProviderJobId && job.status === "COMPLETED" && !job.seekerReview && !ratedSeekerRequestIdsRef.current.has(job.request.id))
+    ? myJobs.find((job) => job.request.id === activeProviderJobId && job.status === "COMPLETED" && !job.seekerReview && !ratedSeekerRequestIdsRef.current.has(job.request.id) && !dismissedRatingRequestIdsRef.current.has(job.request.id))
     : undefined;
+
+  if (!dismissedRatingsLoaded) {
+    return <View style={[s.container, { flex: 1, justifyContent: "center" }]}><ContentLoader variant="page" rows={3} /></View>;
+  }
+
+  if (p.mode === "seeker" && completedRequestAwaitingRating && journeyScreen && ratingDraft?.requestId === journeyScreen.requestId) {
+    return <RatingScreen
+      role="provider"
+      personName={journeyScreen.providerName}
+      serviceTitle={journeyScreen.title}
+      rating={ratingDraft.skillRating}
+      comment={ratingDraft.comment}
+      busy={jobActionBusy}
+      error={error}
+      notice={notice}
+      onDismiss={() => { dismissRatingOpportunity(journeyScreen.requestId); setRatingDraft(null); setJourneyScreen(null); p.onBack(); }}
+      onRatingChange={(value) => setRatingDraft((current) => current ? { ...current, skillRating: value, platformRating: value } : current)}
+      onCommentChange={(value) => setRatingDraft((current) => current ? { ...current, comment: value } : current)}
+      onSubmit={() => void submitProviderRating(journeyScreen.requestId)}
+    />;
+  }
+
+  if (completedProviderJobForRating && seekerRatingDraft?.requestId === completedProviderJobForRating.request.id) {
+    return <RatingScreen
+      role="seeker"
+      personName={completedProviderJobForRating.seeker ? [completedProviderJobForRating.seeker.firstName, completedProviderJobForRating.seeker.lastName].filter(Boolean).join(" ") : "Skill Seeker"}
+      serviceTitle={completedProviderJobForRating.request.title}
+      rating={seekerRatingDraft.rating}
+      comment={seekerRatingDraft.comment}
+      busy={jobActionBusy}
+      error={error}
+      notice={notice}
+      onDismiss={() => { dismissRatingOpportunity(completedProviderJobForRating.request.id); setSeekerRatingDraft(null); setActiveProviderJobId(null); p.onBack(); }}
+      onRatingChange={(value) => setSeekerRatingDraft((current) => current ? { ...current, rating: value } : current)}
+      onCommentChange={(value) => setSeekerRatingDraft((current) => current ? { ...current, comment: value } : current)}
+      onSubmit={() => void submitSeekerRating(completedProviderJobForRating.request.id)}
+    />;
+  }
 
   return <View style={s.container}>
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
@@ -3305,10 +3370,16 @@ function RatingScreen(p: {
   onRatingChange: (value: number) => void;
   onCommentChange: (value: string) => void;
   onSubmit: () => void;
+  onDismiss: () => void;
 }) {
   const isProvider = p.role === "provider";
   return <View style={{ flex: 1, backgroundColor: "#F5F7F5" }}>
-    <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 28 }} keyboardShouldPersistTaps="handled">
+    <View style={{ flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: 18, paddingTop: 12 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close rating" onPress={p.onDismiss} hitSlop={12} style={{ padding: 8 }}>
+        <Text style={{ color: "#34483D", fontSize: 26, fontWeight: "700" }}>×</Text>
+      </Pressable>
+    </View>
+    <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 16 }} keyboardShouldPersistTaps="handled">
       <View style={{ width: "100%", maxWidth: 480, alignSelf: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE8E0", padding: 22 }}>
         <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.3 }}>{isProvider ? "RATE YOUR PROVIDER" : "RATE YOUR SEEKER"}</Text>
         <Text style={{ color: "#15251E", fontSize: 25, lineHeight: 31, fontWeight: "900", marginTop: 12 }}>How was your experience?</Text>
