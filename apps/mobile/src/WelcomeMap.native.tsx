@@ -4,7 +4,7 @@ import MapView, { Circle, Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import type { WelcomeMapProps } from "./WelcomeMap.types";
 import { skillIconFor } from "./WelcomeMap.types";
 
-const CARD_WIDTH = 92;
+const CARD_WIDTH = 86;
 const CARD_HEIGHT = 28;
 const CARD_GAP_X = 8;
 

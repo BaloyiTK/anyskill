@@ -4,7 +4,7 @@ import type { WelcomeMapProps } from "./WelcomeMap.types";
 import { skillIconFor } from "./WelcomeMap.types";
 import { loadGoogleMaps, type GoogleMapsWindow } from "./google-maps-loader.web";
 
-const CARD_WIDTH = 92;
+const CARD_WIDTH = 86;
 const CARD_HEIGHT = 28;
 const CARD_GAP_X = 8;
 const CLUSTER_WIDTH = CARD_WIDTH * 2 + CARD_GAP_X;
