@@ -14,6 +14,7 @@ type Props = {
   liveLatitude?: number | null;
   liveLongitude?: number | null;
   routeCoordinates?: Array<{ latitude: number; longitude: number }> | undefined;
+  liveMarkerType?: "car";
 };
 
 function regionFor(latitude: number, longitude: number, zoom: number) {
@@ -81,8 +82,8 @@ export function MapPinPicker(p: Props) {
           <Polyline coordinates={p.routeCoordinates} strokeColor="#176B55" strokeWidth={5} lineCap="round" lineJoin="round" />
         ) : null}
         {p.liveLatitude != null && p.liveLongitude != null ? (
-          <Marker coordinate={{ latitude: p.liveLatitude, longitude: p.liveLongitude }} title="Provider live location" description="Live position shared by your selected Provider" anchor={{ x: 0.5, y: 0.5 }}>
-            <View style={styles.currentDot} />
+          <Marker coordinate={{ latitude: p.liveLatitude, longitude: p.liveLongitude }} title={p.liveMarkerType === "car" ? "Driver live location" : "Provider live location"} description="Live position shared by your selected Provider" anchor={{ x: 0.5, y: 0.5 }}>
+            {p.liveMarkerType === "car" ? <View style={styles.carMarker}><Text style={styles.carMarkerIcon}>🚗</Text></View> : <View style={styles.currentDot} />}
           </Marker>
         ) : null}
         {p.showCenterMarker ? (
@@ -112,6 +113,8 @@ const styles = StyleSheet.create({
   wrap: { marginTop: 10, marginBottom: 12 },
   map: { height: 230, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: "#DCE5E0", backgroundColor: "#E8EDE9" },
   currentDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#0066CC", borderWidth: 3, borderColor: "#FFFFFF", elevation: 4 },
+  carMarker: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#176B55", elevation: 6 },
+  carMarkerIcon: { fontSize: 25, lineHeight: 30 },
   zoom: { position: "absolute", right: 9, top: 9, gap: 5 },
   zoomButton: { width: 34, height: 34, borderRadius: 8, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 3 },
   zoomText: { color: "#17231F", fontSize: 22, fontWeight: "700", lineHeight: 25 },
