@@ -417,7 +417,7 @@ export class OnboardingService {
             submittedSkillCategories.push(category);
             continue;
           }
-          await tx.providerSkill.update({ where: { userId_category: { userId, category } }, data: { hourlyRate, perKilometreRate, assessmentRequired: skill.assessmentRequired !== false, assessmentFee: new Prisma.Decimal(0) } });
+          await tx.providerSkill.update({ where: { userId_category: { userId, category } }, data: { hourlyRate, perKilometreRate, assessmentRequired: isDrivingSkill ? false : skill.assessmentRequired !== false, assessmentFee: new Prisma.Decimal(0) } });
           const existingReviewDetails = JSON.parse(JSON.stringify(existingSkill.details ?? {})) as Record<string, unknown>;
           delete existingReviewDetails.isPaused;
           delete existingReviewDetails.hourlyRate;
