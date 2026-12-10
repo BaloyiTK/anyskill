@@ -18,14 +18,6 @@ type Props = {
   liveMarkerType?: "car";
 };
 
-function bearingBetween(from: { latitude: number; longitude: number }, to: { latitude: number; longitude: number }) {
-  const radians = (value: number) => value * Math.PI / 180;
-  const y = Math.sin(radians(to.longitude - from.longitude)) * Math.cos(radians(to.latitude));
-  const x = Math.cos(radians(from.latitude)) * Math.sin(radians(to.latitude))
-    - Math.sin(radians(from.latitude)) * Math.cos(radians(to.latitude)) * Math.cos(radians(to.longitude - from.longitude));
-  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-}
-
 function regionFor(latitude: number, longitude: number, zoom: number) {
   const latitudeDelta = Math.min(150, 360 / 2 ** zoom);
   return {
@@ -38,7 +30,7 @@ function regionFor(latitude: number, longitude: number, zoom: number) {
 
 export function MapPinPicker(p: Props) {
   const mapRef = useRef<MapView | null>(null);
-  const liveMarkerRef = useRef<Marker | null>(null);
+  const liveMarkerRef = useRef<any>(null);
   const [liveMarkerCoordinate, setLiveMarkerCoordinate] = useState({ latitude: p.liveLatitude ?? p.latitude, longitude: p.liveLongitude ?? p.longitude });
   const previousLivePosition = useRef<{ latitude: number; longitude: number } | null>(null);
   const latestLiveCoordinate = useRef({ latitude: p.liveLatitude ?? p.latitude, longitude: p.liveLongitude ?? p.longitude });
@@ -109,12 +101,13 @@ export function MapPinPicker(p: Props) {
 
   useEffect(() => {
     if (p.routeCoordinates && p.routeCoordinates.length > 1) {
-      const first = p.routeCoordinates[0];
       const last = p.routeCoordinates[p.routeCoordinates.length - 1];
-      const routeKey = `${last.latitude.toFixed(6)},${last.longitude.toFixed(6)}`;
-      if (lastFittedRouteKey.current !== routeKey) {
-        mapRef.current?.fitToCoordinates(p.routeCoordinates, { edgePadding: { top: 38, right: 38, bottom: 38, left: 38 }, animated: true });
-        lastFittedRouteKey.current = routeKey;
+      if (last) {
+        const routeKey = `${last.latitude.toFixed(6)},${last.longitude.toFixed(6)}`;
+        if (lastFittedRouteKey.current !== routeKey) {
+          mapRef.current?.fitToCoordinates(p.routeCoordinates, { edgePadding: { top: 38, right: 38, bottom: 38, left: 38 }, animated: true });
+          lastFittedRouteKey.current = routeKey;
+        }
       }
       return;
     }
