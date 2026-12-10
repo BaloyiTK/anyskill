@@ -451,7 +451,7 @@ export function ProviderJobScreen(p: Props) {
   const [providerAvailable, setProviderAvailable] = useState(false);
 
   const isDrivingRequest = category.trim().toLocaleLowerCase("en-ZA") === "driving";
-  useEffect(() => { if (isDrivingRequest) setDeliveryMode("ONSITE"); }, [isDrivingRequest]);
+  useEffect(() => { if (isDrivingRequest) setDeliveryMode("ONSITE"); else setDrivingServiceType(""); }, [isDrivingRequest]);
 
 
   const displaySkillName = skillDisplayNameForSeeker;
@@ -1809,6 +1809,7 @@ export function ProviderJobScreen(p: Props) {
     }
     if (!isDrivingRequest && description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
     if (category.trim().length < 2) { setError("Choose a skill from the suggestions or use Add skill before publishing."); return; }
+    if (isDrivingRequest && !["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(drivingServiceType)) { setError("Choose Passenger, Delivery or Other as the Driving service type before publishing."); return; }
     if (isDrivingRequest && (!pickupAddress.trim() || !pickupCoordinates || !destinationAddress.trim() || !destinationCoordinates)) { setError("Choose both a pickup address and a destination from the Google Maps suggestions."); return; }
     if (!isDrivingRequest && deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null || !location.trim())) { setError("Choose a job location with a readable address. Use your current location or search for the job address."); return; }
     if (uploadingRequestImages) { setError("Wait for the images to finish uploading."); return; }
@@ -2688,6 +2689,7 @@ export function ProviderJobScreen(p: Props) {
             <Pressable onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
           </View>
           <Text style={s.body}>{isDrivingRequest ? "Driving trip" : deliveryMode === "ONSITE" ? "On-site" : deliveryMode === "REMOTE" ? "Remote" : "Either"}</Text>
+          {isDrivingRequest ? <Text style={s.helper}>Driving service: {drivingServiceType === "PASSENGER_E_HAILING" ? "Passenger / e-hailing" : drivingServiceType === "DELIVERY" ? "Delivery" : drivingServiceType === "OTHER" ? "Other" : "Not selected"}</Text> : null}
           {deliveryMode !== "REMOTE" ? <Text style={s.helper}>Provider search radius: {searchRadiusKm} km</Text> : null}
         </View>
         <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 14, marginTop: 14 }}>
