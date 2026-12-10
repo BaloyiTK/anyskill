@@ -5,7 +5,7 @@ import { skillIconFor } from "./WelcomeMap.types";
 import { loadGoogleMaps, type GoogleMapsWindow } from "./google-maps-loader.web";
 
 const CARD_WIDTH = 92;
-const CARD_HEIGHT = 36;
+const CARD_HEIGHT = 28;
 const CARD_GAP_X = 8;
 const CLUSTER_WIDTH = CARD_WIDTH * 2 + CARD_GAP_X;
 
@@ -105,7 +105,7 @@ export default function WelcomeMap({
             width: `${CARD_WIDTH}px`,
             height: `${CARD_HEIGHT}px`,
             boxSizing: "border-box",
-            padding: "0 5px",
+            padding: "0",
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",

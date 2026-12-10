@@ -5,7 +5,7 @@ import type { WelcomeMapProps } from "./WelcomeMap.types";
 import { skillIconFor } from "./WelcomeMap.types";
 
 const CARD_WIDTH = 92;
-const CARD_HEIGHT = 36;
+const CARD_HEIGHT = 28;
 const CARD_GAP_X = 8;
 
 function clusterHeight(skillCount: number) {
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    paddingHorizontal: 4,
+    paddingHorizontal: 0,
     paddingVertical: 0,
     borderRadius: 5,
     borderWidth: 1,
