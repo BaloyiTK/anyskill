@@ -1056,6 +1056,8 @@ export function ProviderJobScreen(p: Props) {
         seekerArrivalConfirmedAt: null,
         assessmentStartedAt: null,
         assessmentCompletedAt: null,
+        workStartedAt: null,
+        workEndedAt: null,
         completionSubmissions: [],
         engagementStatus: result.status,
         paymentStatus: "UNPAID",
@@ -2027,7 +2029,7 @@ export function ProviderJobScreen(p: Props) {
     p.onProviderJobOpened?.();
   }, [p.mode, p.initialProviderJobId, p.onProviderJobOpened, myJobs]);
 
-  const isDrivingTripInProgress = (job: JobEngagement) =>
+  const isDrivingTripInProgress = (job: ProviderJob) =>
     job.request.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving"
     && job.status === "IN_PROGRESS"
     && !!job.workStartedAt;
