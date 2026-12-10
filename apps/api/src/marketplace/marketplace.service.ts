@@ -598,9 +598,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (!eligibleCategories.length) return [];
       const distance = distanceKm(profile.liveLatitude, profile.liveLongitude);
       if (distance > seekerRadiusKm) return [];
+      const skills = [...new Map(eligibleCategories
+        .map((category) => [normalise(category), category.trim()] as const)
+        .filter(([key, category]) => !!key && !!category)).values()];
+      if (!skills.length) return [];
       return [{
         id: profile.id,
-        skill: eligibleCategories[0] || "Skill not added",
+        skills,
         distanceKm: Math.round(distance * 10) / 10,
         // Approximately 100 m precision is sufficient for a public discovery pin.
         latitude: Math.round(profile.liveLatitude * 1000) / 1000,

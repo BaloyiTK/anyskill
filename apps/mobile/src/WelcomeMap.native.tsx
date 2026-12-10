@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useRef } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import MapView, { Circle, Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import type { WelcomeMapProps } from "./WelcomeMap.types";
+import { skillIconFor } from "./WelcomeMap.types";
+
+const CARD_WIDTH = 132;
+const CARD_HEIGHT = 60;
+const CARD_GAP_X = 16;
+
+function clusterHeight(skillCount: number) {
+  const pairs = Math.ceil(skillCount / 2);
+  const maxOuterRow = Math.max(0, Math.floor((pairs - 1) / 2));
+  return 140 + maxOuterRow * 140;
+}
 
 function regionFor(center: WelcomeMapProps["center"], zoom: number) {
   const latitudeDelta = Math.min(150, 360 / 2 ** zoom);
@@ -28,7 +39,6 @@ export default function WelcomeMap({
     mapRef.current?.animateToRegion(region, 250);
   }, [region.latitude, region.longitude, region.latitudeDelta, region.longitudeDelta]);
 
-  // Use Google Maps on both Android and iOS; iOS requires its Maps SDK key in app.config.js.
   return <MapView
     ref={mapRef}
     style={StyleSheet.absoluteFill}
@@ -50,16 +60,103 @@ export default function WelcomeMap({
     {seekerLocation ? (
       <Marker coordinate={seekerLocation} title="Your location" description="Your current position" pinColor="#0066CC" />
     ) : null}
-    {markers.map((marker) => (
-      <Marker
-        key={marker.id}
-        identifier={marker.id}
-        coordinate={marker.coordinates}
-        title={marker.title}
-        description={marker.snippet}
-        pinColor={marker.id === selectedMarkerId ? "#176B55" : "#13875E"}
-        onPress={() => onSelectMarker(marker.id)}
-      />
-    ))}
+    {markers.map((marker) => {
+      const height = clusterHeight(marker.skills.length);
+      const centerY = height / 2;
+      return (
+        <Marker
+          key={marker.id}
+          identifier={marker.id}
+          coordinate={marker.coordinates}
+          anchor={{ x: 0.5, y: 0.5 }}
+          zIndex={marker.id === selectedMarkerId ? 100 : 1}
+          onPress={() => onSelectMarker(marker.id)}
+          tracksViewChanges
+        >
+          <View style={[styles.cluster, { height }]} collapsable={false}>
+            {marker.skills.map((category, index) => {
+              const pair = Math.floor(index / 2);
+              const side = index % 2;
+              const outerRow = Math.floor(pair / 2);
+              const isTop = pair % 2 === 0;
+              const top = isTop
+                ? centerY - 70 - outerRow * 70
+                : centerY + 10 + outerRow * 70;
+              return (
+                <View
+                  key={`${marker.id}-${category}-${index}`}
+                  style={[styles.skillCard, {
+                    left: side * (CARD_WIDTH + CARD_GAP_X),
+                    top,
+                  }]}
+                >
+                  <Text numberOfLines={1} style={styles.skillText}>
+                    <Text style={styles.skillIcon}>{skillIconFor(category)} </Text>{category}
+                  </Text>
+                  <Text style={styles.distanceText}>📍 {marker.distanceKm.toFixed(1)} km away</Text>
+                </View>
+              );
+            })}
+            <View style={[styles.locationDot, { left: CARD_WIDTH + CARD_GAP_X / 2 - 9, top: centerY - 9 }]} />
+          </View>
+        </Marker>
+      );
+    })}
   </MapView>;
 }
+
+const styles = StyleSheet.create({
+  cluster: {
+    width: CARD_WIDTH * 2 + CARD_GAP_X,
+    position: "relative",
+    overflow: "visible",
+  },
+  skillCard: {
+    position: "absolute",
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    paddingHorizontal: 7,
+    paddingVertical: 0,
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: "#DCE5DF",
+    backgroundColor: "#FFFFFF",
+    justifyContent: "center",
+    gap: 3,
+    shadowColor: "#142D20",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.14,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  skillText: {
+    color: "#18352C",
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: "700",
+  },
+  skillIcon: {
+    fontSize: 12,
+  },
+  distanceText: {
+    color: "#687970",
+    fontSize: 10,
+    lineHeight: 13,
+    fontWeight: "400",
+  },
+  locationDot: {
+    position: "absolute",
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "#13875E",
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+    zIndex: 5,
+    shadowColor: "#142D20",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.4,
+    shadowRadius: 3,
+    elevation: 5,
+  },
+});

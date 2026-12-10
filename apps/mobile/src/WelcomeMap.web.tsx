@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { WelcomeMapProps } from "./WelcomeMap.types";
+import { skillIconFor } from "./WelcomeMap.types";
 import { loadGoogleMaps, type GoogleMapsWindow } from "./google-maps-loader.web";
+
+const CARD_WIDTH = 132;
+const CARD_HEIGHT = 60;
+const CARD_GAP_X = 16;
+const CLUSTER_WIDTH = CARD_WIDTH * 2 + CARD_GAP_X;
+
+function clusterHeight(skillCount: number) {
+  const pairs = Math.ceil(skillCount / 2);
+  const maxOuterRow = Math.max(0, Math.floor((pairs - 1) / 2));
+  return 140 + maxOuterRow * 140;
+}
 
 export default function WelcomeMap({
   center,
@@ -56,66 +68,96 @@ export default function WelcomeMap({
       const selected = marker.id === selectedMarkerId;
       const overlay = new google.maps.OverlayView() as any;
       let element: HTMLDivElement | null = null;
+      const height = clusterHeight(marker.skills.length);
 
       overlay.onAdd = () => {
         element = document.createElement("div");
         element.setAttribute("role", "button");
         element.setAttribute("tabindex", "0");
-        element.setAttribute("aria-label", `${marker.title}, ${marker.snippet}`);
-        element.title = `${marker.title} — ${marker.snippet}`;
+        element.setAttribute("aria-label", `${marker.skills.join(", ")} — ${marker.distanceKm.toFixed(1)} km away`);
+        element.title = `${marker.skills.join(", ")} — ${marker.distanceKm.toFixed(1)} km away`;
         Object.assign(element.style, {
           position: "absolute",
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          whiteSpace: "nowrap",
+          width: `${CLUSTER_WIDTH}px`,
+          height: `${height}px`,
+          transform: "translate(-50%, -50%)",
           cursor: "pointer",
           userSelect: "none",
-          zIndex: selected ? "2" : "1",
+          zIndex: selected ? "20" : "10",
+          overflow: "visible",
         });
 
-        const pin = document.createElement("div");
-        pin.setAttribute("aria-hidden", "true");
-        pin.innerHTML = '<svg width="28" height="36" viewBox="0 0 28 36" xmlns="http://www.w3.org/2000/svg"><path d="M14 1C6.82 1 1 6.82 1 14c0 9.1 13 21 13 21s13-11.9 13-21C27 6.82 21.18 1 14 1Z" fill="#13875E" stroke="#FFFFFF" stroke-width="2"/><circle cx="14" cy="14" r="4.5" fill="#FFFFFF"/></svg>';
-        Object.assign(pin.style, {
-          width: "28px",
-          height: "36px",
-          flex: "0 0 28px",
-          filter: "drop-shadow(0 1px 2px rgba(20, 45, 32, 0.28))",
+        marker.skills.forEach((category, index) => {
+          const pair = Math.floor(index / 2);
+          const side = index % 2;
+          const outerRow = Math.floor(pair / 2);
+          const isTop = pair % 2 === 0;
+          const centerY = height / 2;
+          const top = isTop
+            ? centerY - 70 - outerRow * 70
+            : centerY + 10 + outerRow * 70;
+
+          const card = document.createElement("div");
+          Object.assign(card.style, {
+            position: "absolute",
+            left: `${side * (CARD_WIDTH + CARD_GAP_X)}px`,
+            top: `${top}px`,
+            width: `${CARD_WIDTH}px`,
+            height: `${CARD_HEIGHT}px`,
+            boxSizing: "border-box",
+            padding: "0 7px",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            gap: "3px",
+            background: "#FFFFFF",
+            border: selected ? "1px solid #13875E" : "1px solid #DCE5DF",
+            borderRadius: "5px",
+            boxShadow: "0 2px 7px rgba(20, 45, 32, 0.14)",
+            fontFamily: "Arial, sans-serif",
+          });
+
+          const skill = document.createElement("span");
+          skill.textContent = `${skillIconFor(category)}  ${category}`;
+          Object.assign(skill.style, {
+            display: "block",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            color: "#18352C",
+            fontSize: "12px",
+            lineHeight: "17px",
+            fontWeight: "700",
+          });
+
+          const distance = document.createElement("span");
+          distance.textContent = `📍 ${marker.distanceKm.toFixed(1)} km away`;
+          Object.assign(distance.style, {
+            color: "#687970",
+            fontSize: "10px",
+            lineHeight: "13px",
+            fontWeight: "400",
+          });
+          card.append(skill, distance);
+          element?.appendChild(card);
         });
 
-        const card = document.createElement("div");
-        Object.assign(card.style, {
-          display: "flex",
-          flexDirection: "column",
-          gap: "2px",
-          padding: "6px 9px",
-          borderRadius: "8px",
-          background: "#FFFFFF",
-          border: selected ? "1px solid #13875E" : "1px solid #DCE5DF",
-          boxShadow: "0 2px 8px rgba(20, 45, 32, 0.16)",
-          fontFamily: "Arial, sans-serif",
-          lineHeight: "1.25",
+        const dot = document.createElement("div");
+        Object.assign(dot.style, {
+          position: "absolute",
+          left: `${CARD_WIDTH + CARD_GAP_X / 2 - 9}px`,
+          top: `${height / 2 - 9}px`,
+          width: "18px",
+          height: "18px",
+          boxSizing: "border-box",
+          borderRadius: "50%",
+          background: "#13875E",
+          border: "3px solid #FFFFFF",
+          boxShadow: "0 1px 6px rgba(20, 45, 32, 0.4)",
+          zIndex: "3",
+          pointerEvents: "none",
         });
-
-        const skill = document.createElement("span");
-        skill.textContent = marker.title;
-        Object.assign(skill.style, {
-          color: "#18352C",
-          fontSize: "12px",
-          fontWeight: "700",
-        });
-
-        const distance = document.createElement("span");
-        distance.textContent = marker.snippet;
-        Object.assign(distance.style, {
-          color: "#687970",
-          fontSize: "10px",
-          fontWeight: "400",
-        });
-
-        card.append(skill, distance);
-        element.append(pin, card);
+        element.appendChild(dot);
 
         const select = (event: Event) => {
           event.preventDefault();
@@ -126,9 +168,7 @@ export default function WelcomeMap({
         element.addEventListener("keydown", (event: KeyboardEvent) => {
           if (event.key === "Enter" || event.key === " ") select(event);
         });
-
-        const panes = overlay.getPanes();
-        panes?.overlayMouseTarget?.appendChild(element);
+        overlay.getPanes()?.overlayMouseTarget?.appendChild(element);
       };
 
       overlay.draw = () => {
@@ -140,8 +180,6 @@ export default function WelcomeMap({
         if (!pixel) return;
         element.style.left = `${pixel.x}px`;
         element.style.top = `${pixel.y}px`;
-        // The pin tip is anchored to the Provider's actual map coordinate.
-        element.style.transform = "translate(-14px, -36px)";
       };
 
       overlay.onRemove = () => {
@@ -152,7 +190,6 @@ export default function WelcomeMap({
       overlay.setMap(map);
       return overlay;
     });
-
 
     if (seekerOverlay.current) {
       seekerOverlay.current.setMap(null);

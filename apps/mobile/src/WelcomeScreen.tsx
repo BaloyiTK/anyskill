@@ -9,7 +9,7 @@ type LocationSuggestion = { placeId: string; label: string };
 
 type ProviderPin = {
   id: string;
-  skill: string;
+  skills: string[];
   distanceKm: number;
   latitude: number;
   longitude: number;
@@ -209,8 +209,8 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
   const mapMarkers = useMemo(() => visibleProviders.map((provider) => ({
     id: provider.id,
     coordinates: { latitude: provider.latitude, longitude: provider.longitude },
-    title: provider.skill,
-    snippet: `${provider.distanceKm.toFixed(1)} km away`,
+    skills: provider.skills,
+    distanceKm: provider.distanceKm,
   })), [visibleProviders]);
 
   return <View style={styles.container}>
@@ -259,7 +259,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
           onSelectMarker={setSelectedProviderId}
         />
         {selectedProvider ? <View pointerEvents="none" style={styles.providerCallout}>
-          <Text style={styles.calloutSkill}>{selectedProvider.skill} · {selectedProvider.distanceKm.toFixed(1)} km away</Text>
+          <Text style={styles.calloutSkill}>{selectedProvider.skills.join(" · ")} · {selectedProvider.distanceKm.toFixed(1)} km away</Text>
         </View> : null}
         {!coordinates ? <View style={styles.mapPrompt}>
           <Text style={styles.mapPromptTitle}>Set your location</Text>

@@ -1,8 +1,8 @@
 export type WelcomeMapMarker = {
   id: string;
   coordinates: { latitude: number; longitude: number };
-  title: string;
-  snippet: string;
+  skills: string[];
+  distanceKm: number;
 };
 
 export type WelcomeMapProps = {
@@ -14,3 +14,17 @@ export type WelcomeMapProps = {
   selectedMarkerId: string | null;
   onSelectMarker: (id: string | null) => void;
 };
+
+export function skillIconFor(category: string): string {
+  const value = category.trim().toLocaleLowerCase("en-ZA");
+  if (/paint|decorat/.test(value)) return "🎨";
+  if (/electric|solar|wiring/.test(value)) return "⚡";
+  if (/plumb/.test(value)) return "🔧";
+  if (/driv|chauffeur|transport/.test(value)) return "🚗";
+  if (/clean/.test(value)) return "🧹";
+  if (/garden|landscap/.test(value)) return "🌿";
+  if (/cook|chef|cater/.test(value)) return "🍳";
+  if (/build|brick|mason|carpent/.test(value)) return "🧱";
+  if (/hair|beauty|barber/.test(value)) return "✂️";
+  return "🛠️";
+}
