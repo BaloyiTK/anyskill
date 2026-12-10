@@ -93,7 +93,7 @@ export default function WelcomeMap({
                   }]}
                 >
                   <Text numberOfLines={1} style={styles.skillText}>
-                    <Text style={styles.skillIcon}>{skillIconFor(category)} </Text>{category}
+                    <Text style={styles.skillIcon}>{skillIconFor(category)} </Text>{skillDisplayNameForSeekerMap(category)}
                   </Text>
                   <Text style={styles.distanceText}>{marker.distanceKm.toFixed(1)} km away</Text>
                 </View>
