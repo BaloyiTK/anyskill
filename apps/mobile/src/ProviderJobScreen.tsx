@@ -178,12 +178,7 @@ export function ProviderJobScreen(p: Props) {
       && !!request.jobEngagement
       && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status),
     );
-    const awaitingRating = p.initialSeekerRequests?.find((request) =>
-      request.status !== "CANCELLED"
-      && request.jobEngagement?.status === "COMPLETED"
-      && !request.jobEngagement.review,
-    );
-    return buildSeekerJourney(active ?? awaitingRating);
+    return buildSeekerJourney(active);
   });
   const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string;hourlyRateAtOffer?:string|number|null;perKilometreRateAtOffer?:string|number|null}|null>(() => {
     const request = p.initialProviderRequests?.find((item) => item.id === p.pendingOfferRequestId);
@@ -319,6 +314,15 @@ export function ProviderJobScreen(p: Props) {
     });
     return () => subscription.remove();
   }, [p.mode]);
+  useEffect(() => () => {
+    const requestId = previousRatingModeRef.current === "seeker"
+      ? ratingDraftRef.current?.requestId
+      : seekerRatingDraftRef.current?.requestId;
+    if (!requestId || dismissedRatingRequestIdsRef.current.has(requestId)) return;
+    const ids = [...dismissedRatingRequestIdsRef.current, requestId];
+    dismissedRatingRequestIdsRef.current.add(requestId);
+    void SecureStore.setItemAsync("anyskill.dismissed-rating-request-ids", JSON.stringify(ids)).catch(() => {});
+  }, []);
   useEffect(() => {
     if (previousRatingModeRef.current === p.mode) return;
     if (previousRatingModeRef.current === "seeker" && ratingDraftRef.current) {
