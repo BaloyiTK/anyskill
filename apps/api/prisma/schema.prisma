@@ -287,6 +287,7 @@ model ServiceRequest {
   destinationLatitude Float?               @map("destination_latitude")
   destinationLongitude Float?              @map("destination_longitude")
   tripDistanceKm     Decimal?              @map("trip_distance_km") @db.Decimal(10, 2)
+  drivingServiceType String?               @map("driving_service_type") @db.VarChar(32)
   searchRadiusKm      Int                   @default(10) @map("search_radius_km")
   deliveryMode       ServiceDeliveryMode   @map("delivery_mode")
   preferredStartAt   DateTime?             @map("preferred_start_at")

@@ -430,6 +430,7 @@ export function ProviderJobScreen(p: Props) {
   const [savedHomeLocation, setSavedHomeLocation] = useState<{homeLocationLabel:string|null;homeLatitude:number|null;homeLongitude:number|null} | null>(null);
   const [locationBusy, setLocationBusy] = useState(false);
   const [deliveryMode, setDeliveryMode] = useState<"ONSITE" | "REMOTE" | "EITHER">("ONSITE");
+  const [drivingServiceType, setDrivingServiceType] = useState<"PASSENGER_E_HAILING" | "DELIVERY" | "OTHER" | "">("");
   const [busy, setBusy] = useState(false);
   const [seekerRequestsLoaded, setSeekerRequestsLoaded] = useState(p.initialSeekerRequests != null);
   const [matchingRequest, setMatchingRequest] = useState<{id:string;title:string;skillCategory:string;location:string|null;deliveryMode:string;createdAt:string;notified:number;wave:number;exhausted:boolean}|null>(() => {
@@ -1612,6 +1613,7 @@ export function ProviderJobScreen(p: Props) {
     setError(""); setNotice("");
     if (category.trim().length < 2) { setError("Choose the service you need before continuing."); return; }
     if (!isDrivingRequest && description.trim().length < 5) { setError("Describe the work so skilled people understand what you need."); return; }
+    if (isDrivingRequest && !drivingServiceType) { setError("Choose Passenger / e-hailing, Delivery or Other driving."); return; }
     if (isDrivingRequest && (!pickupAddress.trim() || !pickupCoordinates || !destinationAddress.trim() || !destinationCoordinates)) { setError("Choose both a pickup address and a destination from the Google Maps suggestions."); return; }
     if (!isDrivingRequest && deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null || !location.trim())) { setError("Choose a job location with a readable address. Use your current location or search for the job address."); return; }
     setTitle(isDrivingRequest ? "Driving trip" : description.trim().replace(/\\s+/g, " ").slice(0, 120));
@@ -1819,7 +1821,7 @@ export function ProviderJobScreen(p: Props) {
         method: "POST",
         body: JSON.stringify({
           title: isDrivingRequest ? "Driving trip" : (description.trim().replace(/\\s+/g, " ").slice(0, 120) || displaySkillName(category)), skillCategory: category.trim(), description: description.trim(), ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
-          ...(isDrivingRequest ? { location: destinationAddress, latitude: destinationCoordinates?.latitude, longitude: destinationCoordinates?.longitude, pickupLocation: pickupAddress, pickupLatitude: pickupCoordinates?.latitude, pickupLongitude: pickupCoordinates?.longitude, destinationLocation: destinationAddress, destinationLatitude: destinationCoordinates?.latitude, destinationLongitude: destinationCoordinates?.longitude, searchRadiusKm } : deliveryMode !== "REMOTE" && location.trim() ? { location: location.trim() } : {}),
+          ...(isDrivingRequest ? { drivingServiceType, location: destinationAddress, latitude: destinationCoordinates?.latitude, longitude: destinationCoordinates?.longitude, pickupLocation: pickupAddress, pickupLatitude: pickupCoordinates?.latitude, pickupLongitude: pickupCoordinates?.longitude, destinationLocation: destinationAddress, destinationLatitude: destinationCoordinates?.latitude, destinationLongitude: destinationCoordinates?.longitude, searchRadiusKm } : deliveryMode !== "REMOTE" && location.trim() ? { location: location.trim() } : {}),
           ...(!isDrivingRequest && deliveryMode !== "REMOTE" && requestLatitude != null && requestLongitude != null ? { latitude: requestLatitude, longitude: requestLongitude, searchRadiusKm } : {}), deliveryMode: isDrivingRequest ? "ONSITE" : deliveryMode,
           ...(requestImageAssets.length ? { imageAssetIds: requestImageAssets.map((asset) => asset.id) } : {}),
         }),
@@ -1830,7 +1832,7 @@ export function ProviderJobScreen(p: Props) {
         id: published.id, title: published.title, skillCategory: published.skillCategory,
         location: published.location, deliveryMode, createdAt: published.matchingStartedAt, notified: published.matching?.notified ?? 0, wave: published.matching?.wave ?? 1, exhausted: published.matching?.exhausted ?? false,
       });
-      setTitle(""); setCategory(""); setSkillQuery(""); setDescription(""); setInstructions(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setPickupSearch(""); setDestinationSearch(""); setPickupAddress(""); setPickupCoordinates(null); setDestinationAddress(""); setDestinationCoordinates(null); setPickupSuggestions([]); setDestinationSuggestions([]); setSearchRadiusKm(10); setRequestImageAssets([]);
+      setTitle(""); setCategory(""); setDrivingServiceType(""); setSkillQuery(""); setDescription(""); setInstructions(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setPickupSearch(""); setDestinationSearch(""); setPickupAddress(""); setPickupCoordinates(null); setDestinationAddress(""); setDestinationCoordinates(null); setPickupSuggestions([]); setDestinationSuggestions([]); setSearchRadiusKm(10); setRequestImageAssets([]);
       await loadMyRequests();
       setNotice("Your service request has been published.");
     } catch (e) {
@@ -2594,6 +2596,12 @@ export function ProviderJobScreen(p: Props) {
         </View>
         {requestImageAssets.length < 5 ? <Secondary label={uploadingRequestImages ? "Uploading images..." : "＋ Add related images"} onPress={() => void pickRequestImages()} disabled={uploadingRequestImages || busy} /> : <Text style={s.helper}>Maximum of 5 images added.</Text>}
 
+        {isDrivingRequest ? <>
+          <Text style={s.label}>What type of Driving service do you need?</Text>
+          <View style={s.choiceRow}>
+            {([{ value: "PASSENGER_E_HAILING", label: "Passenger" }, { value: "DELIVERY", label: "Delivery" }, { value: "OTHER", label: "Other" }] as const).map((item) => <Pressable key={item.value} onPress={() => setDrivingServiceType(item.value)} style={[s.choice, drivingServiceType === item.value && s.choiceActive]}><Text style={[s.choiceText, drivingServiceType === item.value && s.choiceTextActive]}>{item.label}</Text></Pressable>)}
+          </View>
+        </> : null}
         {isDrivingRequest ? <View style={{ marginTop: 12, backgroundColor: "#E8EDE9", padding: 10 }}>
           {pickupCoordinates ? <MapPinPicker latitude={pickupCoordinates.latitude} longitude={pickupCoordinates.longitude} selectedLatitude={pickupCoordinates.latitude} selectedLongitude={pickupCoordinates.longitude} onSelect={() => undefined} readOnly showCoordinates={false} /> : requestLatitude != null && requestLongitude != null ? <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={null} selectedLongitude={null} onSelect={() => undefined} readOnly showCoordinates={false} showCenterMarker /> : <View style={{ height: 180, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#53665B", fontWeight: "800" }}>Loading Google Maps pickup view…</Text></View>}
           <Text style={s.label}>Pickup address</Text>

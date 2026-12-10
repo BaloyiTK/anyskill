@@ -76,6 +76,10 @@ export class CreateServiceRequestDto {
   @IsNumber({ maxDecimalPlaces: 7 }) @Min(-180) @Max(180)
   destinationLongitude?: number;
 
+  @ValidateIf((input: CreateServiceRequestDto) => String(input.skillCategory ?? "").trim().toLocaleLowerCase("en-ZA") === "driving")
+  @IsIn(["PASSENGER_E_HAILING", "DELIVERY", "OTHER"])
+  drivingServiceType?: "PASSENGER_E_HAILING" | "DELIVERY" | "OTHER";
+
   @IsIn(["ONSITE", "REMOTE", "EITHER"])
   deliveryMode!: "ONSITE" | "REMOTE" | "EITHER";
 

@@ -13,6 +13,7 @@ import {
 import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
 import { getLicenceExpiryReminders, hasExpiredRegulatoryEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
+import { skillSupportsDeliveryMode, skillTravelDistanceKm, isMatchingDrivingSubtype } from "./skill-workflow-policy";
 import { serviceContactPhone } from "./service-contact-policy";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
@@ -222,6 +223,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           destinationLatitude: drivingRequest ? input.destinationLatitude! : null,
           destinationLongitude: drivingRequest ? input.destinationLongitude! : null,
           tripDistanceKm: tripDistanceKm == null ? null : new Prisma.Decimal(tripDistanceKm.toFixed(2)),
+          drivingServiceType: drivingRequest ? input.drivingServiceType! : null,
           searchRadiusKm: input.deliveryMode === "REMOTE" ? 10 : input.searchRadiusKm ?? 10,
           deliveryMode: input.deliveryMode,
           preferredStartAt: input.preferredStartAt ? new Date(input.preferredStartAt) : null,
@@ -235,7 +237,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           imageUrls: true, location: true, latitude: true, longitude: true,
           pickupLocation: true, pickupLatitude: true, pickupLongitude: true,
           destinationLocation: true, destinationLatitude: true, destinationLongitude: true, tripDistanceKm: true,
-          deliveryMode: true, matchingStartedAt: true,
+          deliveryMode: true, drivingServiceType: true, matchingStartedAt: true,
           preferredStartAt: true, instructions: true, status: true, createdAt: true,
         },
       });
@@ -2709,7 +2711,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         }
         // Respect the assessment setting approved for this exact Provider skill.
         // Driving and other configured no-assessment services bypass the assessment stage.
-        const assessmentRequired = isJobAssessmentRequired(request.skillCategory);
+        const assessmentRequired = approvedSkill.assessmentRequired;
         const assessmentFee = 0;
         const response = await tx.providerResponse.create({
           data: {
@@ -2909,7 +2911,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
   private async rankedProviders(request: {
     id: string; seekerId: string; skillCategory: string; location: string | null;
-    latitude?: number | null; longitude?: number | null; pickupLatitude?: number | null; pickupLongitude?: number | null; deliveryMode: string; searchRadiusKm: number;
+    latitude?: number | null; longitude?: number | null; pickupLatitude?: number | null; pickupLongitude?: number | null; deliveryMode: string; drivingServiceType?: string | null; searchRadiusKm: number;
   }): Promise<RankedProvider[]> {
     const profiles = await this.prisma.providerProfile.findMany({
       where: {
@@ -2934,7 +2936,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const compact = (value: string) => normalise(value).replace(/[^\p{L}\p{N}]+/gu, "");
     const requestedSkill = compact(request.skillCategory);
     const matchingProfiles = profiles.filter((profile) =>
-      profile.user.providerSkills.some((skill) => compact(skill.category) === requestedSkill && !hasExpiredRegulatoryEvidence(skill.category, skill.details)),
+      profile.user.providerSkills.some((skill) => compact(skill.category) === requestedSkill
+        && !hasExpiredRegulatoryEvidence(skill.category, skill.details)
+        && isMatchingDrivingSubtype(request.skillCategory, request.drivingServiceType, skill.details)),
     );
     if (!matchingProfiles.length) return [];
     const providerIds = matchingProfiles.map((profile) => profile.userId);
@@ -2968,8 +2972,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const now = Date.now();
     const eligible: Array<{ userId: string; completedJobs: number; experience: number; distanceKm: number | null }> = [];
     for (const profile of matchingProfiles) {
-      const supportsRemote = profile.deliveryModes.includes("REMOTE") || profile.deliveryModes.includes("EITHER");
-      const supportsOnsite = profile.deliveryModes.includes("ONSITE") || profile.deliveryModes.includes("EITHER");
+      const matchingSkill = profile.user.providerSkills.find((skill) => compact(skill.category) === requestedSkill
+        && !hasExpiredRegulatoryEvidence(skill.category, skill.details)
+        && isMatchingDrivingSubtype(request.skillCategory, request.drivingServiceType, skill.details));
+      if (!matchingSkill) continue;
+      const supportsRemote = skillSupportsDeliveryMode(matchingSkill.details, profile.deliveryModes, "REMOTE");
+      const supportsOnsite = skillSupportsDeliveryMode(matchingSkill.details, profile.deliveryModes, "ONSITE");
+      const skillMaxTravelDistanceKm = skillTravelDistanceKm(matchingSkill.details, profile.maxTravelDistanceKm);
       let distance: number | null = null;
       let onsiteEligible = false;
       if ((request.deliveryMode === "ONSITE" || request.deliveryMode === "EITHER") && supportsOnsite) {
@@ -2977,7 +2986,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           && now - profile.liveLocationUpdatedAt.getTime() <= LIVE_LOCATION_MAX_AGE_MS
           && profile.liveAccuracyM != null && profile.liveAccuracyM <= MAX_LIVE_LOCATION_ACCURACY_M;
         distance = fresh ? distanceFromSeeker(profile.liveLatitude!, profile.liveLongitude!) : null;
-        onsiteEligible = distance != null && distance <= Math.min(request.searchRadiusKm, profile.maxTravelDistanceKm);
+        onsiteEligible = distance != null && distance <= Math.min(request.searchRadiusKm, skillMaxTravelDistanceKm);
       }
       const remoteEligible = (request.deliveryMode === "REMOTE" && supportsRemote) || (request.deliveryMode === "EITHER" && supportsRemote);
       if (!onsiteEligible && !remoteEligible) continue;
@@ -3003,7 +3012,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   private async dispatchNextWave(requestId: string, wave: number, force = false) {
     const requestSnapshot = await this.prisma.serviceRequest.findUnique({
       where: { id: requestId },
-      select: { id: true, seekerId: true, skillCategory: true, location: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true, searchRadiusKm: true, deliveryMode: true, status: true, matchingStartedAt: true, matchingWave: true },
+      select: { id: true, seekerId: true, skillCategory: true, location: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true, searchRadiusKm: true, deliveryMode: true, drivingServiceType: true, status: true, matchingStartedAt: true, matchingWave: true },
     });
     if (!requestSnapshot || requestSnapshot.status !== "OPEN") return { notified: 0, wave };
     if (requestSnapshot.matchingWave >= wave) {
