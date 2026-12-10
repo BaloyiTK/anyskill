@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ComponentProps, ComponentType } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import MapView, { AnimatedRegion, Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
-
-const AnimatedMarker = Marker.Animated as ComponentType<Omit<ComponentProps<typeof Marker>, "coordinate"> & { coordinate: AnimatedRegion }>;
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 
 type Props = {
   latitude: number;
@@ -40,7 +37,8 @@ function regionFor(latitude: number, longitude: number, zoom: number) {
 
 export function MapPinPicker(p: Props) {
   const mapRef = useRef<MapView | null>(null);
-  const animatedLiveCoordinate = useRef(new AnimatedRegion({ latitude: p.liveLatitude ?? p.latitude, longitude: p.liveLongitude ?? p.longitude, latitudeDelta: 0, longitudeDelta: 0 })).current;
+  const liveMarkerRef = useRef<Marker | null>(null);
+  const [liveMarkerCoordinate, setLiveMarkerCoordinate] = useState({ latitude: p.liveLatitude ?? p.latitude, longitude: p.liveLongitude ?? p.longitude });
   const previousLivePosition = useRef<{ latitude: number; longitude: number } | null>(null);
   const [liveHeading, setLiveHeading] = useState(0);
   const [zoom, setZoom] = useState(p.readOnly ? 11 : 14);
@@ -53,10 +51,10 @@ export function MapPinPicker(p: Props) {
     if (previousLivePosition.current) {
       const movedMetres = Math.hypot((next.latitude - previousLivePosition.current.latitude) * 111000, (next.longitude - previousLivePosition.current.longitude) * 111000 * Math.cos(next.latitude * Math.PI / 180));
       if (movedMetres > 2) setLiveHeading(bearingBetween(previousLivePosition.current, next));
-      animatedLiveCoordinate.timing({ ...next, latitudeDelta: 0, longitudeDelta: 0 }, { duration: 1100, useNativeDriver: false }).start();
-    } else animatedLiveCoordinate.setValue({ ...next, latitudeDelta: 0, longitudeDelta: 0 });
+      liveMarkerRef.current?.animateMarkerToCoordinate(next, 1100);
+    } else setLiveMarkerCoordinate(next);
     previousLivePosition.current = next;
-  }, [p.liveLatitude, p.liveLongitude, animatedLiveCoordinate]);
+  }, [p.liveLatitude, p.liveLongitude]);
 
   useEffect(() => {
     if (p.routeCoordinates && p.routeCoordinates.length > 1) {
@@ -107,9 +105,9 @@ export function MapPinPicker(p: Props) {
           <Polyline coordinates={p.routeCoordinates} strokeColor="#176B55" strokeWidth={5} lineCap="round" lineJoin="round" />
         ) : null}
         {p.liveLatitude != null && p.liveLongitude != null ? (
-          <AnimatedMarker coordinate={animatedLiveCoordinate} rotation={p.liveMarkerType === "car" ? liveHeading : 0} flat={p.liveMarkerType === "car"} title={p.liveMarkerType === "car" ? "Driver live location" : "Provider live location"} description="Live position shared by your selected Provider" anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+          <Marker ref={liveMarkerRef} coordinate={liveMarkerCoordinate} rotation={p.liveMarkerType === "car" ? liveHeading : 0} flat={p.liveMarkerType === "car"} title={p.liveMarkerType === "car" ? "Driver live location" : "Provider live location"} description="Live position shared by your selected Provider" anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
             {p.liveMarkerType === "car" ? <View style={styles.carMarker}><Text style={styles.carMarkerIcon}>🚗</Text></View> : <View style={styles.currentDot} />}
-          </AnimatedMarker>
+          </Marker>
         ) : null}
         {p.showCenterMarker ? (
           <Marker
