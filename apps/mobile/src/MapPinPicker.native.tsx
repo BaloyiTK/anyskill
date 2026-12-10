@@ -51,7 +51,7 @@ export function MapPinPicker(p: Props) {
     if (previousLivePosition.current) {
       const movedMetres = Math.hypot((next.latitude - previousLivePosition.current.latitude) * 111000, (next.longitude - previousLivePosition.current.longitude) * 111000 * Math.cos(next.latitude * Math.PI / 180));
       if (movedMetres > 2) setLiveHeading(bearingBetween(previousLivePosition.current, next));
-      liveMarkerRef.current?.animateMarkerToCoordinate(next, 1100);
+      liveMarkerRef.current?.animateMarkerToCoordinate(next, 4500);
     } else setLiveMarkerCoordinate(next);
     previousLivePosition.current = next;
   }, [p.liveLatitude, p.liveLongitude]);
