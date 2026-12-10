@@ -592,17 +592,21 @@ export function ProviderJobScreen(p: Props) {
           assessmentFee: selectedOffer?.assessmentFeeAtOffer == null ? Number(engagement.assessmentFee) : Number(selectedOffer.assessmentFeeAtOffer),
         }));
       } else {
-        // Keep a completed rating open only when the user explicitly opened it
-                    // from Activities. Closing it leaves current null, so polling cannot
-                    // reopen the completed service workspace.
-                    setJourneyScreen((current) => {
-                      const stillAwaitingOwnReview = !!current
-                        && current.engagementStatus === "COMPLETED"
-                        && result.some((item) => item.id === current.requestId
-                          && item.jobEngagement?.status === "COMPLETED"
-                          && !item.jobEngagement.review);
-                      return stillAwaitingOwnReview ? current : null;
-                    });
+        // A completed journey may remain visible for its immediate rating step,
+        // but it must never stay active after the Seeker has created a newer request.
+        // Rating is optional; a newer request supersedes the old completion flow.
+        setJourneyScreen((current) => {
+          if (!current || current.engagementStatus !== "COMPLETED") return null;
+          const currentRequest = result.find((item) => item.id === current.requestId);
+          const currentCreatedAt = currentRequest ? Date.parse(currentRequest.createdAt) : Number.NaN;
+          const hasNewerRequest = Number.isFinite(currentCreatedAt) && result.some((item) =>
+            item.id !== current.requestId && Date.parse(item.createdAt) > currentCreatedAt,
+          );
+          const stillAwaitingOwnReview = !!currentRequest
+            && currentRequest.jobEngagement?.status === "COMPLETED"
+            && !currentRequest.jobEngagement.review;
+          return stillAwaitingOwnReview && !hasNewerRequest ? current : null;
+        });
       }
 
       const activeOfferRequest = activeOfferIdRef.current
