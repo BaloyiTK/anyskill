@@ -156,7 +156,7 @@ export async function startProviderLocationUpdates(): Promise<void> {
 
   await Location.startLocationUpdatesAsync(PROVIDER_LOCATION_TASK, {
     accuracy: Location.Accuracy.High,
-    timeInterval: 15000,
+    timeInterval: 5000,
     // Keep stationary Providers refreshed while the foreground service runs.
     distanceInterval: 0,
     deferredUpdatesInterval: 0,
