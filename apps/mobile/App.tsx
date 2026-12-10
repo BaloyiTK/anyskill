@@ -1395,7 +1395,6 @@ export default function App() {
       }, true);
       setRoleSummary(roles);
       if (roles.activeMode && !options?.deferLocalMode) setMode(roles.activeMode.toLowerCase() as UserMode);
-      setMessage(`Switched to ${nextMode === "seeker" ? "Seeker" : "Provider"} mode.`);
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not switch marketplace mode.");
