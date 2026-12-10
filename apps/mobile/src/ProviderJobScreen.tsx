@@ -2402,8 +2402,6 @@ export function ProviderJobScreen(p: Props) {
 
   if (completedProviderJobForRating && seekerRatingDraft?.requestId === completedProviderJobForRating.request.id) {
     return <RatingScreen
-      header={p.platformHeader}
-      topInset={insets.top}
       role="seeker"
       personName={completedProviderJobForRating.seeker ? [completedProviderJobForRating.seeker.firstName, completedProviderJobForRating.seeker.lastName].filter(Boolean).join(" ") : "Skill Seeker"}
       serviceTitle={completedProviderJobForRating.request.title}
