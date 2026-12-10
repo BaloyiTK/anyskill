@@ -238,6 +238,7 @@ export function ProviderJobScreen(p: Props) {
   const [contactDrawerOpen, setContactDrawerOpen] = useState(false);
   const [providerRoute, setProviderRoute] = useState<{requestId:string;origin:{latitude:number;longitude:number};coordinates:Array<{latitude:number;longitude:number}>}|null>(null);
   const [providerRouteLoading, setProviderRouteLoading] = useState(false);
+  const [seekerRoute, setSeekerRoute] = useState<{requestId:string;coordinates:Array<{latitude:number;longitude:number}>}|null>(null);
   const [navigationOpenedRequestIds, setNavigationOpenedRequestIds] = useState<string[]>([]);
   const activeChatRequestIdRef = useRef<string | null>(null);
   const hasLoadedIncomingRequestsRef = useRef(p.initialProviderRequests != null);
@@ -971,6 +972,33 @@ export function ProviderJobScreen(p: Props) {
     void loadRoute();
     return () => { active = false; };
   }, [p.mode, activeProviderJobId, activeProviderJobForRoute?.providerEnRouteAt, activeProviderJobForRoute?.seekerArrivalConfirmedAt, activeProviderJobForRoute?.status, activeProviderJobForRoute?.workStartedAt, routeTargetLatitude, routeTargetLongitude, activeProviderJobForRoute?.request.deliveryMode, routeIsDriving, routeIsDrivingTripActive]);
+
+  useEffect(() => {
+    if (p.mode !== "seeker" || !journeyScreen
+      || journeyScreen.skillCategory.trim().toLocaleLowerCase("en-ZA") !== "driving"
+      || !journeyScreen.providerEnRouteAt
+      || journeyScreen.isCancelled
+      || ["COMPLETED", "CANCELLED"].includes(journeyScreen.engagementStatus)
+      || journeyScreen.liveLatitude == null || journeyScreen.liveLongitude == null) {
+      setSeekerRoute(null);
+      return;
+    }
+    let active = true;
+    const loadSeekerRoute = async () => {
+      try {
+        const route = await apiRequest<{coordinates:Array<{latitude:number;longitude:number}>}>(
+          `/marketplace/requests/${journeyScreen.requestId}/seeker-route?originLatitude=${journeyScreen.liveLatitude}&originLongitude=${journeyScreen.liveLongitude}`,
+          {}, true,
+        );
+        if (active && route.coordinates?.length > 1) setSeekerRoute({ requestId: journeyScreen.requestId, coordinates: route.coordinates });
+      } catch {
+        if (active) setSeekerRoute((current) => current?.requestId === journeyScreen.requestId ? current : null);
+      }
+    };
+    void loadSeekerRoute();
+    const interval = setInterval(() => { void loadSeekerRoute(); }, 30_000);
+    return () => { active = false; clearInterval(interval); };
+  }, [p.mode, journeyScreen?.requestId, journeyScreen?.skillCategory, journeyScreen?.providerEnRouteAt, journeyScreen?.isCancelled, journeyScreen?.engagementStatus, journeyScreen?.liveLatitude, journeyScreen?.liveLongitude]);
 
   const acceptRequest = async (request: ProviderIncomingRequest) => {
     if (!p.verified) { p.onIdentityRequired(request.id); return; }
@@ -3008,7 +3036,7 @@ export function ProviderJobScreen(p: Props) {
         </View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
           {journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" && !journeyScreen.isCancelled && journeyScreen.engagementStatus !== "COMPLETED" && journeyScreen.pickupLatitude != null && journeyScreen.pickupLongitude != null && journeyScreen.destinationLatitude != null && journeyScreen.destinationLongitude != null ? <View style={{ backgroundColor: "#E8EDE9", paddingBottom: 10 }}>
-            <MapPinPicker latitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLatitude : journeyScreen.pickupLatitude} longitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLongitude : journeyScreen.pickupLongitude} selectedLatitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLatitude : journeyScreen.pickupLatitude} selectedLongitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLongitude : journeyScreen.pickupLongitude} onSelect={() => undefined} readOnly liveLatitude={journeyScreen.liveLatitude} liveLongitude={journeyScreen.liveLongitude} />
+            <MapPinPicker latitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLatitude : journeyScreen.pickupLatitude} longitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLongitude : journeyScreen.pickupLongitude} selectedLatitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLatitude : journeyScreen.pickupLatitude} selectedLongitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLongitude : journeyScreen.pickupLongitude} onSelect={() => undefined} readOnly liveLatitude={journeyScreen.liveLatitude} liveLongitude={journeyScreen.liveLongitude} routeCoordinates={seekerRoute?.requestId === journeyScreen.requestId ? seekerRoute.coordinates : undefined} />
             <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>{journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? "LIVE TRIP MAP · DRIVER TO DESTINATION" : "LIVE PICKUP MAP · DRIVER TO YOU"}</Text><Text style={{ color: "#53665B", fontSize: 11, marginTop: 3 }}>{journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null ? "Driver location refreshes automatically while the trip is active." : "Waiting for the Driver's live location."}</Text></View>
           </View> : null}
           <View style={{ backgroundColor: "#123F32", borderRadius: 24, padding: 21, marginTop: 5, overflow: "hidden" }}>
