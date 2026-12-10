@@ -108,7 +108,7 @@ export default function WelcomeMap({
             width: `${CARD_WIDTH}px`,
             height: `${CARD_HEIGHT}px`,
             boxSizing: "border-box",
-            padding: "0",
+            padding: "2px 5px",
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",

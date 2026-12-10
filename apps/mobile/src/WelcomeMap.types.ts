@@ -36,6 +36,15 @@ export function skillIconFor(category: string): string {
 export function skillBorderColorFor(category: string): string {
   let hash = 0;
   const normalized = category.trim().toLocaleLowerCase("en-ZA");
+  // Keep these commonly paired trades unmistakably different.
+  const distinctTradeHues: Record<string, number> = {
+    plumbing: 214,
+    plumber: 214,
+    driving: 28,
+    driver: 28,
+  };
+  const fixedHue = distinctTradeHues[normalized];
+  if (fixedHue !== undefined) return `hsl(${fixedHue}, 72%, 42%)`;
   for (let index = 0; index < normalized.length; index += 1) {
     hash = (hash * 31 + normalized.charCodeAt(index)) >>> 0;
   }
