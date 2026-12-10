@@ -74,7 +74,9 @@ export default function WelcomeMap({
           tracksViewChanges
         >
           <View style={[styles.cluster, { height }]} collapsable={false}>
-            {marker.skills.map((category, index) => {
+            {[...marker.skills].sort(
+              (a, b) => a.localeCompare(b, "en-ZA", { sensitivity: "base" }) || a.localeCompare(b, "en-ZA"),
+            ).map((category, index) => {
               const pair = Math.floor(index / 2);
               const side = index % 2;
               const outerRow = Math.floor(pair / 2);

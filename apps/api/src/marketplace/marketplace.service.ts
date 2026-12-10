@@ -600,7 +600,8 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (distance > seekerRadiusKm) return [];
       const skills = [...new Map(eligibleCategories
         .map((category) => [normalise(category), category.trim()] as const)
-        .filter(([key, category]) => !!key && !!category)).values()];
+        .filter(([key, category]) => !!key && !!category)).values()]
+        .sort((a, b) => normalise(a).localeCompare(normalise(b), "en-ZA") || a.localeCompare(b, "en-ZA"));
       if (!skills.length) return [];
       return [{
         id: profile.id,
