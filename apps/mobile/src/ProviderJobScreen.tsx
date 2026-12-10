@@ -19,6 +19,34 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderLocationUpdates } from "./provider-location";
 import { skillDisplayNameForSeeker, canonicalSkillCategoryForSeekerQuery } from "./skill-display";
 
+const DISMISSED_RATINGS_STORAGE_KEY = "anyskill.dismissed-rating-request-ids";
+
+async function readDismissedRatingIds(): Promise<string[]> {
+  try {
+    const raw = Platform.OS === "web"
+      ? globalThis.localStorage?.getItem(DISMISSED_RATINGS_STORAGE_KEY) ?? null
+      : await SecureStore.getItemAsync(DISMISSED_RATINGS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistDismissedRatingIds(ids: string[]): Promise<void> {
+  try {
+    const raw = JSON.stringify(ids);
+    if (Platform.OS === "web") {
+      globalThis.localStorage?.setItem(DISMISSED_RATINGS_STORAGE_KEY, raw);
+      return Promise.resolve();
+    }
+    return SecureStore.setItemAsync(DISMISSED_RATINGS_STORAGE_KEY, raw);
+  } catch (error) {
+    return Promise.reject(error);
+  }
+}
+
 type Mode = "seeker" | "provider";
 type PlaceSuggestion = { placeId: string; label: string };
 type PlaceDetails = { placeId: string; label: string; latitude: number; longitude: number };
@@ -284,14 +312,12 @@ export function ProviderJobScreen(p: Props) {
   const previousRatingModeRef = useRef(p.mode);
   useEffect(() => {
     let active = true;
-    void SecureStore.getItemAsync("anyskill.dismissed-rating-request-ids")
-      .then((raw) => {
+    void readDismissedRatingIds()
+      .then((ids) => {
         if (!active) return;
-        const ids = raw ? JSON.parse(raw) as string[] : [];
         dismissedRatingRequestIdsRef.current = new Set(ids);
         setDismissedRatingRequestIds(ids);
       })
-      .catch(() => {})
       .finally(() => { if (active) setDismissedRatingsLoaded(true); });
     return () => { active = false; };
   }, []);
@@ -302,7 +328,7 @@ export function ProviderJobScreen(p: Props) {
     dismissedRatingRequestIdsRef.current = next;
     const ids = [...next];
     setDismissedRatingRequestIds(ids);
-    void SecureStore.setItemAsync("anyskill.dismissed-rating-request-ids", JSON.stringify(ids)).catch(() => {});
+    void persistDismissedRatingIds(ids).catch((error) => console.warn("[AnySkill] Could not persist dismissed rating:", error));
   };
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
@@ -321,7 +347,7 @@ export function ProviderJobScreen(p: Props) {
     if (!requestId || dismissedRatingRequestIdsRef.current.has(requestId)) return;
     const ids = [...dismissedRatingRequestIdsRef.current, requestId];
     dismissedRatingRequestIdsRef.current.add(requestId);
-    void SecureStore.setItemAsync("anyskill.dismissed-rating-request-ids", JSON.stringify(ids)).catch(() => {});
+    void persistDismissedRatingIds(ids).catch((error) => console.warn("[AnySkill] Could not persist dismissed rating:", error));
   }, []);
   useEffect(() => {
     if (previousRatingModeRef.current === p.mode) return;
@@ -2453,7 +2479,7 @@ export function ProviderJobScreen(p: Props) {
       busy={jobActionBusy}
       error={error}
       notice={notice}
-      onDismiss={() => { dismissRatingOpportunity(journeyScreen.requestId); setRatingDraft(null); setJourneyScreen(null); p.onBack(); }}
+      onDismiss={() => { dismissRatingOpportunity(journeyScreen.requestId); setRatingDraft(null); setJourneyScreen(null); setNotice(""); setError(""); p.onBack(); }}
       onRatingChange={(value) => setRatingDraft((current) => current ? { ...current, skillRating: value, platformRating: value } : current)}
       onCommentChange={(value) => setRatingDraft((current) => current ? { ...current, comment: value } : current)}
       onSubmit={() => void submitProviderRating(journeyScreen.requestId)}
@@ -2470,7 +2496,7 @@ export function ProviderJobScreen(p: Props) {
       busy={jobActionBusy}
       error={error}
       notice={notice}
-      onDismiss={() => { dismissRatingOpportunity(completedProviderJobForRating.request.id); setSeekerRatingDraft(null); setActiveProviderJobId(null); p.onBack(); }}
+      onDismiss={() => { dismissRatingOpportunity(completedProviderJobForRating.request.id); setSeekerRatingDraft(null); setActiveProviderJobId(null); setNotice(""); setError(""); p.onBack(); }}
       onRatingChange={(value) => setSeekerRatingDraft((current) => current ? { ...current, rating: value } : current)}
       onCommentChange={(value) => setSeekerRatingDraft((current) => current ? { ...current, comment: value } : current)}
       onSubmit={() => void submitSeekerRating(completedProviderJobForRating.request.id)}
