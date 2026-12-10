@@ -47,6 +47,19 @@ function persistDismissedRatingIds(ids: string[]): Promise<void> {
   }
 }
 
+function persistDismissedRatingIdOnWeb(requestId: string): void {
+  if (Platform.OS !== "web" || !requestId) return;
+  try {
+    const raw = globalThis.localStorage?.getItem(DISMISSED_RATINGS_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    const ids = Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+    if (!ids.includes(requestId)) ids.push(requestId);
+    globalThis.localStorage?.setItem(DISMISSED_RATINGS_STORAGE_KEY, JSON.stringify(ids));
+  } catch (error) {
+    console.warn("[AnySkill] Could not persist dismissed rating during page exit:", error);
+  }
+}
+
 type Mode = "seeker" | "provider";
 type PlaceSuggestion = { placeId: string; label: string };
 type PlaceDetails = { placeId: string; label: string; latitude: number; longitude: number };
@@ -339,6 +352,21 @@ export function ProviderJobScreen(p: Props) {
       if (requestId) dismissRatingOpportunity(requestId);
     });
     return () => subscription.remove();
+  }, [p.mode]);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const persistCurrentRating = () => {
+      const requestId = p.mode === "seeker"
+        ? ratingDraftRef.current?.requestId
+        : seekerRatingDraftRef.current?.requestId;
+      if (requestId) persistDismissedRatingIdOnWeb(requestId);
+    };
+    window.addEventListener("pagehide", persistCurrentRating);
+    window.addEventListener("beforeunload", persistCurrentRating);
+    return () => {
+      window.removeEventListener("pagehide", persistCurrentRating);
+      window.removeEventListener("beforeunload", persistCurrentRating);
+    };
   }, [p.mode]);
   useEffect(() => () => {
     const requestId = previousRatingModeRef.current === "seeker"
@@ -1508,6 +1536,8 @@ export function ProviderJobScreen(p: Props) {
       setRatingDraft(null);
       return;
     }
+    setNotice("");
+    setError("");
     setRatingDraft((current) => current?.requestId === journeyScreen.requestId ? current : {
       requestId: journeyScreen.requestId, skillRating: 5, platformRating: 5, comment: "",
     });
@@ -1517,6 +1547,8 @@ export function ProviderJobScreen(p: Props) {
     if (p.mode !== "provider") return;
     const completedJob = activeProviderJobId ? myJobs.find((job) => job.request.id === activeProviderJobId) : null;
     if (!completedJob || completedJob.status !== "COMPLETED" || completedJob.seekerReview || ratedSeekerRequestIdsRef.current.has(completedJob.request.id) || dismissedRatingRequestIdsRef.current.has(completedJob.request.id)) return;
+    setNotice("");
+    setError("");
     setSeekerRatingDraft((current) => current?.requestId === completedJob.request.id ? current : { requestId: completedJob.request.id, rating: 5, comment: "" });
   }, [p.mode, activeProviderJobId, myJobs, dismissedRatingRequestIds]);
 
