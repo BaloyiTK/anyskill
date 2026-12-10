@@ -136,7 +136,7 @@ export function MapPinPicker(p: Props) {
         if (liveAnimationFrame.current != null) window.cancelAnimationFrame(liveAnimationFrame.current);
         const from = { latitude: currentPosition.lat(), longitude: currentPosition.lng() };
         const startedAt = performance.now();
-        const durationMs = 2800;
+        const durationMs = 4500;
         const animate = (now: number) => {
           const progress = Math.min(1, (now - startedAt) / durationMs);
           const eased = progress * progress * (3 - 2 * progress);
@@ -176,7 +176,7 @@ export function MapPinPicker(p: Props) {
       routeLine.current.setMap(map);
       const first = p.routeCoordinates[0];
       const last = p.routeCoordinates[p.routeCoordinates.length - 1];
-      const routeKey = `${p.routeCoordinates.length}:${first.latitude.toFixed(6)},${first.longitude.toFixed(6)}:${last.latitude.toFixed(6)},${last.longitude.toFixed(6)}`;
+      const routeKey = `${last.latitude.toFixed(6)},${last.longitude.toFixed(6)}`;
       if (lastFittedRouteKey.current !== routeKey) {
         const bounds = new google.maps.LatLngBounds();
         path.forEach((point) => bounds.extend(point));
