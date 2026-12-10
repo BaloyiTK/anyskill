@@ -597,14 +597,32 @@ export function ProviderJobScreen(p: Props) {
           assessmentFee: selectedOffer?.assessmentFeeAtOffer == null ? Number(engagement.assessmentFee) : Number(selectedOffer.assessmentFeeAtOffer),
         }));
       } else {
-        // A completed journey may remain visible for its immediate rating step,
-        // but it must never stay active after the Seeker has created a newer request.
-        // Rating is optional; a newer request supersedes the old completion flow.
-        setJourneyScreen((current) => shouldPreserveCompletedJourney(
-          current,
-          result,
-          explicitlyOpenedSeekerRequestIdRef.current,
-        ) ? current : null);
+        // When the Seeker approves completed work, the request leaves the active
+        // status list above. Promote the currently open journey from the fresh
+        // API snapshot to COMPLETED so its optional Provider rating can appear.
+        // Do not revive a dismissed/rated journey or one superseded by a newer request.
+        setJourneyScreen((current) => {
+          const completedCurrentRequest = current
+            ? result.find((item) => item.id === current.requestId
+              && item.status !== "CANCELLED"
+              && item.jobEngagement?.status === "COMPLETED")
+            : undefined;
+          if (completedCurrentRequest
+            && !ratedProviderRequestIdsRef.current.has(completedCurrentRequest.id)
+            && !dismissedRatingRequestIdsRef.current.has(completedCurrentRequest.id)) {
+            const completedJourney = buildSeekerJourney(completedCurrentRequest);
+            if (shouldPreserveCompletedJourney(
+              completedJourney,
+              result,
+              explicitlyOpenedSeekerRequestIdRef.current,
+            )) return completedJourney;
+          }
+          return shouldPreserveCompletedJourney(
+            current,
+            result,
+            explicitlyOpenedSeekerRequestIdRef.current,
+          ) ? current : null;
+        });
       }
 
       const activeOfferRequest = activeOfferIdRef.current
