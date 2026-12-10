@@ -2380,6 +2380,46 @@ export function ProviderJobScreen(p: Props) {
     </View>;
   }
 
+  const completedProviderJobForRating = p.mode === "provider" && activeProviderJobId
+    ? myJobs.find((job) => job.request.id === activeProviderJobId && job.status === "COMPLETED" && !job.seekerReview && !ratedSeekerRequestIdsRef.current.has(job.request.id))
+    : undefined;
+
+  if (p.mode === "seeker" && completedRequestAwaitingRating && journeyScreen && ratingDraft?.requestId === journeyScreen.requestId) {
+    return <RatingScreen
+      header={p.platformHeader}
+      topInset={insets.top}
+      role="provider"
+      personName={journeyScreen.providerName}
+      serviceTitle={journeyScreen.title}
+      rating={ratingDraft.skillRating}
+      comment={ratingDraft.comment}
+      busy={jobActionBusy}
+      error={error}
+      notice={notice}
+      onRatingChange={(value) => setRatingDraft((current) => current ? { ...current, skillRating: value, platformRating: value } : current)}
+      onCommentChange={(value) => setRatingDraft((current) => current ? { ...current, comment: value } : current)}
+      onSubmit={() => void submitProviderRating(journeyScreen.requestId)}
+    />;
+  }
+
+  if (completedProviderJobForRating && seekerRatingDraft?.requestId === completedProviderJobForRating.request.id) {
+    return <RatingScreen
+      header={p.platformHeader}
+      topInset={insets.top}
+      role="seeker"
+      personName={completedProviderJobForRating.seeker ? [completedProviderJobForRating.seeker.firstName, completedProviderJobForRating.seeker.lastName].filter(Boolean).join(" ") : "Skill Seeker"}
+      serviceTitle={completedProviderJobForRating.request.title}
+      rating={seekerRatingDraft.rating}
+      comment={seekerRatingDraft.comment}
+      busy={jobActionBusy}
+      error={error}
+      notice={notice}
+      onRatingChange={(value) => setSeekerRatingDraft((current) => current ? { ...current, rating: value } : current)}
+      onCommentChange={(value) => setSeekerRatingDraft((current) => current ? { ...current, comment: value } : current)}
+      onSubmit={() => void submitSeekerRating(completedProviderJobForRating.request.id)}
+    />;
+  }
+
   return <View style={s.container}>
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
       {p.mode === "seeker" ? !seekerRequestsLoaded ? <View style={{ paddingVertical: 28 }}>
@@ -3291,6 +3331,45 @@ export function ProviderJobScreen(p: Props) {
         </View>
       </View>
     </Modal>
+  </View>;
+}
+
+function RatingScreen(p: {
+  header: ReactNode;
+  topInset: number;
+  role: "provider" | "seeker";
+  personName: string;
+  serviceTitle: string;
+  rating: number;
+  comment: string;
+  busy: boolean;
+  error: string;
+  notice: string;
+  onRatingChange: (value: number) => void;
+  onCommentChange: (value: string) => void;
+  onSubmit: () => void;
+}) {
+  const isProvider = p.role === "provider";
+  return <View style={{ flex: 1, backgroundColor: "#F5F7F5", paddingTop: p.topInset }}>
+    {p.header}
+    <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 28 }} keyboardShouldPersistTaps="handled">
+      <View style={{ width: "100%", maxWidth: 480, alignSelf: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE8E0", padding: 22 }}>
+        <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.3 }}>{isProvider ? "RATE YOUR PROVIDER" : "RATE YOUR SEEKER"}</Text>
+        <Text style={{ color: "#15251E", fontSize: 25, lineHeight: 31, fontWeight: "900", marginTop: 12 }}>How was your experience?</Text>
+        <Text style={{ color: "#66756D", fontSize: 14, marginTop: 10 }}>{p.personName}</Text>
+        <Text style={{ color: "#87938C", fontSize: 12, marginTop: 4 }}>{p.serviceTitle}</Text>
+        <Text style={{ color: "#26372E", fontSize: 13, fontWeight: "800", marginTop: 26 }}>Your rating</Text>
+        <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+          {[1, 2, 3, 4, 5].map((value) => <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Rate ${isProvider ? "Provider" : "Seeker"} ${value} out of 5`} onPress={() => p.onRatingChange(value)}><Text style={{ fontSize: 36, color: value <= p.rating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}
+        </View>
+        <TextInput value={p.comment} onChangeText={p.onCommentChange} placeholder="Share a comment (optional)" multiline maxLength={1500} style={{ borderWidth: 1, borderColor: "#DCE7DF", padding: 13, minHeight: 100, textAlignVertical: "top", marginTop: 22, color: "#172820" }} />
+        {p.error ? <Text accessibilityRole="alert" style={{ color: "#B42318", backgroundColor: "#FEF3F2", padding: 11, fontSize: 12, lineHeight: 18, marginTop: 14 }}>{p.error}</Text> : null}
+        {p.notice ? <Text style={{ color: "#176B55", backgroundColor: "#EAF4EE", padding: 11, fontSize: 12, lineHeight: 18, marginTop: 14 }}>{p.notice}</Text> : null}
+        <Pressable accessibilityRole="button" onPress={p.onSubmit} disabled={p.busy} style={{ backgroundColor: "#176B55", minHeight: 54, alignItems: "center", justifyContent: "center", marginTop: 20, opacity: p.busy ? 0.5 : 1 }}>
+          <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>{p.busy ? "Submitting rating..." : "Submit rating"}</Text>
+        </Pressable>
+      </View>
+    </ScrollView>
   </View>;
 }
 
