@@ -18,6 +18,8 @@ type ProfileSkill = {
   perKilometreRate?: string | number | null;
   assessmentRequired?: boolean;
   assessmentFee?: string | number | null;
+  serviceModes?: string[];
+  maxTravelDistanceKm?: number | string;
   licencesQualifications?: Array<{ name: string; attachmentUrl: string; attachmentName?: string; hasExpiryDate?: boolean; expiryDate?: string }>;
   regulatoryReview?: { reviewRequired?: boolean };
   portfolio?: Array<{ title: string; description: string; links?: string[]; imageUrls?: string[]; linkTitle?: string; linkUrl?: string }>;
@@ -176,7 +178,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const pendingSkillCount = (profile?.skillReviewStatuses ?? []).filter((item) => item.status === "PENDING" || item.status === "UNDER_REVIEW").length;
   const rejectedSkillCount = (profile?.skillReviewStatuses ?? []).filter((item) => item.status === "REJECTED").length;
   const skillCatalogue = ["Accounting", "Automotive Repair", "Beauty Therapy", "Carpentry", "Cleaning", "Driving", "Electrical", "Graphic Design", "Hairdressing", "Landscaping", "Painting", "Photography", "Plumbing", "Software Development", "Tutoring", "Web Development"];
-  const cloneSkills = () => skills.map((skill) => ({ ...skill, licencesQualifications: (skill.licencesQualifications ?? []).map((item) => ({ ...item })), portfolio: skill.category.trim().toLocaleLowerCase() === "driving" ? [] : (skill.portfolio ?? []).map((item) => ({ ...item, links: [...(item.links ?? [])], imageUrls: [...(item.imageUrls ?? [])] })) }));
+  const cloneSkills = () => skills.map((skill) => ({ ...skill, serviceModes: skill.serviceModes?.length ? [...skill.serviceModes] : (provider?.deliveryModes?.length ? [...provider.deliveryModes] : ["ONSITE"]), maxTravelDistanceKm: skill.maxTravelDistanceKm ?? provider?.maxTravelDistanceKm ?? 25, licencesQualifications: (skill.licencesQualifications ?? []).map((item) => ({ ...item })), portfolio: skill.category.trim().toLocaleLowerCase() === "driving" ? [] : (skill.portfolio ?? []).map((item) => ({ ...item, links: [...(item.links ?? [])], imageUrls: [...(item.imageUrls ?? [])] })) }));
   const openSkillDrawer = (index: number, drawerMode: "view" | "edit") => {
     setSkillDraft(cloneSkills()); setSelectedSkillIndex(index); setRemovedSkillName(""); setSkillDrawerMode(drawerMode);
     setSkillSearch(""); setSkillError(""); setSkillMessage(""); setEditingSkills(drawerMode === "edit"); setSkillDrawerVisible(true);
@@ -284,7 +286,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const addSkill = (category: string) => {
     const normalized = category.trim();
     if (!normalized || skillDraft.length >= 5 || skillDraft.some((skill) => skill.category?.trim().toLowerCase() === normalized.toLowerCase())) return;
-    setSkillDraft((current) => [...current, { category: normalized, description: "", yearsOfExperience: "", hourlyRate: "", perKilometreRate: "", assessmentRequired: true, assessmentFee: "0", licencesQualifications: [], portfolio: [] }]);
+    setSkillDraft((current) => [...current, { category: normalized, description: "", yearsOfExperience: "", hourlyRate: "", perKilometreRate: "", assessmentRequired: true, assessmentFee: "0", serviceModes: provider?.deliveryModes?.length ? [...provider.deliveryModes] : ["ONSITE"], maxTravelDistanceKm: provider?.maxTravelDistanceKm ?? 25, licencesQualifications: [], portfolio: [] }]);
     setSkillSearch(""); setSkillError("");
   };
   const cleanedSkillDraft = () => skillDraft.map((skill) => ({
@@ -706,9 +708,28 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                   {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.hourlyRate != null && String(skill.hourlyRate).trim() ? `R${skill.hourlyRate} / hour` : "Not configured"}</Text> : <TextInput value={String(skill.hourlyRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
                   <Text style={styles.drawerReadMuted}>This rate applies only to {skill.category} and is used as the default when you send an offer.</Text>
                   <Text style={styles.fieldLabel}>Assessment</Text>
-                  <Text style={styles.drawerReadValue}>Included at no additional charge</Text>
-                  <Text style={styles.drawerReadMuted}>The Provider assesses the work, confirms the scope and submits estimated hours and the final price for your approval. No call-out or assessment fee applies.</Text>
+                  {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.assessmentRequired === false ? "Not required" : "Required"}</Text> : <View style={{ flexDirection: "row", gap: 7 }}>
+                    {[{ value: true, label: "Required" }, { value: false, label: "Not required" }].map((choice) => <Pressable key={String(choice.value)} onPress={() => updateSkill(selectedSkillIndex, { assessmentRequired: choice.value })} style={{ flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: skill.assessmentRequired === choice.value ? "#075B78" : "#DCE5EF", backgroundColor: skill.assessmentRequired === choice.value ? "#EAF3FF" : "#FFFFFF" }}><Text style={{ color: skill.assessmentRequired === choice.value ? "#075B78" : "#5D6D80", fontSize: 10, fontWeight: "800" }}>{choice.label}</Text></Pressable>)}
+                  </View>}
+                  <Text style={styles.drawerReadMuted}>This setting applies only to this skill. No call-out or assessment fee applies.</Text>
                 </>}
+                <Text style={styles.fieldLabel}>Service modes for this skill</Text>
+                <View style={{ flexDirection: "row", gap: 6 }}>
+                  {(["ONSITE", "REMOTE", "EITHER"] as const).map((mode) => {
+                    const selected = (skill.serviceModes ?? ["ONSITE"]).includes(mode);
+                    return <Pressable key={mode} disabled={isReadOnly} onPress={() => {
+                      const current = skill.serviceModes ?? ["ONSITE"];
+                      const next = selected ? current.filter((item) => item !== mode) : [...current.filter((item) => item !== "EITHER" && mode !== "EITHER"), mode];
+                      updateSkill(selectedSkillIndex, { serviceModes: next.length ? next : [mode] });
+                    }} style={{ flex: 1, minHeight: 38, borderWidth: 1, borderColor: selected ? "#075B78" : "#DCE5EF", backgroundColor: selected ? "#EAF3FF" : "#FFFFFF", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
+                      <Text style={{ color: selected ? "#075B78" : "#5D6D80", fontSize: 9, fontWeight: "800" }}>{mode === "ONSITE" ? "On-site" : mode === "REMOTE" ? "Remote" : "Either"}</Text>
+                    </Pressable>;
+                  })}
+                </View>
+                {(skill.serviceModes ?? ["ONSITE"]).some((mode) => mode === "ONSITE" || mode === "EITHER") ? <>
+                  <Text style={styles.fieldLabel}>Maximum travel distance for this skill (km)</Text>
+                  {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.maxTravelDistanceKm ?? provider?.maxTravelDistanceKm ?? 25} km</Text> : <TextInput value={String(skill.maxTravelDistanceKm ?? provider?.maxTravelDistanceKm ?? 25)} onChangeText={(value) => updateSkill(selectedSkillIndex, { maxTravelDistanceKm: value })} keyboardType="number-pad" placeholder="25" style={styles.skillSearchInput}/>}
+                </> : null}
                 <Text style={styles.fieldLabel}>Years of experience</Text>
                 {isReadOnly ? <Text style={styles.drawerReadValue}>{String(skill.yearsOfExperience || "Not provided")}</Text> : <TextInput value={String(skill.yearsOfExperience ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { yearsOfExperience: value })} placeholder="e.g. 3 years" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>}
                 <View style={styles.subsectionHeader}><Text style={styles.subsectionTitle}>Qualifications & licences</Text>{!isReadOnly ? <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: [...(skill.licencesQualifications ?? []), { name: "", attachmentUrl: "", expiryDate: "" }] })}><Text style={styles.inlineAdd}>＋ Add</Text></Pressable> : null}</View>
