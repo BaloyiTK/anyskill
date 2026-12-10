@@ -4,15 +4,15 @@ import type { WelcomeMapProps } from "./WelcomeMap.types";
 import { skillIconFor } from "./WelcomeMap.types";
 import { loadGoogleMaps, type GoogleMapsWindow } from "./google-maps-loader.web";
 
-const CARD_WIDTH = 132;
-const CARD_HEIGHT = 60;
-const CARD_GAP_X = 16;
+const CARD_WIDTH = 108;
+const CARD_HEIGHT = 48;
+const CARD_GAP_X = 10;
 const CLUSTER_WIDTH = CARD_WIDTH * 2 + CARD_GAP_X;
 
 function clusterHeight(skillCount: number) {
   const pairs = Math.ceil(skillCount / 2);
   const maxOuterRow = Math.max(0, Math.floor((pairs - 1) / 2));
-  return 140 + maxOuterRow * 140;
+  return 116 + maxOuterRow * 116;
 }
 
 export default function WelcomeMap({
@@ -94,8 +94,8 @@ export default function WelcomeMap({
           const isTop = pair % 2 === 0;
           const centerY = height / 2;
           const top = isTop
-            ? centerY - 70 - outerRow * 70
-            : centerY + 10 + outerRow * 70;
+            ? centerY - 58 - outerRow * 116
+            : centerY + 10 + outerRow * 116;
 
           const card = document.createElement("div");
           Object.assign(card.style, {
@@ -109,7 +109,7 @@ export default function WelcomeMap({
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
-            gap: "3px",
+            gap: "1px",
             background: "#FFFFFF",
             border: selected ? "1px solid #13875E" : "1px solid #DCE5DF",
             borderRadius: "5px",
@@ -125,8 +125,8 @@ export default function WelcomeMap({
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
             color: "#18352C",
-            fontSize: "12px",
-            lineHeight: "17px",
+            fontSize: "9px",
+            lineHeight: "11px",
             fontWeight: "700",
           });
 

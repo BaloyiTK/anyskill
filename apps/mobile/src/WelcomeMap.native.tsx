@@ -4,14 +4,14 @@ import MapView, { Circle, Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import type { WelcomeMapProps } from "./WelcomeMap.types";
 import { skillIconFor } from "./WelcomeMap.types";
 
-const CARD_WIDTH = 132;
-const CARD_HEIGHT = 60;
-const CARD_GAP_X = 16;
+const CARD_WIDTH = 108;
+const CARD_HEIGHT = 48;
+const CARD_GAP_X = 10;
 
 function clusterHeight(skillCount: number) {
   const pairs = Math.ceil(skillCount / 2);
   const maxOuterRow = Math.max(0, Math.floor((pairs - 1) / 2));
-  return 140 + maxOuterRow * 140;
+  return 116 + maxOuterRow * 116;
 }
 
 function regionFor(center: WelcomeMapProps["center"], zoom: number) {
@@ -80,8 +80,8 @@ export default function WelcomeMap({
               const outerRow = Math.floor(pair / 2);
               const isTop = pair % 2 === 0;
               const top = isTop
-                ? centerY - 70 - outerRow * 70
-                : centerY + 10 + outerRow * 70;
+                ? centerY - 58 - outerRow * 116
+                : centerY + 10 + outerRow * 116;
               return (
                 <View
                   key={`${marker.id}-${category}-${index}`}
@@ -115,14 +115,14 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    paddingHorizontal: 7,
+    paddingHorizontal: 5,
     paddingVertical: 0,
     borderRadius: 5,
     borderWidth: 1,
     borderColor: "#DCE5DF",
     backgroundColor: "#FFFFFF",
     justifyContent: "center",
-    gap: 3,
+    gap: 1,
     shadowColor: "#142D20",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.14,
@@ -131,12 +131,12 @@ const styles = StyleSheet.create({
   },
   skillText: {
     color: "#18352C",
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 9,
+    lineHeight: 11,
     fontWeight: "700",
   },
   skillIcon: {
-    fontSize: 12,
+    fontSize: 10,
   },
   distanceText: {
     color: "#687970",
