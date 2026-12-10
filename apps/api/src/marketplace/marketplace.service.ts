@@ -2687,6 +2687,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             message: "Your requested skill is no longer approved or its supporting evidence has expired. Update your documents before responding.",
           });
         }
+        if (!isMatchingDrivingSubtype(request.skillCategory, request.drivingServiceType, approvedSkill.details)) {
+          throw new ConflictException("This Driving request is for a different service type than your approved Driving skill.");
+        }
         if (isPassengerEHailingSkill(approvedSkill.details) && !isAnySkillEHailingEnabled()) {
           throw new ForbiddenException({ code: "EHAILING_PLATFORM_NOT_REGISTERED", message: "Passenger / e-hailing services are unavailable until AnySkill completes National Public Transport Regulator platform registration." });
         }
@@ -2711,7 +2714,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         }
         // Respect the assessment setting approved for this exact Provider skill.
         // Driving and other configured no-assessment services bypass the assessment stage.
-        const assessmentRequired = approvedSkill.assessmentRequired;
+        const assessmentRequired = drivingRequest ? false : (approvedSkill.assessmentRequired ?? isJobAssessmentRequired(request.skillCategory));
         const assessmentFee = 0;
         const response = await tx.providerResponse.create({
           data: {

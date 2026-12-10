@@ -99,6 +99,8 @@ jobs:
 
       - name: Test service contact privacy
         run: node --test apps/api/tests/service-contact-policy.test.mjs
+      - name: Test skill workflow policy
+        run: node --test apps/api/tests/skill-workflow-policy.test.mjs
 
       - name: Test account deletion safety
         run: pnpm --filter @anyskill/api test:account-deletion

@@ -463,7 +463,7 @@ test("Provider acceptance claims the live match before creating and notifying th
   assert.equal(calls.find((item) => Array.isArray(item) && item[0] === "seeker-notification")[1].data.data.responseId, "offer-1");
 });
 
-test("Provider acceptance requires assessment even when legacy skill settings disabled it", async () => {
+test("Provider acceptance respects the assessment setting saved for that skill", async () => {
   const calls = [];
   const tx = {
     $queryRaw: async () => [],
@@ -490,7 +490,7 @@ test("Provider acceptance requires assessment even when legacy skill settings di
     hourlyRateAtOffer: 425,
     perKilometreRateAtOffer: null,
     assessmentFeeAtOffer: 0,
-    assessmentRequiredAtOffer: true,
+    assessmentRequiredAtOffer: false,
   });
 });
 
