@@ -13,7 +13,7 @@ type Props = {
   showCenterMarker?: boolean;
   liveLatitude?: number | null;
   liveLongitude?: number | null;
-  routeCoordinates?: Array<{ latitude: number; longitude: number }>;
+  routeCoordinates?: Array<{ latitude: number; longitude: number }> | undefined;
 };
 
 function regionFor(latitude: number, longitude: number, zoom: number) {
