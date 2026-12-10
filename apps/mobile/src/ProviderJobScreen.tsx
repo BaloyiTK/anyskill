@@ -238,7 +238,7 @@ export function ProviderJobScreen(p: Props) {
   const [contactDrawerOpen, setContactDrawerOpen] = useState(false);
   const [providerRoute, setProviderRoute] = useState<{requestId:string;origin:{latitude:number;longitude:number};coordinates:Array<{latitude:number;longitude:number}>}|null>(null);
   const [providerRouteLoading, setProviderRouteLoading] = useState(false);
-  const [seekerRoute, setSeekerRoute] = useState<{requestId:string;coordinates:Array<{latitude:number;longitude:number}>}|null>(null);
+  const [seekerRoute, setSeekerRoute] = useState<{requestId:string;coordinates:Array<{latitude:number;longitude:number}>;durationSeconds:number;distanceMeters:number|null}|null>(null);
   const seekerLiveLocationRef = useRef<{latitude:number;longitude:number}|null>(null);
   seekerLiveLocationRef.current = journeyScreen?.liveLatitude != null && journeyScreen?.liveLongitude != null
     ? { latitude: journeyScreen.liveLatitude, longitude: journeyScreen.liveLongitude } : null;
@@ -958,7 +958,7 @@ export function ProviderJobScreen(p: Props) {
       try {
         const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
         const origin = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-        const route = await apiRequest<{coordinates:Array<{latitude:number;longitude:number}>}>(
+        const route = await apiRequest<{coordinates:Array<{latitude:number;longitude:number}>;durationSeconds:number;distanceMeters:number|null}>(
           `/marketplace/requests/${activeProviderJobId}/provider-route?originLatitude=${origin.latitude}&originLongitude=${origin.longitude}`,
           {}, true,
         );
@@ -995,7 +995,7 @@ export function ProviderJobScreen(p: Props) {
           `/marketplace/requests/${journeyScreen.requestId}/seeker-route?originLatitude=${origin.latitude}&originLongitude=${origin.longitude}`,
           {}, true,
         );
-        if (active && route.coordinates?.length > 1) setSeekerRoute({ requestId: journeyScreen.requestId, coordinates: route.coordinates });
+        if (active && route.coordinates?.length > 1 && Number.isFinite(route.durationSeconds)) setSeekerRoute({ requestId: journeyScreen.requestId, coordinates: route.coordinates, durationSeconds: route.durationSeconds, distanceMeters: route.distanceMeters ?? null });
       } catch {
         if (active) setSeekerRoute((current) => current?.requestId === journeyScreen.requestId ? current : null);
       }
@@ -3042,8 +3042,7 @@ export function ProviderJobScreen(p: Props) {
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
           {journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" && !journeyScreen.isCancelled && journeyScreen.engagementStatus !== "COMPLETED" && journeyScreen.pickupLatitude != null && journeyScreen.pickupLongitude != null && journeyScreen.destinationLatitude != null && journeyScreen.destinationLongitude != null ? <View style={{ backgroundColor: "#E8EDE9", paddingBottom: 10 }}>
             <MapPinPicker latitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLatitude : journeyScreen.pickupLatitude} longitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLongitude : journeyScreen.pickupLongitude} selectedLatitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLatitude : journeyScreen.pickupLatitude} selectedLongitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLongitude : journeyScreen.pickupLongitude} onSelect={() => undefined} readOnly liveLatitude={journeyScreen.liveLatitude} liveLongitude={journeyScreen.liveLongitude} routeCoordinates={seekerRoute?.requestId === journeyScreen.requestId ? seekerRoute.coordinates : undefined} />
-            <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>{journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? "LIVE TRIP MAP · DRIVER TO DESTINATION" : "LIVE PICKUP MAP · DRIVER TO YOU"}</Text><Text style={{ color: "#53665B", fontSize: 11, marginTop: 3 }}>{journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null ? "Driver location refreshes automatically while the trip is active." : "Waiting for the Driver's live location."}</Text></View>
-          </View> : null}
+            <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>{journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? "LIVE TRIP MAP · DRIVER TO DESTINATION" : "LIVE PICKUP MAP · DRIVER TO YOU"}</Text><Text style={{ color: "#53665B", fontSize: 11, marginTop: 3 }}>{journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null ? "Driver location refreshes automatically while the trip is active." : "Waiting for the Driver's live location."}</Text>{seekerRoute?.requestId === journeyScreen.requestId ? <Text style={{ color: "#123F32", fontSize: 13, fontWeight: "800", marginTop: 8 }}>Estimated arrival: {new Date(Date.now() + seekerRoute.durationSeconds * 1000).toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" })} · {Math.max(1, Math.ceil(seekerRoute.durationSeconds / 60))} min{seekerRoute.distanceMeters != null ? ` · ${(seekerRoute.distanceMeters / 1000).toFixed(1)} km` : ""}</Text> : journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null ? <Text style={{ color: "#53665B", fontSize: 11, marginTop: 8 }}>Calculating estimated arrival time…</Text> : null}</View>
           <View style={{ backgroundColor: "#123F32", borderRadius: 24, padding: 21, marginTop: 5, overflow: "hidden" }}>
             <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.13)", borderRadius: 30, paddingHorizontal: 11, paddingVertical: 7 }}>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: journeyScreen?.isCancelled ? "#FFB4AE" : "#9DE0B8", marginRight: 8 }} />
