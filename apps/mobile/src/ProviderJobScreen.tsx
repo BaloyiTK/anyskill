@@ -428,11 +428,6 @@ export function ProviderJobScreen(p: Props) {
         && item.jobEngagement
         && !ratedProviderRequestIdsRef.current.has(item.id)
         && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
-      ) ?? result.find((item) =>
-        item.status !== "CANCELLED"
-        && item.jobEngagement?.status === "COMPLETED"
-        && !item.jobEngagement.review
-        && !ratedProviderRequestIdsRef.current.has(item.id),
       );
       if (activeJourney?.jobEngagement) {
         const engagement = activeJourney.jobEngagement;
@@ -2383,38 +2378,6 @@ export function ProviderJobScreen(p: Props) {
   const completedProviderJobForRating = p.mode === "provider" && activeProviderJobId
     ? myJobs.find((job) => job.request.id === activeProviderJobId && job.status === "COMPLETED" && !job.seekerReview && !ratedSeekerRequestIdsRef.current.has(job.request.id))
     : undefined;
-
-  if (p.mode === "seeker" && completedRequestAwaitingRating && journeyScreen && ratingDraft?.requestId === journeyScreen.requestId) {
-    return <RatingScreen
-      role="provider"
-      personName={journeyScreen.providerName}
-      serviceTitle={journeyScreen.title}
-      rating={ratingDraft.skillRating}
-      comment={ratingDraft.comment}
-      busy={jobActionBusy}
-      error={error}
-      notice={notice}
-      onRatingChange={(value) => setRatingDraft((current) => current ? { ...current, skillRating: value, platformRating: value } : current)}
-      onCommentChange={(value) => setRatingDraft((current) => current ? { ...current, comment: value } : current)}
-      onSubmit={() => void submitProviderRating(journeyScreen.requestId)}
-    />;
-  }
-
-  if (completedProviderJobForRating && seekerRatingDraft?.requestId === completedProviderJobForRating.request.id) {
-    return <RatingScreen
-      role="seeker"
-      personName={completedProviderJobForRating.seeker ? [completedProviderJobForRating.seeker.firstName, completedProviderJobForRating.seeker.lastName].filter(Boolean).join(" ") : "Skill Seeker"}
-      serviceTitle={completedProviderJobForRating.request.title}
-      rating={seekerRatingDraft.rating}
-      comment={seekerRatingDraft.comment}
-      busy={jobActionBusy}
-      error={error}
-      notice={notice}
-      onRatingChange={(value) => setSeekerRatingDraft((current) => current ? { ...current, rating: value } : current)}
-      onCommentChange={(value) => setSeekerRatingDraft((current) => current ? { ...current, comment: value } : current)}
-      onSubmit={() => void submitSeekerRating(completedProviderJobForRating.request.id)}
-    />;
-  }
 
   return <View style={s.container}>
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
