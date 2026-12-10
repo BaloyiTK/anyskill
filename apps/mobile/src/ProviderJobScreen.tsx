@@ -3175,7 +3175,6 @@ export function ProviderJobScreen(p: Props) {
               </Pressable>
             </>
           ) : null}
-          {journeyScreen?.engagementStatus === "COMPLETED" ? <Primary label="Back to AnySkill Home" onPress={() => { setJourneyScreen(null); setContactDrawerOpen(false); p.onBack(); }} /> : null}
         </ScrollView>
       </View>
     </Modal>
