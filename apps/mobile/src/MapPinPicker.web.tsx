@@ -14,6 +14,7 @@ type Props = {
   liveLatitude?: number | null;
   liveLongitude?: number | null;
   routeCoordinates?: Array<{ latitude: number; longitude: number }>;
+  liveMarkerType?: "car";
 };
 
 export function MapPinPicker(p: Props) {
@@ -89,9 +90,18 @@ export function MapPinPicker(p: Props) {
     }
     if (p.liveLatitude != null && p.liveLongitude != null) {
       if (!liveMarker.current) liveMarker.current = new google.maps.Marker({
-        map, title: "Provider live location", clickable: false,
-        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#0066CC", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 3 },
+        map, title: p.liveMarkerType === "car" ? "Driver live location" : "Provider live location", clickable: false,
+        icon: p.liveMarkerType === "car"
+          ? { path: google.maps.SymbolPath.CIRCLE, scale: 0, fillOpacity: 0, strokeOpacity: 0 }
+          : { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#0066CC", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 3 },
+        label: p.liveMarkerType === "car" ? { text: "🚗", fontSize: "28px" } : undefined,
+        zIndex: 1000,
       });
+      liveMarker.current.setTitle(p.liveMarkerType === "car" ? "Driver live location" : "Provider live location");
+      liveMarker.current.setLabel(p.liveMarkerType === "car" ? { text: "🚗", fontSize: "28px" } : null);
+      liveMarker.current.setIcon(p.liveMarkerType === "car"
+        ? { path: google.maps.SymbolPath.CIRCLE, scale: 0, fillOpacity: 0, strokeOpacity: 0 }
+        : { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#0066CC", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 3 });
       liveMarker.current.setPosition({ lat: p.liveLatitude, lng: p.liveLongitude });
       liveMarker.current.setMap(map);
     } else if (liveMarker.current) {
@@ -121,7 +131,7 @@ export function MapPinPicker(p: Props) {
       <div ref={mapElement} role="application" aria-label="Google Map for selecting the service location" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
       {mapError ? <View pointerEvents="none" style={styles.error}><Text style={styles.errorTitle}>Map unavailable</Text><Text style={styles.errorText}>{mapError}</Text></View> : null}
     </View>
-    <Text style={styles.help}>{p.liveLatitude != null ? "Google Maps · Blue dot: Provider's live location. Pin: service destination." : p.routeCoordinates?.length ? "Google Maps · Green line: driving route. Pin: service destination." : p.readOnly ? "Google Maps · Blue dot: your current location. Pin: the job location." : "Google Maps · Click the map to place the job-location pin."}</Text>
+    <Text style={styles.help}>{p.liveLatitude != null ? (p.liveMarkerType === "car" ? "Google Maps · Car icon: Driver’s live location. Pin: service destination." : "Google Maps · Blue dot: Provider’s live location. Pin: service destination.") : p.routeCoordinates?.length ? "Google Maps · Green line: driving route. Pin: service destination." : p.readOnly ? "Google Maps · Blue dot: your current location. Pin: the job location." : "Google Maps · Click the map to place the job-location pin."}</Text>
     {p.showCoordinates === false ? null : p.selectedLatitude != null && p.selectedLongitude != null
       ? <Text style={styles.coords}>Selected pin: {p.selectedLatitude.toFixed(6)}, {p.selectedLongitude.toFixed(6)}</Text>
       : <Text style={styles.coords}>No pin selected yet.</Text>}
