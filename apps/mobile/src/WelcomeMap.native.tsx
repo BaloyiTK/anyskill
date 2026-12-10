@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import MapView, { Circle, Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import type { WelcomeMapProps } from "./WelcomeMap.types";
-import { skillIconFor } from "./WelcomeMap.types";
+import { skillDisplayNameForSeekerMap, skillIconFor } from "./WelcomeMap.types";
 
 const CARD_WIDTH = 86;
 const CARD_HEIGHT = 28;

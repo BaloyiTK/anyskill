@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { WelcomeMapProps } from "./WelcomeMap.types";
-import { skillIconFor } from "./WelcomeMap.types";
+import { skillDisplayNameForSeekerMap, skillIconFor } from "./WelcomeMap.types";
 import { loadGoogleMaps, type GoogleMapsWindow } from "./google-maps-loader.web";
 
 const CARD_WIDTH = 86;
@@ -74,7 +74,7 @@ export default function WelcomeMap({
         element = document.createElement("div");
         element.setAttribute("role", "button");
         element.setAttribute("tabindex", "0");
-        element.setAttribute("aria-label", `${marker.skills.join(", ")} — ${marker.distanceKm.toFixed(1)} km away`);
+        element.setAttribute("aria-label", `${marker.skills.map(skillDisplayNameForSeekerMap).join(", ")} — ${marker.distanceKm.toFixed(1)} km away`);
         element.title = `${marker.skills.join(", ")} — ${marker.distanceKm.toFixed(1)} km away`;
         Object.assign(element.style, {
           position: "absolute",
@@ -121,7 +121,7 @@ export default function WelcomeMap({
           });
 
           const skill = document.createElement("span");
-          skill.textContent = `${skillIconFor(category)}  ${category}`;
+          skill.textContent = `${skillIconFor(category)}  ${skillDisplayNameForSeekerMap(category)}`;
           Object.assign(skill.style, {
             display: "block",
             overflow: "hidden",

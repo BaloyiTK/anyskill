@@ -15,6 +15,14 @@ export type WelcomeMapProps = {
   onSelectMarker: (id: string | null) => void;
 };
 
+// Seeker-facing map cards describe the Provider's trade as a person, while
+// Provider skill management keeps the canonical category (for example, Plumbing).
+export function skillDisplayNameForSeekerMap(category: string): string {
+  const normalized = category.trim().toLocaleLowerCase("en-ZA");
+  if (normalized === "plumbing") return "Plumber";
+  return category;
+}
+
 export function skillIconFor(category: string): string {
   const value = category.trim().toLocaleLowerCase("en-ZA");
   if (/paint|decorat/.test(value)) return "🎨";
