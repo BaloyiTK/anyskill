@@ -2604,7 +2604,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         await tx.$queryRaw(Prisma.sql`SELECT id FROM service_requests WHERE id = ${requestId}::uuid FOR UPDATE`);
         const request = await tx.serviceRequest.findUnique({
           where: { id: requestId },
-          select: { id: true, seekerId: true, skillCategory: true, status: true },
+          select: { id: true, seekerId: true, skillCategory: true, drivingServiceType: true, status: true },
         });
         if (!request) throw new NotFoundException("This service request could not be found.");
         if (!request.seekerId) throw new ConflictException("This request is no longer available.");
