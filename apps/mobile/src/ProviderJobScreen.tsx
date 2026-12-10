@@ -173,10 +173,16 @@ export function ProviderJobScreen(p: Props) {
     // Only unfinished engagements auto-open. Completed services return to Home;
     // any outstanding Provider rating remains available from Activities.
     const active = selected ?? p.initialSeekerRequests?.find((request) =>
-      !!request.jobEngagement
+      request.status !== "CANCELLED"
+      && !!request.jobEngagement
       && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status),
     );
-    return buildSeekerJourney(active);
+    const awaitingRating = p.initialSeekerRequests?.find((request) =>
+      request.status !== "CANCELLED"
+      && request.jobEngagement?.status === "COMPLETED"
+      && !request.jobEngagement.review,
+    );
+    return buildSeekerJourney(active ?? awaitingRating);
   });
   const [providerOfferReview, setProviderOfferReview] = useState<{requestId:string;title:string;skillCategory:string;seekerName:string;responseId:string;status:string;hourlyRateAtOffer?:string|number|null;perKilometreRateAtOffer?:string|number|null}|null>(() => {
     const request = p.initialProviderRequests?.find((item) => item.id === p.pendingOfferRequestId);
@@ -418,9 +424,15 @@ export function ProviderJobScreen(p: Props) {
       // Restore an already-selected service immediately on first load. Do not
       // briefly expose the new-request form while the background poll catches up.
       const activeJourney = result.find((item) =>
-        item.jobEngagement
+        item.status !== "CANCELLED"
+        && item.jobEngagement
         && !ratedProviderRequestIdsRef.current.has(item.id)
         && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
+      ) ?? result.find((item) =>
+        item.status !== "CANCELLED"
+        && item.jobEngagement?.status === "COMPLETED"
+        && !item.jobEngagement.review
+        && !ratedProviderRequestIdsRef.current.has(item.id),
       );
       if (activeJourney?.jobEngagement) {
         const engagement = activeJourney.jobEngagement;
@@ -608,9 +620,15 @@ export function ProviderJobScreen(p: Props) {
           updateSeekerRequests((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
           
           const activeJourney = result.find((item) =>
-            item.jobEngagement
+            item.status !== "CANCELLED"
+            && item.jobEngagement
             && !ratedProviderRequestIdsRef.current.has(item.id)
-        && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
+            && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
+          ) ?? result.find((item) =>
+            item.status !== "CANCELLED"
+            && item.jobEngagement?.status === "COMPLETED"
+            && !item.jobEngagement.review
+            && !ratedProviderRequestIdsRef.current.has(item.id),
           );
           if (activeJourney?.jobEngagement) {
             const engagement = activeJourney.jobEngagement;
@@ -1371,14 +1389,7 @@ export function ProviderJobScreen(p: Props) {
         : "Corrections requested. The Provider can update the work and resubmit.");
       setCompletionReviewNote("");
       await loadMyRequests();
-      const completedDrivingTrip = approved
-        && journeyScreen?.requestId === requestId
-        && journeyScreen.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving";
-      if (completedDrivingTrip) {
-        setJourneyScreen(null);
-        setContactDrawerOpen(false);
-        p.onBack();
-      }
+      // Keep the completed journey open so the Seeker can rate the Driver too.
     } catch (e) { setError(e instanceof Error ? e.message : "Could not review job completion."); }
     finally { setJobActionBusy(false); }
   };
@@ -1442,14 +1453,28 @@ export function ProviderJobScreen(p: Props) {
       }, true);
       if (!result.success || !result.review?.id) throw new Error("AnySkill could not confirm that your rating was saved. Please try again.");
       ratedProviderRequestIdsRef.current.add(requestId);
-      setRatingDraft(null);
-      setJourneyScreen(null);
       updateSeekerRequests((items) => items.map((item) => item.id === requestId && item.jobEngagement
         ? { ...item, jobEngagement: { ...item.jobEngagement, review: result.review } }
         : item));
-      setNotice("Thank you for rating your Provider.");
+      const nextUnratedRequest = myRequestsRef.current.find((item) =>
+        item.id !== requestId
+        && item.status !== "CANCELLED"
+        && item.jobEngagement?.status === "COMPLETED"
+        && !item.jobEngagement.review
+        && !ratedProviderRequestIdsRef.current.has(item.id),
+      );
+      const nextJourney = buildSeekerJourney(nextUnratedRequest);
+      if (nextJourney) {
+        setJourneyScreen(nextJourney);
+        setRatingDraft({ requestId: nextJourney.requestId, skillRating: 5, platformRating: 5, comment: "" });
+        setNotice("Rating saved. Please rate your next completed service.");
+      } else {
+        setRatingDraft(null);
+        setJourneyScreen(null);
+        setNotice("Thank you for rating your Provider.");
+        p.onBack();
+      }
       // Do not reload here: an overlapping poll may still contain the pre-rating snapshot.
-      p.onBack();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Provider rating."); }
     finally { setJobActionBusy(false); }
   };
