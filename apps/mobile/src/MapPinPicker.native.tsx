@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
+import { bearingBetween, interpolateAlongRoute, projectToRoute } from "./driving-route-marker";
 
 type Props = {
   latitude: number;
@@ -40,21 +41,70 @@ export function MapPinPicker(p: Props) {
   const liveMarkerRef = useRef<Marker | null>(null);
   const [liveMarkerCoordinate, setLiveMarkerCoordinate] = useState({ latitude: p.liveLatitude ?? p.latitude, longitude: p.liveLongitude ?? p.longitude });
   const previousLivePosition = useRef<{ latitude: number; longitude: number } | null>(null);
+  const latestLiveCoordinate = useRef({ latitude: p.liveLatitude ?? p.latitude, longitude: p.liveLongitude ?? p.longitude });
+  const liveAnimationFrame = useRef<number | null>(null);
   const [liveHeading, setLiveHeading] = useState(0);
   const [zoom, setZoom] = useState(p.readOnly ? 11 : 14);
   const region = useMemo(() => regionFor(p.latitude, p.longitude, zoom), [p.latitude, p.longitude, zoom]);
   const mapProviderName = "Google Maps";
 
   useEffect(() => {
-    if (p.liveLatitude == null || p.liveLongitude == null) { previousLivePosition.current = null; return; }
+    if (p.liveLatitude == null || p.liveLongitude == null) {
+      if (liveAnimationFrame.current != null) cancelAnimationFrame(liveAnimationFrame.current);
+      liveAnimationFrame.current = null;
+      previousLivePosition.current = null;
+      return;
+    }
+
     const next = { latitude: p.liveLatitude, longitude: p.liveLongitude };
-    if (previousLivePosition.current) {
-      const movedMetres = Math.hypot((next.latitude - previousLivePosition.current.latitude) * 111000, (next.longitude - previousLivePosition.current.longitude) * 111000 * Math.cos(next.latitude * Math.PI / 180));
-      if (movedMetres > 2) setLiveHeading(bearingBetween(previousLivePosition.current, next));
-      liveMarkerRef.current?.animateMarkerToCoordinate(next, 4500);
-    } else setLiveMarkerCoordinate(next);
+    const route = p.routeCoordinates ?? [];
+    const routeTarget = route.length > 1 ? projectToRoute(next, route) : null;
+    const target = routeTarget?.coordinate ?? next;
+    const previousGps = previousLivePosition.current;
+
+    if (!previousGps) {
+      setLiveMarkerCoordinate(target);
+      latestLiveCoordinate.current = target;
+      if (routeTarget) setLiveHeading(routeTarget.heading);
+      previousLivePosition.current = next;
+      return;
+    }
+
+    const start = latestLiveCoordinate.current;
+    if (liveAnimationFrame.current != null) cancelAnimationFrame(liveAnimationFrame.current);
+    const startedAt = { value: 0 };
+    const durationMs = 2800;
+    const animate = (timestamp: number) => {
+      if (!startedAt.value) startedAt.value = timestamp;
+      const progress = Math.min(1, (timestamp - startedAt.value) / durationMs);
+      const eased = progress * progress * (3 - 2 * progress);
+      const routePosition = route.length > 1
+        ? interpolateAlongRoute(route, start, next, eased)
+        : null;
+      const coordinate = routePosition?.coordinate ?? {
+        latitude: start.latitude + (target.latitude - start.latitude) * eased,
+        longitude: start.longitude + (target.longitude - start.longitude) * eased,
+      };
+      setLiveMarkerCoordinate(coordinate);
+      latestLiveCoordinate.current = coordinate;
+      setLiveHeading(routePosition?.heading ?? bearingBetween(start, target));
+      if (progress < 1) {
+        liveAnimationFrame.current = requestAnimationFrame(animate);
+      } else {
+        liveAnimationFrame.current = null;
+        latestLiveCoordinate.current = target;
+        setLiveMarkerCoordinate(target);
+        if (routeTarget) setLiveHeading(routeTarget.heading);
+      }
+    };
     previousLivePosition.current = next;
-  }, [p.liveLatitude, p.liveLongitude]);
+    liveAnimationFrame.current = requestAnimationFrame(animate);
+
+    return () => {
+      if (liveAnimationFrame.current != null) cancelAnimationFrame(liveAnimationFrame.current);
+      liveAnimationFrame.current = null;
+    };
+  }, [p.liveLatitude, p.liveLongitude, p.routeCoordinates]);
 
   useEffect(() => {
     if (p.routeCoordinates && p.routeCoordinates.length > 1) {
@@ -106,7 +156,7 @@ export function MapPinPicker(p: Props) {
         ) : null}
         {p.liveLatitude != null && p.liveLongitude != null ? (
           <Marker ref={liveMarkerRef} coordinate={liveMarkerCoordinate} rotation={p.liveMarkerType === "car" ? liveHeading : 0} flat={p.liveMarkerType === "car"} title={p.liveMarkerType === "car" ? "Driver live location" : "Provider live location"} description="Live position shared by your selected Provider" anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
-            {p.liveMarkerType === "car" ? <View style={styles.carMarker}><Text style={styles.carMarkerIcon}>🚗</Text></View> : <View style={styles.currentDot} />}
+            {p.liveMarkerType === "car" ? <View style={styles.carMarker}><View style={styles.carBody}><View style={styles.carFrontGlass} /><View style={styles.carRearGlass} /><View style={styles.carFrontLightLeft} /><View style={styles.carFrontLightRight} /></View></View> : <View style={styles.currentDot} />}
           </Marker>
         ) : null}
         {p.showCenterMarker ? (
@@ -136,8 +186,12 @@ const styles = StyleSheet.create({
   wrap: { marginTop: 10, marginBottom: 12 },
   map: { height: 230, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: "#DCE5E0", backgroundColor: "#E8EDE9" },
   currentDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#0066CC", borderWidth: 3, borderColor: "#FFFFFF", elevation: 4 },
-  carMarker: { alignItems: "center", justifyContent: "center", backgroundColor: "transparent" },
-  carMarkerIcon: { fontSize: 32, lineHeight: 38, includeFontPadding: false, textShadowColor: "rgba(0,0,0,0.28)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 2 },
+  carMarker: { width: 24, height: 38, alignItems: "center", justifyContent: "center" },
+  carBody: { width: 20, height: 34, borderRadius: 7, borderWidth: 1.5, borderColor: "#FFFFFF", backgroundColor: "#202A32", alignItems: "center", justifyContent: "center", elevation: 3 },
+  carFrontGlass: { position: "absolute", top: 6, width: 13, height: 8, borderRadius: 3, backgroundColor: "#B9D7DF", borderWidth: 0.7, borderColor: "#FFFFFF" },
+  carRearGlass: { position: "absolute", bottom: 6, width: 13, height: 7, borderRadius: 2, backgroundColor: "#6D8790", borderWidth: 0.7, borderColor: "#FFFFFF" },
+  carFrontLightLeft: { position: "absolute", top: 2, left: 3, width: 4, height: 2, borderRadius: 1, backgroundColor: "#F7F2D5" },
+  carFrontLightRight: { position: "absolute", top: 2, right: 3, width: 4, height: 2, borderRadius: 1, backgroundColor: "#F7F2D5" },
   zoom: { position: "absolute", right: 9, top: 9, gap: 5 },
   zoomButton: { width: 34, height: 34, borderRadius: 8, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 3 },
   zoomText: { color: "#17231F", fontSize: 22, fontWeight: "700", lineHeight: 25 },
