@@ -282,6 +282,11 @@ export function ProviderJobScreen(p: Props) {
   const [dismissedRatingRequestIds, setDismissedRatingRequestIds] = useState<string[]>([]);
   const [dismissedRatingsLoaded, setDismissedRatingsLoaded] = useState(false);
   const dismissedRatingRequestIdsRef = useRef(new Set<string>());
+  const ratingDraftRef = useRef(ratingDraft);
+  const seekerRatingDraftRef = useRef(seekerRatingDraft);
+  ratingDraftRef.current = ratingDraft;
+  seekerRatingDraftRef.current = seekerRatingDraft;
+  const previousRatingModeRef = useRef(p.mode);
   useEffect(() => {
     let active = true;
     void SecureStore.getItemAsync("anyskill.dismissed-rating-request-ids")
@@ -304,6 +309,30 @@ export function ProviderJobScreen(p: Props) {
     setDismissedRatingRequestIds(ids);
     void SecureStore.setItemAsync("anyskill.dismissed-rating-request-ids", JSON.stringify(ids)).catch(() => {});
   };
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") return;
+      const requestId = p.mode === "seeker"
+        ? ratingDraftRef.current?.requestId
+        : seekerRatingDraftRef.current?.requestId;
+      if (requestId) dismissRatingOpportunity(requestId);
+    });
+    return () => subscription.remove();
+  }, [p.mode]);
+  useEffect(() => {
+    if (previousRatingModeRef.current === p.mode) return;
+    if (previousRatingModeRef.current === "seeker" && ratingDraftRef.current) {
+      dismissRatingOpportunity(ratingDraftRef.current.requestId);
+      setRatingDraft(null);
+      setJourneyScreen(null);
+    }
+    if (previousRatingModeRef.current === "provider" && seekerRatingDraftRef.current) {
+      dismissRatingOpportunity(seekerRatingDraftRef.current.requestId);
+      setSeekerRatingDraft(null);
+      setActiveProviderJobId(null);
+    }
+    previousRatingModeRef.current = p.mode;
+  }, [p.mode]);
   // Prevent a poll started before a successful rating POST from reopening its form.
   const ratedProviderRequestIdsRef = useRef(new Set<string>());
   const ratedSeekerRequestIdsRef = useRef(new Set<string>());
