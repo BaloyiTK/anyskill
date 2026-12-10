@@ -390,6 +390,17 @@ export class MarketplaceController {
     return this.marketplace.getProviderRoute(user.id, requestId, originLatitude, originLongitude);
   }
 
+  @Get("marketplace/requests/:requestId/seeker-route")
+  @RequireMarketplaceRole("SEEKER")
+  getSeekerRoute(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("requestId", new ParseUUIDPipe()) requestId: string,
+    @Query("originLatitude") originLatitude: string,
+    @Query("originLongitude") originLongitude: string,
+  ) {
+    return this.marketplace.getSeekerRoute(user.id, requestId, originLatitude, originLongitude);
+  }
+
   @Get("marketplace/my-jobs")
   @RequireMarketplaceRole("PROVIDER")
   myJobs(@CurrentUser() user: AuthenticatedUser) { return this.marketplace.listMyJobs(user.id); }
