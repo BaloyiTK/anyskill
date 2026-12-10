@@ -30,7 +30,12 @@ export function bearingBetween(from: RouteCoordinate, to: RouteCoordinate) {
 
 function routeLengths(route: RouteCoordinate[]) {
   const lengths: number[] = [0];
-  for (let i = 1; i < route.length; i += 1) lengths.push(lengths[i - 1] + distanceMetres(route[i - 1], route[i]));
+  for (let i = 1; i < route.length; i += 1) {
+    const previous = route[i - 1];
+    const current = route[i];
+    // Preserve the index alignment while safely handling an unexpected sparse route.
+    lengths.push(previous && current ? (lengths[i - 1] ?? 0) + distanceMetres(previous, current) : (lengths[i - 1] ?? 0));
+  }
   return lengths;
 }
 
@@ -46,6 +51,7 @@ export function projectToRoute(point: RouteCoordinate, route: RouteCoordinate[])
   for (let i = 0; i < route.length - 1; i += 1) {
     const a = route[i];
     const b = route[i + 1];
+    if (!a || !b) continue;
     const ax = (a.longitude - point.longitude) * lngScale;
     const ay = (a.latitude - point.latitude) * latScale;
     const bx = (b.longitude - point.longitude) * lngScale;
@@ -58,11 +64,13 @@ export function projectToRoute(point: RouteCoordinate, route: RouteCoordinate[])
     const y = ay + dy * t;
     const squared = x * x + y * y;
     if (squared < bestSquared) {
-      const segmentLength = lengths[i + 1] - lengths[i];
+      const startLength = lengths[i] ?? 0;
+      const endLength = lengths[i + 1] ?? startLength;
+      const segmentLength = endLength - startLength;
       bestSquared = squared;
       best = {
         coordinate: { latitude: a.latitude + (b.latitude - a.latitude) * t, longitude: a.longitude + (b.longitude - a.longitude) * t },
-        distanceAlongRoute: lengths[i] + segmentLength * t,
+        distanceAlongRoute: startLength + segmentLength * t,
         heading: bearingBetween(a, b),
         distanceFromRoute: Math.sqrt(squared),
       };
@@ -75,14 +83,17 @@ export function projectToRoute(point: RouteCoordinate, route: RouteCoordinate[])
 export function positionAlongRoute(route: RouteCoordinate[], distanceAlongRoute: number): RoutePosition | null {
   if (route.length < 2) return null;
   const lengths = routeLengths(route);
-  const total = lengths[lengths.length - 1];
+  const total = lengths[lengths.length - 1] ?? 0;
   const distance = Math.max(0, Math.min(total, distanceAlongRoute));
   let index = 0;
-  while (index < lengths.length - 2 && lengths[index + 1] < distance) index += 1;
-  const segmentLength = lengths[index + 1] - lengths[index];
-  const t = segmentLength === 0 ? 0 : (distance - lengths[index]) / segmentLength;
+  while (index < lengths.length - 2 && (lengths[index + 1] ?? 0) < distance) index += 1;
   const a = route[index];
   const b = route[index + 1];
+  if (!a || !b) return null;
+  const startLength = lengths[index] ?? 0;
+  const endLength = lengths[index + 1] ?? startLength;
+  const segmentLength = endLength - startLength;
+  const t = segmentLength === 0 ? 0 : (distance - startLength) / segmentLength;
   return {
     coordinate: { latitude: a.latitude + (b.latitude - a.latitude) * t, longitude: a.longitude + (b.longitude - a.longitude) * t },
     distanceAlongRoute: distance,
