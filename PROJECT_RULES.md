@@ -42,7 +42,7 @@ The exact-version rule applies to all other direct mobile dependencies too. The 
 
 ## 2. Repository and branch safety
 
-- The active development branch is `feature/shared-job-work-timer` unless the project owner explicitly selects another branch.
+- The project owner has selected `developmentBranch` as the active development branch for the current workstream. Confirm the active branch with the project owner before switching workstreams.
 - Inspect `git status` before editing. Preserve all user changes.
 - Do not use destructive cleanup, reset, rebase, force-push, history rewriting, or branch deletion without explaining the impact and obtaining explicit approval.
 - Keep commits focused. Do not include local environment files, credentials, signing material, production data, generated build output, or unrelated changes.
