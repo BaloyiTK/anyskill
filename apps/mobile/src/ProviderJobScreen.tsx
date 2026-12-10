@@ -18,6 +18,7 @@ import { fetchMarketplaceData, readServiceChatCache, writeServiceChatCache } fro
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderLocationUpdates } from "./provider-location";
 import { skillDisplayNameForSeeker, canonicalSkillCategoryForSeekerQuery } from "./skill-display";
+import { shouldPreserveCompletedJourney } from "./seeker-journey-lifecycle.mjs";
 
 const DISMISSED_RATINGS_STORAGE_KEY = "anyskill.dismissed-rating-request-ids";
 
@@ -204,13 +205,16 @@ export function ProviderJobScreen(p: Props) {
   dismissedOfferIdsRef.current = dismissedOfferIds;
   const [autoOpenedOfferIds, setAutoOpenedOfferIds] = useState<string[]>([]);
   const [showProviderProfile, setShowProviderProfile] = useState(false);
+  const explicitlyOpenedSeekerRequestIdRef = useRef<string | null>(p.initialSeekerRequestId ?? null);
   const [journeyScreen, setJourneyScreen] = useState<SeekerJourneyScreen | null>(() => {
     const isAwaitingJourneyAction = (request: SeekerRequest | undefined) => !!request
       && request.status !== "CANCELLED"
       && !!request.jobEngagement
       && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(request.jobEngagement.status);
     const selected = p.initialSeekerRequestId
-      ? p.initialSeekerRequests?.find((request) => request.id === p.initialSeekerRequestId && isAwaitingJourneyAction(request))
+      ? p.initialSeekerRequests?.find((request) => request.id === p.initialSeekerRequestId
+        && request.status !== "CANCELLED"
+        && (isAwaitingJourneyAction(request) || request.jobEngagement?.status === "COMPLETED"))
       : null;
     // Only unfinished engagements auto-open. Completed services return to Home;
     // any outstanding Provider rating remains available from Activities.
@@ -595,18 +599,11 @@ export function ProviderJobScreen(p: Props) {
         // A completed journey may remain visible for its immediate rating step,
         // but it must never stay active after the Seeker has created a newer request.
         // Rating is optional; a newer request supersedes the old completion flow.
-        setJourneyScreen((current) => {
-          if (!current || current.engagementStatus !== "COMPLETED") return null;
-          const currentRequest = result.find((item) => item.id === current.requestId);
-          const currentCreatedAt = currentRequest ? Date.parse(currentRequest.createdAt) : Number.NaN;
-          const hasNewerRequest = Number.isFinite(currentCreatedAt) && result.some((item) =>
-            item.id !== current.requestId && Date.parse(item.createdAt) > currentCreatedAt,
-          );
-          const stillAwaitingOwnReview = !!currentRequest
-            && currentRequest.jobEngagement?.status === "COMPLETED"
-            && !currentRequest.jobEngagement.review;
-          return stillAwaitingOwnReview && !hasNewerRequest ? current : null;
-        });
+        setJourneyScreen((current) => shouldPreserveCompletedJourney(
+          current,
+          result,
+          explicitlyOpenedSeekerRequestIdRef.current,
+        ) ? current : null);
       }
 
       const activeOfferRequest = activeOfferIdRef.current
@@ -731,16 +728,13 @@ export function ProviderJobScreen(p: Props) {
           if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
           updateSeekerRequests((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
           
+          // Completed jobs are history, not active journeys. Only unfinished work
+          // may be restored automatically by the polling loop.
           const activeJourney = result.find((item) =>
             item.status !== "CANCELLED"
             && item.jobEngagement
             && !ratedProviderRequestIdsRef.current.has(item.id)
             && ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"].includes(item.jobEngagement.status),
-          ) ?? result.find((item) =>
-            item.status !== "CANCELLED"
-            && item.jobEngagement?.status === "COMPLETED"
-            && !item.jobEngagement.review
-            && !ratedProviderRequestIdsRef.current.has(item.id),
           );
           if (activeJourney?.jobEngagement) {
             const engagement = activeJourney.jobEngagement;
@@ -792,17 +786,14 @@ export function ProviderJobScreen(p: Props) {
               return current && JSON.stringify(current) === JSON.stringify(next) ? current : next;
             });
           } else {
-            // Keep a completed rating open only when the user explicitly opened it
-                        // from Activities. Closing it leaves current null, so polling cannot
-                        // reopen the completed service workspace.
-                        setJourneyScreen((current) => {
-                          const stillAwaitingOwnReview = !!current
-                            && current.engagementStatus === "COMPLETED"
-                            && result.some((item) => item.id === current.requestId
-                              && item.jobEngagement?.status === "COMPLETED"
-                              && !item.jobEngagement.review);
-                          return stillAwaitingOwnReview ? current : null;
-                        });
+            // Keep the immediate completion view only while this remains the latest
+            // request. An explicitly opened history item may also show its summary,
+            // but a newer request always takes precedence.
+            setJourneyScreen((current) => shouldPreserveCompletedJourney(
+              current,
+              result,
+              explicitlyOpenedSeekerRequestIdRef.current,
+            ) ? current : null);
           }
           const activeOfferRequest = activeOfferIdRef.current
             ? result.find((item) => item.status === "OPEN" && item.providerResponses.some((offer) => offer.id === activeOfferIdRef.current && offer.status === "OFFERED"))
@@ -1834,6 +1825,7 @@ export function ProviderJobScreen(p: Props) {
           ...(requestImageAssets.length ? { imageAssetIds: requestImageAssets.map((asset) => asset.id) } : {}),
         }),
       }, true);
+      explicitlyOpenedSeekerRequestIdRef.current = null;
       setReviewingRequest(false);
       setMatchingRequest({
         id: published.id, title: published.title, skillCategory: published.skillCategory,

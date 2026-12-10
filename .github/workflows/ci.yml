@@ -33,6 +33,8 @@ jobs:
 
       - name: Verify protected project standards and configuration
         run: node scripts/check-project-standards.mjs
+      - name: Test completed Seeker journey restoration
+        run: node --test scripts/seeker-journey-lifecycle.test.mjs
 
   validate:
     runs-on: ubuntu-latest
