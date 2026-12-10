@@ -1728,21 +1728,21 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       headers: {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": key,
-        "X-Goog-FieldMask": "routes.polyline.encodedPolyline",
+        "X-Goog-FieldMask": "routes.polyline.encodedPolyline,routes.duration,routes.distanceMeters",
       },
       signal: AbortSignal.timeout(15_000),
       body: JSON.stringify({
         origin: { location: { latLng: { latitude: originLatitude, longitude: originLongitude } } },
         destination: { location: { latLng: { latitude: destinationLatitude, longitude: destinationLongitude } } },
         travelMode: "DRIVE",
-        routingPreference: "TRAFFIC_UNAWARE",
+        routingPreference: "TRAFFIC_AWARE_OPTIMAL",
         polylineQuality: "OVERVIEW",
         polylineEncoding: "ENCODED_POLYLINE",
       }),
     });
 
     const payload = await response.json() as {
-      routes?: Array<{ polyline?: { encodedPolyline?: string } }>;
+      routes?: Array<{ polyline?: { encodedPolyline?: string }; duration?: string; distanceMeters?: number }>;
       error?: { code?: number; status?: string; message?: string };
     };
     if (!response.ok) {
@@ -1767,7 +1767,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       longitude += (result & 1) ? ~(result >> 1) : (result >> 1);
       coordinates.push({ latitude: latitude / 1e5, longitude: longitude / 1e5 });
     }
-    return { coordinates, destination: { latitude: destinationLatitude, longitude: destinationLongitude } };
+    const durationSeconds = Number.parseFloat(payload.routes?.[0]?.duration?.replace(/s$/, "") ?? "");
+    const distanceMeters = payload.routes?.[0]?.distanceMeters ?? null;
+    if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+      throw new BadGatewayException("Google Maps Routes API did not return a valid estimated travel time.");
+    }
+    return { coordinates, durationSeconds, distanceMeters, destination: { latitude: destinationLatitude, longitude: destinationLongitude } };
   }
 
   async listMyOffers(providerId: string) {
