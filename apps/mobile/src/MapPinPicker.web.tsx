@@ -25,6 +25,7 @@ export function MapPinPicker(p: Props) {
   const jobMarker = useRef<any>(null);
   const currentMarker = useRef<any>(null);
   const liveMarker = useRef<any>(null);
+  const liveAnimationFrame = useRef<number | null>(null);
   const routeLine = useRef<any>(null);
   const clickListener = useRef<any>(null);
   const [mapError, setMapError] = useState("");
@@ -69,20 +70,27 @@ function bearingBetween(from: { latitude: number; longitude: number }, to: { lat
       jobMarker.current?.setMap(null);
       currentMarker.current?.setMap(null);
       liveMarker.current?.setMap(null);
+      if (liveAnimationFrame.current != null) window.cancelAnimationFrame(liveAnimationFrame.current);
       routeLine.current?.setMap(null);
       mapInstance.current = null;
     };
   }, []);
 
   useEffect(() => {
+    let shouldAnimateLiveMarker = false;
     if (p.liveLatitude != null && p.liveLongitude != null) {
       const next = { latitude: p.liveLatitude, longitude: p.liveLongitude };
       if (previousLivePosition.current) {
         const movedMetres = Math.hypot((next.latitude - previousLivePosition.current.latitude) * 111000, (next.longitude - previousLivePosition.current.longitude) * 111000 * Math.cos(next.latitude * Math.PI / 180));
-        if (movedMetres > 2) liveHeading.current = bearingBetween(previousLivePosition.current, next);
+        shouldAnimateLiveMarker = movedMetres > 2;
+        if (shouldAnimateLiveMarker) liveHeading.current = bearingBetween(previousLivePosition.current, next);
       }
       previousLivePosition.current = next;
-    } else previousLivePosition.current = null;
+    } else {
+      previousLivePosition.current = null;
+      if (liveAnimationFrame.current != null) window.cancelAnimationFrame(liveAnimationFrame.current);
+      liveAnimationFrame.current = null;
+    }
     const google = (window as GoogleMapsWindow).google;
     const map = mapInstance.current;
     if (!mapReady || !google?.maps || !map) return;
@@ -120,7 +128,29 @@ function bearingBetween(from: { latitude: number; longitude: number }, to: { lat
       liveMarker.current.setIcon(p.liveMarkerType === "car"
         ? { path: "M 0,-23 C 7,-23 10,-18 11,-10 L 14,5 L 11,17 Q 10,22 5,22 L -5,22 Q -10,22 -11,17 L -14,5 L -11,-10 Q -10,-23 0,-23 Z", fillColor: "#176B55", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 2, scale: 1, rotation: liveHeading.current }
         : { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#0066CC", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 3 });
-      liveMarker.current.setPosition({ lat: p.liveLatitude, lng: p.liveLongitude });
+      const target = { lat: p.liveLatitude, lng: p.liveLongitude };
+      const currentPosition = liveMarker.current.getPosition?.();
+      if (shouldAnimateLiveMarker && currentPosition) {
+        if (liveAnimationFrame.current != null) window.cancelAnimationFrame(liveAnimationFrame.current);
+        const from = { lat: currentPosition.lat(), lng: currentPosition.lng() };
+        const startedAt = performance.now();
+        const durationMs = 4500;
+        const animate = (now: number) => {
+          const progress = Math.min(1, (now - startedAt) / durationMs);
+          const eased = progress * progress * (3 - 2 * progress);
+          liveMarker.current?.setPosition({
+            lat: from.lat + (target.lat - from.lat) * eased,
+            lng: from.lng + (target.lng - from.lng) * eased,
+          });
+          if (progress < 1) liveAnimationFrame.current = window.requestAnimationFrame(animate);
+          else liveAnimationFrame.current = null;
+        };
+        liveAnimationFrame.current = window.requestAnimationFrame(animate);
+      } else {
+        if (liveAnimationFrame.current != null) window.cancelAnimationFrame(liveAnimationFrame.current);
+        liveAnimationFrame.current = null;
+        liveMarker.current.setPosition(target);
+      }
       liveMarker.current.setMap(map);
     } else if (liveMarker.current) {
       liveMarker.current.setMap(null);
