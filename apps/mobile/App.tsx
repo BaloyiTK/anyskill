@@ -35,7 +35,6 @@ if (Platform.OS !== "web") {
         // Keep the normal system banner/list presentation. While the app is
         // foregrounded, the incoming screen supplies the continuous ringtone,
         // so suppress only the duplicate one-shot notification sound.
-        shouldShowAlert: true,
         shouldShowBanner: true,
         shouldShowList: true,
         shouldPlaySound: !matchedRequest,
