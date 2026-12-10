@@ -18,6 +18,8 @@ type Props = {
 };
 
 export function MapPinPicker(p: Props) {
+  const previousLivePosition = useRef<{ latitude: number; longitude: number } | null>(null);
+  const liveHeading = useRef(0);
   const mapElement = useRef<HTMLDivElement | null>(null);
   const mapInstance = useRef<any>(null);
   const jobMarker = useRef<any>(null);
@@ -29,6 +31,14 @@ export function MapPinPicker(p: Props) {
   const [mapReady, setMapReady] = useState(false);
   const latestProps = useRef(p);
   latestProps.current = p;
+
+function bearingBetween(from: { latitude: number; longitude: number }, to: { latitude: number; longitude: number }) {
+  const radians = (value: number) => value * Math.PI / 180;
+  const y = Math.sin(radians(to.longitude - from.longitude)) * Math.cos(radians(to.latitude));
+  const x = Math.cos(radians(from.latitude)) * Math.sin(radians(to.latitude))
+    - Math.sin(radians(from.latitude)) * Math.cos(radians(to.latitude)) * Math.cos(radians(to.longitude - from.longitude));
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
 
   useEffect(() => {
     let active = true;
@@ -65,6 +75,14 @@ export function MapPinPicker(p: Props) {
   }, []);
 
   useEffect(() => {
+    if (p.liveLatitude != null && p.liveLongitude != null) {
+      const next = { latitude: p.liveLatitude, longitude: p.liveLongitude };
+      if (previousLivePosition.current) {
+        const movedMetres = Math.hypot((next.latitude - previousLivePosition.current.latitude) * 111000, (next.longitude - previousLivePosition.current.longitude) * 111000 * Math.cos(next.latitude * Math.PI / 180));
+        if (movedMetres > 2) liveHeading.current = bearingBetween(previousLivePosition.current, next);
+      }
+      previousLivePosition.current = next;
+    } else previousLivePosition.current = null;
     const google = (window as GoogleMapsWindow).google;
     const map = mapInstance.current;
     if (!mapReady || !google?.maps || !map) return;
@@ -92,15 +110,15 @@ export function MapPinPicker(p: Props) {
       if (!liveMarker.current) liveMarker.current = new google.maps.Marker({
         map, title: p.liveMarkerType === "car" ? "Driver live location" : "Provider live location", clickable: false,
         icon: p.liveMarkerType === "car"
-          ? { path: google.maps.SymbolPath.CIRCLE, scale: 0, fillOpacity: 0, strokeOpacity: 0 }
+          ? { path: "M 0,-23 C 7,-23 10,-18 11,-10 L 14,5 L 11,17 Q 10,22 5,22 L -5,22 Q -10,22 -11,17 L -14,5 L -11,-10 Q -10,-23 0,-23 Z", fillColor: "#176B55", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 2, scale: 1, rotation: liveHeading.current }
           : { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#0066CC", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 3 },
-        label: p.liveMarkerType === "car" ? { text: "🚗", fontSize: "28px" } : undefined,
+        label: undefined,
         zIndex: 1000,
       });
       liveMarker.current.setTitle(p.liveMarkerType === "car" ? "Driver live location" : "Provider live location");
       liveMarker.current.setLabel(p.liveMarkerType === "car" ? { text: "🚗", fontSize: "28px" } : null);
       liveMarker.current.setIcon(p.liveMarkerType === "car"
-        ? { path: google.maps.SymbolPath.CIRCLE, scale: 0, fillOpacity: 0, strokeOpacity: 0 }
+        ? { path: "M 0,-23 C 7,-23 10,-18 11,-10 L 14,5 L 11,17 Q 10,22 5,22 L -5,22 Q -10,22 -11,17 L -14,5 L -11,-10 Q -10,-23 0,-23 Z", fillColor: "#176B55", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 2, scale: 1, rotation: liveHeading.current }
         : { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#0066CC", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 3 });
       liveMarker.current.setPosition({ lat: p.liveLatitude, lng: p.liveLongitude });
       liveMarker.current.setMap(map);
