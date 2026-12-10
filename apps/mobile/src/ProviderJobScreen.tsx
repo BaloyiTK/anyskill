@@ -991,7 +991,7 @@ export function ProviderJobScreen(p: Props) {
       try {
         const origin = seekerLiveLocationRef.current;
         if (!origin) return;
-        const route = await apiRequest<{coordinates:Array<{latitude:number;longitude:number}>}>(
+        const route = await apiRequest<{coordinates:Array<{latitude:number;longitude:number}>;durationSeconds:number;distanceMeters:number|null}>(
           `/marketplace/requests/${journeyScreen.requestId}/seeker-route?originLatitude=${origin.latitude}&originLongitude=${origin.longitude}`,
           {}, true,
         );
