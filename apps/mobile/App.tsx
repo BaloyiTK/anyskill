@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ContentLoader } from "./src/ContentLoader";
-import type { ComponentRef, ReactNode } from "react";
+import type { ComponentRef, ErrorInfo, ReactNode } from "react";
 import { exchangeCodeAsync, ResponseType } from "expo-auth-session";
 import { useAuthRequest } from "expo-auth-session/providers/google";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
@@ -169,7 +169,7 @@ function StartupLoader() {
 type RenderErrorBoundaryProps = { screen: string; children: ReactNode };
 type RenderErrorBoundaryState = { error: Error | null; componentStack: string };
 
-class RenderErrorBoundary extends React.Component<RenderErrorBoundaryProps, RenderErrorBoundaryState> {
+class RenderErrorBoundary extends Component<RenderErrorBoundaryProps, RenderErrorBoundaryState> {
   state: RenderErrorBoundaryState = { error: null, componentStack: "" };
 
   static getDerivedStateFromError(error: Error): Partial<RenderErrorBoundaryState> {
