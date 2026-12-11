@@ -79,7 +79,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     {children}
   </View>;
 }
-function DetailLine({ label, value }: { label: string; value?: string | null }) {
+function DetailLine({ label, value }: { label: string; value?: string | null | undefined }) {
   if (!value) return null;
   return <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 16, paddingVertical: 5 }}>
     <Text style={{ color: C.muted, fontSize: 13, flex: 1 }}>{label}</Text>
@@ -168,7 +168,7 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
     : engagement?.perKilometreRate;
   const total = amount(engagement?.finalAmountDue ?? engagement?.estimatedTotal);
   const review = mode === "provider" ? engagement?.review : engagement?.seekerReview;
-  const rating = review && ("skillRating" in review ? review.skillRating : review.rating);
+  const rating = review && ("skillRating" in review ? review.skillRating : "rating" in review ? review.rating : undefined);
 
   return <View style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
     <View style={{ minHeight: 54, flexDirection: "row", alignItems: "center", paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: "#EEF1EF" }}>
