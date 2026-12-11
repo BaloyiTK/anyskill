@@ -215,7 +215,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
     distanceKm: provider.distanceKm,
   })), [visibleProviders]);
 
-  return <View style={styles.container}>
+  return <View style={[styles.container, !showAuthActions && styles.seekerHomeContainer]}>
     <Text style={styles.heading}>Find help nearby.</Text>
     <View style={styles.locationSearchRow}><Text style={styles.locationSearchIcon}>⌕</Text>
       <TextInput
@@ -250,7 +250,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
         <Text style={styles.mapTitle}>Your location</Text>
         <Text numberOfLines={1} style={styles.mapAreaLabel}>{areaLabel}</Text>
       </View>
-      <View style={[styles.map, !showAuthActions && { aspectRatio: undefined, height: 220 }]} >
+      <View style={styles.map}>
         <WelcomeMap
           center={mapCenter}
           zoom={mapZoom}
@@ -278,7 +278,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
     <View style={styles.radiusSection}>
       <Text style={styles.radiusTitle}>Provider search radius</Text>
       <View style={styles.radiusDropdownWrap}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Provider search radius, ${radiusKm} kilometres`} accessibilityState={{ expanded: radiusDropdownOpen }} onPress={() => setRadiusDropdownOpen((open) => !open)} style={styles.radiusDropdown}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Provider search radius, ${radiusKm} kilometres`} accessibilityState={{ expanded: radiusDropdownOpen }} onPress={() => setRadiusDropdownOpen((open) => !open)} style={[styles.radiusDropdown, styles.seekerRadiusDropdown]}>
           <View style={styles.radiusDropdownIcon}><Text style={styles.radiusDropdownIconText}>⌖</Text></View>
           <Text style={styles.radiusDropdownValue}>{radiusKm} km</Text>
           <Text style={styles.radiusDropdownChevron}>{radiusDropdownOpen ? "⌃" : "⌄"}</Text>
@@ -294,7 +294,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
 
     {!showAuthActions ? <>
-      {!profileComplete ? <Pressable accessibilityRole="button" onPress={onRequestSkill} style={styles.requestSkillButton}>
+      {!profileComplete ? <Pressable accessibilityRole="button" onPress={onRequestSkill} style={[styles.requestSkillButton, styles.seekerRequestSkillButton]}>
         <View style={styles.incompleteProfileDot} />
         <View style={styles.requestSkillCopy}>
           <Text style={styles.requestSkillTitle}>Complete your profile</Text>
@@ -327,6 +327,9 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
 const styles = StyleSheet.create({
   container: { gap: 8 },
+  seekerHomeContainer: { gap: 4 },
+  seekerRequestSkillButton: { minHeight: 58, paddingVertical: 8 },
+  seekerRadiusDropdown: { minHeight: 36 },
   compactHeader: { flexDirection: "row", alignItems: "center", gap: 7, paddingTop: 2 },
   brandMark: { width: 29, height: 29, borderRadius: 8, backgroundColor: THEME.forest, alignItems: "center", justifyContent: "center" },
   brandMarkText: { color: THEME.surface, fontSize: 17, fontWeight: "900" },
