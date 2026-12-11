@@ -22,6 +22,25 @@ import { findNextUnratedCompletedRequest, shouldPreserveCompletedJourney } from 
 
 const DISMISSED_RATINGS_STORAGE_KEY = "anyskill.dismissed-rating-request-ids";
 
+// datetime-local values are wall-clock values in the device's local timezone.
+// Do not use toISOString() to initialise this field: it converts the time to UTC.
+function formatLocalDateTimeInput(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return \`${date.getFullYear()}-${pad(date.getMonth() + 1)-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}\`;
+}
+
+function parseLocalDateTimeInput(value: string): Date | null {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value);
+  if (!match) return null;
+  const [, yearText, monthText, dayText, hourText, minuteText] = match;
+  const year = Number(yearText), month = Number(monthText), day = Number(dayText);
+  const hour = Number(hourText), minute = Number(minuteText);
+  const date = new Date(year, month - 1, day, hour, minute, 0, 0);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day
+    || date.getHours() !== hour || date.getMinutes() !== minute) return null;
+  return date;
+}
+
 async function readDismissedRatingIds(): Promise<string[]> {
   try {
     const raw = Platform.OS === "web"
@@ -444,7 +463,7 @@ export function ProviderJobScreen(p: Props) {
   useEffect(() => {
     if (p.initialSeekerRequestId) p.onSeekerRequestOpened?.();
   }, [p.initialSeekerRequestId, p.onSeekerRequestOpened]);
-  const [scheduleDateTime, setScheduleDateTime] = useState(() => new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 16));
+  const [scheduleDateTime, setScheduleDateTime] = useState(() => formatLocalDateTimeInput(new Date(Date.now() + 60 * 60 * 1000)));
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [verificationPrompt, setVerificationPrompt] = useState(false);
@@ -2482,8 +2501,8 @@ export function ProviderJobScreen(p: Props) {
 
   const scheduleLiveRequest = async () => {
     if (!matchingRequest || jobActionBusy) return;
-    const scheduled = new Date(scheduleDateTime);
-    if (!Number.isFinite(scheduled.getTime()) || scheduled.getTime() < Date.now() + 15 * 60 * 1000) {
+    const scheduled = parseLocalDateTimeInput(scheduleDateTime);
+    if (!scheduled || scheduled.getTime() < Date.now() + 15 * 60 * 1000) {
       setError("Choose a date and time at least 15 minutes from now."); return;
     }
     setJobActionBusy(true); setError("");
