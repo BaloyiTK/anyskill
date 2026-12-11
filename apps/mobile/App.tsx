@@ -413,7 +413,7 @@ export default function App() {
       if (activeMode === "provider") {
         const jobs = await apiRequest<ProviderJob[] | null>("/marketplace/my-jobs", {}, true);
         if (!Array.isArray(jobs)) {
-          throw new Error("The active Service Provider services could not be loaded. Please retry.");
+          throw new Error("Your active services could not be loaded. Please retry.");
         }
         cacheProviderJobs(jobs);
         const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
@@ -2049,7 +2049,7 @@ export default function App() {
               <Text style={s.noticeTitle}>{identityAwaitingReview ? "Verification in progress" : "Identity verification required for key actions"}</Text>
               <Text style={s.noticeText}>{identityAwaitingReview
                 ? "Your documents have been received and are awaiting review. No further action is needed from you unless our team requests more information. Customer must be verified before submitting a request; Service Provider must be verified before accepting one."
-                : "You can explore AnySkill before verifying. Customer must verify before submitting a request. Service Provider must verify before accepting one."}</Text>
+                : "You can explore AnySkill before verifying. Customers must verify before submitting a request. Service Providers must verify before accepting one."}</Text>
               {["not_started", "failed", "requires_information"].includes(identityStatus.toLowerCase()) && <Primary label="Start identity verification request" onPress={startIdentityVerification} disabled={busy} />}
             </View>}
             <Secondary label="Complete or update profile" onPress={() => goTo("onboarding")} />
@@ -2077,7 +2077,7 @@ export default function App() {
                     ? <Text style={s.helper}>Reviewer feedback: {roleSummary.providerApplication.decisionReason}</Text>
                     : null}
                   {roleSummary?.providerStatus !== "PENDING" && roleSummary?.providerStatus !== "SUSPENDED" && <>
-                    <Field label="Public Service Provider name" value={providerApplicationName} onChangeText={setProviderApplicationName} placeholder="Name shown to customers" />
+                    <Field label="Public name" value={providerApplicationName} onChangeText={setProviderApplicationName} placeholder="Name shown to customers" />
                     <Field label="Skills (comma-separated)" value={providerApplicationSkills} onChangeText={setProviderApplicationSkills} placeholder="Plumbing, electrical repairs, tutoring" />
                     <Field label="Portfolio items (comma-separated)" value={providerApplicationPortfolio} onChangeText={setProviderApplicationPortfolio} placeholder="Describe completed work or add portfolio links" />
                     <Field label="Qualifications or licences (optional)" value={providerApplicationQualifications} onChangeText={setProviderApplicationQualifications} placeholder="Trade certificate, licence, course" />
