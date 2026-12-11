@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, Text, View } from "react-native";
 import { apiRequest } from "./api";
 
 type Mode = "seeker" | "provider";
@@ -122,6 +122,11 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
   }, [mode, requestId]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => { onBack(); return true; });
+    return () => subscription.remove();
+  }, [onBack]);
 
   const providerRecord = mode === "provider" ? record as ProviderJobRecord | null : null;
   const request = mode === "provider" ? providerRecord?.request : record as RequestRecord | null;
