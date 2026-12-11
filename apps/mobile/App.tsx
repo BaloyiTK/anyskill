@@ -270,7 +270,7 @@ export default function App() {
   const [initialProviderJobs, setInitialProviderJobs] = useState<ProviderJob[] | null>(() => readMarketplaceCache("providerJobs"));
   const [initialProviderRequests, setInitialProviderRequests] = useState<ProviderIncomingRequest[] | null>(() => readMarketplaceCache("providerRequests"));
   const [initialSeekerRequests, setInitialSeekerRequests] = useState<SeekerRequest[] | null>(() => readMarketplaceCache("seekerRequests"));
-  // One account-scoped snapshot cache is shared by Seeker and Provider screens.
+  // One account-scoped snapshot cache is shared by Customer and Service Provider screens.
   // Identical poll responses preserve object identity and avoid unnecessary rerenders.
   const cacheProviderJobs = useCallback((jobs: ProviderJob[]) => {
     const stable = writeMarketplaceCache("providerJobs", jobs);
@@ -404,8 +404,8 @@ export default function App() {
       return;
     }
     // Restore the active marketplace workspace before showing Home. An OPEN
-    // Seeker request remains active while Providers are being matched and while
-    // offers await the Seeker's decision; it does not need a JobEngagement yet.
+    // Customer request remains active while Service Providers are being matched and while
+    // offers await the Customer's decision; it does not need a JobEngagement yet.
     setScreen("service-check");
     try {
       const roles = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
@@ -413,7 +413,7 @@ export default function App() {
       if (activeMode === "provider") {
         const jobs = await apiRequest<ProviderJob[] | null>("/marketplace/my-jobs", {}, true);
         if (!Array.isArray(jobs)) {
-          throw new Error("The active Provider services could not be loaded. Please retry.");
+          throw new Error("The active Service Provider services could not be loaded. Please retry.");
         }
         cacheProviderJobs(jobs);
         const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
@@ -427,7 +427,7 @@ export default function App() {
           setScreen("provider-job");
           return;
         }
-        // A Provider may have a submitted offer awaiting the Seeker's decision
+        // A Service Provider may have a submitted offer awaiting the Customer's decision
         // without having an active JobEngagement yet. Restore that persisted
         // offer before showing Home so a cold launch/reload cannot lose its stage.
         const incoming = await apiRequest<{ items: ProviderIncomingRequest[] }>("/marketplace/incoming-requests", {}, true);
@@ -499,7 +499,7 @@ export default function App() {
 
   const prepareAcceptedProviderOffer = async (requestId: string) => {
     // Prepare destination data before switching. Keep the incoming request
-    // visible until the Provider offer-review screen is ready.
+    // visible until the Service Provider offer-review screen is ready.
     const [jobs, incoming] = await Promise.all([
       apiRequest<ProviderJob[]>("/marketplace/my-jobs", {}, true),
       apiRequest<{ items: ProviderIncomingRequest[] }>("/marketplace/incoming-requests", {}, true),
@@ -632,9 +632,9 @@ export default function App() {
     void loadNotifications();
   }, [account?.id, activeTab]);
 
-  // Provider approvals can be completed by an administrator while the app is
-  // already open. Refresh role and identity state on the Home tab so a Provider
-  // account moves into its Provider dashboard without requiring sign-out.
+  // Service Provider approvals can be completed by an administrator while the app is
+  // already open. Refresh role and identity state on the Home tab so a Service Provider
+  // account moves into its Service Provider dashboard without requiring sign-out.
   useEffect(() => {
     if (!account || account.initialMode !== "PROVIDER" || screen !== "dashboard" || activeTab !== "home") return;
     let cancelled = false;
@@ -647,7 +647,7 @@ export default function App() {
         );
         // Identity status and its signed avatar preview are refreshed by the
         // shared account-level identity refresh. Do not fetch a second preview
-        // from the Provider Home poll, which would reload the header avatar.
+        // from the Service Provider Home poll, which would reload the header avatar.
         const currentIdentityStatus = (identity?.latestCase?.status ?? identity?.status ?? "not_started").toLowerCase();
         if (roles.providerStatus === "ACTIVE" && roles.seekerStatus !== "ACTIVE" && ["verified", "approved"].includes(currentIdentityStatus)) {
           setMode("provider");
@@ -721,7 +721,7 @@ export default function App() {
     openingIncomingRequestIds.current.add(requestId);
     try {
       // Push delivery can be delayed or duplicated. Never reopen an incoming
-      // request after this Provider has already responded or the request closed.
+      // request after this Service Provider has already responded or the request closed.
       // The persisted API state, not the notification payload, is authoritative.
       try {
         const availability = await apiRequest<{ isAvailable: boolean }>(
@@ -749,7 +749,7 @@ export default function App() {
         }
       } catch {
         // Fail closed: an unverified or stale push must not interrupt the
-        // Provider's current offer-review or active-service workspace.
+        // Service Provider's current offer-review or active-service workspace.
         return;
       }
 
@@ -800,7 +800,7 @@ export default function App() {
     setActiveTab("home");
     autoSwitchMarketplaceMode("seeker");
     setScreen("dashboard");
-    setMessage("A Provider has sent an offer. Check your Seeker activities for the update.");
+    setMessage("A Service Provider has sent an offer. Check your Customer activities for the update.");
   };
 
   const handleNotificationResponse = (response: Notifications.NotificationResponse) => {
@@ -830,14 +830,14 @@ export default function App() {
       setActiveTab("home");
       autoSwitchMarketplaceMode("provider");
       setScreen("dashboard");
-      setMessage("The Skill Seeker declined your offer. You're back on your dashboard. Your availability setting has not changed.");
+      setMessage("The Customer declined your offer. You're back on your dashboard. Your availability setting has not changed.");
       return;
     }
     if (typeof data.requestId === "string" && data.type === "SERVICE_CANCELLED_BY_PROVIDER") {
       setActiveTab("home");
       autoSwitchMarketplaceMode("seeker");
       setScreen("dashboard");
-      setMessage("Your Provider cancelled the service. Find another Provider to continue.");
+      setMessage("Your Service Provider cancelled the service. Find another Service Provider to continue.");
       return;
     }
     if (typeof data.requestId === "string" && data.type === "SERVICE_CANCELLED_BY_SEEKER") {
@@ -849,7 +849,7 @@ export default function App() {
       setActiveTab("home");
       autoSwitchMarketplaceMode("provider");
       setScreen("dashboard");
-      setMessage("The Skill Seeker cancelled the service. You're back on your dashboard.");
+      setMessage("The Customer cancelled the service. You're back on your dashboard.");
       return;
     }
     if (data.type === "MATCHED_REQUEST" && typeof data.requestId === "string") {
@@ -892,7 +892,7 @@ export default function App() {
     setScreen("dashboard");
   }, [account?.id, roleSummary?.providerStatus, roleSummary?.seekerStatus, pendingIncomingPushId, screen]);
 
-  // Reconcile incoming matches whenever an approved Provider is signed in.
+  // Reconcile incoming matches whenever an approved Service Provider is signed in.
   // This is a foreground fallback for missed/delayed pushes; the same request
   // validation and dedupe prevents reopening a dismissed or answered request.
   useEffect(() => {
@@ -945,12 +945,12 @@ export default function App() {
         setActiveTab("home");
         autoSwitchMarketplaceMode("provider");
         setScreen("dashboard");
-        setMessage("The Skill Seeker declined your offer. You're back on your dashboard. Your availability setting has not changed.");
+        setMessage("The Customer declined your offer. You're back on your dashboard. Your availability setting has not changed.");
         return;
       }
       if (data.type === "SERVICE_CANCELLED_BY_PROVIDER") {
         setActiveTab("home"); autoSwitchMarketplaceMode("seeker"); setScreen("dashboard");
-        setMessage("Your Provider cancelled the service. Find another Provider to continue.");
+        setMessage("Your Service Provider cancelled the service. Find another Service Provider to continue.");
         return;
       }
       if (data.type === "SERVICE_CANCELLED_BY_SEEKER") {
@@ -962,7 +962,7 @@ export default function App() {
           dismissedIncomingRequestIds.current.add(cancelledRequestId);
         }
         setActiveTab("home"); autoSwitchMarketplaceMode("provider"); setScreen("dashboard");
-        setMessage("The Skill Seeker cancelled the service. You're back on your dashboard.");
+        setMessage("The Customer cancelled the service. You're back on your dashboard.");
         return;
       }
       if (data.type === "MATCHED_REQUEST" && typeof data.requestId === "string") {
@@ -1461,9 +1461,9 @@ export default function App() {
       const roles = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles/seeker/activate", { method: "POST" }, true);
       setRoleSummary(roles);
       if (roles.activeMode) setMode(roles.activeMode.toLowerCase() as UserMode);
-      setMessage("Seeker role activated.");
+      setMessage("Customer role activated.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not activate Seeker mode.");
+      setError(e instanceof Error ? e.message : "Could not activate Customer mode.");
     } finally { setBusy(false); }
   };
 
@@ -1487,9 +1487,9 @@ export default function App() {
         }),
       }, true);
       setRoleSummary(roles);
-      setMessage("Your Provider application has been submitted for manual review. You can continue using your active role.");
+      setMessage("Your Service Provider application has been submitted for manual review. You can continue using your active role.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not submit your Provider application.");
+      setError(e instanceof Error ? e.message : "Could not submit your Service Provider application.");
     } finally { setBusy(false); }
   };
 
@@ -1504,7 +1504,7 @@ export default function App() {
         console.error("[AnySkill location] Could not stop tracking during logout", stopError);
       }
 
-      // Mark an online Provider offline before revoking the session.
+      // Mark an online Service Provider offline before revoking the session.
       try {
         const providerProfile = await apiRequest<{
           publicName: string;
@@ -1903,8 +1903,8 @@ export default function App() {
           ? <ProviderHomeScreen verified={verified} onManageProfile={() => { setActiveTab("account"); setShowAccountSettings(false); setScreen("dashboard"); feedback(); }} />
           : <View style={s.form}>
               <Text style={s.kicker}>PROVIDER ACCESS</Text>
-              <Text style={s.formTitle}>Your Provider workspace is not available yet</Text>
-              <Text style={s.subtitle}>You can complete your profile and check your application status, but going online is only enabled after both identity verification and Provider approval.</Text>
+              <Text style={s.formTitle}>Your Service Provider workspace is not available yet</Text>
+              <Text style={s.subtitle}>You can complete your profile and check your application status, but going online is only enabled after both identity verification and Service Provider approval.</Text>
               <View style={s.statusCard}>
                 <Text style={s.statusLabel}>IDENTITY VERIFICATION</Text>
                 <Text style={s.statusValue}>{verified ? "Verified" : formatStatus(identityStatus)}</Text>
@@ -1914,7 +1914,7 @@ export default function App() {
               </View>
               {!profileComplete && <Primary label="Complete your profile" onPress={() => setScreen("onboarding")} />}
               {!verified && <Primary label="Complete identity verification" onPress={() => { void startIdentityVerification(); }} />}
-              {roleSummary?.providerStatus !== "ACTIVE" && <Primary label="View Provider application" onPress={() => { setActiveTab("account"); setScreen("dashboard"); }} />}
+              {roleSummary?.providerStatus !== "ACTIVE" && <Primary label="View Service Provider application" onPress={() => { setActiveTab("account"); setScreen("dashboard"); }} />}
             </View>
       )}
 
@@ -1928,7 +1928,7 @@ export default function App() {
           if (roleSummary?.seekerStatus !== "ACTIVE") {
             setActiveTab("account");
             setScreen("dashboard");
-            setMessage("Activate your Seeker role to request services. Your existing role remains unchanged.");
+            setMessage("Activate your Customer role to request services. Your existing role remains unchanged.");
           } else if (profileComplete && verified) {
             void (async () => {
               const switched = await switchMarketplaceMode("seeker", { deferLocalMode: true });
@@ -1937,7 +1937,7 @@ export default function App() {
                 // A fresh "Request a skill" action must not reopen a request
                 // previously selected from Activities.
                 setPendingSeekerRequestId(null);
-                // Prepare the Seeker workspace from one authoritative snapshot
+                // Prepare the Customer workspace from one authoritative snapshot
                 // before switching away from Home. Optional form data loads after.
                 const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
                 cacheSeekerRequests(requests);
@@ -1945,7 +1945,7 @@ export default function App() {
                 setActiveTab("home");
                 setScreen("seeker-request", { preserveCurrent: true });
               } catch (e) {
-                setError(e instanceof Error ? e.message : "Could not prepare your Seeker workspace. Please try again.");
+                setError(e instanceof Error ? e.message : "Could not prepare your Customer workspace. Please try again.");
               }
             })();
           } else {
@@ -2048,8 +2048,8 @@ export default function App() {
             {!verified && <View style={s.notice}>
               <Text style={s.noticeTitle}>{identityAwaitingReview ? "Verification in progress" : "Identity verification required for key actions"}</Text>
               <Text style={s.noticeText}>{identityAwaitingReview
-                ? "Your documents have been received and are awaiting review. No further action is needed from you unless our team requests more information. Skill Seekers must be verified before submitting a request; Skill Providers must be verified before accepting one."
-                : "You can explore AnySkill before verifying. Skill Seekers must verify before submitting a request. Skill Providers must verify before accepting one."}</Text>
+                ? "Your documents have been received and are awaiting review. No further action is needed from you unless our team requests more information. Customer must be verified before submitting a request; Service Provider must be verified before accepting one."
+                : "You can explore AnySkill before verifying. Customer must verify before submitting a request. Service Provider must verify before accepting one."}</Text>
               {["not_started", "failed", "requires_information"].includes(identityStatus.toLowerCase()) && <Primary label="Start identity verification request" onPress={startIdentityVerification} disabled={busy} />}
             </View>}
             <Secondary label="Complete or update profile" onPress={() => goTo("onboarding")} />
@@ -2058,17 +2058,17 @@ export default function App() {
             <Text style={s.sectionTitle}>Marketplace roles</Text>
             <Text style={s.helper}>One account can have both roles. Switching modes never creates another account.</Text>
             {roleSummary?.seekerStatus === "ACTIVE"
-              ? <ModeCard title="Skill Seeker" description="Request skills and compare Provider offers." selected={mode === "seeker"} onPress={() => { void switchMarketplaceMode("seeker"); }} />
-              : <Secondary label="Activate Seeker role" onPress={() => { void activateSeekerRole(); }} />}
+              ? <ModeCard title="Customer" description="Request skills and compare Service Provider offers." selected={mode === "seeker"} onPress={() => { void switchMarketplaceMode("seeker"); }} />
+              : <Secondary label="Activate Customer role" onPress={() => { void activateSeekerRole(); }} />}
             {roleSummary?.providerStatus === "ACTIVE"
-              ? <ModeCard title="Skill Provider" description="Offer skills and respond to suitable requests." selected={mode === "provider"} onPress={() => { void switchMarketplaceMode("provider"); }} />
+              ? <ModeCard title="Service Provider" description="Offer skills and respond to suitable requests." selected={mode === "provider"} onPress={() => { void switchMarketplaceMode("provider"); }} />
               : <View style={s.notice}>
-                  <Text style={s.noticeTitle}>Provider access requires manual approval</Text>
+                  <Text style={s.noticeTitle}>Service Provider access requires manual approval</Text>
                   <Text style={s.noticeText}>
                     {roleSummary?.providerStatus === "PENDING"
-                      ? "Your Provider application is awaiting review. Your current active role remains available."
+                      ? "Your Service Provider application is awaiting review. Your current active role remains available."
                       : roleSummary?.providerStatus === "REQUIRES_INFORMATION"
-                        ? "More information is required before your Provider application can be approved."
+                        ? "More information is required before your Service Provider application can be approved."
                         : roleSummary?.providerStatus === "REJECTED"
                           ? "Your previous application was not approved. You can update your details and submit again."
                           : "Submit your skills, portfolio and relevant qualifications. An authorised AnySkill reviewer will assess your application."}
@@ -2077,11 +2077,11 @@ export default function App() {
                     ? <Text style={s.helper}>Reviewer feedback: {roleSummary.providerApplication.decisionReason}</Text>
                     : null}
                   {roleSummary?.providerStatus !== "PENDING" && roleSummary?.providerStatus !== "SUSPENDED" && <>
-                    <Field label="Public Provider name" value={providerApplicationName} onChangeText={setProviderApplicationName} placeholder="Name shown to customers" />
+                    <Field label="Public Service Provider name" value={providerApplicationName} onChangeText={setProviderApplicationName} placeholder="Name shown to customers" />
                     <Field label="Skills (comma-separated)" value={providerApplicationSkills} onChangeText={setProviderApplicationSkills} placeholder="Plumbing, electrical repairs, tutoring" />
                     <Field label="Portfolio items (comma-separated)" value={providerApplicationPortfolio} onChangeText={setProviderApplicationPortfolio} placeholder="Describe completed work or add portfolio links" />
                     <Field label="Qualifications or licences (optional)" value={providerApplicationQualifications} onChangeText={setProviderApplicationQualifications} placeholder="Trade certificate, licence, course" />
-                    <Primary label={roleSummary?.providerStatus === "REJECTED" || roleSummary?.providerStatus === "REQUIRES_INFORMATION" ? "Resubmit Provider application" : "Submit Provider application"} onPress={submitProviderApplication} disabled={busy} />
+                    <Primary label={roleSummary?.providerStatus === "REJECTED" || roleSummary?.providerStatus === "REQUIRES_INFORMATION" ? "Resubmit Service Provider application" : "Submit Service Provider application"} onPress={submitProviderApplication} disabled={busy} />
                   </>}
                 </View>}
             <Secondary label="Refresh marketplace role status" onPress={() => { void refreshMarketplaceRoles(); }} />
@@ -2162,7 +2162,7 @@ export default function App() {
         }}
         onAccepted={async (requestId) => {
           await prepareAcceptedProviderOffer(requestId);
-          setMessage("Your offer has been sent and is awaiting the Seeker's approval.");
+          setMessage("Your offer has been sent and is awaiting the Customer's approval.");
         }}
       />
       {(startupChecking || navigationPreparing) && <View pointerEvents="auto" style={s.startupOverlay}>
