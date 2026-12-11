@@ -144,7 +144,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       const updated = await apiRequest<ProviderProfile>("/marketplace/provider-profile", {
         method: "POST",
         body: JSON.stringify({
-          publicName: provider.publicName || personName || "Provider",
+          publicName: provider.publicName || personName || "Service Provider",
           ...(provider.hourlyRate == null ? {} : { hourlyRate: Number(provider.hourlyRate) }),
           assessmentFee: Number(provider.assessmentFee ?? 0),
           skillCategories: provider.skillCategories ?? [],
@@ -533,7 +533,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                       <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${skill.category}`} accessibilityHint="Deletes this skill after confirmation" disabled={savingSkills} onPress={() => removeSkill(index)} style={styles.skillRemoveButton}><Text style={styles.skillRemoveIcon}>×</Text></Pressable>
                     </View>
                   </View>;
-                }) : <Text style={styles.skillLimitHint}>No skills added yet. Add your first skill to your Provider profile.</Text>}
+                }) : <Text style={styles.skillLimitHint}>No skills added yet. Add your first skill to your Service Provider profile.</Text>}
                 {!!skillMessage && <Text style={styles.skillSuccess}>{skillMessage}</Text>}
                 {!!skillError && <Text style={styles.skillError}>{skillError}</Text>}
                 <Pressable accessibilityRole="button" disabled={skills.length >= 5} onPress={startSkillEditing} style={[styles.detailAction, skills.length >= 5 && styles.skillDisabled]}><Text style={styles.detailActionText}>＋ Add skill</Text></Pressable>
@@ -545,7 +545,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
         );
       })}
 
-      {!loading && !error && mode === "provider" && !provider && <Text style={styles.helper}>Your Provider service profile has not been configured yet.</Text>}
+      {!loading && !error && mode === "provider" && !provider && <Text style={styles.helper}>Your Service Provider service profile has not been configured yet.</Text>}
       {!!error && <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text><Pressable onPress={() => void refresh()}><Text style={styles.retry}>Try again</Text></Pressable></View>}
 
       <Pressable accessibilityRole="button" onPress={onAccountSettings} style={styles.settingsButton}>
@@ -603,7 +603,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                 </View>
                 <Pressable accessibilityRole="button" disabled={paymentBusy || paymentLoading} onPress={() => setPaymentConsent((value) => !value)} style={styles.paymentConsentRow}>
                   <View style={[styles.paymentConsentBox, paymentConsent && styles.paymentConsentChecked]}><Text style={styles.paymentConsentTick}>{paymentConsent ? "✓" : ""}</Text></View>
-                  <Text style={styles.paymentConsentText}>I authorise AnySkill to securely save my PayFast card token for future service payments. I understand that my card will only be charged after I approve the Provider's completed work.</Text>
+                  <Text style={styles.paymentConsentText}>I authorise AnySkill to securely save my PayFast card token for future service payments. I understand that my card will only be charged after I approve the Service Provider's completed work.</Text>
                 </Pressable>
                 {!!paymentError && <Text style={styles.skillError}>{paymentError}</Text>}
                 <Pressable accessibilityRole="button" disabled={!paymentConsent || paymentBusy} onPress={() => void addPaymentCard()} style={[styles.paymentContinueButton, (!paymentConsent || paymentBusy) && styles.skillDisabled]}>
@@ -678,7 +678,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={closeSkillDrawer} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
           </View>
           <ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets={Platform.OS === "ios"} nestedScrollEnabled>
-            {removedSkillName ? <View style={styles.drawerFields}><Text style={styles.drawerReadValue}>This will remove {removedSkillName} from your Provider profile when you save the change.</Text></View> : null}
+            {removedSkillName ? <View style={styles.drawerFields}><Text style={styles.drawerReadValue}>This will remove {removedSkillName} from your Service Provider profile when you save the change.</Text></View> : null}
             {skillDrawerMode === "add" && selectedSkillIndex === null ? <>
               <Text style={styles.fieldLabel}>Choose a skill</Text>
               <TextInput value={skillSearch} onChangeText={setSkillSearch} placeholder="Search or type a skill" placeholderTextColor="#82949A" style={styles.skillSearchInput} autoCorrect={false}/>
