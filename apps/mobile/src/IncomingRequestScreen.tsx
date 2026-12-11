@@ -288,19 +288,6 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               </View>
               <Text style={styles.category}>{request.skillCategory}</Text>
               <Text style={styles.matchDescription}>This request matches your registered skill.</Text>
-              {request.requestActivity ? (
-                <View style={styles.requestActivity}>
-                  <View style={styles.requestActivityItem}>
-                    <Text style={styles.requestActivityValue}>{request.requestActivity.overall.toLocaleString("en-ZA")}</Text>
-                    <Text style={styles.requestActivityLabel}>REQUESTS OVERALL</Text>
-                  </View>
-                  <View style={styles.requestActivityDivider} />
-                  <View style={styles.requestActivityItem}>
-                    <Text style={styles.requestActivityValue}>{request.requestActivity.skill.toLocaleString("en-ZA")}</Text>
-                    <Text style={styles.requestActivityLabel}>{request.skillCategory.toUpperCase()} REQUESTS</Text>
-                  </View>
-                </View>
-              ) : null}
               <View style={styles.serviceDetailsBlock}>
                 <Text style={styles.sectionLabel}>SERVICE ARRANGEMENT</Text>
                 <View style={styles.detailRow}><IncomingIcon name={request.deliveryMode === "REMOTE" ? "monitor" : "map-pin"} size={17} color="#176B48" /><Text style={styles.detailText}>{request.deliveryMode === "ONSITE" ? "On-site" : request.deliveryMode === "REMOTE" ? "Remote" : "On-site or remote"}</Text></View>
@@ -333,6 +320,19 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
             <View style={styles.seekerSection}>
               <Text style={styles.sectionLabel}>CUSTOMER DETAILS</Text>
+              {request.requestActivity ? (
+                <View style={styles.requestActivity}>
+                  <View style={styles.requestActivityItem}>
+                    <Text style={styles.requestActivityValue}>{request.requestActivity.overall.toLocaleString("en-ZA")}</Text>
+                    <Text style={styles.requestActivityLabel}>REQUESTS OVERALL</Text>
+                  </View>
+                  <View style={styles.requestActivityDivider} />
+                  <View style={styles.requestActivityItem}>
+                    <Text style={styles.requestActivityValue}>{request.requestActivity.skill.toLocaleString("en-ZA")}</Text>
+                    <Text style={styles.requestActivityLabel}>{request.skillCategory.toUpperCase()} REQUESTS</Text>
+                  </View>
+                </View>
+              ) : null}
               {seekerAvatarImageSource ? (
                 <Image key={seekerAvatarAssetKey ?? "seeker-profile-photo"} source={seekerAvatarImageSource} style={styles.seekerAvatar} resizeMode="cover" fadeDuration={0} accessibilityLabel="Customer verified profile photo" />
               ) : (
