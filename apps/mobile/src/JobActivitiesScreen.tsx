@@ -22,7 +22,7 @@ type JobRow = { id: string; title: string; location: string; tripSummary: string
 type Props = { mode: Mode; refreshKey: number; onOpenJob: (requestId: string) => void };
 const C = { ink: "#15251E", muted: "#66756D", primary: "#176B55", border: "#E1E8E3", danger: "#A12D2D" };
 const STATUS: Record<string, string> = {
-  OPEN: "Matching provider", PENDING: "Requested", MATCHING: "Matching provider",
+  OPEN: "Matching Service Provider", PENDING: "Requested", MATCHING: "Matching Service Provider",
   ASSESSMENT_PENDING: "Assessment", ESTIMATE_SUBMITTED: "Estimate submitted",
   ESTIMATE_REJECTED: "Estimate revision", ESTIMATE_APPROVED: "Estimate approved",
   IN_PROGRESS: "In progress", COMPLETION_PENDING: "Awaiting confirmation",
