@@ -2767,7 +2767,7 @@ export function ProviderJobScreen(p: Props) {
               <View style={{ maxHeight: "90%", backgroundColor: "#F6F8F6", borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 10, paddingHorizontal: 12, paddingBottom: 18, borderWidth: 1, borderColor: "#DCE8E1", zIndex: 1, elevation: 20 }}>
                 <View style={{ width: 42, height: 5, borderRadius: 3, backgroundColor: "#C8D3CC", alignSelf: "center", marginBottom: 8 }} />
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                  <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1 }}>NEW PROVIDER OFFER</Text>
+                  <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1 }}>NEW SERVICE PROVIDER OFFER</Text>
                   <Pressable onPress={() => { setActiveOfferId(null); setShowProviderProfile(false); }}><Text style={{ color: "#53645A", fontWeight: "900", padding: 8 }}>Close</Text></Pressable>
                 </View>
                 <ScrollView style={{ marginTop: 4 }} contentContainerStyle={{ paddingBottom: 24 }}>
@@ -2782,7 +2782,7 @@ export function ProviderJobScreen(p: Props) {
                 <Text style={{ color: "#66756D", marginTop: 8 }}>Delivery: {profile?.deliveryModes?.join(", ") || "Not provided"}</Text>
                 <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 18 }}>Identity verification confirms identity only. It does not certify qualifications, experience or work quality.</Text>
               </View> : <>
-                <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.2, marginTop: 8 }}>NEW PROVIDER OFFER</Text>
+                <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.2, marginTop: 8 }}>NEW SERVICE PROVIDER OFFER</Text>
                 <Text style={{ color: "#15251E", fontSize: 28, fontWeight: "900", marginTop: 8 }}>Review this offer</Text>
                 <View style={{ backgroundColor: "#FFFFFF", borderRadius: 22, borderWidth: 1, borderColor: "#DCE8E1", padding: 19, marginTop: 18 }}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -2790,7 +2790,7 @@ export function ProviderJobScreen(p: Props) {
                     <View style={{ flex: 1, marginLeft: 13 }}><Text style={{ color: "#15251E", fontSize: 19, fontWeight: "900" }}>{profile?.publicName || "Service Provider"}</Text><Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", marginTop: 5 }}>✓ Identity verified</Text></View>
                   </View>
                   <Text style={{ color: "#15251E", fontWeight: "800", marginTop: 16 }}>★ {rating?.overallIsRated ? rating.overall.toFixed(1) : "New Service Provider"} · {rating?.overallReviewCount ?? 0} reviews</Text>
-                  <View style={{ backgroundColor: "#F4F7F5", borderRadius: 14, padding: 14, marginTop: 15 }}><Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900" }}>PROVIDER MESSAGE</Text><Text style={{ color: "#24352D", fontSize: 14, lineHeight: 21, marginTop: 8 }}>{activeOffer.message || "I am available to assist with your request."}</Text></View>
+                  <View style={{ backgroundColor: "#F4F7F5", borderRadius: 14, padding: 14, marginTop: 15 }}><Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900" }}>SERVICE PROVIDER MESSAGE</Text><Text style={{ color: "#24352D", fontSize: 14, lineHeight: 21, marginTop: 8 }}>{activeOffer.message || "I am available to assist with your request."}</Text></View>
                   {isDrivingOffer ? <View style={{ backgroundColor: "#F4F7F5", borderRadius: 13, padding: 13, marginTop: 12 }}>
                     <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900" }}>PICKUP</Text>
                     <Text style={{ color: "#24352D", fontSize: 12, fontWeight: "800", marginTop: 4 }}>{activeOfferRequest?.pickupLocation || "Pickup unavailable"}</Text>
@@ -2809,7 +2809,7 @@ export function ProviderJobScreen(p: Props) {
                     <Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900", marginTop: 13 }}>CALCULATED TRIP FARE</Text>
                     <Text style={{ color: "#FFFFFF", fontSize: 28, fontWeight: "900", marginTop: 4 }}>{tripFare == null ? "Unavailable" : `R ${tripFare.toFixed(2)}`}</Text>
                   </View> : <>
-                    <View style={{ backgroundColor: "#15251E", borderRadius: 16, padding: 16, marginTop: 8 }}><Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900" }}>PROVIDER'S HOURLY RATE</Text><Text style={{ color: "#FFFFFF", fontSize: 26, fontWeight: "900", marginTop: 5 }}>{activeOffer.hourlyRateAtOffer == null ? "To be confirmed" : `R ${Number(activeOffer.hourlyRateAtOffer).toFixed(2)}`}<Text style={{ color: "#D4E0D9", fontSize: 12 }}> / hr</Text></Text></View>
+                    <View style={{ backgroundColor: "#15251E", borderRadius: 16, padding: 16, marginTop: 8 }}><Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900" }}>SERVICE PROVIDER'S HOURLY RATE</Text><Text style={{ color: "#FFFFFF", fontSize: 26, fontWeight: "900", marginTop: 5 }}>{activeOffer.hourlyRateAtOffer == null ? "To be confirmed" : `R ${Number(activeOffer.hourlyRateAtOffer).toFixed(2)}`}<Text style={{ color: "#D4E0D9", fontSize: 12 }}> / hr</Text></Text></View>
                     <View style={{ backgroundColor: "#EAF1EC", borderRadius: 14, padding: 14, marginTop: 9 }}>
                       <Text style={{ color: "#53645A", fontSize: 10, fontWeight: "900" }}>ASSESSMENT</Text>
                       <Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900", marginTop: 5 }}>Included · No call-out or assessment fee</Text>
@@ -3045,7 +3045,7 @@ export function ProviderJobScreen(p: Props) {
               </> : null}
               {job.status === "ESTIMATE_SUBMITTED" ? <>
                 <View style={{ backgroundColor: "#EAF4EE", borderRadius: 11, padding: 12, marginTop: 12 }}>
-                  <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 0.9 }}>ESTIMATE AWAITING SEEKER APPROVAL</Text>
+                  <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 0.9 }}>ESTIMATE AWAITING CUSTOMER APPROVAL</Text>
                   <Text style={{ color: "#15251E", fontSize: 23, fontWeight: "900", letterSpacing: -0.5, marginTop: 6 }}>R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text>
                   <Text style={{ color: "#53645A", fontSize: 11, marginTop: 3 }}>Final assessed labour price</Text>
                 </View>
@@ -3138,7 +3138,7 @@ export function ProviderJobScreen(p: Props) {
             {job.status === "COMPLETION_PENDING" ? <View style={{ backgroundColor: "#FFF8E8", borderRadius: 14, padding: 13, marginTop: 14 }}><Text style={{ color: "#8A5A12", fontWeight: "900" }}>{isDrivingJob ? "Destination arrival reported · Awaiting Customer confirmation" : "Completion submitted · Awaiting Customer approval"}</Text></View> : null}
           </View>
           <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 12 }}>
-            <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>YOUR SEEKER</Text>
+            <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>YOUR CUSTOMER</Text>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
               <View style={{ width: 60, height: 60, borderRadius: 30, overflow: "hidden", backgroundColor: "#EEF2EF", alignItems: "center", justifyContent: "center" }}>
                 {job.seeker?.profilePhotoUrl ? <Image source={{ uri: job.seeker.profilePhotoUrl }} style={{ width: 60, height: 60 }} resizeMode="cover" /> : <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "700", textAlign: "center" }}>Photo{"\n"}unavailable</Text>}
@@ -3151,7 +3151,7 @@ export function ProviderJobScreen(p: Props) {
           </View>
           {job.status === "COMPLETED" ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 15, padding: 15, marginTop: 12 }}>
             {job.seekerReview || ratedSeekerRequestIdsRef.current.has(job.request.id) ? <Text style={{ color: "#176B55", fontSize: 13, fontWeight: "900" }}>Your rating has been submitted.</Text> : seekerRatingDraft?.requestId === job.request.id ? <>
-              <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>RATE YOUR SEEKER</Text>
+              <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>RATE YOUR CUSTOMER</Text>
               <Text style={{ color: "#172820", fontSize: 20, fontWeight: "900", marginTop: 8 }}>How was your experience?</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>{[1,2,3,4,5].map((value) => <Pressable key={`seeker-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Customer ${value} out of 5`} onPress={() => setSeekerRatingDraft((current) => current ? { ...current, rating: value } : current)}><Text style={{ fontSize: 30, color: value <= seekerRatingDraft.rating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
               <TextInput value={seekerRatingDraft.comment} onChangeText={(value) => setSeekerRatingDraft((current) => current ? { ...current, comment: value } : current)} placeholder="Share a comment (optional)" multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 14, color: "#172820" }} />
@@ -3318,7 +3318,7 @@ export function ProviderJobScreen(p: Props) {
           </View> : null}
 
           {!journeyScreen?.isCancelled ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 0, padding: 17, marginTop: 0, borderWidth: 0, borderColor: "#E2EAE5" }}>
-            <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>YOUR SELECTED PROVIDER</Text>
+            <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>YOUR SELECTED SERVICE PROVIDER</Text>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 14 }}>
               <View style={{ width: 54, height: 54, borderRadius: 18, backgroundColor: "#E5F1E9", alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ color: "#176B55", fontSize: 21, fontWeight: "900" }}>{(journeyScreen?.providerName ?? "P").trim().split(/\s+/).slice(0,2).map((part) => part[0]?.toUpperCase()).join("")}</Text>
@@ -3420,7 +3420,7 @@ export function ProviderJobScreen(p: Props) {
           </View> : null}
 
           {completedRequestAwaitingRating && journeyScreen && ratingDraft?.requestId === journeyScreen.requestId ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 18, padding: 17, marginTop: 14 }}>
-            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>RATE YOUR PROVIDER</Text>
+            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>RATE YOUR SERVICE PROVIDER</Text>
             <Text style={{ color: "#172820", fontSize: 21, fontWeight: "900", marginTop: 8 }}>Rate the Service Provider</Text>
             <Text style={{ color: "#66756D", fontSize: 12, marginTop: 5 }}>{journeyScreen.providerName}</Text>
             <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>{[1,2,3,4,5].map((value) => <Pressable key={`provider-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Service Provider ${value} out of 5`} onPress={() => setRatingDraft((current) => current ? { ...current, skillRating: value, platformRating: value } : current)}><Text style={{ fontSize: 30, color: value <= ratingDraft.skillRating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
@@ -3513,7 +3513,7 @@ function RatingScreen(p: {
     </View>
     <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 16 }} keyboardShouldPersistTaps="handled">
       <View style={{ width: "100%", maxWidth: 480, alignSelf: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE8E0", padding: 22 }}>
-        <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.3 }}>{isProvider ? "RATE YOUR PROVIDER" : "RATE YOUR SEEKER"}</Text>
+        <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.3 }}>{isProvider ? "RATE YOUR SERVICE PROVIDER" : "RATE YOUR CUSTOMER"}</Text>
         <Text style={{ color: "#15251E", fontSize: 25, lineHeight: 31, fontWeight: "900", marginTop: 12 }}>How was your experience?</Text>
         <Text style={{ color: "#66756D", fontSize: 14, marginTop: 10 }}>{p.personName}</Text>
         <Text style={{ color: "#87938C", fontSize: 12, marginTop: 4 }}>{p.serviceTitle}</Text>
