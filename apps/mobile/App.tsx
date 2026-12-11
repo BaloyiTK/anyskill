@@ -1608,9 +1608,16 @@ export default function App() {
             ? <Image key={avatarAssetKey ?? "profile-photo"} source={avatarImageSource} style={s.headerAvatarImage} resizeMode="cover" fadeDuration={0} accessibilityLabel="Your profile photo" />
             : <Text style={s.headerAvatarText}>{(account.email?.trim()?.[0] ?? "U").toUpperCase()}</Text>}
         </Pressable>
-        <View pointerEvents="none" accessibilityLabel={verified ? "Identity verified" : "Identity not verified"} style={[s.identityAvatarBadge, verified ? s.identityAvatarBadgeVerified : s.identityAvatarBadgeUnverified]}>
-          <Text style={s.identityAvatarBadgeText}>{verified ? "✓" : "×"}</Text>
-        </View>
+        {verified ? <View pointerEvents="none" accessibilityLabel="Identity verified" style={s.identityAvatarBadge}>
+          <View style={s.identityAvatarSealCore} />
+          {[
+            { left: 9, top: 0 }, { left: 16, top: 2 }, { left: 20, top: 9 },
+            { left: 18, top: 16 }, { left: 10, top: 20 }, { left: 3, top: 18 },
+            { left: 0, top: 10 }, { left: 2, top: 3 }, { left: 5, top: 1 },
+            { left: 17, top: 5 }, { left: 19, top: 16 }, { left: 5, top: 19 },
+          ].map((position, index) => <View key={index} style={[s.identityAvatarSealPetal, position]} />)}
+          <Text style={s.identityAvatarBadgeText}>✓</Text>
+        </View> : null}
       </View> : null}
     </View>
   );
@@ -2291,10 +2298,10 @@ const s = StyleSheet.create({
   brandLogo: { width: 52, height: 52 },
   headerAvatarWrap: { width: 46, height: 46, position: "relative", alignItems: "center", justifyContent: "center" },
   headerAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#EAF3FF", borderWidth: 2, borderColor: "#0066CC", alignItems: "center", justifyContent: "center", alignSelf: "flex-end", overflow: "hidden" },
-  identityAvatarBadge: { position: "absolute", right: -1, bottom: -1, width: 19, height: 19, borderRadius: 10, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", zIndex: 2 },
-  identityAvatarBadgeVerified: { backgroundColor: "#16845F" },
-  identityAvatarBadgeUnverified: { backgroundColor: "#EF3340" },
-  identityAvatarBadgeText: { color: "#FFFFFF", fontSize: 12, lineHeight: 14, fontWeight: "900", textAlign: "center" },
+  identityAvatarBadge: { position: "absolute", right: -3, bottom: -3, width: 26, height: 26, alignItems: "center", justifyContent: "center", zIndex: 2 },
+  identityAvatarSealCore: { position: "absolute", left: 4, top: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: "#1877F2", borderWidth: 1.5, borderColor: "#FFFFFF" },
+  identityAvatarSealPetal: { position: "absolute", width: 7, height: 7, borderRadius: 4, backgroundColor: "#1877F2", borderWidth: 0.5, borderColor: "#FFFFFF" },
+  identityAvatarBadgeText: { color: "#FFFFFF", fontSize: 13, lineHeight: 16, fontWeight: "900", textAlign: "center", zIndex: 1, marginTop: -1 },
   headerAvatarImage: { width: "100%", height: "100%", borderRadius: 21 },
   headerAvatarText: { color: "#0B2545", fontSize: 16, fontWeight: "900" },
   googleDivider: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 18 },
