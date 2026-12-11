@@ -1625,8 +1625,8 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {platformHeader}
-        <ScrollView scrollEnabled={!(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }]} keyboardShouldPersistTaps="handled">
-          <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={{ flexGrow: 1 }} onLayout={() => setNavigationPreparing(false)}>
+        <ScrollView scrollEnabled={screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }]} keyboardShouldPersistTaps="handled">
+          <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={{ flexGrow: 1, ...(screen === "request-details" ? { flex: 1 } : {}) }} onLayout={() => setNavigationPreparing(false)}>
           {screen === "profile-check" && <View style={s.form}>
             {error ? (
               <>
@@ -1960,36 +1960,16 @@ export default function App() {
           {screen === "dashboard" && account && activeTab === "activities" && (
             (mode === "provider" && roleSummary?.providerStatus === "ACTIVE")
               ? <JobActivitiesScreen mode="provider" refreshKey={activitiesRefreshKey} onOpenJob={(requestId) => {
-                  void (async () => {
-                    try {
-                      const jobs = await apiRequest<ProviderJob[]>("/marketplace/my-jobs", { cache: "no-store" }, true);
-                      const selectedJob = jobs.find((job) => job.request.id === requestId);
-                      if (!selectedJob) throw new Error("This activity is no longer available. Refresh Activities and try again.");
-                      cacheProviderJobs(jobs);
-                      setSelectedActivityRequestId(requestId);
-                      setScreen("request-details", { preserveCurrent: true });
-                      feedback();
-                    } catch (e) {
-                      setError(e instanceof Error ? e.message : "Could not open this activity. Please try again.");
-                    }
-                  })();
+                  setSelectedActivityRequestId(requestId);
+                  setScreen("request-details", { preserveCurrent: true });
+                  feedback();
                 }} />
               : (mode === "seeker" && roleSummary?.seekerStatus === "ACTIVE")
                 ? <JobActivitiesScreen mode="seeker" refreshKey={activitiesRefreshKey} onOpenJob={(requestId) => {
-                    void (async () => {
-                      try {
-                        const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", { cache: "no-store" }, true);
-                        const selectedRequest = requests.find((request) => request.id === requestId);
-                        if (!selectedRequest) throw new Error("This activity is no longer available. Refresh Activities and try again.");
-                        cacheSeekerRequests(requests);
-                        setSelectedActivityRequestId(requestId);
-                        setMode("seeker");
-                        setScreen("request-details", { preserveCurrent: true });
-                        feedback();
-                      } catch (e) {
-                        setError(e instanceof Error ? e.message : "Could not open this activity. Please try again.");
-                      }
-                    })();
+                    setSelectedActivityRequestId(requestId);
+                    setMode("seeker");
+                    setScreen("request-details", { preserveCurrent: true });
+                    feedback();
                   }} />
                 : <View style={s.form}>
                     <Text style={s.formTitle}>Activities</Text>
