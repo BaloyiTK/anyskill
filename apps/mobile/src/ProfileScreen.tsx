@@ -545,7 +545,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
         );
       })}
 
-      {!loading && !error && mode === "provider" && !provider && <Text style={styles.helper}>Your Service Provider service profile has not been configured yet.</Text>}
+      {!loading && !error && mode === "provider" && !provider && <Text style={styles.helper}>Your Service Provider profile has not been configured yet.</Text>}
       {!!error && <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text><Pressable onPress={() => void refresh()}><Text style={styles.retry}>Try again</Text></Pressable></View>}
 
       <Pressable accessibilityRole="button" onPress={onAccountSettings} style={styles.settingsButton}>
