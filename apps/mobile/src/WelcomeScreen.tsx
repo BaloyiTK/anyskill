@@ -276,17 +276,21 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
       {providerError ? <Text style={styles.error}>{providerError}</Text> : <Text style={styles.mapFoot}>{coordinates ? `${visibleProviders.length} online ${visibleProviders.length === 1 ? "Provider" : "Providers"} within ${radiusKm} km and their own travel radius` : "Your location and online Provider locations appear here."}</Text>}
     </View>
     <View style={styles.radiusSection}>
-      <Text style={styles.radiusTitle}>Provider search radius</Text>
+      <Text style={styles.radiusTitle}>Search radius</Text>
       <View style={styles.radiusDropdownWrap}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Provider search radius, ${radiusKm} kilometres`} accessibilityState={{ expanded: radiusDropdownOpen }} onPress={() => setRadiusDropdownOpen((open) => !open)} style={[styles.radiusDropdown, styles.seekerRadiusDropdown]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Search radius, ${radiusKm} kilometres`} accessibilityState={{ expanded: radiusDropdownOpen }} onPress={() => setRadiusDropdownOpen((open) => !open)} style={[styles.radiusDropdown, styles.seekerRadiusDropdown]}>
           <View style={styles.radiusDropdownIcon}><Text style={styles.radiusDropdownIconText}>⌖</Text></View>
           <Text style={styles.radiusDropdownValue}>{radiusKm} km</Text>
           <Text style={styles.radiusDropdownChevron}>{radiusDropdownOpen ? "⌃" : "⌄"}</Text>
         </Pressable>
         {radiusDropdownOpen ? <View style={styles.radiusDropdownMenu}>
+          <View style={styles.radiusDropdownMenuHeader}>
+            <Text style={styles.radiusDropdownMenuTitle}>Select search radius</Text>
+            <Text style={styles.radiusDropdownMenuHint}>Choose how far to find Providers</Text>
+          </View>
           {[5, 10, 20, 50].map((radius) => <Pressable key={radius} accessibilityRole="button" accessibilityState={{ selected: radiusKm === radius }} onPress={() => { setRadiusKm(radius); setRadiusDropdownOpen(false); }} style={[styles.radiusDropdownItem, radiusKm === radius && styles.radiusDropdownItemSelected]}>
             <Text style={[styles.radiusDropdownItemText, radiusKm === radius && styles.radiusDropdownItemTextSelected]}>{radius} km</Text>
-            {radiusKm === radius ? <Text style={styles.radiusDropdownCheck}>✓</Text> : null}
+            {radiusKm === radius ? <Text style={styles.radiusDropdownCheck}>✓</Text> : <View style={styles.radiusDropdownRadio} />}
           </Pressable>)}
         </View> : null}
       </View>
@@ -388,19 +392,23 @@ const styles = StyleSheet.create({
   mapLoadingText: { color: THEME.blue, fontSize: 11, fontWeight: "800" },
   mapFoot: { color: THEME.muted, fontSize: 10, marginTop: 7 },
   radiusSection: { gap: 5, paddingHorizontal: 2, zIndex: 10 },
-  radiusTitle: { color: THEME.muted, fontSize: 10, fontWeight: "800" },
+  radiusTitle: { color: THEME.navy, fontSize: 11, fontWeight: "900", letterSpacing: 0.1 },
   radiusDropdownWrap: { position: "relative", zIndex: 20 },
-  radiusDropdown: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 10, borderWidth: 1, borderColor: THEME.border, borderRadius: 11, backgroundColor: THEME.surface },
-  radiusDropdownIcon: { width: 25, height: 25, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: THEME.softBlue },
-  radiusDropdownIconText: { color: THEME.blue, fontSize: 16, fontWeight: "900" },
-  radiusDropdownValue: { flex: 1, color: THEME.navy, fontSize: 12, fontWeight: "900" },
+  radiusDropdown: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, borderWidth: 1, borderColor: "#D7E1EE", borderRadius: 12, backgroundColor: THEME.surface },
+  radiusDropdownIcon: { width: 28, height: 28, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: THEME.softBlue },
+  radiusDropdownIconText: { color: THEME.blue, fontSize: 17, fontWeight: "900" },
+  radiusDropdownValue: { flex: 1, color: THEME.navy, fontSize: 13, fontWeight: "900" },
   radiusDropdownChevron: { color: THEME.blue, fontSize: 19, fontWeight: "900", paddingHorizontal: 4 },
-  radiusDropdownMenu: { position: "absolute", top: 44, left: 0, right: 0, zIndex: 30, elevation: 8, padding: 5, borderWidth: 1, borderColor: THEME.border, borderRadius: 12, backgroundColor: THEME.surface, shadowColor: "#10243A", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
-  radiusDropdownItem: { minHeight: 34, flexDirection: "row", alignItems: "center", paddingHorizontal: 10, borderRadius: 8 },
-  radiusDropdownItemSelected: { backgroundColor: THEME.softBlue },
-  radiusDropdownItemText: { flex: 1, color: THEME.muted, fontSize: 11, fontWeight: "700" },
+  radiusDropdownMenu: { position: "absolute", top: 48, left: 0, right: 0, zIndex: 30, elevation: 10, padding: 7, borderWidth: 1, borderColor: "#E0E7F0", borderRadius: 14, backgroundColor: THEME.surface, shadowColor: "#10243A", shadowOpacity: 0.16, shadowRadius: 13, shadowOffset: { width: 0, height: 6 } },
+  radiusDropdownMenuHeader: { paddingHorizontal: 10, paddingTop: 7, paddingBottom: 9, borderBottomWidth: 1, borderBottomColor: "#EEF2F6", marginBottom: 4 },
+  radiusDropdownMenuTitle: { color: THEME.navy, fontSize: 12, fontWeight: "900" },
+  radiusDropdownMenuHint: { color: THEME.muted, fontSize: 10, marginTop: 3 },
+  radiusDropdownItem: { minHeight: 39, flexDirection: "row", alignItems: "center", paddingHorizontal: 11, borderRadius: 9 },
+  radiusDropdownItemSelected: { backgroundColor: "#EDF5FF" },
+  radiusDropdownItemText: { flex: 1, color: "#536477", fontSize: 12, fontWeight: "700" },
   radiusDropdownItemTextSelected: { color: THEME.blue, fontWeight: "900" },
-  radiusDropdownCheck: { color: THEME.blue, fontSize: 13, fontWeight: "900" },
+  radiusDropdownCheck: { color: THEME.blue, fontSize: 14, fontWeight: "900" },
+  radiusDropdownRadio: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: "#C8D4E2" },
   roleActions: { flexDirection: "row", gap: 8, marginTop: 1 },
   roleButton: { flex: 1, minHeight: 43, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: THEME.border, backgroundColor: THEME.surface, borderRadius: 11, paddingHorizontal: 5 },
   roleIcon: { color: THEME.forest, fontSize: 16 },
