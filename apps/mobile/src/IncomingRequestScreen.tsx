@@ -358,20 +358,30 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
             {request.skillCategory.trim().toLocaleLowerCase() === "driving" ? (
               <View style={styles.section}>
                 <View style={styles.locationHeadingRow}><Text style={styles.sectionTitle}>Trip details</Text><Text style={styles.sectionLabel}>DRIVING</Text></View>
-                <View style={styles.locationRow}>
-                  <View style={styles.locationIconWrap}><IncomingIcon name="map-pin" size={21} /></View>
-                  <View style={styles.locationCopy}>
-                    <Text style={styles.locationHint}>PICKUP</Text>
-                    <Text style={styles.locationText}>{request.pickupLocation || "Pickup address unavailable"}</Text>
-                    <Text style={[styles.locationHint, { marginTop: 10 }]}>DESTINATION</Text>
-                    <Text style={styles.locationText}>{request.destinationLocation || request.location || "Destination unavailable"}</Text>
-                    <Text style={[styles.locationHint, { marginTop: 10 }]}>GOOGLE MAPS TRIP DISTANCE</Text>
-                    <Text style={styles.locationText}>{request.tripDistanceKm == null ? "Calculating route" : Number(request.tripDistanceKm).toFixed(2) + " km"}</Text>
+                <View style={styles.tripRoute}>
+                  <View style={styles.tripRouteMarkers}>
+                    <View style={styles.tripRouteMarker}><IncomingIcon name="map-pin" size={19} color="#176B48" /></View>
+                    <View style={styles.tripRouteConnector} />
+                    <View style={styles.tripRouteMarker}><IncomingIcon name="map-pin" size={19} color="#C43D3D" /></View>
+                  </View>
+                  <View style={styles.tripRouteStops}>
+                    <View style={styles.tripRouteStop}>
+                      <Text style={styles.locationHint}>PICKUP</Text>
+                      <Text style={styles.locationText}>{request.pickupLocation || "Pickup address unavailable"}</Text>
+                    </View>
+                    <View style={styles.tripRouteStop}>
+                      <Text style={styles.locationHint}>DESTINATION</Text>
+                      <Text style={styles.locationText}>{request.destinationLocation || request.location || "Destination unavailable"}</Text>
+                    </View>
                   </View>
                   {request.distanceKm != null ? <View style={styles.distanceWrap}>
                     <Text style={styles.distanceValue}>{request.distanceKm < 0.1 ? "<0.1 km" : request.distanceKm.toFixed(1) + " km"}</Text>
                     <Text style={styles.distanceCaption}>FROM YOUR LOCATION</Text>
                   </View> : null}
+                </View>
+                <View style={styles.tripDistance}>
+                  <Text style={styles.locationHint}>GOOGLE MAPS TRIP DISTANCE</Text>
+                  <Text style={styles.locationText}>{request.tripDistanceKm == null ? "Calculating route" : Number(request.tripDistanceKm).toFixed(2) + " km"}</Text>
                 </View>
               </View>
             ) : request.location || request.distanceKm != null ? (
@@ -502,6 +512,13 @@ const styles = StyleSheet.create({
   locationHeadingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   locationRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 },
   locationIconWrap: { width: 38, height: 38, borderRadius: 8, backgroundColor: "#F1F5F2", alignItems: "center", justifyContent: "center" },
+  tripRoute: { flexDirection: "row", alignItems: "stretch", gap: 10, marginTop: 13 },
+  tripRouteMarkers: { width: 24, alignItems: "center", paddingTop: 2, paddingBottom: 2 },
+  tripRouteMarker: { width: 22, height: 24, alignItems: "center", justifyContent: "center" },
+  tripRouteConnector: { width: 2, flex: 1, minHeight: 20, backgroundColor: "#B8C9BE", marginVertical: 2 },
+  tripRouteStops: { flex: 1, justifyContent: "space-between", gap: 17 },
+  tripRouteStop: { flexShrink: 1 },
+  tripDistance: { borderTopWidth: 1, borderTopColor: "#E6ECE8", marginTop: 13, paddingTop: 10 },
   locationIcon: { color: "#176B48", fontSize: 23, fontWeight: "700" },
   locationCopy: { flex: 1 },
   locationText: { color: "#263D30", fontSize: 13, lineHeight: 19, fontWeight: "700" },
