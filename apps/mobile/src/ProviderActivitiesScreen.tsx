@@ -45,7 +45,7 @@ const ACTIVE_STATUSES = new Set([
 
 const STAGE_LABELS: Record<string, string> = {
   ASSESSMENT_PENDING: "Assessment required",
-  ESTIMATE_SUBMITTED: "Estimate awaiting Seeker review",
+  ESTIMATE_SUBMITTED: "Estimate awaiting Customer review",
   ESTIMATE_REJECTED: "Estimate revision required",
   ESTIMATE_APPROVED: "Ready to start work",
   IN_PROGRESS: "Work in progress",
@@ -104,7 +104,7 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
       <Text style={{ color: C.muted, fontSize: 10, fontWeight: "900", letterSpacing: 1.4 }}>PROVIDER ACTIVITIES</Text>
       <Text style={{ color: C.ink, fontSize: 30, lineHeight: 36, fontWeight: "900", marginTop: 8 }}>Your selected services</Text>
       <Text style={{ color: C.muted, fontSize: 13, lineHeight: 20, marginTop: 7 }}>
-        Every service selected by a Seeker stays in your activity history until it is completed or cancelled. Closing its workspace does not cancel the service.
+        Every service selected by a Customer stays in your activity history until it is completed or cancelled. Closing its workspace does not cancel the service.
       </Text>
 
       <View style={{ backgroundColor: C.soft, borderRadius: 15, padding: 15, marginTop: 18 }}>
@@ -129,7 +129,7 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
 
       {!loading && offers.length > 0 ? (
         <View style={{ marginTop: 22 }}>
-          <Text style={{ color: C.ink, fontSize: 18, fontWeight: "900" }}>Offers awaiting Seeker decision</Text>
+          <Text style={{ color: C.ink, fontSize: 18, fontWeight: "900" }}>Offers awaiting Customer decision</Text>
           <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 5 }}>Your offers use the pricing saved for each skill.</Text>
           {offers.map((offer) => (
             <View key={offer.id} style={{ backgroundColor: C.background, borderWidth: 1, borderColor: "#B8DCC7", borderRadius: 16, padding: 16, marginTop: 12 }}>
@@ -157,7 +157,7 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
       {!loading && jobs.length === 0 && offers.length === 0 && !error ? (
         <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 16, padding: 17, marginTop: 18, backgroundColor: C.background }}>
           <Text style={{ color: C.ink, fontSize: 15, fontWeight: "800" }}>No selected services yet</Text>
-          <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 6 }}>When a Seeker selects your offer, the service will appear here automatically.</Text>
+          <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 6 }}>When a Customer selects your offer, the service will appear here automatically.</Text>
         </View>
       ) : null}
 
