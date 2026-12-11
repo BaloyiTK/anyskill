@@ -20,6 +20,7 @@ import { ProviderJobScreen, type ProviderJob, type ProviderIncomingRequest, type
 import { IncomingRequestScreen } from "./src/IncomingRequestScreen";
 import { ProviderHomeScreen } from "./src/ProviderHomeScreen";
 import { JobActivitiesScreen } from "./src/JobActivitiesScreen";
+import { RequestDetailsScreen } from "./src/RequestDetailsScreen";
 import { OnboardingScreen } from "./src/OnboardingScreen";
 import { ProfileScreen } from "./src/ProfileScreen";
 import { WelcomeScreen } from "./src/WelcomeScreen";
@@ -87,7 +88,7 @@ async function configureIncomingRequestNotifications() {
   }
 }
 
-type Screen = "welcome" | "register" | "login" | "verify-email" | "verify-otp" | "complete-registration" | "forgot-password" | "reset-password-otp" | "reset-password" | "dashboard" | "provider-job" | "seeker-request" | "onboarding" | "profile-check" | "service-check";
+type Screen = "welcome" | "register" | "login" | "verify-email" | "verify-otp" | "complete-registration" | "forgot-password" | "reset-password-otp" | "reset-password" | "dashboard" | "provider-job" | "seeker-request" | "request-details" | "onboarding" | "profile-check" | "service-check";
 type UserMode = "seeker" | "provider";
 type AppTab = "home" | "activities" | "notifications" | "account";
 type Tokens = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number };
@@ -264,6 +265,7 @@ export default function App() {
   const [nativeIncomingLinkRevision, setNativeIncomingLinkRevision] = useState(0);
   const [pendingProviderJobId, setPendingProviderJobId] = useState<string | null>(null);
   const [pendingSeekerRequestId, setPendingSeekerRequestId] = useState<string | null>(null);
+  const [selectedActivityRequestId, setSelectedActivityRequestId] = useState<string | null>(null);
   const [pendingProviderOfferRequestId, setPendingProviderOfferRequestId] = useState<string | null>(null);
   const [initialProviderJobs, setInitialProviderJobs] = useState<ProviderJob[] | null>(() => readMarketplaceCache("providerJobs"));
   const [initialProviderRequests, setInitialProviderRequests] = useState<ProviderIncomingRequest[] | null>(() => readMarketplaceCache("providerRequests"));
@@ -1955,21 +1957,20 @@ export default function App() {
         onGoogle={() => {}}
       />}
 
-          {screen === "dashboard" && account && activeTab === "activities" && account && (
+          {screen === "dashboard" && account && activeTab === "activities" && (
             (mode === "provider" && roleSummary?.providerStatus === "ACTIVE")
               ? <JobActivitiesScreen mode="provider" refreshKey={activitiesRefreshKey} onOpenJob={(requestId) => {
                   void (async () => {
                     try {
-                      const jobs = await apiRequest<ProviderJob[]>("/marketplace/my-jobs", {}, true);
+                      const jobs = await apiRequest<ProviderJob[]>("/marketplace/my-jobs", { cache: "no-store" }, true);
                       const selectedJob = jobs.find((job) => job.request.id === requestId);
-                      if (!selectedJob) throw new Error("This job is no longer available. Refresh Activities and try again.");
+                      if (!selectedJob) throw new Error("This activity is no longer available. Refresh Activities and try again.");
                       cacheProviderJobs(jobs);
-                      setPendingProviderJobId(requestId);
-                      setActiveTab("activities");
-                      setScreen("provider-job", { preserveCurrent: true });
+                      setSelectedActivityRequestId(requestId);
+                      setScreen("request-details", { preserveCurrent: true });
                       feedback();
                     } catch (e) {
-                      setError(e instanceof Error ? e.message : "Could not open this job. Please try again.");
+                      setError(e instanceof Error ? e.message : "Could not open this activity. Please try again.");
                     }
                   })();
                 }} />
@@ -1977,17 +1978,16 @@ export default function App() {
                 ? <JobActivitiesScreen mode="seeker" refreshKey={activitiesRefreshKey} onOpenJob={(requestId) => {
                     void (async () => {
                       try {
-                        const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
+                        const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", { cache: "no-store" }, true);
                         const selectedRequest = requests.find((request) => request.id === requestId);
-                        if (!selectedRequest) throw new Error("This job is no longer available. Refresh Activities and try again.");
+                        if (!selectedRequest) throw new Error("This activity is no longer available. Refresh Activities and try again.");
                         cacheSeekerRequests(requests);
-                        setPendingSeekerRequestId(requestId);
+                        setSelectedActivityRequestId(requestId);
                         setMode("seeker");
-                        setActiveTab("activities");
-                        setScreen("seeker-request", { preserveCurrent: true });
+                        setScreen("request-details", { preserveCurrent: true });
                         feedback();
                       } catch (e) {
-                        setError(e instanceof Error ? e.message : "Could not open this job. Please try again.");
+                        setError(e instanceof Error ? e.message : "Could not open this activity. Please try again.");
                       }
                     })();
                   }} />
@@ -1996,6 +1996,17 @@ export default function App() {
                     <Text style={s.subtitle}>Activate a marketplace role to view your jobs here.</Text>
                   </View>
           )}
+
+          {screen === "request-details" && account && <RequestDetailsScreen
+            mode={mode}
+            requestId={selectedActivityRequestId}
+            onBack={() => {
+              setSelectedActivityRequestId(null);
+              setActiveTab("activities");
+              setScreen("dashboard", { preserveCurrent: true });
+              feedback();
+            }}
+          />}
 
           {screen === "dashboard" && account && activeTab === "notifications" && <View style={s.form}>
             <Text style={s.kicker}>UPDATES</Text>
