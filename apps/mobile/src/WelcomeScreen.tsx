@@ -64,7 +64,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
   const mapCenter = coordinates ?? DEFAULT_CENTER;
   const mapZoom = Math.max(5, Math.min(14, 11 - Math.log2(radiusKm / 10)));
 
-  // A persistent WebSocket stream pushes map snapshots whenever a Provider
+  // A persistent WebSocket stream pushes map snapshots whenever a Service Provider
   // goes online/offline or publishes a new GPS position. No manual refresh.
   useEffect(() => {
     if (!coordinates) return;
@@ -92,7 +92,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
           setLoadingProviders(false);
           setProviderError("");
         } catch {
-          setProviderError("A live Provider map update could not be read.");
+          setProviderError("A live Service Provider map update could not be read.");
         }
       };
       socket.onerror = () => socket?.close();
@@ -115,7 +115,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
       let permission = await Location.getForegroundPermissionsAsync();
       if (!permission.granted) permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) {
-        setLocationError("Location permission is needed to find available Providers near you.");
+        setLocationError("Location permission is needed to find available Service Providers near you.");
         return;
       }
       const position = await Location.getCurrentPositionAsync({
@@ -264,15 +264,15 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
         </View> : null}
         {!coordinates ? <View style={styles.mapPrompt}>
           <Text style={styles.mapPromptTitle}>Set your location</Text>
-          <Text style={styles.mapPromptText}>Choose your location to see online Providers within their own service radius.</Text>
+          <Text style={styles.mapPromptText}>Choose your location to see online Service Providers within their own service radius.</Text>
         </View> : null}
         {coordinates && !loadingProviders && visibleProviders.length === 0 ? <View style={styles.mapPrompt}>
-          <Text style={styles.mapPromptTitle}>No available Providers yet</Text>
-          <Text style={styles.mapPromptText}>Online Providers within their own service radius will appear here.</Text>
+          <Text style={styles.mapPromptTitle}>No available Service Providers yet</Text>
+          <Text style={styles.mapPromptText}>Online Service Providers within their own service radius will appear here.</Text>
         </View> : null}
-        {loadingProviders ? <View style={styles.mapLoading}><ActivityIndicator color={THEME.blue} /><Text style={styles.mapLoadingText}>Finding nearby Providers…</Text></View> : null}
+        {loadingProviders ? <View style={styles.mapLoading}><ActivityIndicator color={THEME.blue} /><Text style={styles.mapLoadingText}>Finding nearby Service Providers…</Text></View> : null}
       </View>
-      {providerError ? <Text style={styles.error}>{providerError}</Text> : <Text style={styles.mapFoot}>{coordinates ? `${visibleProviders.length} online ${visibleProviders.length === 1 ? "Provider" : "Providers"} within ${radiusKm} km and their own travel radius` : "Your location and online Provider locations appear here."}</Text>}
+      {providerError ? <Text style={styles.error}>{providerError}</Text> : <Text style={styles.mapFoot}>{coordinates ? `${visibleProviders.length} online ${visibleProviders.length === 1 ? "Service Provider" : "Service Providers"} within ${radiusKm} km and their own travel radius` : "Your location and online Service Provider locations appear here."}</Text>}
     </View>
     <View style={styles.radiusSection}>
       <Text style={styles.radiusTitle}>Search radius</Text>
@@ -307,8 +307,8 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
     {showAuthActions ? <>
       <View style={styles.roleActions}>
-        <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.roleButton}><Text style={styles.roleIcon}>🧰</Text><Text style={styles.roleButtonText}>I'm a Skill Provider</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("seeker") : onSignUp()} style={styles.roleButton}><Text style={styles.roleIcon}>⌕</Text><Text style={styles.roleButtonText}>I'm a Skill Seeker</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.roleButton}><Text style={styles.roleIcon}>🧰</Text><Text style={styles.roleButtonText}>I'm a Service Provider</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("seeker") : onSignUp()} style={styles.roleButton}><Text style={styles.roleIcon}>⌕</Text><Text style={styles.roleButtonText}>I'm a Customer</Text></Pressable>
       </View>
       <Text style={styles.footer}>Connecting people through skills and opportunity.</Text>
       <View style={styles.signInRow}><Text style={styles.signInPrompt}>Already have an account?</Text><Text onPress={onSignIn} style={styles.signInLink}> Sign in</Text></View>
