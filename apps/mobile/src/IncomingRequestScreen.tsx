@@ -332,7 +332,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
             ) : null}
 
             <View style={styles.seekerSection}>
-              <Text style={styles.sectionLabel}>REQUESTED BY</Text>
+              <Text style={styles.sectionLabel}>CUSTOMER DETAILS</Text>
               {seekerAvatarImageSource ? (
                 <Image key={seekerAvatarAssetKey ?? "seeker-profile-photo"} source={seekerAvatarImageSource} style={styles.seekerAvatar} resizeMode="cover" fadeDuration={0} accessibilityLabel="Customer verified profile photo" />
               ) : (
