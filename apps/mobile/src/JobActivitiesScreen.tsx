@@ -105,6 +105,7 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
   const [items, setItems] = useState<JobRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [activityTab, setActivityTab] = useState<"upcoming" | "past">("upcoming");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -183,23 +184,74 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
         const isInProgress = /in progress/i.test(job.status);
         const statusColor = isCancelled ? "#C62828" : isCompleted ? "#16834A" : isInProgress ? "#C56A12" : C.primary;
         const statusBg = isCancelled ? "#FDECEC" : isCompleted ? "#E8F5EC" : isInProgress ? "#FFF3E0" : C.soft;
+        const pastStatuses = new Set(["COMPLETED", "CANCELLED"]);
+  const upcomingRows = rows.filter((job) => !pastStatuses.has(
+    items.find((item) => (item.request?.id ?? item.id) === job.id)?.jobEngagement?.status
+      ?? items.find((item) => (item.request?.id ?? item.id) === job.id)?.status
+      ?? "",
+  ));
+  const pastRows = rows.filter((job) => !upcomingRows.includes(job));
+  const visibleRows = activityTab === "upcoming" ? upcomingRows : pastRows;
+
+  return (
+    <View style={{ width: "100%", paddingTop: 14, paddingBottom: 24, backgroundColor: "#FFFFFF" }}>
+      <View style={{ paddingBottom: 18 }}>
+        <Text style={{ color: C.ink, fontSize: 29, fontWeight: "900", letterSpacing: -0.8 }}>Activities</Text>
+        <Text style={{ color: C.muted, fontSize: 12, marginTop: 5 }}>
+          {mode === "provider" ? "Your accepted jobs and service history" : "Your service requests and history"}
+        </Text>
+      </View>
+
+      <View style={{ flexDirection: "row", borderBottomWidth: 1, borderBottomColor: C.border, marginBottom: 2 }}>
+        {(["upcoming", "past"] as const).map((tab) => {
+          const selected = activityTab === tab;
+          const count = tab === "upcoming" ? upcomingRows.length : pastRows.length;
+          return (
+            <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected }}
+              onPress={() => setActivityTab(tab)}
+              style={{ flex: 1, alignItems: "center", paddingVertical: 13, borderBottomWidth: selected ? 2 : 0, borderBottomColor: C.primary }}>
+              <Text style={{ color: selected ? C.ink : C.muted, fontSize: 13, fontWeight: selected ? "900" : "700" }}>
+                {tab === "upcoming" ? "Upcoming" : "Past"}{count ? `  ${count}` : ""}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {loading ? <ContentLoader variant="section" rows={4} /> : null}
+      {!!error && <Text accessibilityRole="alert" style={{ color: C.danger, fontSize: 12, marginTop: 12 }}>{error}</Text>}
+      {!loading && !error && visibleRows.length === 0 ? (
+        <View style={{ paddingVertical: 34, borderBottomWidth: 1, borderBottomColor: C.border }}>
+          <Text style={{ color: C.ink, fontSize: 16, fontWeight: "800" }}>
+            {activityTab === "upcoming" ? "Nothing upcoming" : "No past activities"}
+          </Text>
+          <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 6 }}>
+            {activityTab === "upcoming"
+              ? "New requests and active services will appear here."
+              : "Completed and cancelled services will appear here."}
+          </Text>
+        </View>
+      ) : null}
+      {visibleRows.map((job) => {
+        const isCancelled = /cancelled/i.test(job.status);
+        const isCompleted = /completed/i.test(job.status);
+        const isInProgress = /in progress/i.test(job.status);
+        const statusColor = isCancelled ? "#C62828" : isCompleted ? "#16834A" : isInProgress ? "#C56A12" : C.primary;
         return (
-          <Pressable key={job.id} accessibilityRole="button" accessibilityLabel={`${job.title}, ${job.location ?? "Location unavailable"}, ${job.status}. Open activity details.`}
+          <Pressable key={job.id} accessibilityRole="button" accessibilityLabel={`${job.title}, ${job.location ?? "Location unavailable"}, ${job.status}. View details.`}
             onPress={() => onOpenJob(job.id)}
             style={{ paddingVertical: 17, borderBottomWidth: 1, borderBottomColor: C.border }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-              <View style={{ flex: 1 }}><Text numberOfLines={2} style={{ color: C.ink, fontSize: 16, lineHeight: 21, fontWeight: "800" }}>{job.title}</Text></View>
-              <View style={{ backgroundColor: statusBg, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 4 }}>
-                <Text style={{ color: statusColor, fontSize: 10, fontWeight: "800" }}>{job.status}</Text>
-              </View>
+              <Text numberOfLines={2} style={{ flex: 1, color: C.ink, fontSize: 16, lineHeight: 21, fontWeight: "800" }}>{job.title}</Text>
+              <Text style={{ color: statusColor, fontSize: 11, fontWeight: "800" }}>{job.status}</Text>
             </View>
-            <View style={{ marginTop: 12, gap: 9 }}>
+            <View style={{ marginTop: 10, gap: 8 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <ActivityMetaIcon name="location" />
-                <Text numberOfLines={3} style={{ color: C.muted, fontSize: 12, flex: 1 }}>{job.location || "Location not provided"}</Text>
+                <Text numberOfLines={2} style={{ color: C.muted, fontSize: 12, flex: 1 }}>{job.location || "Location unavailable"}</Text>
               </View>
-              {job.tripSummary ? <Text style={{ color: C.primary, fontSize: 11, fontWeight: "800", marginLeft: 27 }}>{job.tripSummary}</Text> : null}
-              <View style={{ flexDirection: "row", gap: 22 }}>
+              {job.tripSummary ? <Text style={{ color: C.primary, fontSize: 11, fontWeight: "800", marginLeft: 26 }}>{job.tripSummary}</Text> : null}
+              <View style={{ flexDirection: "row", gap: 20 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
                   <ActivityMetaIcon name="date" />
                   <Text style={{ color: C.muted, fontSize: 12 }}>{dateLabel(job.dateTime)}</Text>
@@ -210,7 +262,10 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
                 </View>
               </View>
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 13 }}><Text style={{ color: C.primary, fontSize: 11, fontWeight: "800" }}>View details</Text><ActivityMetaIcon name="chevron" /></View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, marginTop: 12 }}>
+              <Text style={{ color: C.primary, fontSize: 12, fontWeight: "800" }}>View details</Text>
+              <ActivityMetaIcon name="chevron" />
+            </View>
           </Pressable>
         );
       })}
