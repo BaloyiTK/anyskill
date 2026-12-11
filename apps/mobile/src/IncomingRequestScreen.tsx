@@ -357,7 +357,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
             {request.skillCategory.trim().toLocaleLowerCase() === "driving" ? (
               <View style={styles.section}>
-                <View style={styles.locationHeadingRow}><Text style={styles.sectionTitle}>Trip details</Text><Text style={styles.sectionLabel}>DRIVING</Text></View>
+                <View style={styles.locationHeadingRow}><Text style={styles.sectionTitle}>Trip details</Text></View>
                 <View style={styles.tripRoute}>
                   <View style={styles.tripRouteMarkers}>
                     <View style={styles.tripRouteMarker}><IncomingIcon name="map-pin" size={19} color="#176B48" /></View>
