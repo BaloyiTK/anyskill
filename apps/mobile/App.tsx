@@ -2200,8 +2200,8 @@ function BottomTabIcon(p: { name: BottomTabIconName; selected: boolean }) {
   const line = { borderColor: stroke, borderWidth: p.selected ? 2.2 : 1.8 } as const;
   return <View style={s.bottomTabIconFrame} accessibilityElementsHidden>
     {p.name === "house" && <View style={s.navHouse}>
-      <View style={[s.navHouseRoof, line]} />
-      <View style={[s.navHouseBody, line, p.selected && s.navHouseBodySelected]}>
+      <View style={[s.navHouseRoof, { borderColor: stroke, borderWidth: 1.8 }]} />
+      <View style={[s.navHouseBody, { borderColor: stroke, borderWidth: 1.8 }]}>
         <View style={[s.navHouseDoor, { backgroundColor: stroke }]} />
       </View>
     </View>}
@@ -2375,7 +2375,6 @@ const s = StyleSheet.create({
   navHouse: { width: 22, height: 22, alignItems: "center" },
   navHouseRoof: { position: "absolute", top: 3, width: 13, height: 13, transform: [{ rotate: "45deg" }], borderRightWidth: 0, borderBottomWidth: 0 },
   navHouseBody: { position: "absolute", top: 10, width: 16, height: 11, borderTopWidth: 0, alignItems: "center", justifyContent: "flex-end" },
-  navHouseBodySelected: { backgroundColor: C.soft },
   navHouseDoor: { width: 4, height: 7, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   navClipboard: { width: 16, height: 19, borderRadius: 3, alignItems: "center", justifyContent: "center", gap: 3, paddingTop: 3 },
   navClipboardSelected: { backgroundColor: C.soft },
