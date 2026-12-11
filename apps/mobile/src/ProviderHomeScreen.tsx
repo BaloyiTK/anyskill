@@ -120,7 +120,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
         setProfile({ ...providerProfile, skillCategories: approvedActiveCategories });
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load your Provider profile.");
+      setError(e instanceof Error ? e.message : "Could not load your Service Provider profile.");
     } finally {
       setLoading(false);
     }
@@ -165,7 +165,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
     setSaving(true);
     setError("");
     try {
-      // Capture a fresh, accurate fix before the API makes this Provider visible.
+      // Capture a fresh, accurate fix before the API makes this Service Provider visible.
       const firstFix = next ? await getInitialProviderLocation() : null;
       const profilePayload = {
         publicName: profile.publicName,
@@ -304,7 +304,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
         ) : canToggle ? (
           <Pressable
             accessibilityRole="switch"
-            accessibilityLabel="Provider availability"
+            accessibilityLabel="Service Provider availability"
             accessibilityState={{ checked: isOnline, disabled: saving }}
             disabled={saving}
             onPress={() => { void setAvailability(!isOnline); }}
