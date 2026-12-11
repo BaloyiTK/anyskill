@@ -216,7 +216,7 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
             <Text style={{ color: C.ink, fontSize: 13, fontWeight: "600" }}>{mode === "seeker" ? "Y" : "S"}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: C.muted, fontSize: 11 }}>{mode === "seeker" ? "SEEKER" : "SEEKER"}</Text>
+            <Text style={{ color: C.muted, fontSize: 11 }}>CUSTOMER</Text>
             <Text style={{ color: C.ink, fontSize: 13, fontWeight: "600" }}>{mode === "provider" ? personName || "Customer details unavailable" : "You"}</Text>
           </View>
         </View>
@@ -225,7 +225,7 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
             <Text style={{ color: C.ink, fontSize: 13, fontWeight: "600" }}>{mode === "provider" ? "Y" : "P"}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: C.muted, fontSize: 11 }}>PROVIDER</Text>
+            <Text style={{ color: C.muted, fontSize: 11 }}>SERVICE PROVIDER</Text>
             <Text style={{ color: C.ink, fontSize: 13, fontWeight: "600" }}>{mode === "provider" ? "You" : personName || "Service Provider details unavailable"}</Text>
           </View>
         </View>
