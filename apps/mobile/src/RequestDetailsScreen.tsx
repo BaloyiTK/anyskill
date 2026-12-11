@@ -147,9 +147,9 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
   const timeline: TimelineEvent[] = [];
   const addEvent = (label: string, at?: string | null) => { if (at) timeline.push({ label, at }); };
   addEvent("Request submitted", request?.createdAt);
-  addEvent("Provider selected", selectedOffer?.createdAt);
-  addEvent("Provider en route", engagement?.providerEnRouteAt);
-  addEvent("Provider arrived", engagement?.providerArrivedAt);
+  addEvent("Service Provider selected", selectedOffer?.createdAt);
+  addEvent("Service Provider en route", engagement?.providerEnRouteAt);
+  addEvent("Service Provider arrived", engagement?.providerArrivedAt);
   addEvent("Assessment started", engagement?.assessmentStartedAt);
   addEvent("Assessment completed", engagement?.assessmentCompletedAt);
   addEvent("Service started", engagement?.workStartedAt);
@@ -217,7 +217,7 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.muted, fontSize: 11 }}>{mode === "seeker" ? "SEEKER" : "SEEKER"}</Text>
-            <Text style={{ color: C.ink, fontSize: 13, fontWeight: "600" }}>{mode === "provider" ? personName || "Seeker details unavailable" : "You"}</Text>
+            <Text style={{ color: C.ink, fontSize: 13, fontWeight: "600" }}>{mode === "provider" ? personName || "Customer details unavailable" : "You"}</Text>
           </View>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 6 }}>
@@ -226,7 +226,7 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.muted, fontSize: 11 }}>PROVIDER</Text>
-            <Text style={{ color: C.ink, fontSize: 13, fontWeight: "600" }}>{mode === "provider" ? "You" : personName || "Provider details unavailable"}</Text>
+            <Text style={{ color: C.ink, fontSize: 13, fontWeight: "600" }}>{mode === "provider" ? "You" : personName || "Service Provider details unavailable"}</Text>
           </View>
         </View>
       </Section>
