@@ -49,7 +49,7 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
   const [items, setItems] = useState<RecordRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activityTab, setActivityTab] = useState<"upcoming" | "past">("upcoming");
+  const [activityTab, setActivityTab] = useState<"upcoming" | "past">("past");
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
@@ -61,6 +61,7 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
     finally { setLoading(false); }
   }, [mode]);
   useEffect(() => { void load(); }, [load, refreshKey]);
+  useEffect(() => { setActivityTab("past"); }, [refreshKey]);
 
   const rows = useMemo<JobRow[]>(() => items.map((item) => {
     const request = item.request;
@@ -95,10 +96,10 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
       <Text style={{ color: C.muted, fontSize: 12, marginTop: 5 }}>{mode === "provider" ? "Your accepted jobs and service history" : "Your service requests and history"}</Text>
     </View>
     <View style={{ flexDirection: "row", borderBottomWidth: 1, borderBottomColor: C.border, marginBottom: 2 }}>
-      {(["upcoming","past"] as const).map((tab) => {
+      {(["past","upcoming"] as const).map((tab) => {
         const selected = activityTab === tab, count = tab === "upcoming" ? upcomingRows.length : pastRows.length;
         return <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => setActivityTab(tab)} style={{ flex: 1, alignItems: "center", paddingVertical: 13, borderBottomWidth: selected ? 2 : 0, borderBottomColor: C.primary }}>
-          <Text style={{ color: selected ? C.ink : C.muted, fontSize: 13, fontWeight: selected ? "900" : "700" }}>{tab === "upcoming" ? "Upcoming" : "Past"}{count ? `  ${count}` : ""}</Text>
+          <Text style={{ color: selected ? C.ink : C.muted, fontSize: 13, fontWeight: selected ? "900" : "700" }}>{tab === "past" ? "Past" : `Upcoming${count ? `  ${count}` : ""}`}</Text>
         </Pressable>;
       })}
     </View>
