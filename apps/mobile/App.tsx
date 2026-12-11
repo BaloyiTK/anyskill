@@ -165,6 +165,58 @@ function StartupLoader() {
   );
 }
 
+
+type RenderErrorBoundaryProps = { screen: string; children: ReactNode };
+type RenderErrorBoundaryState = { error: Error | null; componentStack: string };
+
+class RenderErrorBoundary extends React.Component<RenderErrorBoundaryProps, RenderErrorBoundaryState> {
+  state: RenderErrorBoundaryState = { error: null, componentStack: "" };
+
+  static getDerivedStateFromError(error: Error): Partial<RenderErrorBoundaryState> {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    const diagnostic = {
+      screen: this.props.screen,
+      message: error.message,
+      stack: error.stack ?? null,
+      componentStack: info.componentStack ?? "",
+    };
+    this.setState({ componentStack: diagnostic.componentStack });
+    console.error("[AnySkill render diagnostic]", diagnostic);
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <View style={{ flex: 1, backgroundColor: "#FFFFFF", padding: 24, justifyContent: "center" }}>
+        <Text style={{ color: "#A12D2D", fontSize: 20, fontWeight: "900", marginBottom: 12 }}>
+          AnySkill screen error
+        </Text>
+        <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "800", marginBottom: 8 }}>
+          Screen: {this.props.screen}
+        </Text>
+        <Text selectable style={{ color: "#15251E", fontSize: 13, lineHeight: 20 }}>
+          {this.state.error.message}
+        </Text>
+        {__DEV__ && (
+          <ScrollView style={{ maxHeight: 260, marginTop: 16 }}>
+            <Text selectable style={{ color: "#66756D", fontSize: 11, lineHeight: 16 }}>
+              {this.state.error.stack ?? "No JavaScript stack available."}
+              {"\n\nComponent trace:\n"}
+              {this.state.componentStack || "Component trace not available."}
+            </Text>
+          </ScrollView>
+        )}
+        <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 16 }}>
+          The rendering error was captured. Restart AnySkill after recording the screen and diagnostic details.
+        </Text>
+      </View>
+    );
+  }
+}
+
 export default function App() {
   const [startupChecking, setStartupChecking] = useState(true);
   const [navigationPreparing, setNavigationPreparing] = useState(true);
@@ -1566,6 +1618,8 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={s.safe}>
+      <RenderErrorBoundary key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} screen={screen === "dashboard" ? `${screen} / ${mode} / ${activeTab}` : screen}>
+      <>
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {platformHeader}
@@ -2132,6 +2186,8 @@ export default function App() {
           <StartupLoader />
         </SafeAreaView>
       </View>}
+      </>
+      </RenderErrorBoundary>
       </SafeAreaView>
     </SafeAreaProvider>
   );
