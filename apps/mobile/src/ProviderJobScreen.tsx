@@ -26,11 +26,11 @@ const DISMISSED_RATINGS_STORAGE_KEY = "anyskill.dismissed-rating-request-ids";
 // Do not use toISOString() to initialise this field: it converts the time to UTC.
 function formatLocalDateTimeInput(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");
-  return \`${date.getFullYear()}-${pad(date.getMonth() + 1)-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}\`;
+  return [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-") + "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
 }
 
 function parseLocalDateTimeInput(value: string): Date | null {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
   if (!match) return null;
   const [, yearText, monthText, dayText, hourText, minuteText] = match;
   const year = Number(yearText), month = Number(monthText), day = Number(dayText);
@@ -40,7 +40,6 @@ function parseLocalDateTimeInput(value: string): Date | null {
     || date.getHours() !== hour || date.getMinutes() !== minute) return null;
   return date;
 }
-
 async function readDismissedRatingIds(): Promise<string[]> {
   try {
     const raw = Platform.OS === "web"
