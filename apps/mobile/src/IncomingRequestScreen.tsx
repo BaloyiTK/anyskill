@@ -320,13 +320,13 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
             <View style={styles.seekerSection}>
               <Text style={styles.sectionLabel}>REQUESTED BY</Text>
               {seekerAvatarImageSource ? (
-                <Image key={seekerAvatarAssetKey ?? "seeker-profile-photo"} source={seekerAvatarImageSource} style={styles.seekerAvatar} resizeMode="cover" fadeDuration={0} accessibilityLabel="Seeker verified profile photo" />
+                <Image key={seekerAvatarAssetKey ?? "seeker-profile-photo"} source={seekerAvatarImageSource} style={styles.seekerAvatar} resizeMode="cover" fadeDuration={0} accessibilityLabel="Customer verified profile photo" />
               ) : (
                 <View style={styles.seekerAvatarFallback}>
                   <Text style={styles.seekerAvatarFallbackText}>{(request.seeker.firstName?.trim()?.[0] ?? "S").toUpperCase()}</Text>
                 </View>
               )}
-              <Text style={styles.seekerName}>{seekerFullName || "Skill Seeker"}</Text>
+              <Text style={styles.seekerName}>{seekerFullName || "Customer"}</Text>
               {request.seeker.identityVerified ? (
                 <View style={styles.verifiedRow}>
                   <IncomingIcon name="shield-check" size={15} />
@@ -338,7 +338,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
                   <IncomingIcon name="star" size={15} color="#D99A21" /> {request.seeker.rating.overall.toFixed(1)}
                   <Text style={styles.ratingMeta}>  ·  {request.seeker.rating.reviewCount} {request.seeker.rating.reviewCount === 1 ? "review" : "reviews"}</Text>
                 </Text>
-              ) : <Text style={styles.ratingMeta}>No Seeker ratings yet</Text>}
+              ) : <Text style={styles.ratingMeta}>No Customer ratings yet</Text>}
             </View>
 
             {request.skillCategory.trim().toLocaleLowerCase() === "driving" ? (
