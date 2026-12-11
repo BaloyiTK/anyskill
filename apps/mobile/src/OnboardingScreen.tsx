@@ -64,7 +64,7 @@ const colors = { ink: "#0B2545", muted: "#5D6D80", primary: "#0066CC", green: "#
 export function OnboardingScreen(p: { identityStatus: string; initialMode: MarketplaceRole; seekerRoleStatus: string; onBack: () => void; onStartVerification: () => void; onIdentityUpdated?: () => void | Promise<unknown>; onComplete: () => void | Promise<void> }) {
   const [alsoProvider, setAlsoProvider] = useState(false);
   const isProvider = p.initialMode === "PROVIDER" || alsoProvider;
-  // Only Provider registration requires a skill submission and skill approval.
+  // Only Service Provider registration requires a skill submission and skill approval.
   const tabs: Section[] = isProvider
     ? ["Profile", "Verification", "Skills", "Submit"]
     : ["Profile", "Verification", "Submit"];
@@ -209,7 +209,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       setSkills(restored.length ? restored : [emptySkill()]);
       // Resume at the first actionable onboarding stage using server-persisted
       // progress. Identity and skill reviews can remain pending while the
-      // Provider completes the other required submission steps.
+      // Service Provider completes the other required submission steps.
       const resumeProvider = p.initialMode === "PROVIDER" || savedRoles.includes("PROVIDER");
       const restoredIdentityStatus = (verification?.latestCase?.status ?? verification?.status ?? p.identityStatus).toUpperCase();
       const identityAlreadySubmitted = ["PENDING", "PENDING_REVIEW", "SUBMITTED", "IN_REVIEW", "UNDER_REVIEW", "APPROVED", "VERIFIED", "COMPLETE", "COMPLETED"].includes(restoredIdentityStatus);
@@ -758,10 +758,10 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         </View>
         {p.initialMode === "PROVIDER" ? <>
           <Text style={st.label}>Additional marketplace role</Text>
-          <RoleChoice label="I also want to register as a Skill Seeker" description="Use the same account to request services from other providers." selected={alsoSeeker} onPress={() => setAlsoSeeker((current) => !current)} />
+          <RoleChoice label="I also want to register as a Customer" description="Use the same account to request services from other providers." selected={alsoSeeker} onPress={() => setAlsoSeeker((current) => !current)} />
         </> : <>
           <Text style={st.label}>Additional marketplace role</Text>
-          <RoleChoice label="I also want to register as a Skill Provider" description="Offer your skills and services to people using AnySkill. Add the details relevant to each skill." selected={alsoProvider} onPress={() => {
+          <RoleChoice label="I also want to register as a Service Provider" description="Offer your skills and services to people using AnySkill. Add the details relevant to each skill." selected={alsoProvider} onPress={() => {
             const next = !alsoProvider;
             setAlsoProvider(next);
             // This checkbox is only rendered on the Profile step, so no step reset is needed.
@@ -855,7 +855,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       </>}
       {active === "Verification" && <>
         <Text style={st.heading}>Identity verification</Text>
-        <Text style={st.help}>{isProvider ? "Provider accounts remain in onboarding until identity verification and at least one Provider skill are approved. After onboarding approval, future changes are managed in Profile Settings." : "Seeker accounts remain in onboarding until identity verification is approved. Seekers do not submit skills. After onboarding approval, future profile changes are managed in Profile Settings."}</Text>
+        <Text style={st.help}>{isProvider ? "Service Provider accounts remain in onboarding until identity verification and at least one Service Provider skill are approved. After onboarding approval, future changes are managed in Profile Settings." : "Customer accounts remain in onboarding until identity verification is approved. Customers do not submit skills. After onboarding approval, future profile changes are managed in Profile Settings."}</Text>
         <View style={st.card}>
           <Text style={st.label}>Current identity status</Text>
           <Text style={st.statusValue}>{identityStatus.toLowerCase().includes("pending") || ["submitted", "in_review", "under_review"].includes(identityStatus.toLowerCase()) ? "Pending review" : identityStatus.replace(/_/g, " ")}</Text>
@@ -937,7 +937,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       </>}
       {active === "Skills" && <>
         <Text style={st.heading}>Your skills & expertise</Text>
-        <Text style={st.help}>Providers add the pricing and supporting details relevant to each skill. Seekers only need to complete their own profile details.</Text>
+        <Text style={st.help}>Service Providers add the pricing and supporting details relevant to each skill. Customers only need to complete their own profile details.</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.skillTabs}>
           {skills.map((skill, index) => <Pressable key={`skill-tab-${index}`} onPress={() => { setSelectedSkillIndex(index); setSkillSearch(""); }} style={[st.skillTab, selectedSkillIndex === index && st.skillTabActive]}>
             <Text numberOfLines={1} style={[st.skillTabText, selectedSkillIndex === index && st.skillTabTextActive]}>{skill.category.trim() || `Skill ${index + 1}`}</Text>
@@ -1121,12 +1121,12 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         <Text style={st.status}>Section: {status("skills")}</Text>
       </>}
       {active === "Submit" && <>
-        <Text style={st.heading}>Review and submit</Text><Text style={st.help}>Submit your profile and identity documents for administrator review. Seeker marketplace access is unlocked once identity verification is approved.</Text>
+        <Text style={st.heading}>Review and submit</Text><Text style={st.help}>Submit your profile and identity documents for administrator review. Customer marketplace access is unlocked once identity verification is approved.</Text>
         <View style={st.card}>
           <Text style={st.status}>Profile: {status("profile")}</Text>
           <Text style={st.status}>Identity: {identityApproved ? "Verified" : verificationPending ? "Pending review — onboarding remains locked until approval" : identityStatus.replace(/_/g, " ") + " — onboarding remains locked until approval"}</Text>
-          {isProvider ? <Text style={st.status}>Skill approval: {hasApprovedSkill ? "At least one submitted Provider skill has been approved" : (skillsPending ? "One or more skills pending review" : data.skillReviewStatuses?.some((skill) => skill.status === "REJECTED") ? "Changes requested on one or more skills" : status("skills")) + " — at least one Provider skill must be approved before onboarding can be completed"}</Text> : <Text style={st.help}>No skill submission or approval is required for Seekers.</Text>}
-          <Text style={st.help}>{isProvider ? "You can enter AnySkill only after identity verification and at least one Provider skill are approved." : "You can enter AnySkill once identity verification is approved."} After onboarding approval, future changes happen under Profile Settings.</Text>
+          {isProvider ? <Text style={st.status}>Skill approval: {hasApprovedSkill ? "At least one submitted Service Provider skill has been approved" : (skillsPending ? "One or more skills pending review" : data.skillReviewStatuses?.some((skill) => skill.status === "REJECTED") ? "Changes requested on one or more skills" : status("skills")) + " — at least one Service Provider skill must be approved before onboarding can be completed"}</Text> : <Text style={st.help}>No skill submission or approval is required for Customers.</Text>}
+          <Text style={st.help}>{isProvider ? "You can enter AnySkill only after identity verification and at least one Service Provider skill are approved." : "You can enter AnySkill once identity verification is approved."} After onboarding approval, future changes happen under Profile Settings.</Text>
           <Action label="Refresh approval status" onPress={async () => { await load(); await p.onIdentityUpdated?.(); }} disabled={busy} />
         </View>
 
