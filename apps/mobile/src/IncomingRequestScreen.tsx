@@ -375,13 +375,13 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
                     </View>
                   </View>
                   {request.distanceKm != null ? <View style={styles.distanceWrap}>
-                    <Text style={styles.distanceValue}>{request.distanceKm < 0.1 ? "<0.1 km" : request.distanceKm.toFixed(1) + " km"}</Text>
-                    <Text style={styles.distanceCaption}>FROM YOUR LOCATION</Text>
+                    <Text style={styles.distanceValue}>{request.distanceKm < 0.1 ? "<0.1 km" : request.distanceKm.toFixed(1) + "km"}</Text>
+                    <Text style={styles.distanceCaption}>away</Text>
                   </View> : null}
                 </View>
                 <View style={styles.tripDistance}>
                   <Text style={styles.locationHint}>GOOGLE MAPS TRIP DISTANCE</Text>
-                  <Text style={styles.locationText}>{request.tripDistanceKm == null ? "Calculating route" : Number(request.tripDistanceKm).toFixed(2) + " km"}</Text>
+                  <Text style={styles.locationText}>{request.tripDistanceKm == null ? "Calculating route" : Number(request.tripDistanceKm).toFixed(2) + "km"}</Text>
                 </View>
               </View>
             ) : request.location || request.distanceKm != null ? (
@@ -395,8 +395,8 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
                   </View>
                   {request.distanceKm != null ? (
                     <View style={styles.distanceWrap}>
-                      <Text style={styles.distanceValue}>{request.distanceKm < 0.1 ? "<0.1 km" : request.distanceKm.toFixed(1) + " km"}</Text>
-                      <Text style={styles.distanceCaption}>AWAY FROM YOUR LOCATION</Text>
+                      <Text style={styles.distanceValue}>{request.distanceKm < 0.1 ? "<0.1 km" : request.distanceKm.toFixed(1) + "km"}</Text>
+                      <Text style={styles.distanceCaption}>away</Text>
                     </View>
                   ) : null}
                 </View>
