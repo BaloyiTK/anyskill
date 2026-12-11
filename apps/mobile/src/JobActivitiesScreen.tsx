@@ -184,7 +184,7 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
         const statusColor = isCancelled ? "#C62828" : isCompleted ? "#16834A" : isInProgress ? "#C56A12" : C.primary;
         const statusBg = isCancelled ? "#FDECEC" : isCompleted ? "#E8F5EC" : isInProgress ? "#FFF3E0" : C.soft;
         return (
-          <Pressable key={job.id} accessibilityRole="button" accessibilityLabel={`${job.title}, ${job.location ?? "Location unavailable"}, ${job.status}. Open job details.`}
+          <Pressable key={job.id} accessibilityRole="button" accessibilityLabel={`${job.title}, ${job.location ?? "Location unavailable"}, ${job.status}. Open activity details.`}
             onPress={() => onOpenJob(job.id)}
             style={{ paddingVertical: 17, borderBottomWidth: 1, borderBottomColor: C.border }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -210,7 +210,7 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
                 </View>
               </View>
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 13 }}><Text style={{ color: C.primary, fontSize: 11, fontWeight: "800" }}>View job details</Text><ActivityMetaIcon name="chevron" /></View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 13 }}><Text style={{ color: C.primary, fontSize: 11, fontWeight: "800" }}>View details</Text><ActivityMetaIcon name="chevron" /></View>
           </Pressable>
         );
       })}
