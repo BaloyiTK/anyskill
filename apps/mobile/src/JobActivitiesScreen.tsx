@@ -69,7 +69,7 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
       ? "CANCELLED" : item.jobEngagement?.status ?? item.status;
     const eventTime = item.preferredStartAt ?? request?.preferredStartAt ?? item.jobEngagement?.providerEnRouteAt
       ?? item.jobEngagement?.providerArrivedAt ?? item.jobEngagement?.workStartedAt ?? item.jobEngagement?.workEndedAt
-      ?? item.createdAt ?? request?.createdAt;
+      ?? item.createdAt ?? request?.createdAt ?? null;
     const pickup = request?.pickupLocation?.trim() || item.pickupLocation?.trim();
     const destination = request?.destinationLocation?.trim() || item.destinationLocation?.trim() || request?.location || item.location;
     const latitude = request?.latitude ?? item.latitude, longitude = request?.longitude ?? item.longitude;
