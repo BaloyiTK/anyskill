@@ -1902,14 +1902,14 @@ export default function App() {
         verified && roleSummary?.providerStatus === "ACTIVE"
           ? <ProviderHomeScreen verified={verified} onManageProfile={() => { setActiveTab("account"); setShowAccountSettings(false); setScreen("dashboard"); feedback(); }} />
           : <View style={s.form}>
-              <Text style={s.kicker}>PROVIDER ACCESS</Text>
+              <Text style={s.kicker}>SERVICE PROVIDER ACCESS</Text>
               <Text style={s.formTitle}>Your Service Provider workspace is not available yet</Text>
               <Text style={s.subtitle}>You can complete your profile and check your application status, but going online is only enabled after both identity verification and Service Provider approval.</Text>
               <View style={s.statusCard}>
                 <Text style={s.statusLabel}>IDENTITY VERIFICATION</Text>
                 <Text style={s.statusValue}>{verified ? "Verified" : formatStatus(identityStatus)}</Text>
                 <View style={s.divider} />
-                <Text style={s.statusLabel}>PROVIDER APPROVAL</Text>
+                <Text style={s.statusLabel}>SERVICE PROVIDER APPROVAL</Text>
                 <Text style={s.statusValue}>{formatStatus(roleSummary?.providerStatus ?? "pending")}</Text>
               </View>
               {!profileComplete && <Primary label="Complete your profile" onPress={() => setScreen("onboarding")} />}
