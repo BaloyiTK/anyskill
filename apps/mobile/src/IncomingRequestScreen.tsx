@@ -16,6 +16,7 @@ type IncomingRequest = {
   distanceKm: number | null;
   alreadyResponded: boolean;
   responseDeadlineAt: string | null;
+  requestActivity?: { overall: number; skill: number };
 };
 
 type IncomingIconName = "map-pin" | "shield-check" | "star" | "calendar-clock" | "images" | "monitor" | "x";
@@ -287,6 +288,19 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               </View>
               <Text style={styles.category}>{request.skillCategory}</Text>
               <Text style={styles.matchDescription}>This request matches your registered skill.</Text>
+              {request.requestActivity ? (
+                <View style={styles.requestActivity}>
+                  <View style={styles.requestActivityItem}>
+                    <Text style={styles.requestActivityValue}>{request.requestActivity.overall.toLocaleString("en-ZA")}</Text>
+                    <Text style={styles.requestActivityLabel}>REQUESTS OVERALL</Text>
+                  </View>
+                  <View style={styles.requestActivityDivider} />
+                  <View style={styles.requestActivityItem}>
+                    <Text style={styles.requestActivityValue}>{request.requestActivity.skill.toLocaleString("en-ZA")}</Text>
+                    <Text style={styles.requestActivityLabel}>{request.skillCategory.toUpperCase()} REQUESTS</Text>
+                  </View>
+                </View>
+              ) : null}
               <View style={styles.serviceDetailsBlock}>
                 <Text style={styles.sectionLabel}>SERVICE ARRANGEMENT</Text>
                 <View style={styles.detailRow}><IncomingIcon name={request.deliveryMode === "REMOTE" ? "monitor" : "map-pin"} size={17} color="#176B48" /><Text style={styles.detailText}>{request.deliveryMode === "ONSITE" ? "On-site" : request.deliveryMode === "REMOTE" ? "Remote" : "On-site or remote"}</Text></View>
@@ -448,6 +462,11 @@ const styles = StyleSheet.create({
   matchLabel: { flexDirection: "row", alignItems: "center", marginBottom: 9 },
   matchBadge: { flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#EAF4EE", borderRadius: 5, paddingHorizontal: 8, paddingVertical: 5 },
   matchDescription: { color: "#66756D", fontSize: 11, lineHeight: 16, marginTop: 5 },
+  requestActivity: { flexDirection: "row", alignItems: "center", backgroundColor: "#F5F8F6", borderWidth: 1, borderColor: "#E6ECE8", marginTop: 15, paddingVertical: 12, paddingHorizontal: 14 },
+  requestActivityItem: { flex: 1, gap: 4 },
+  requestActivityValue: { color: "#17251E", fontSize: 22, lineHeight: 27, fontWeight: "900", fontVariant: ["tabular-nums"] },
+  requestActivityLabel: { color: "#78867E", fontSize: 9, fontWeight: "900", letterSpacing: 0.8 },
+  requestActivityDivider: { width: 1, height: 38, backgroundColor: "#DCE5DF", marginHorizontal: 12 },
   matchDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#16804E" },
   matchText: { color: "#176B48", fontSize: 10, fontWeight: "900", letterSpacing: 1 },
   category: { color: "#17251E", fontSize: 27, lineHeight: 33, fontWeight: "900", letterSpacing: -0.5 },
