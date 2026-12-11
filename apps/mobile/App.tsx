@@ -2200,10 +2200,12 @@ function BottomTabIcon(p: { name: BottomTabIconName; selected: boolean }) {
   const line = { borderColor: stroke, borderWidth: p.selected ? 2.2 : 1.8 } as const;
   return <View style={s.bottomTabIconFrame} accessibilityElementsHidden>
     {p.name === "house" && <View style={s.navHouse}>
-      <View style={[s.navHouseRoof, { borderColor: stroke, borderWidth: 1.8 }]} />
-      <View style={[s.navHouseBody, { borderColor: stroke, borderWidth: 1.8 }]}>
-        <View style={[s.navHouseDoor, { backgroundColor: stroke }]} />
-      </View>
+      <View style={[s.navHouseRoofLeft, { backgroundColor: stroke }]} />
+      <View style={[s.navHouseRoofRight, { backgroundColor: stroke }]} />
+      <View style={[s.navHouseWallLeft, { backgroundColor: stroke }]} />
+      <View style={[s.navHouseWallRight, { backgroundColor: stroke }]} />
+      <View style={[s.navHouseBase, { backgroundColor: stroke }]} />
+      <View style={[s.navHouseDoor, { backgroundColor: stroke }]} />
     </View>}
     {p.name === "clipboard-list" && <View style={[s.navClipboard, line, p.selected && s.navClipboardSelected]}>
       <View style={[s.navClipboardClip, line, p.selected && s.navClipboardClipSelected]} />
@@ -2372,10 +2374,13 @@ const s = StyleSheet.create({
   notificationBadge: { position: "absolute", top: -3, right: -1, width: 18, height: 18, minWidth: 18, paddingHorizontal: 0, borderRadius: 9, backgroundColor: "#E53935", borderWidth: 1.5, borderColor: C.surface, alignItems: "center", justifyContent: "center", zIndex: 2 },
   notificationBadgeText: { color: "#FFFFFF", fontSize: 9, lineHeight: 11, fontWeight: "900", textAlign: "center", fontVariant: ["tabular-nums"] },
   bottomTabIconFrame: { width: 25, height: 25, alignItems: "center", justifyContent: "center" },
-  navHouse: { width: 22, height: 22, alignItems: "center" },
-  navHouseRoof: { position: "absolute", top: 3, width: 13, height: 13, transform: [{ rotate: "45deg" }], borderRightWidth: 0, borderBottomWidth: 0 },
-  navHouseBody: { position: "absolute", top: 10, width: 16, height: 11, borderTopWidth: 0, alignItems: "center", justifyContent: "flex-end" },
-  navHouseDoor: { width: 4, height: 7, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
+  navHouse: { width: 22, height: 22, position: "relative" },
+  navHouseRoofLeft: { position: "absolute", top: 6, left: 2, width: 13, height: 2, borderRadius: 1, transform: [{ rotate: "-42deg" }] },
+  navHouseRoofRight: { position: "absolute", top: 6, right: 2, width: 13, height: 2, borderRadius: 1, transform: [{ rotate: "42deg" }] },
+  navHouseWallLeft: { position: "absolute", top: 10, left: 3, width: 2, height: 10, borderRadius: 1 },
+  navHouseWallRight: { position: "absolute", top: 10, right: 3, width: 2, height: 10, borderRadius: 1 },
+  navHouseBase: { position: "absolute", bottom: 1, left: 3, width: 16, height: 2, borderRadius: 1 },
+  navHouseDoor: { position: "absolute", bottom: 2, left: 9, width: 4, height: 7, borderTopLeftRadius: 1, borderTopRightRadius: 1 },
   navClipboard: { width: 16, height: 19, borderRadius: 3, alignItems: "center", justifyContent: "center", gap: 3, paddingTop: 3 },
   navClipboardSelected: { backgroundColor: C.soft },
   navClipboardClip: { position: "absolute", top: -3, width: 8, height: 5, borderRadius: 2, backgroundColor: C.surface },
