@@ -710,7 +710,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   }
 
   async listIncomingRequests(providerId: string, cursor?: string) {
-    const [requests, providerProfile] = await Promise.all([
+    const [requests, providerProfile, overallRequestCount, requestCountsBySkill] = await Promise.all([
       this.prisma.serviceRequest.findMany({
         where: {
           OR: [
@@ -749,6 +749,11 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       this.prisma.providerProfile.findUnique({
         where: { userId: providerId },
         select: { liveLatitude: true, liveLongitude: true, liveAccuracyM: true, liveLocationUpdatedAt: true },
+      }),
+      this.prisma.serviceRequest.count(),
+      this.prisma.serviceRequest.groupBy({
+        by: ["skillCategory"],
+        _count: { _all: true },
       }),
     ]);
     // Resolve the public suburb/city from the service-site coordinates, never
@@ -823,6 +828,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         : Math.round(exactDistanceKm * 10) / 10;
       return {
         ...request,
+        requestActivity: {
+          overall: overallRequestCount,
+          skill: requestCountsBySkill
+            .filter((group) => normalise(group.skillCategory) === normalise(request.skillCategory))
+            .reduce((total, group) => total + group._count._all, 0),
+        },
         // Never expose the Seeker's formatted street address or exact service
         // coordinates in the pre-acceptance incoming-request payload.
         location: publicAreaByRequestId.get(request.id) ?? null,
