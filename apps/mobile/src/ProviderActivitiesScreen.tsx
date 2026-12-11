@@ -101,7 +101,7 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
 
   return (
     <View style={{ width: "100%", paddingTop: 12, paddingBottom: 24 }}>
-      <Text style={{ color: C.muted, fontSize: 10, fontWeight: "900", letterSpacing: 1.4 }}>PROVIDER ACTIVITIES</Text>
+      <Text style={{ color: C.muted, fontSize: 10, fontWeight: "900", letterSpacing: 1.4 }}>SERVICE PROVIDER ACTIVITIES</Text>
       <Text style={{ color: C.ink, fontSize: 30, lineHeight: 36, fontWeight: "900", marginTop: 8 }}>Your selected services</Text>
       <Text style={{ color: C.muted, fontSize: 13, lineHeight: 20, marginTop: 7 }}>
         Every service selected by a Customer stays in your activity history until it is completed or cancelled. Closing its workspace does not cancel the service.
