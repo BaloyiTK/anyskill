@@ -1623,8 +1623,13 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {platformHeader}
-        <ScrollView scrollEnabled={!(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }]} keyboardShouldPersistTaps="handled">
-          <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={{ flexGrow: 1 }} onLayout={() => setNavigationPreparing(false)}>
+        <ScrollView
+          style={s.flex}
+          scrollEnabled={!(screen === "dashboard" && activeTab === "home" && mode === "seeker")}
+          contentContainerStyle={[s.content, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && s.seekerHomeContent]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={screen === "dashboard" && activeTab === "home" && mode === "seeker" ? s.seekerHomeContentInner : { flexGrow: 1 }} onLayout={() => setNavigationPreparing(false)}>
           {screen === "profile-check" && <View style={s.form}>
             {error ? (
               <>
@@ -2284,6 +2289,8 @@ const s = StyleSheet.create({
   startupLogo: { width: 280, height: 280 },
   startupSpinner: { width: 28, height: 28, marginTop: -4, borderWidth: 3, borderRadius: 14, borderColor: "#0077C8", borderTopColor: "transparent" },
   content: { flexGrow: 1, paddingHorizontal: 10, paddingTop: 0, paddingBottom: 32 },
+  seekerHomeContent: { flexGrow: 1, paddingBottom: 0 },
+  seekerHomeContentInner: { flex: 1, minHeight: 0 },
   brandRow: { width: "100%", alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingTop: 14, paddingLeft: 12, paddingRight: 12 },
   providerHomeHeader: { backgroundColor: "#FFFFFF", marginBottom: 0 },
   seekerHomeHeader: { marginBottom: 4 },
