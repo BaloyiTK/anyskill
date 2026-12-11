@@ -143,7 +143,7 @@ function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null
     requestId: request.id, responseId: selectedOffer?.id ?? engagement.responseId ?? "",
     title: request.title, skillCategory: request.skillCategory, isCancelled: request.status === "CANCELLED" || engagement.status === "CANCELLED", location: request.location, latitude: request.latitude, longitude: request.longitude,
     deliveryMode: request.deliveryMode, assessmentRequired: engagement.assessmentRequired !== false,
-    providerName: profile?.publicName ?? "Your selected Provider", providerSkills: profile?.skillCategories ?? [], vehicle: profile?.vehicle ?? null,
+    providerName: profile?.publicName ?? "Your selected Service Provider", providerSkills: profile?.skillCategories ?? [], vehicle: profile?.vehicle ?? null,
     phone: selectedOffer?.provider.phone ?? profile?.phone ?? null,
     liveLatitude: profile?.liveLatitude ?? null, liveLongitude: profile?.liveLongitude ?? null,
     liveLocationUpdatedAt: profile?.liveLocationUpdatedAt ?? null,
@@ -235,7 +235,7 @@ export function ProviderJobScreen(p: Props) {
         && (isAwaitingJourneyAction(request) || request.jobEngagement?.status === "COMPLETED"))
       : null;
     // Only unfinished engagements auto-open. Completed services return to Home;
-    // any outstanding Provider rating remains available from Activities.
+    // any outstanding Service Provider rating remains available from Activities.
     const active = selected ?? p.initialSeekerRequests?.find((request) =>
       request.status !== "CANCELLED"
       && !!request.jobEngagement
@@ -247,7 +247,7 @@ export function ProviderJobScreen(p: Props) {
     const request = p.initialProviderRequests?.find((item) => item.id === p.pendingOfferRequestId);
     const response = request?.myResponse;
     return request && response ? { requestId: request.id, title: request.title, skillCategory: request.skillCategory,
-      seekerName: [request.seeker?.firstName, request.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker",
+      seekerName: [request.seeker?.firstName, request.seeker?.lastName].filter(Boolean).join(" ") || "Customer",
       responseId: response.id, status: response.status, hourlyRateAtOffer: response.hourlyRateAtOffer ?? null, perKilometreRateAtOffer: response.perKilometreRateAtOffer ?? null } : null;
   });
   const [pendingDotCount, setPendingDotCount] = useState(1);
@@ -589,7 +589,7 @@ export function ProviderJobScreen(p: Props) {
           longitude: activeJourney.longitude,
           deliveryMode: activeJourney.deliveryMode,
           assessmentRequired: engagement.assessmentRequired !== false,
-          providerName: profile?.publicName ?? "Your selected Provider",
+          providerName: profile?.publicName ?? "Your selected Service Provider",
           providerSkills: profile?.skillCategories ?? [], vehicle: profile?.vehicle ?? null,
           phone: selectedOffer?.provider.phone ?? profile?.phone ?? null,
           liveLatitude: profile?.liveLatitude ?? null,
@@ -615,9 +615,9 @@ export function ProviderJobScreen(p: Props) {
           assessmentFee: selectedOffer?.assessmentFeeAtOffer == null ? Number(engagement.assessmentFee) : Number(selectedOffer.assessmentFeeAtOffer),
         }));
       } else {
-        // When the Seeker approves completed work, the request leaves the active
+        // When the Customer approves completed work, the request leaves the active
         // status list above. Promote the currently open journey from the fresh
-        // API snapshot to COMPLETED so its optional Provider rating can appear.
+        // API snapshot to COMPLETED so its optional Service Provider rating can appear.
         // Do not revive a dismissed/rated journey or one superseded by a newer request.
         setJourneyScreen((current) => {
           const completedCurrentRequest = current
@@ -689,8 +689,8 @@ export function ProviderJobScreen(p: Props) {
     return () => clearTimeout(timer);
   }, [skillQuery, p.mode, searchSkills]);
 
-  // Open each incoming Provider offer automatically, once, as soon as the
-  // Seeker's refreshed request data contains it. One-at-a-time matching is
+  // Open each incoming Service Provider offer automatically, once, as soon as the
+  // Customer's refreshed request data contains it. One-at-a-time matching is
   // enforced by the API; this is the immediate presentation layer.
   useEffect(() => {
     if (p.mode !== "seeker") return;
@@ -708,7 +708,7 @@ export function ProviderJobScreen(p: Props) {
       return;
     }
 
-    // Offers can arrive while the Seeker is viewing a different open request
+    // Offers can arrive while the Customer is viewing a different open request
     // or while the matching request summary is being refreshed. Search all
     // currently open requests so a new offer always opens its review drawer.
     const nextRequest = myRequests.find((request) =>
@@ -795,7 +795,7 @@ export function ProviderJobScreen(p: Props) {
                 longitude: activeJourney.longitude,
                 deliveryMode: activeJourney.deliveryMode,
                 assessmentRequired: engagement.assessmentRequired !== false,
-                providerName: profile?.publicName ?? "Your selected Provider",
+                providerName: profile?.publicName ?? "Your selected Service Provider",
                 providerSkills: profile?.skillCategories ?? [], vehicle: profile?.vehicle ?? null,
                 phone: selectedOffer?.provider.phone ?? profile?.phone ?? null,
                 liveLatitude: profile?.liveLatitude ?? null,
@@ -853,7 +853,7 @@ export function ProviderJobScreen(p: Props) {
         refreshing = false;
       }
     };
-    // The initial load already runs in the Seeker workspace mount effect.
+    // The initial load already runs in the Customer workspace mount effect.
     // Revalidate promptly on resume, then use a calmer cadence while active.
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") void refreshJobState();
@@ -872,7 +872,7 @@ export function ProviderJobScreen(p: Props) {
       const pendingRequest = requests.find((item) => item.id === p.pendingOfferRequestId);
       const pendingResponse = pendingRequest?.myResponse;
       if (pendingRequest && pendingResponse) {
-        const seekerName = [pendingRequest.seeker?.firstName, pendingRequest.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker";
+        const seekerName = [pendingRequest.seeker?.firstName, pendingRequest.seeker?.lastName].filter(Boolean).join(" ") || "Customer";
         setProviderSelectionWatch({ requestId: pendingRequest.id, responseId: pendingResponse.id });
         setProviderOfferReview({ requestId: pendingRequest.id, title: pendingRequest.title, skillCategory: pendingRequest.skillCategory, seekerName, responseId: pendingResponse.id, status: pendingResponse.status });
         p.onPendingOfferReady?.(pendingRequest.id);
@@ -886,7 +886,7 @@ export function ProviderJobScreen(p: Props) {
         && !dismissedProviderOfferIds.includes(item.myResponse.id));
       if (!pending?.myResponse) return;
       setProviderSelectionWatch({ requestId: pending.id, responseId: pending.myResponse.id });
-      const seekerName = [pending.seeker?.firstName, pending.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker";
+      const seekerName = [pending.seeker?.firstName, pending.seeker?.lastName].filter(Boolean).join(" ") || "Customer";
       setProviderOfferReview({ requestId: pending.id, title: pending.title, skillCategory: pending.skillCategory, seekerName, responseId: pending.myResponse.id, status: pending.myResponse.status });
       return;
     }
@@ -937,8 +937,8 @@ export function ProviderJobScreen(p: Props) {
         setProviderOfferReview(null);
         setActiveProviderJobId(null);
         setNotice(providerOfferResolution === "CANCELLED"
-          ? "The Skill Seeker cancelled the entire service request. You are back at Provider Home and ready for the next request."
-          : "The Skill Seeker declined your offer. You are back at Provider Home and ready for the next request.");
+          ? "The Customer cancelled the entire service request. You are back at Service Provider Home and ready for the next request."
+          : "The Customer declined your offer. You are back at Service Provider Home and ready for the next request.");
         p.onBack();
       }
       setProviderOfferResolution(null);
@@ -953,7 +953,7 @@ export function ProviderJobScreen(p: Props) {
     // A stale/unrelated job can never advance an offer still under review.
     const confirmedOffer = requests.find((item) => item.id === providerSelectionWatch.requestId)?.myResponse;
     if (confirmedOffer?.id !== providerSelectionWatch.responseId || confirmedOffer.status !== "SELECTED") return;
-    // The Seeker's confirmed decision should replace stage 2 immediately.
+    // The Customer's confirmed decision should replace stage 2 immediately.
     // The navigation timer separately waits for the matching service workspace.
     if (!providerOfferResolution) setProviderOfferResolution("SELECTED");
   }, [p.mode, requests, myJobs, providerSelectionWatch, providerOfferResolution]);
@@ -967,9 +967,9 @@ export function ProviderJobScreen(p: Props) {
     );
     if (!completedJob || !completedJob.seekerReview || providerCompletionNavigatedRef.current === completedJob.request.id) return;
 
-    // The Seeker's approval is the completion gate. Once the persisted job
+    // The Customer's approval is the completion gate. Once the persisted job
     // status reaches COMPLETED, leave the service workspace and return the
-    // Provider to Home so they can wait for another request.
+    // Service Provider to Home so they can wait for another request.
     providerCompletionNavigatedRef.current = completedJob.request.id;
     setActiveProviderJobId(null);
     p.onProviderJobCompleted?.();
@@ -980,7 +980,7 @@ export function ProviderJobScreen(p: Props) {
 
     // A newly submitted offer must remain in review until the exact response is
     // represented by a server-created job. Do not let an older job in /my-jobs
-    // pull the Provider into an assessment/service workspace prematurely.
+    // pull the Service Provider into an assessment/service workspace prematurely.
     if (providerSelectionWatch || providerOfferReview?.status === "OFFERED") {
       if (activeProviderJobId) setActiveProviderJobId(null);
       return;
@@ -995,7 +995,7 @@ export function ProviderJobScreen(p: Props) {
       || dismissedActiveJobIds.includes(activeProviderJobId))) {
       setActiveProviderJobId(null);
       if (currentJob?.status === "CANCELLED") {
-        setNotice("This service was cancelled. You are back on Provider Home.");
+        setNotice("This service was cancelled. You are back on Service Provider Home.");
         p.onBack();
       }
     }
@@ -1099,9 +1099,9 @@ export function ProviderJobScreen(p: Props) {
   const routeTargetLatitude = routeIsDriving && !routeIsDrivingTripActive ? activeProviderJobForRoute?.request.pickupLatitude : activeProviderJobForRoute?.request.latitude;
   const routeTargetLongitude = routeIsDriving && !routeIsDrivingTripActive ? activeProviderJobForRoute?.request.pickupLongitude : activeProviderJobForRoute?.request.longitude;
   useEffect(() => {
-    // Do not request or render route data until the Provider explicitly confirms
+    // Do not request or render route data until the Service Provider explicitly confirms
     // departure. Keep the route available while they are en route and hide it
-    // once the Seeker confirms arrival.
+    // once the Customer confirms arrival.
     if (p.mode !== "provider" || !activeProviderJobId || !activeProviderJobForRoute
       || !activeProviderJobForRoute.providerEnRouteAt
       || (activeProviderJobForRoute.seekerArrivalConfirmedAt && !routeIsDrivingTripActive)
@@ -1171,7 +1171,7 @@ export function ProviderJobScreen(p: Props) {
       const response = await apiRequest<{id:string;status:string;hourlyRateAtOffer?:string|number|null;perKilometreRateAtOffer?:string|number|null}>(`/marketplace/requests/${request.id}/accept`, {
         method: "POST",
       }, true);
-      const seekerName = [request.seeker?.firstName, request.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker";
+      const seekerName = [request.seeker?.firstName, request.seeker?.lastName].filter(Boolean).join(" ") || "Customer";
       setProviderSelectionWatch({ requestId: request.id, responseId: response.id });
       setProviderOfferReview({ requestId: request.id, title: request.title, skillCategory: request.skillCategory, seekerName, responseId: response.id, status: response.status, hourlyRateAtOffer: response.hourlyRateAtOffer ?? request.myResponse?.hourlyRateAtOffer ?? null, perKilometreRateAtOffer: response.perKilometreRateAtOffer ?? request.myResponse?.perKilometreRateAtOffer ?? null });
       setNotice("");
@@ -1189,7 +1189,7 @@ export function ProviderJobScreen(p: Props) {
       setProviderSelectionWatch((current) => current?.requestId === providerOfferReview.requestId && current.responseId === providerOfferReview.responseId ? null : current);
       setProviderOfferReview(null);
       setActiveProviderJobId(null);
-      setNotice("You withdrew your offer. You are back at Provider Home and can wait for another request.");
+      setNotice("You withdrew your offer. You are back at Service Provider Home and can wait for another request.");
       await loadRequests();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not withdraw this offer.");
@@ -1202,7 +1202,7 @@ export function ProviderJobScreen(p: Props) {
   const selectProvider = (requestId: string, responseId: string) => {
     // Treat the API as the source of truth. The offer drawer can outlive a
     // background refresh, so stale local request data must not silently block
-    // the explicit Seeker action. The server validates request and offer state.
+    // the explicit Customer action. The server validates request and offer state.
     void performSelectProvider(requestId, responseId);
   };
 
@@ -1216,10 +1216,10 @@ export function ProviderJobScreen(p: Props) {
       const selectedOffer = selectedRequest?.providerResponses.find((offer) => offer.id === responseId);
       const selectedSkillCategory = selectedRequest?.skillCategory ?? matchingRequest?.skillCategory ?? "";
       const expectedStatus = selectedSkillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? "ESTIMATE_APPROVED" : "ASSESSMENT_PENDING";
-      // Do not show the Seeker journey unless the server confirms the exact
+      // Do not show the Customer journey unless the server confirms the exact
       // response and workflow state selected in this confirmation dialog.
       if (!result.success || result.requestId !== requestId || result.selectedResponseId !== responseId || result.status !== expectedStatus) {
-        throw new Error("The server did not confirm this Provider selection. Refresh your requests before continuing.");
+        throw new Error("The server did not confirm this Service Provider selection. Refresh your requests before continuing.");
       }
       setJourneyScreen({
         requestId,
@@ -1236,7 +1236,7 @@ export function ProviderJobScreen(p: Props) {
         perKilometreRate: selectedOffer?.perKilometreRateAtOffer == null ? null : Number(selectedOffer.perKilometreRateAtOffer),
         deliveryMode: selectedRequest?.deliveryMode ?? matchingRequest?.deliveryMode ?? "ONSITE",
         assessmentRequired: selectedOffer?.assessmentRequiredAtOffer !== false,
-        providerName: selectedOffer?.provider.providerProfile?.publicName ?? "Your selected Provider",
+        providerName: selectedOffer?.provider.providerProfile?.publicName ?? "Your selected Service Provider",
         providerSkills: selectedOffer?.provider.providerProfile?.skillCategories ?? [],
         phone: selectedOffer?.provider.phone ?? selectedOffer?.provider.providerProfile?.phone ?? null,
         liveLatitude: selectedOffer?.provider.providerProfile?.liveLatitude ?? null,
@@ -1261,12 +1261,12 @@ export function ProviderJobScreen(p: Props) {
         hourlyRate: selectedOffer?.hourlyRateAtOffer == null ? null : Number(selectedOffer.hourlyRateAtOffer),
         assessmentFee: selectedOffer?.assessmentFeeAtOffer == null ? null : Number(selectedOffer.assessmentFeeAtOffer),
       });
-      setNotice("Provider selected. Your request is now closed to further offers.");
+      setNotice("Service Provider selected. Your request is now closed to further offers.");
       setActiveOfferId(null);
       setMatchingRequest(null);
       await loadMyRequests();
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Could not select this Provider.";
+      const message = e instanceof Error ? e.message : "Could not select this Service Provider.";
       // Refresh first: loadMyRequests clears transient errors while loading.
       await loadMyRequests();
       setError(message);
@@ -1327,7 +1327,7 @@ export function ProviderJobScreen(p: Props) {
     try {
       await apiRequest(`/marketplace/requests/${requestId}/estimate-decision`, { method: "POST", body: JSON.stringify({ approved, note: approved ? undefined : note }) }, true);
       setEstimateDecisionNoteDraft("");
-      setNotice(approved ? "Estimate approved. The Provider may now start work." : "Revision requested. The Provider can see your feedback and submit an updated estimate.");
+      setNotice(approved ? "Estimate approved. The Service Provider may now start work." : "Revision requested. The Service Provider can see your feedback and submit an updated estimate.");
       await loadMyRequests();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your decision."); await loadMyRequests(); }
     finally { setJobActionBusy(false); }
@@ -1499,7 +1499,7 @@ export function ProviderJobScreen(p: Props) {
       await apiRequest("/marketplace/requests/" + requestId + "/completion", {
         method: "POST", body: JSON.stringify({ notes: completionNotes.trim(), evidenceAssetIds: completionEvidenceAssets.map((asset) => asset.id) }),
       }, true);
-      setNotice("Completion submitted. The Seeker must review and approve it.");
+      setNotice("Completion submitted. The Customer must review and approve it.");
       setCompletionNotes(""); setCompletionEvidenceAssets([]); await loadMyJobs();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit job completion."); }
     finally { setJobActionBusy(false); }
@@ -1520,16 +1520,16 @@ export function ProviderJobScreen(p: Props) {
       const payment = result.paymentInitiation;
       setNotice(approved
         ? payment?.status === "PENDING_CONFIRMATION"
-          ? `Completion approved. A charge of R ${Number(payment.amount ?? result.finalAmountDue ?? 0).toFixed(2)} was initiated against your saved PayFast card. PayFast confirmation is pending; the Provider's 90% payout follows successful confirmation.`
+          ? `Completion approved. A charge of R ${Number(payment.amount ?? result.finalAmountDue ?? 0).toFixed(2)} was initiated against your saved PayFast card. PayFast confirmation is pending; the Service Provider's 90% payout follows successful confirmation.`
           : payment?.status === "PAYMENT_METHOD_REQUIRED" || payment?.status === "PAYMENT_METHOD_SELECTION_REQUIRED"
-            ? `Completion approved and Provider earnings recorded, but payment was not started: ${payment.message ?? "Set a default saved PayFast card in your profile."}`
+            ? `Completion approved and Service Provider earnings recorded, but payment was not started: ${payment.message ?? "Set a default saved PayFast card in your profile."}`
             : payment?.status === "FAILED"
               ? `Completion approved, but the saved-card charge could not be started: ${payment.message ?? "Please update your PayFast payment method and retry."}`
-              : `Completion approved. Payment of R ${Number(result.finalAmountDue ?? 0).toFixed(2)} is still pending. The Provider's 90% share (R ${Number(result.providerPayoutAmount ?? 0).toFixed(2)}) and AnySkill's 10% commission (R ${Number(result.platformCommissionAmount ?? 0).toFixed(2)}) are recorded, but no debit or payout is confirmed yet.`
-        : "Corrections requested. The Provider can update the work and resubmit.");
+              : `Completion approved. Payment of R ${Number(result.finalAmountDue ?? 0).toFixed(2)} is still pending. The Service Provider's 90% share (R ${Number(result.providerPayoutAmount ?? 0).toFixed(2)}) and AnySkill's 10% commission (R ${Number(result.platformCommissionAmount ?? 0).toFixed(2)}) are recorded, but no debit or payout is confirmed yet.`
+        : "Corrections requested. The Service Provider can update the work and resubmit.");
       setCompletionReviewNote("");
       await loadMyRequests();
-      // Keep the completed journey open so the Seeker can rate the Driver too.
+      // Keep the completed journey open so the Customer can rate the Driver too.
     } catch (e) { setError(e instanceof Error ? e.message : "Could not review job completion."); }
     finally { setJobActionBusy(false); }
   };
@@ -1549,7 +1549,7 @@ export function ProviderJobScreen(p: Props) {
     setNotice("Payment status refreshed.");
   };
 
-  // A Provider rating is available only after the API-backed request record confirms
+  // A Service Provider rating is available only after the API-backed request record confirms
   // completion. The request editor / Preview Request flow must never create a rating.
   const completedRequestAwaitingRating = p.mode === "seeker"
     && !!journeyScreen
@@ -1615,11 +1615,11 @@ export function ProviderJobScreen(p: Props) {
       } else {
         setRatingDraft(null);
         setJourneyScreen(null);
-        setNotice("Thank you for rating your Provider.");
+        setNotice("Thank you for rating your Service Provider.");
         p.onBack();
       }
       // Do not reload here: an overlapping poll may still contain the pre-rating snapshot.
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Provider rating."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Service Provider rating."); }
     finally { setJobActionBusy(false); }
   };
 
@@ -1638,10 +1638,10 @@ export function ProviderJobScreen(p: Props) {
       updateProviderJobs((jobs) => jobs.map((job) => job.request.id === requestId
         ? { ...job, seekerReview: result.review }
         : job));
-      setNotice("Thank you. Your rating of the Skill Seeker has been submitted.");
+      setNotice("Thank you. Your rating of the Customer has been submitted.");
       // Do not reload here: an overlapping poll may still contain the pre-rating snapshot.
       p.onBack();
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Skill Seeker rating."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Customer rating."); }
     finally { setJobActionBusy(false); }
   };
 
@@ -1883,7 +1883,7 @@ export function ProviderJobScreen(p: Props) {
     try {
       const profile = await apiRequest<{ isAvailable: boolean } | null>("/marketplace/provider-profile", {}, true);
       setProviderAvailable(profile?.isAvailable ?? false);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not load Provider availability."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load Service Provider availability."); }
   }, []);
   async function loadHomeLocation() {
     try {
@@ -1939,14 +1939,14 @@ export function ProviderJobScreen(p: Props) {
   }, [updateProviderJobs]);
 
   const cancelProviderJob = (requestId: string, title: string) => {
-    Alert.alert("Cancel selected service?", `Are you sure you want to cancel "${title}"? The Skill Seeker will be notified and can find another Provider.`, [
+    Alert.alert("Cancel selected service?", `Are you sure you want to cancel "${title}"? The Customer will be notified and can find another Service Provider.`, [
       { text: "Keep service", style: "cancel" },
       { text: "Cancel service", style: "destructive", onPress: () => {
         void apiRequest("/marketplace/requests/" + requestId + "/provider-cancel", { method: "POST" }, true)
           .then(() => {
             setActiveProviderJobId(null);
             updateProviderJobs((jobs) => jobs.filter((item) => item.request.id !== requestId));
-            setNotice("Service cancelled. You are back on your Provider Home screen.");
+            setNotice("Service cancelled. You are back on your Service Provider Home screen.");
             p.onBack();
           })
           .catch((e) => setError(e instanceof Error ? e.message : "Could not cancel this service."));
@@ -1960,10 +1960,10 @@ export function ProviderJobScreen(p: Props) {
     let locationTrackingStarted = false;
     try {
       // Obtain a fresh, accurate GPS fix before confirming departure. This keeps
-      // the Seeker's first live-location update tied to the actual trip.
+      // the Customer's first live-location update tied to the actual trip.
       const position = await getInitialProviderLocation();
       // Mark departure first: the API only accepts GPS updates for an
-      // explicitly en-route service when the Provider is offline for matching.
+      // explicitly en-route service when the Service Provider is offline for matching.
       const result = await apiRequest<{success:boolean;requestId:string;providerEnRouteAt:string}>(
         "/marketplace/requests/" + requestId + "/provider-en-route",
         { method: "POST" }, true,
@@ -1984,7 +1984,7 @@ export function ProviderJobScreen(p: Props) {
           accuracyM: Number(position.coords.accuracy?.toFixed(1)),
         }),
       }, true);
-      setNotice("The Seeker has been notified. Live location sharing is now active for this service.");
+      setNotice("The Customer has been notified. Live location sharing is now active for this service.");
       return true;
     } catch (e) {
       if (locationTrackingStarted) {
@@ -2015,10 +2015,10 @@ export function ProviderJobScreen(p: Props) {
       const remote = arrivedJob?.request.deliveryMode === "REMOTE";
       const drivingTrip = arrivedJob?.request.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving";
       setNotice(drivingTrip
-        ? "Your pickup arrival has been sent to the Seeker. Wait for their confirmation before starting the trip."
+        ? "Your pickup arrival has been sent to the Customer. Wait for their confirmation before starting the trip."
         : remote
-          ? "Your remote readiness has been sent to the Seeker. Wait for confirmation before starting the assessment or work."
-          : "Your arrival report has been sent to the Seeker. Wait for them to confirm before starting the assessment.");
+          ? "Your remote readiness has been sent to the Customer. Wait for confirmation before starting the assessment or work."
+          : "Your arrival report has been sent to the Customer. Wait for them to confirm before starting the assessment.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not confirm your arrival.");
     } finally {
@@ -2038,7 +2038,7 @@ export function ProviderJobScreen(p: Props) {
         throw new Error("AnySkill did not confirm destination arrival. Refresh the trip and try again.");
       }
       await loadMyJobs();
-      setNotice("Destination arrival reported. Waiting for the Seeker to confirm trip completion.");
+      setNotice("Destination arrival reported. Waiting for the Customer to confirm trip completion.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not confirm destination arrival.");
     } finally {
@@ -2089,10 +2089,10 @@ export function ProviderJobScreen(p: Props) {
       setNotice(journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving"
         ? "Pickup confirmed. Your Driver can begin the trip."
         : journeyScreen?.deliveryMode === "REMOTE"
-          ? "Provider readiness confirmed. The assessment or agreed work can now begin."
-          : "Provider arrival confirmed. The assessment can now begin.");
+          ? "Service Provider readiness confirmed. The assessment or agreed work can now begin."
+          : "Service Provider arrival confirmed. The assessment can now begin.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not confirm Provider arrival.");
+      setError(e instanceof Error ? e.message : "Could not confirm Service Provider arrival.");
     } finally {
       setJobActionBusy(false);
     }
@@ -2136,7 +2136,7 @@ export function ProviderJobScreen(p: Props) {
         }
         // Draft saving is only valid before assessment completion. If the
         // completion call succeeded but estimate submission failed, or the
-        // Seeker requested a revision, submit the current values directly.
+        // Customer requested a revision, submit the current values directly.
         if (!assessmentAlreadyCompleted) await persistAssessmentDraft(requestId);
       }
       if (action === "start") {
@@ -2148,7 +2148,7 @@ export function ProviderJobScreen(p: Props) {
           throw new Error("The assessment stage was not confirmed. Refresh and try again.");
         }
         updateProviderJobs((jobs) => jobs.map((job) => job.request.id !== requestId ? job : { ...job, assessmentStartedAt: result.assessmentStartedAt! }));
-        setNotice("Assessment started. The Seeker has been notified.");
+        setNotice("Assessment started. The Customer has been notified.");
       } else {
         if (!assessmentAlreadyCompleted) {
           const result = await apiRequest<{success:boolean;requestId:string;assessmentCompletedAt?:string}>(
@@ -2167,7 +2167,7 @@ export function ProviderJobScreen(p: Props) {
         }, true);
         setAssessmentDraftAutosaveEnabled(false);
         setEstimateNotes("");
-        setNotice("Assessment and estimate submitted. The Seeker has been notified to review and approve the final price.");
+        setNotice("Assessment and estimate submitted. The Customer has been notified to review and approve the final price.");
       }
       await loadMyJobs();
     } catch (e) {
@@ -2178,14 +2178,14 @@ export function ProviderJobScreen(p: Props) {
   };
 
   const cancelSeekerJourney = (requestId: string, title: string) => {
-    Alert.alert("Cancel selected Provider?", `Are you sure you want to cancel "${title}"? The Provider will be notified and you can find another Provider.`, [
+    Alert.alert("Cancel selected Service Provider?", `Are you sure you want to cancel "${title}"? The Service Provider will be notified and you can find another Service Provider.`, [
       { text: "Keep service", style: "cancel" },
       { text: "Cancel service", style: "destructive", onPress: () => {
         void apiRequest("/marketplace/requests/" + requestId + "/cancel", { method: "POST" }, true)
           .then(async () => {
             setJourneyScreen(null);
             await loadMyRequests();
-            setNotice("Service cancelled. You can now match with another Provider.");
+            setNotice("Service cancelled. You can now match with another Service Provider.");
             p.onBack();
           })
           .catch((e) => setError(e instanceof Error ? e.message : "Could not cancel this service."));
@@ -2364,7 +2364,7 @@ export function ProviderJobScreen(p: Props) {
           acquiring = false;
           if (!active) return;
           const message = error.code === error.PERMISSION_DENIED
-            ? "Allow location access for AnySkill in your browser to share your Provider location."
+            ? "Allow location access for AnySkill in your browser to share your Service Provider location."
             : error.code === error.POSITION_UNAVAILABLE
               ? "Your browser cannot determine your location yet. Check device location services and try again."
               : "The browser location request timed out. AnySkill will retry automatically.";
@@ -2385,13 +2385,13 @@ export function ProviderJobScreen(p: Props) {
       }
 
       // Install the browser watcher before requesting the first fix. The
-      // heartbeat also refreshes stationary Providers and retries failed posts.
+      // heartbeat also refreshes stationary Service Providers and retries failed posts.
       browserWatchId = navigator.geolocation.watchPosition(
         publishBrowserPosition,
         (error) => {
           if (!active) return;
           const message = error.code === error.PERMISSION_DENIED
-            ? "Allow location access for AnySkill in your browser to share your Provider location."
+            ? "Allow location access for AnySkill in your browser to share your Service Provider location."
             : error.code === error.POSITION_UNAVAILABLE
               ? "Your browser cannot determine your location yet. Check device location services."
               : "The browser location request timed out. Retrying automatically.";
@@ -2407,7 +2407,7 @@ export function ProviderJobScreen(p: Props) {
     const startNativeLocationSharing = async () => {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) {
-        throw new Error("Location permission is needed to show your live location on the Provider map.");
+        throw new Error("Location permission is needed to show your live location on the Service Provider map.");
       }
       if (!active) return;
 
@@ -2418,7 +2418,7 @@ export function ProviderJobScreen(p: Props) {
           {
             accuracy: Location.Accuracy.High,
             timeInterval: 15000,
-            // A stationary Provider must still receive periodic location fixes.
+            // A stationary Service Provider must still receive periodic location fixes.
             distanceInterval: 0,
           },
           (position) => { void publishLocation(position.coords); },
@@ -2462,7 +2462,7 @@ export function ProviderJobScreen(p: Props) {
       };
 
       // Publish once immediately, then retry every 15 seconds even when the
-      // Provider is stationary. A timed-out request must not block later tries.
+      // Service Provider is stationary. A timed-out request must not block later tries.
       await acquireAndPublish();
       if (!active) return;
       heartbeat = setInterval(() => { void acquireAndPublish(); }, 15000);
@@ -2511,7 +2511,7 @@ export function ProviderJobScreen(p: Props) {
       }, true);
       setMatchingRequest({ ...matchingRequest, createdAt: new Date().toISOString(), notified: result.matching?.notified ?? 0, wave: result.matching?.wave ?? 1, exhausted: result.matching?.exhausted ?? false });
       await loadMyRequests();
-      setNotice("Your request has been scheduled and Provider matching has restarted for the scheduled work time.");
+      setNotice("Your request has been scheduled and Service Provider matching has restarted for the scheduled work time.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not schedule this request."); }
     finally { setJobActionBusy(false); }
   };
@@ -2555,7 +2555,7 @@ export function ProviderJobScreen(p: Props) {
   if (completedProviderJobForRating && seekerRatingDraft?.requestId === completedProviderJobForRating.request.id) {
     return <RatingScreen
       role="seeker"
-      personName={completedProviderJobForRating.seeker ? [completedProviderJobForRating.seeker.firstName, completedProviderJobForRating.seeker.lastName].filter(Boolean).join(" ") : "Skill Seeker"}
+      personName={completedProviderJobForRating.seeker ? [completedProviderJobForRating.seeker.firstName, completedProviderJobForRating.seeker.lastName].filter(Boolean).join(" ") : "Customer"}
       serviceTitle={completedProviderJobForRating.request.title}
       rating={seekerRatingDraft.rating}
       comment={seekerRatingDraft.comment}
@@ -2605,7 +2605,7 @@ export function ProviderJobScreen(p: Props) {
                 style={{ paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
               >
                 <Text style={{ color: "#15251E", fontSize: 13, fontWeight: "700" }}>{displaySkillName(skill.name)}</Text>
-                <Text style={{ color: "#718078", fontSize: 10 }}>{skill.providerCount} {skill.providerCount === 1 ? "Provider" : "Providers"}</Text>
+                <Text style={{ color: "#718078", fontSize: 10 }}>{skill.providerCount} {skill.providerCount === 1 ? "Service Provider" : "Service Providers"}</Text>
               </Pressable>) : <Text style={{ color: "#718078", fontSize: 12, padding: 14 }}>{skillQuery.trim().length >= 2 ? "No matching services found." : "Start typing to search services."}</Text>}
               {skillQuery.trim().length >= 2 && !skillSuggestions.some((skill) => skill.name.toLowerCase() === skillQuery.trim().toLowerCase()) ?
                 <Pressable onPress={() => { setSkillDropdownOpen(false); void addSkill(); }} disabled={skillBusy} style={{ paddingHorizontal: 14, paddingVertical: 12, backgroundColor: "#F3F8F4" }}>
@@ -2621,7 +2621,7 @@ export function ProviderJobScreen(p: Props) {
         <TextInput value={description} onChangeText={setDescription} maxLength={5000} placeholder={isDrivingRequest ? "Add any important instructions for the Driver (optional)" : "e.g. Repair a leaking kitchen tap"} multiline style={[s.input, s.multiline]} />
 
         <Text style={s.label}>Related images (optional)</Text>
-        <Text style={s.helper}>Add up to 5 photos to help Providers understand the work. JPEG, PNG or WebP · max 10 MB each.</Text>
+        <Text style={s.helper}>Add up to 5 photos to help Service Providers understand the work. JPEG, PNG or WebP · max 10 MB each.</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9, marginTop: 8 }}>
           {requestImageAssets.map((asset) => <View key={asset.id} style={{ width: 76 }}>
             <Image source={{ uri: asset.uri }} style={{ width: 76, height: 76, borderRadius: 10, backgroundColor: "#EAF0EC" }} />
@@ -2675,8 +2675,8 @@ export function ProviderJobScreen(p: Props) {
           </View>
         </>}
         {deliveryMode !== "REMOTE" ? <>
-          <Text style={s.label}>Provider search radius</Text>
-          <Text style={s.helper}>Choose how far away Providers may be from the service location.</Text>
+          <Text style={s.label}>Service Provider search radius</Text>
+          <Text style={s.helper}>Choose how far away Service Providers may be from the service location.</Text>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
             {[5, 10, 20, 50].map((radius) => <Pressable key={radius} accessibilityRole="button" accessibilityState={{ selected: searchRadiusKm === radius }} onPress={() => setSearchRadiusKm(radius)} style={{ flex: 1, minHeight: 44, borderRadius: 11, borderWidth: 1.5, borderColor: searchRadiusKm === radius ? "#176B55" : "#DCE7DF", backgroundColor: searchRadiusKm === radius ? "#EAF4EE" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: searchRadiusKm === radius ? "#176B55" : "#53645A", fontSize: 12, fontWeight: "900" }}>{radius} km</Text>
@@ -2726,7 +2726,7 @@ export function ProviderJobScreen(p: Props) {
           </View>
           <Text style={s.body}>{isDrivingRequest ? "Driving trip" : deliveryMode === "ONSITE" ? "On-site" : deliveryMode === "REMOTE" ? "Remote" : "Either"}</Text>
           {isDrivingRequest ? <Text style={s.helper}>Driving service: {drivingServiceType === "PASSENGER_E_HAILING" ? "Passenger / e-hailing" : drivingServiceType === "DELIVERY" ? "Delivery" : drivingServiceType === "OTHER" ? "Other" : "Not selected"}</Text> : null}
-          {deliveryMode !== "REMOTE" ? <Text style={s.helper}>Provider search radius: {searchRadiusKm} km</Text> : null}
+          {deliveryMode !== "REMOTE" ? <Text style={s.helper}>Service Provider search radius: {searchRadiusKm} km</Text> : null}
         </View>
         <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 14, marginTop: 14 }}>
           <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>You're in control</Text>
@@ -2773,8 +2773,8 @@ export function ProviderJobScreen(p: Props) {
                 <ScrollView style={{ marginTop: 4 }} contentContainerStyle={{ paddingBottom: 24 }}>
               <Pressable onPress={() => { setActiveOfferId(null); setShowProviderProfile(false); }} style={{ paddingVertical: 10 }}><Text style={{ color: "#176B55", fontWeight: "800" }}>‹ Back to matching</Text></Pressable>
               {showProviderProfile ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 22, padding: 20, marginTop: 16 }}>
-                <Text style={{ color: "#15251E", fontSize: 25, fontWeight: "900" }}>Provider profile</Text>
-                <Text style={{ color: "#15251E", fontSize: 21, fontWeight: "900", marginTop: 14 }}>{profile?.publicName || "Skill Provider"}</Text>
+                <Text style={{ color: "#15251E", fontSize: 25, fontWeight: "900" }}>Service Provider profile</Text>
+                <Text style={{ color: "#15251E", fontSize: 21, fontWeight: "900", marginTop: 14 }}>{profile?.publicName || "Service Provider"}</Text>
                 <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800", marginTop: 6 }}>✓ Identity verified</Text>
                 <Text style={{ color: "#15251E", marginTop: 12 }}>★ {rating?.overallIsRated ? rating.overall.toFixed(1) : "New"} · {rating?.overallReviewCount ?? 0} reviews</Text>
                 <Text style={{ color: "#66756D", marginTop: 15 }}>Skills: {profile?.skillCategories?.join(", ") || "Not provided"}</Text>
@@ -2787,9 +2787,9 @@ export function ProviderJobScreen(p: Props) {
                 <View style={{ backgroundColor: "#FFFFFF", borderRadius: 22, borderWidth: 1, borderColor: "#DCE8E1", padding: 19, marginTop: 18 }}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
                     <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: "#DDEFE8", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#176B55", fontSize: 21, fontWeight: "900" }}>{(profile?.publicName || "SP").split(/\s+/).map((part) => part[0]).slice(0,2).join("").toUpperCase()}</Text></View>
-                    <View style={{ flex: 1, marginLeft: 13 }}><Text style={{ color: "#15251E", fontSize: 19, fontWeight: "900" }}>{profile?.publicName || "Skill Provider"}</Text><Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", marginTop: 5 }}>✓ Identity verified</Text></View>
+                    <View style={{ flex: 1, marginLeft: 13 }}><Text style={{ color: "#15251E", fontSize: 19, fontWeight: "900" }}>{profile?.publicName || "Service Provider"}</Text><Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", marginTop: 5 }}>✓ Identity verified</Text></View>
                   </View>
-                  <Text style={{ color: "#15251E", fontWeight: "800", marginTop: 16 }}>★ {rating?.overallIsRated ? rating.overall.toFixed(1) : "New Provider"} · {rating?.overallReviewCount ?? 0} reviews</Text>
+                  <Text style={{ color: "#15251E", fontWeight: "800", marginTop: 16 }}>★ {rating?.overallIsRated ? rating.overall.toFixed(1) : "New Service Provider"} · {rating?.overallReviewCount ?? 0} reviews</Text>
                   <View style={{ backgroundColor: "#F4F7F5", borderRadius: 14, padding: 14, marginTop: 15 }}><Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900" }}>PROVIDER MESSAGE</Text><Text style={{ color: "#24352D", fontSize: 14, lineHeight: 21, marginTop: 8 }}>{activeOffer.message || "I am available to assist with your request."}</Text></View>
                   {isDrivingOffer ? <View style={{ backgroundColor: "#F4F7F5", borderRadius: 13, padding: 13, marginTop: 12 }}>
                     <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900" }}>PICKUP</Text>
@@ -2814,9 +2814,9 @@ export function ProviderJobScreen(p: Props) {
                       <Text style={{ color: "#53645A", fontSize: 10, fontWeight: "900" }}>ASSESSMENT</Text>
                       <Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900", marginTop: 5 }}>Included · No call-out or assessment fee</Text>
                     </View>
-                    <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 10 }}>The Provider will assess the work, confirm the scope and submit estimated hours and the final price for your approval before work begins.</Text>
+                    <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 10 }}>The Service Provider will assess the work, confirm the scope and submit estimated hours and the final price for your approval before work begins.</Text>
                   </>}
-                  <Pressable onPress={() => setShowProviderProfile(true)} style={{ paddingVertical: 16, alignItems: "center" }}><Text style={{ color: "#176B55", fontWeight: "900" }}>View full Provider profile →</Text></Pressable>
+                  <Pressable onPress={() => setShowProviderProfile(true)} style={{ paddingVertical: 16, alignItems: "center" }}><Text style={{ color: "#176B55", fontWeight: "900" }}>View full Service Provider profile →</Text></Pressable>
                   <Text style={{ color: "#829087", fontSize: 10, textAlign: "center" }}>Identity verification confirms identity only.</Text>
                 </View>
                 <Pressable onPress={() => void declineProviderOffer(matchingRequest.id, activeOffer.id)} disabled={!!selectingOfferId || jobActionBusy} style={{ borderWidth: 1, borderColor: "#D7E0DA", borderRadius: 15, padding: 15, alignItems: "center", marginTop: 15, backgroundColor: "#FFFFFF" }}><Text style={{ color: "#53645A", fontWeight: "900" }}>Decline offer</Text></Pressable>
@@ -2834,8 +2834,8 @@ export function ProviderJobScreen(p: Props) {
           ) : (
           <>            <View style={{ alignItems: "center", marginTop: 35 }}>
               {timedOut ? <Text style={{ color: "#9A5B00", fontSize: 12, fontWeight: "900" }}>LIVE SEARCH TIME LIMIT REACHED</Text> : <ActivityIndicator size="large" color="#0066CC" />}
-              <Text style={{ color: "#0B2545", fontSize: 26, lineHeight: 32, fontWeight: "900", textAlign: "center", marginTop: 20 }}>{timedOut ? "Let's schedule your request." : "Finding the best Provider for you."}</Text>
-              <Text style={{ color: "#66756D", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 10 }}>{timedOut ? "The 30-minute live search has ended. Your request details are saved. Choose when you need the work done and AnySkill will restart Provider matching." : "This screen stays open while AnySkill matches your request. You can cancel at any time."}</Text>
+              <Text style={{ color: "#0B2545", fontSize: 26, lineHeight: 32, fontWeight: "900", textAlign: "center", marginTop: 20 }}>{timedOut ? "Let's schedule your request." : "Finding the best Service Provider for you."}</Text>
+              <Text style={{ color: "#66756D", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 10 }}>{timedOut ? "The 30-minute live search has ended. Your request details are saved. Choose when you need the work done and AnySkill will restart Service Provider matching." : "This screen stays open while AnySkill matches your request. You can cancel at any time."}</Text>
               {!timedOut ? <Text style={{ color: "#0066CC", fontSize: 16, fontWeight: "900", marginTop: 12 }}>Time remaining: {Math.floor(remainingMs / 60000)}:{String(Math.floor((remainingMs % 60000) / 1000)).padStart(2, "0")}</Text> : null}
             </View>
             <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E1E8E3", padding: 16, marginTop: 25 }}>
@@ -2843,12 +2843,12 @@ export function ProviderJobScreen(p: Props) {
               <Text style={{ color: "#0B2545", fontSize: 17, fontWeight: "900", marginTop: 7 }}>{matchingRequest.title}</Text>
               <Text style={{ color: "#0066CC", fontSize: 13, fontWeight: "800", marginTop: 5 }}>{displaySkillName(matchingRequest.skillCategory)}</Text>
               {matchingRequest.location ? <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }}>📍 {matchingRequest.location}</Text> : null}
-              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 8 }}>Matching attempt {matchingRequest.wave} · AnySkill contacts one Provider at a time</Text>
+              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 8 }}>Matching attempt {matchingRequest.wave} · AnySkill contacts one Service Provider at a time</Text>
             </View>
             {currentOffer ? <Pressable onPress={() => { setAutoOpenedOfferIds((ids) => ids.includes(currentOffer.id) ? ids : [...ids, currentOffer.id]); setActiveOfferId(currentOffer.id); setShowProviderProfile(false); }} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#C8DCD1", padding: 15, marginTop: 12 }}>
-              <Text style={{ color: "#15251E", fontWeight: "900", fontSize: 15 }}>{currentOffer.provider.providerProfile?.publicName || "Skill Provider"}</Text>
-              <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800", marginTop: 4 }}>✓ Identity verified · ★ {currentOffer.provider.providerProfile?.ratings?.overallIsRated ? currentOffer.provider.providerProfile.ratings.overall.toFixed(1) : "New Provider"}</Text>
-              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }} numberOfLines={2}>{currentOffer.message || "This Provider is available for your request."}</Text>
+              <Text style={{ color: "#15251E", fontWeight: "900", fontSize: 15 }}>{currentOffer.provider.providerProfile?.publicName || "Service Provider"}</Text>
+              <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800", marginTop: 4 }}>✓ Identity verified · ★ {currentOffer.provider.providerProfile?.ratings?.overallIsRated ? currentOffer.provider.providerProfile.ratings.overall.toFixed(1) : "New Service Provider"}</Text>
+              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }} numberOfLines={2}>{currentOffer.message || "This Service Provider is available for your request."}</Text>
               <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900", marginTop: 10 }}>Review current offer →</Text>
             </Pressable> : null}
             {timedOut ? <>
@@ -2856,7 +2856,7 @@ export function ProviderJobScreen(p: Props) {
               <TextInput value={scheduleDateTime} onChangeText={setScheduleDateTime} placeholder="YYYY-MM-DDTHH:mm (local time)" style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D6E0EA", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, marginTop: 8, color: "#0B2545" }} />
               <Text style={{ color: "#66756D", fontSize: 11, marginTop: 6 }}>Enter local date and time, for example 2026-11-18T09:00. Your existing request details will be reused.</Text>
               <Pressable onPress={() => void scheduleLiveRequest()} disabled={jobActionBusy} style={{ backgroundColor: "#0066CC", borderRadius: 13, padding: 15, alignItems: "center", marginTop: 14, opacity: jobActionBusy ? 0.5 : 1 }}>
-                <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Scheduling..." : "Schedule and find Providers"}</Text>
+                <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Scheduling..." : "Schedule and find Service Providers"}</Text>
               </Pressable>
             </> : null}
             <Pressable onPress={() => void cancelLiveRequest()} disabled={jobActionBusy} style={{ borderWidth: 1, borderColor: "#D14A4A", borderRadius: 13, padding: 14, alignItems: "center", marginTop: 14, opacity: jobActionBusy ? 0.5 : 1 }}>
@@ -2876,7 +2876,7 @@ export function ProviderJobScreen(p: Props) {
                   <Text style={{ color: "#176B55", fontSize: 15, lineHeight: 18, fontWeight: "900" }}>✓</Text>
                   <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.2 }}>OFFER SUBMITTED</Text>
                 </View>
-                <Text style={{ color: "#15251E", fontSize: 22, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 8, paddingHorizontal: 8 }}>Your offer has been sent to {providerOfferReview?.seekerName || "the Seeker"}.</Text>
+                <Text style={{ color: "#15251E", fontSize: 22, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 8, paddingHorizontal: 8 }}>Your offer has been sent to {providerOfferReview?.seekerName || "the Customer"}.</Text>
               </View>
 
               <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 2 }}>
@@ -2928,13 +2928,13 @@ export function ProviderJobScreen(p: Props) {
                       </Text>
                       <Text style={{ color: "#15251E", fontSize: 12, lineHeight: 18, fontWeight: "700", marginTop: 5 }}>
                         {providerOfferResolution === "SELECTED"
-                          ? `${providerOfferReview?.seekerName || "The Seeker"} accepted your offer.`
+                          ? `${providerOfferReview?.seekerName || "The Customer"} accepted your offer.`
                           : providerOfferResolution === "CANCELLED"
-                            ? `${providerOfferReview?.seekerName || "The Seeker"} cancelled the request.`
-                            : `${providerOfferReview?.seekerName || "The Seeker"} declined your offer.`}
+                            ? `${providerOfferReview?.seekerName || "The Customer"} cancelled the request.`
+                            : `${providerOfferReview?.seekerName || "The Customer"} declined your offer.`}
                       </Text>
                       <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>
-                        {providerOfferResolution === "SELECTED" ? "Opening your service workspace..." : "Returning to Provider Home..."}
+                        {providerOfferResolution === "SELECTED" ? "Opening your service workspace..." : "Returning to Service Provider Home..."}
                       </Text>
                     </View>
                   </View>
@@ -2946,8 +2946,8 @@ export function ProviderJobScreen(p: Props) {
                                       </View>
                                     </View>
                                     <View style={{ flex: 1 }}>
-                                      <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Seeker decision</Text>
-                                      <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>The Seeker can accept or decline your offer.</Text>
+                                      <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Customer decision</Text>
+                                      <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>The Customer can accept or decline your offer.</Text>
                                       <View style={{ flexDirection: "row", alignItems: "center", marginTop: 7 }}>
                                         <Text style={{ color: "#A85C00", fontSize: 10, fontWeight: "700" }}>Waiting for a response</Text>
                                         <Text accessibilityLabel={`Waiting for a response, ${pendingDotCount} of 3 dots`} style={{ color: "#D97706", fontSize: 13, fontWeight: "900", letterSpacing: 1.5, marginLeft: 3 }}>{ ".".repeat(pendingDotCount) }</Text>
@@ -2960,7 +2960,7 @@ export function ProviderJobScreen(p: Props) {
               {!providerOfferResolution ? (
               <Pressable onPress={() => Alert.alert(
                 "Withdraw this offer?",
-                "The Seeker will no longer be able to accept this offer.",
+                "The Customer will no longer be able to accept this offer.",
                 [
                   { text: "Keep offer", style: "cancel" },
                   { text: "Withdraw offer", style: "destructive", onPress: () => void withdrawProviderOffer() },
@@ -2978,7 +2978,7 @@ export function ProviderJobScreen(p: Props) {
       {(() => {
         const job = myJobs.find((item) => item.request.id === activeProviderJobId);
         if (!job) return <View style={{ flex: 1, justifyContent: "center", backgroundColor: "#F5F7F5", padding: 24 }}><ContentLoader variant="page" rows={4} /></View>;
-        const seekerName = [job.seeker?.firstName, job.seeker?.lastName].filter(Boolean).join(" ") || "Skill Seeker";
+        const seekerName = [job.seeker?.firstName, job.seeker?.lastName].filter(Boolean).join(" ") || "Customer";
         const isDrivingJob = job.request.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving";
         const journeyLatitude = isDrivingJob ? job.request.pickupLatitude : job.request.latitude;
         const journeyLongitude = isDrivingJob ? job.request.pickupLongitude : job.request.longitude;
@@ -2989,7 +2989,7 @@ export function ProviderJobScreen(p: Props) {
           <View style={{ marginBottom: 4 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.25 }}>SERVICE WORKSPACE</Text>
             <Text style={{ color: "#15251E", fontSize: 26, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7, marginTop: 5 }}>{job.status === "ASSESSMENT_PENDING" ? job.assessmentRequired === false ? "Ready to start service" : job.assessmentCompletedAt ? "Assessment complete · estimate pending" : "Assessment required" : job.status === "ESTIMATE_SUBMITTED" ? "Estimate awaiting review" : job.status === "ESTIMATE_REJECTED" ? "Estimate revision required" : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Trip fare confirmed · ready for pickup" : "Ready to start work" : job.status === "IN_PROGRESS" ? isDrivingJob ? "Trip in progress" : "Service in progress" : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination reached · awaiting confirmation" : "Completion awaiting review" : job.status === "COMPLETED" ? "Service completed" : job.status === "CANCELLED" ? "Service cancelled" : "Selected service"}</Text>
-            <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>{job.status === "IN_PROGRESS" ? isDrivingJob ? "Drive to the destination. Confirm arrival when you reach it." : "Submit the completed work for review." : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination arrival reported. Waiting for the Seeker to confirm the trip." : "Awaiting Seeker review." : job.status === "COMPLETED" ? "Service completed." : job.status === "ESTIMATE_SUBMITTED" ? "Awaiting Seeker approval." : job.status === "ESTIMATE_REJECTED" ? "Revise and resubmit the estimate." : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Travel to the pickup address. The Seeker will confirm your arrival before the trip begins." : "Start the approved work." : job.request.deliveryMode === "REMOTE" ? job.seekerArrivalConfirmedAt ? "Readiness confirmed." : "Confirm your readiness." : job.seekerArrivalConfirmedAt ? "Arrival confirmed." : job.providerArrivedAt ? "Waiting for the Seeker to confirm arrival." : "Travel to the Seeker."}</Text>
+            <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>{job.status === "IN_PROGRESS" ? isDrivingJob ? "Drive to the destination. Confirm arrival when you reach it." : "Submit the completed work for review." : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination arrival reported. Waiting for the Customer to confirm the trip." : "Awaiting Customer review." : job.status === "COMPLETED" ? "Service completed." : job.status === "ESTIMATE_SUBMITTED" ? "Awaiting Customer approval." : job.status === "ESTIMATE_REJECTED" ? "Revise and resubmit the estimate." : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Travel to the pickup address. The Customer will confirm your arrival before the trip begins." : "Start the approved work." : job.request.deliveryMode === "REMOTE" ? job.seekerArrivalConfirmedAt ? "Readiness confirmed." : "Confirm your readiness." : job.seekerArrivalConfirmedAt ? "Arrival confirmed." : job.providerArrivedAt ? "Waiting for the Customer to confirm arrival." : "Travel to the Customer."}</Text>
           </View>
           <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 14 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -3070,9 +3070,9 @@ export function ProviderJobScreen(p: Props) {
                   <Text style={{ color: "#68786E", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>ASSESSMENT FINDINGS & WORK REQUIRED</Text>
                   <Text style={{ color: "#26372E", fontSize: 13, lineHeight: 20, marginTop: 8 }}>{job.estimateNotes?.trim() || "No assessment findings were provided."}</Text>
                 </View>
-                <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 14 }}>The estimate has been sent to the Seeker. Wait for approval before starting the main work.</Text>
+                <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 14 }}>The estimate has been sent to the Customer. Wait for approval before starting the main work.</Text>
               </> : null}
-              {job.estimateDecisionNote ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>Seeker feedback: {job.estimateDecisionNote}</Text> : null}
+              {job.estimateDecisionNote ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>Customer feedback: {job.estimateDecisionNote}</Text> : null}
             </View> : null}
             {job.request.instructions ? <Text style={{ color: "#53645A", fontSize: 12, lineHeight: 18, marginTop: 9 }}>Instructions: {job.request.instructions}</Text> : null}
             {isDrivingJob ? <View style={{ borderTopWidth: 1, borderTopColor: "#E8EEE9", marginTop: 13, paddingTop: 12 }}>
@@ -3135,7 +3135,7 @@ export function ProviderJobScreen(p: Props) {
               {error ? <Text accessibilityRole="alert" style={{ color: "#B42318", backgroundColor: "#FEF3F2", borderRadius: 10, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 10 }}>{error}</Text> : null}
               {notice ? <Text style={{ color: "#176B55", backgroundColor: "#EAF4EE", borderRadius: 10, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 10 }}>{notice}</Text> : null}
             </> : null}
-            {job.status === "COMPLETION_PENDING" ? <View style={{ backgroundColor: "#FFF8E8", borderRadius: 14, padding: 13, marginTop: 14 }}><Text style={{ color: "#8A5A12", fontWeight: "900" }}>{isDrivingJob ? "Destination arrival reported · Awaiting Seeker confirmation" : "Completion submitted · Awaiting Seeker approval"}</Text></View> : null}
+            {job.status === "COMPLETION_PENDING" ? <View style={{ backgroundColor: "#FFF8E8", borderRadius: 14, padding: 13, marginTop: 14 }}><Text style={{ color: "#8A5A12", fontWeight: "900" }}>{isDrivingJob ? "Destination arrival reported · Awaiting Customer confirmation" : "Completion submitted · Awaiting Customer approval"}</Text></View> : null}
           </View>
           <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 12 }}>
             <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>YOUR SEEKER</Text>
@@ -3153,7 +3153,7 @@ export function ProviderJobScreen(p: Props) {
             {job.seekerReview || ratedSeekerRequestIdsRef.current.has(job.request.id) ? <Text style={{ color: "#176B55", fontSize: 13, fontWeight: "900" }}>Your rating has been submitted.</Text> : seekerRatingDraft?.requestId === job.request.id ? <>
               <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>RATE YOUR SEEKER</Text>
               <Text style={{ color: "#172820", fontSize: 20, fontWeight: "900", marginTop: 8 }}>How was your experience?</Text>
-              <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>{[1,2,3,4,5].map((value) => <Pressable key={`seeker-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Skill Seeker ${value} out of 5`} onPress={() => setSeekerRatingDraft((current) => current ? { ...current, rating: value } : current)}><Text style={{ fontSize: 30, color: value <= seekerRatingDraft.rating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
+              <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>{[1,2,3,4,5].map((value) => <Pressable key={`seeker-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Customer ${value} out of 5`} onPress={() => setSeekerRatingDraft((current) => current ? { ...current, rating: value } : current)}><Text style={{ fontSize: 30, color: value <= seekerRatingDraft.rating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
               <TextInput value={seekerRatingDraft.comment} onChangeText={(value) => setSeekerRatingDraft((current) => current ? { ...current, comment: value } : current)} placeholder="Share a comment (optional)" multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 14, color: "#172820" }} />
               <Pressable accessibilityRole="button" onPress={() => void submitSeekerRating(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 12, opacity: jobActionBusy ? 0.5 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting rating..." : "Submit rating"}</Text></Pressable>
             </> : null}
@@ -3197,7 +3197,7 @@ export function ProviderJobScreen(p: Props) {
                 <Pressable onPress={() => void openProviderNavigation(job.request.id, journeyLatitude!, journeyLongitude!)} disabled={jobActionBusy} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#176B55", borderRadius: 15, minHeight: 52, alignItems: "center", justifyContent: "center", opacity: jobActionBusy ? 0.55 : 1, flexDirection: "row", gap: 7 }}><Text style={{ color: "#176B55", fontSize: 16 }}>↗</Text><Text style={{ color: "#176B55", fontWeight: "900", fontSize: 13 }}>Navigate</Text></Pressable>
                 <Pressable onPress={() => void markProviderArrived(job.request.id)} disabled={jobActionBusy} style={{ flex: 1, backgroundColor: "#176B55", borderRadius: 15, minHeight: 52, alignItems: "center", justifyContent: "center", opacity: jobActionBusy ? 0.55 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 13 }}>{jobActionBusy ? "Updating…" : "I've Arrived"}</Text></Pressable>
               </View> : null}
-              {job.providerArrivedAt && !job.seekerArrivalConfirmedAt ? <View style={{ backgroundColor: "#FFF6E4", borderRadius: 14, padding: 13, marginTop: 13 }}><Text style={{ color: "#78551A", fontSize: 12, fontWeight: "900" }}>{job.request.deliveryMode === "REMOTE" ? "Waiting for Seeker confirmation" : "Arrival reported · Awaiting confirmation"}</Text></View> : null}
+              {job.providerArrivedAt && !job.seekerArrivalConfirmedAt ? <View style={{ backgroundColor: "#FFF6E4", borderRadius: 14, padding: 13, marginTop: 13 }}><Text style={{ color: "#78551A", fontSize: 12, fontWeight: "900" }}>{job.request.deliveryMode === "REMOTE" ? "Waiting for Customer confirmation" : "Arrival reported · Awaiting confirmation"}</Text></View> : null}
               {job.providerArrivedAt && job.seekerArrivalConfirmedAt && job.status === "ASSESSMENT_PENDING" && job.assessmentRequired === false ? <Pressable accessibilityRole="button" accessibilityLabel="Start work" onPress={() => void startWork(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 15, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 13, opacity: jobActionBusy ? 0.55 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Starting work..." : "Start work · one-hour limit"}</Text></Pressable> : null}
               {error ? <Text accessibilityRole="alert" style={{ color: "#B42318", backgroundColor: "#FEF3F2", borderRadius: 11, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 11 }}>{error}</Text> : null}
               {notice ? <Text style={{ color: "#176B55", backgroundColor: "#EAF4EE", borderRadius: 11, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 11 }}>{notice}</Text> : null}
@@ -3213,7 +3213,7 @@ export function ProviderJobScreen(p: Props) {
             <Pressable onPress={() => destinationReady ? void openProviderNavigation(job.request.id, job.request.latitude!, job.request.longitude!) : setError("The destination address is unavailable.")} disabled={jobActionBusy || !destinationReady} style={{ backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#176B55", borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 12, opacity: jobActionBusy || !destinationReady ? 0.5 : 1 }}>
               <Text style={{ color: "#176B55", fontWeight: "900" }}>Navigate to Destination</Text>
             </Pressable>
-            <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>{providerRouteLoading ? "Updating destination route…" : providerRoute?.requestId === job.request.id ? "Follow the route to the Seeker's destination." : "Use navigation to reach the destination."}</Text>
+            <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>{providerRouteLoading ? "Updating destination route…" : providerRoute?.requestId === job.request.id ? "Follow the route to the Customer's destination." : "Use navigation to reach the destination."}</Text>
           </View> : null}
 
           </ScrollView>
@@ -3290,10 +3290,10 @@ export function ProviderJobScreen(p: Props) {
               <Text style={{ color: journeyScreen?.isCancelled ? "#FFD6D2" : "#D9F2E3", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>{journeyScreen?.isCancelled ? "SERVICE CANCELLED" : journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? journeyScreen.engagementStatus === "COMPLETED" ? "TRIP COMPLETED" : journeyScreen.engagementStatus === "IN_PROGRESS" ? "TRIP IN PROGRESS" : journeyScreen.seekerArrivalConfirmedAt ? "PICKUP CONFIRMED" : journeyScreen.providerArrivedAt ? "DRIVER AT PICKUP" : journeyScreen.providerEnRouteAt ? "DRIVER ON THE WAY" : "TRIP CONFIRMED" : journeyScreen?.engagementStatus === "IN_PROGRESS" ? "SERVICE IN PROGRESS" : journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? "AWAITING YOUR REVIEW" : journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? "ACTION REQUIRED" : journeyScreen?.engagementStatus === "ASSESSMENT_PENDING" && journeyScreen?.assessmentCompletedAt ? "ESTIMATE PENDING" : journeyScreen?.engagementStatus === "ESTIMATE_APPROVED" ? "ESTIMATE APPROVED" : journeyScreen?.assessmentRequired === false && journeyScreen?.providerArrivedAt ? journeyScreen.seekerArrivalConfirmedAt ? "PROVIDER READY" : "READINESS AWAITING CONFIRMATION" : journeyScreen?.assessmentCompletedAt ? "ASSESSMENT COMPLETE" : journeyScreen?.assessmentStartedAt ? "ASSESSMENT UNDERWAY" : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "PROVIDER READY" : "PROVIDER ARRIVED" : journeyScreen?.providerEnRouteAt ? "PROVIDER ON THE WAY" : "PROVIDER SELECTED"}</Text>
             </View>
             <Text style={{ color: "#FFFFFF", fontSize: 29, lineHeight: 35, fontWeight: "900", letterSpacing: -0.8, marginTop: 19 }}>
-              {journeyScreen?.isCancelled ? "This service was cancelled" : journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? journeyScreen.engagementStatus === "COMPLETED" ? "Your trip is complete" : journeyScreen.engagementStatus === "COMPLETION_PENDING" ? "Your Driver has arrived at the destination" : journeyScreen.engagementStatus === "IN_PROGRESS" ? "Your trip is underway" : journeyScreen.providerArrivedAt ? "Your Driver has arrived at pickup" : journeyScreen.providerEnRouteAt ? "Your Driver is on the way" : "Your trip is confirmed" : journeyScreen?.engagementStatus === "IN_PROGRESS" ? "Your service is underway" : journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? "Review the completed work" : journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? "Your estimate is ready" : journeyScreen?.engagementStatus === "ASSESSMENT_PENDING" && journeyScreen?.assessmentCompletedAt ? "Assessment complete · estimate pending" : journeyScreen?.engagementStatus === "ESTIMATE_REJECTED" ? "Estimate needs attention" : journeyScreen?.engagementStatus === "ESTIMATE_APPROVED" ? "You're ready to go" : journeyScreen?.assessmentRequired === false && journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready" : "Your Provider has arrived" : journeyScreen?.assessmentCompletedAt ? "Assessment completed" : journeyScreen?.assessmentStartedAt ? "Your assessment is underway" : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready" : "Your Provider has arrived" : journeyScreen?.providerEnRouteAt ? "Your Provider is on the way" : "Waiting for service provider"}
+              {journeyScreen?.isCancelled ? "This service was cancelled" : journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? journeyScreen.engagementStatus === "COMPLETED" ? "Your trip is complete" : journeyScreen.engagementStatus === "COMPLETION_PENDING" ? "Your Driver has arrived at the destination" : journeyScreen.engagementStatus === "IN_PROGRESS" ? "Your trip is underway" : journeyScreen.providerArrivedAt ? "Your Driver has arrived at pickup" : journeyScreen.providerEnRouteAt ? "Your Driver is on the way" : "Your trip is confirmed" : journeyScreen?.engagementStatus === "IN_PROGRESS" ? "Your service is underway" : journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? "Review the completed work" : journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? "Your estimate is ready" : journeyScreen?.engagementStatus === "ASSESSMENT_PENDING" && journeyScreen?.assessmentCompletedAt ? "Assessment complete · estimate pending" : journeyScreen?.engagementStatus === "ESTIMATE_REJECTED" ? "Estimate needs attention" : journeyScreen?.engagementStatus === "ESTIMATE_APPROVED" ? "You're ready to go" : journeyScreen?.assessmentRequired === false && journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Service Provider is ready" : "Your Service Provider has arrived" : journeyScreen?.assessmentCompletedAt ? "Assessment completed" : journeyScreen?.assessmentStartedAt ? "Your assessment is underway" : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Service Provider is ready" : "Your Service Provider has arrived" : journeyScreen?.providerEnRouteAt ? "Your Service Provider is on the way" : "Waiting for service provider"}
             </Text>
             <Text style={{ color: "#D5E7DC", fontSize: 13, lineHeight: 21, marginTop: 9 }}>
-              {journeyScreen?.isCancelled ? "This request was cancelled. Service progress is no longer active." : journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? journeyScreen.engagementStatus === "COMPLETED" ? "You confirmed the destination arrival. Your trip is complete." : journeyScreen.engagementStatus === "COMPLETION_PENDING" ? "Your Driver has reached the destination. Confirm trip completion below." : journeyScreen.engagementStatus === "IN_PROGRESS" ? "Your Driver has started the trip and is travelling to your destination." : journeyScreen.seekerArrivalConfirmedAt ? "You confirmed the pickup. Your Driver can start the trip." : journeyScreen.providerArrivedAt ? "Your Driver is at the pickup address. Confirm the pickup to begin." : journeyScreen.providerEnRouteAt ? "Your Driver is travelling to the pickup address." : `Your trip fare is confirmed at R ${Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}. Your Driver will travel to the pickup address.` : journeyScreen?.engagementStatus === "IN_PROGRESS" ? "The Provider has started the agreed work." : journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? "Your Provider has submitted the service for review. Check the notes and evidence below." : journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? "Review the assessment and final price below. The Provider can only begin the main work after you approve it." : journeyScreen?.engagementStatus === "ESTIMATE_REJECTED" ? "The Provider needs to review your feedback and submit a revised estimate." : journeyScreen?.engagementStatus === "ESTIMATE_APPROVED" ? "The final estimate is approved. The Provider can now begin the agreed work." : journeyScreen?.assessmentRequired === false ? (journeyScreen?.providerArrivedAt ? journeyScreen.seekerArrivalConfirmedAt ? "You confirmed the Provider is ready. They can now start the agreed service, which is capped at one billable hour." : journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready for the remote service. Confirm readiness before work begins." : "Your Provider has arrived. Confirm arrival before work begins." : "This service does not require an assessment. Confirm the Provider's arrival or remote readiness before the one-hour service starts.") : journeyScreen?.assessmentCompletedAt ? "Your Provider has completed the assessment. They still need to submit the assessed hours and final price together. You will be asked to approve the estimate before main work begins." : journeyScreen?.assessmentStartedAt ? "Your Provider is assessing the work. The final estimate will appear here when it is submitted." : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready for the remote service. Confirm readiness before the assessment starts." : "Your Provider is at the service location and can begin the assessment." : journeyScreen?.providerEnRouteAt ? "Your Provider is travelling to you. We'll keep this screen updated as the service progresses." : journeyScreen?.deliveryMode === "REMOTE" ? "Waiting for your Provider to confirm they are ready for the remote service." : "The assessment has not started yet. We'll let you know when your Provider is on the way."}
+              {journeyScreen?.isCancelled ? "This request was cancelled. Service progress is no longer active." : journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? journeyScreen.engagementStatus === "COMPLETED" ? "You confirmed the destination arrival. Your trip is complete." : journeyScreen.engagementStatus === "COMPLETION_PENDING" ? "Your Driver has reached the destination. Confirm trip completion below." : journeyScreen.engagementStatus === "IN_PROGRESS" ? "Your Driver has started the trip and is travelling to your destination." : journeyScreen.seekerArrivalConfirmedAt ? "You confirmed the pickup. Your Driver can start the trip." : journeyScreen.providerArrivedAt ? "Your Driver is at the pickup address. Confirm the pickup to begin." : journeyScreen.providerEnRouteAt ? "Your Driver is travelling to the pickup address." : `Your trip fare is confirmed at R ${Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}. Your Driver will travel to the pickup address.` : journeyScreen?.engagementStatus === "IN_PROGRESS" ? "The Service Provider has started the agreed work." : journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? "Your Service Provider has submitted the service for review. Check the notes and evidence below." : journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? "Review the assessment and final price below. The Service Provider can only begin the main work after you approve it." : journeyScreen?.engagementStatus === "ESTIMATE_REJECTED" ? "The Service Provider needs to review your feedback and submit a revised estimate." : journeyScreen?.engagementStatus === "ESTIMATE_APPROVED" ? "The final estimate is approved. The Service Provider can now begin the agreed work." : journeyScreen?.assessmentRequired === false ? (journeyScreen?.providerArrivedAt ? journeyScreen.seekerArrivalConfirmedAt ? "You confirmed the Service Provider is ready. They can now start the agreed service, which is capped at one billable hour." : journeyScreen.deliveryMode === "REMOTE" ? "Your Service Provider is ready for the remote service. Confirm readiness before work begins." : "Your Service Provider has arrived. Confirm arrival before work begins." : "This service does not require an assessment. Confirm the Service Provider's arrival or remote readiness before the one-hour service starts.") : journeyScreen?.assessmentCompletedAt ? "Your Service Provider has completed the assessment. They still need to submit the assessed hours and final price together. You will be asked to approve the estimate before main work begins." : journeyScreen?.assessmentStartedAt ? "Your Service Provider is assessing the work. The final estimate will appear here when it is submitted." : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Service Provider is ready for the remote service. Confirm readiness before the assessment starts." : "Your Service Provider is at the service location and can begin the assessment." : journeyScreen?.providerEnRouteAt ? "Your Service Provider is travelling to you. We'll keep this screen updated as the service progresses." : journeyScreen?.deliveryMode === "REMOTE" ? "Waiting for your Service Provider to confirm they are ready for the remote service." : "The assessment has not started yet. We'll let you know when your Service Provider is on the way."}
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 22, paddingTop: 16, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.18)" }}>
               <Text style={{ color: "#BFE3CC", fontSize: 11, fontWeight: "800" }}>ANY SKILL SERVICE</Text>
@@ -3324,8 +3324,8 @@ export function ProviderJobScreen(p: Props) {
                 <Text style={{ color: "#176B55", fontSize: 21, fontWeight: "900" }}>{(journeyScreen?.providerName ?? "P").trim().split(/\s+/).slice(0,2).map((part) => part[0]?.toUpperCase()).join("")}</Text>
               </View>
               <View style={{ flex: 1, marginLeft: 13 }}>
-                <Text style={{ color: "#172820", fontSize: 18, fontWeight: "900" }}>{journeyScreen?.providerName ?? "Your selected Provider"}</Text>
-                <Text style={{ color: "#66756D", fontSize: 12, marginTop: 4 }}>{journeyScreen?.assessmentRequired !== false && journeyScreen?.skillCategory && journeyScreen.skillCategory.trim().toLocaleLowerCase("en-ZA") !== "driving" ? skillDisplayNameForSeeker(journeyScreen.skillCategory) : journeyScreen?.providerSkills?.join(" · ") || "Your selected skill Provider"}</Text>
+                <Text style={{ color: "#172820", fontSize: 18, fontWeight: "900" }}>{journeyScreen?.providerName ?? "Your selected Service Provider"}</Text>
+                <Text style={{ color: "#66756D", fontSize: 12, marginTop: 4 }}>{journeyScreen?.assessmentRequired !== false && journeyScreen?.skillCategory && journeyScreen.skillCategory.trim().toLocaleLowerCase("en-ZA") !== "driving" ? skillDisplayNameForSeeker(journeyScreen.skillCategory) : journeyScreen?.providerSkills?.join(" · ") || "Your selected skill Service Provider"}</Text>
                 <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", marginTop: 7 }}>✓ SELECTED BY YOU</Text>
               </View>
             </View>
@@ -3339,7 +3339,7 @@ export function ProviderJobScreen(p: Props) {
               </View>
             </View> : journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? <Text style={{ color: "#8A5A12", fontSize: 11, marginTop: 12 }}>Vehicle details are not available on the selected Driver profile.</Text> : null}
             <Pressable onPress={() => setContactDrawerOpen(true)} style={{ backgroundColor: "#EDF5F0", borderRadius: 13, minHeight: 47, alignItems: "center", justifyContent: "center", marginTop: 16 }}>
-              <Text style={{ color: "#176B55", fontWeight: "900", fontSize: 13 }}>Message your Provider</Text>
+              <Text style={{ color: "#176B55", fontWeight: "900", fontSize: 13 }}>Message your Service Provider</Text>
             </Pressable>
           </View> : null}
 
@@ -3366,15 +3366,15 @@ export function ProviderJobScreen(p: Props) {
                 { title: "Driver arrives at destination", detail: journeyScreen?.workEndedAt ? "Your Driver has reported arrival at the destination." : "Waiting for your Driver to reach the destination.", done: !!journeyScreen?.workEndedAt },
                 { title: "You confirm trip completion", detail: workCompleted ? "You confirmed the trip. Completion and payment processing have started." : status === "COMPLETION_PENDING" ? "Confirm that you have reached your destination." : "This step follows destination arrival.", done: workCompleted },
               ] : noAssessment ? [
-                { title: "Provider selected · hourly rate agreed", detail: journeyScreen?.hourlyRate == null ? "You selected the Provider." : `You accepted R ${journeyScreen.hourlyRate.toFixed(2)} per hour. This service is capped at one billable hour.`, done: true },
-                { title: journeyScreen?.deliveryMode === "REMOTE" ? "Provider readiness confirmed" : "Provider arrival confirmed", detail: journeyScreen?.seekerArrivalConfirmedAt ? "You confirmed the Provider is ready. The service can now start." : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Confirm that your Provider is ready for the remote service." : "Confirm that your Provider has arrived." : journeyScreen?.deliveryMode === "REMOTE" ? "Waiting for your Provider to confirm remote readiness." : journeyScreen?.providerEnRouteAt ? "Your Provider is travelling to the service location." : "Waiting for your Provider to get ready.", done: !!journeyScreen?.seekerArrivalConfirmedAt },
-                { title: "One-hour service", detail: status === "IN_PROGRESS" ? "Service is in progress." : status === "COMPLETION_PENDING" ? "Service submitted for your review." : workCompleted ? "Service completed." : "The Provider can start after you confirm readiness/arrival. Billing is capped at one hour.", done: workCompleted },
+                { title: "Service Provider selected · hourly rate agreed", detail: journeyScreen?.hourlyRate == null ? "You selected the Service Provider." : `You accepted R ${journeyScreen.hourlyRate.toFixed(2)} per hour. This service is capped at one billable hour.`, done: true },
+                { title: journeyScreen?.deliveryMode === "REMOTE" ? "Service Provider readiness confirmed" : "Service Provider arrival confirmed", detail: journeyScreen?.seekerArrivalConfirmedAt ? "You confirmed the Service Provider is ready. The service can now start." : journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Confirm that your Service Provider is ready for the remote service." : "Confirm that your Service Provider has arrived." : journeyScreen?.deliveryMode === "REMOTE" ? "Waiting for your Service Provider to confirm remote readiness." : journeyScreen?.providerEnRouteAt ? "Your Service Provider is travelling to the service location." : "Waiting for your Service Provider to get ready.", done: !!journeyScreen?.seekerArrivalConfirmedAt },
+                { title: "One-hour service", detail: status === "IN_PROGRESS" ? "Service is in progress." : status === "COMPLETION_PENDING" ? "Service submitted for your review." : workCompleted ? "Service completed." : "The Service Provider can start after you confirm readiness/arrival. Billing is capped at one hour.", done: workCompleted },
               ] : [
-                { title: "Provider selected", detail: journeyScreen?.hourlyRate == null ? "You selected the Provider. The final price will be confirmed after assessment." : `You accepted R ${journeyScreen.hourlyRate.toFixed(2)} per hour. This rate is used to calculate the assessment estimate; the final total still needs your approval.`, done: true },
-                { title: "Provider travelling", detail: journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Provider is ready for the remote service." : "Your Provider has arrived at the service location." : journeyScreen?.providerEnRouteAt ? "Your Provider is on the way." : "Waiting for your Provider to start travelling. We’ll notify you when they’re on the way.", done: !!journeyScreen?.providerArrivedAt },
-                { title: "Assessment", detail: journeyScreen?.assessmentCompletedAt ? "Assessment completed." : journeyScreen?.assessmentStartedAt ? "Your Provider is assessing the work." : journeyScreen?.providerArrivedAt ? journeyScreen.seekerArrivalConfirmedAt ? "You confirmed arrival/readiness. Assessment can begin." : "Confirm your Provider’s arrival or remote readiness before assessment begins." : "Starts after your Provider arrives or confirms remote readiness.", done: !!journeyScreen?.assessmentCompletedAt },
-                { title: "Assessed hours & final price", detail: status === "ESTIMATE_SUBMITTED" ? "Review the assessed hours and final total. Approve it before main work begins." : status === "ESTIMATE_REJECTED" ? "Your Provider is revising the hours and total for your approval." : estimateApproved ? "You approved the assessed hours and final price." : "Your Provider submits the assessed hours and final total together. You approve the total before main work begins.", done: estimateApproved },
-                { title: "Main work", detail: status === "IN_PROGRESS" ? "Your Provider is carrying out the work." : status === "COMPLETION_PENDING" ? "Your Provider submitted the work for your review." : workCompleted ? "Work completed." : "Begins only after you approve the final price.", done: workCompleted },
+                { title: "Service Provider selected", detail: journeyScreen?.hourlyRate == null ? "You selected the Service Provider. The final price will be confirmed after assessment." : `You accepted R ${journeyScreen.hourlyRate.toFixed(2)} per hour. This rate is used to calculate the assessment estimate; the final total still needs your approval.`, done: true },
+                { title: "Service Provider travelling", detail: journeyScreen?.providerArrivedAt ? journeyScreen.deliveryMode === "REMOTE" ? "Your Service Provider is ready for the remote service." : "Your Service Provider has arrived at the service location." : journeyScreen?.providerEnRouteAt ? "Your Service Provider is on the way." : "Waiting for your Service Provider to start travelling. We’ll notify you when they’re on the way.", done: !!journeyScreen?.providerArrivedAt },
+                { title: "Assessment", detail: journeyScreen?.assessmentCompletedAt ? "Assessment completed." : journeyScreen?.assessmentStartedAt ? "Your Service Provider is assessing the work." : journeyScreen?.providerArrivedAt ? journeyScreen.seekerArrivalConfirmedAt ? "You confirmed arrival/readiness. Assessment can begin." : "Confirm your Service Provider’s arrival or remote readiness before assessment begins." : "Starts after your Service Provider arrives or confirms remote readiness.", done: !!journeyScreen?.assessmentCompletedAt },
+                { title: "Assessed hours & final price", detail: status === "ESTIMATE_SUBMITTED" ? "Review the assessed hours and final total. Approve it before main work begins." : status === "ESTIMATE_REJECTED" ? "Your Service Provider is revising the hours and total for your approval." : estimateApproved ? "You approved the assessed hours and final price." : "Your Service Provider submits the assessed hours and final total together. You approve the total before main work begins.", done: estimateApproved },
+                { title: "Main work", detail: status === "IN_PROGRESS" ? "Your Service Provider is carrying out the work." : status === "COMPLETION_PENDING" ? "Your Service Provider submitted the work for your review." : workCompleted ? "Work completed." : "Begins only after you approve the final price.", done: workCompleted },
               ];
               return steps.map((step, index) => {
                 const active = index === activeIndex && !step.done;
@@ -3404,7 +3404,7 @@ export function ProviderJobScreen(p: Props) {
           </View> : null}
 
           {journeyScreen?.engagementStatus !== "COMPLETED" && journeyScreen?.providerArrivedAt && !journeyScreen.seekerArrivalConfirmedAt ? <View style={{ backgroundColor: "#EAF4EE", borderRadius: 16, padding: 15, marginTop: 14 }}>
-            <Primary label={jobActionBusy ? "Confirming..." : journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? "Confirm Driver at Pickup" : journeyScreen.deliveryMode === "REMOTE" ? "Confirm Provider is Ready" : "Confirm Provider Arrival"} onPress={() => void confirmProviderArrival(journeyScreen.requestId)} disabled={jobActionBusy} />
+            <Primary label={jobActionBusy ? "Confirming..." : journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? "Confirm Driver at Pickup" : journeyScreen.deliveryMode === "REMOTE" ? "Confirm Service Provider is Ready" : "Confirm Service Provider Arrival"} onPress={() => void confirmProviderArrival(journeyScreen.requestId)} disabled={jobActionBusy} />
           </View> : null}
 
           {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? <View style={{ backgroundColor: "#F1F8F3", borderRadius: 20, borderWidth: 1, borderColor: "#B9DCC8", padding: 17, marginTop: 14 }}>
@@ -3415,15 +3415,15 @@ export function ProviderJobScreen(p: Props) {
             <Text style={{ color: "#40584B", fontSize: 12, lineHeight: 19 }}>Estimated labour: {journeyScreen.estimatedHours == null ? "—" : journeyScreen.estimatedHours.toFixed(2) + " hours"} × agreed hourly rate R {Number(journeyScreen.hourlyRate ?? 0).toFixed(2)} = R {Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}</Text>
             <Text style={{ color: "#40584B", fontSize: 12, lineHeight: 19, marginTop: 3 }}>No call-out or assessment fee applies.</Text>
             {journeyScreen.estimateNotes ? <Text style={{ color: "#26372E", fontSize: 12, lineHeight: 19, marginTop: 12 }}>{journeyScreen.estimateNotes}</Text> : null}
-            <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 12 }}>You accepted the Provider's rate when selecting the offer. This is a separate decision: approving confirms the assessed hours, scope and final total. Main work remains locked until you approve.</Text>
+            <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 12 }}>You accepted the Service Provider's rate when selecting the offer. This is a separate decision: approving confirms the assessed hours, scope and final total. Main work remains locked until you approve.</Text>
             <Primary label={jobActionBusy ? "Processing approval..." : "Approve final price"} onPress={() => void decideEstimate(journeyScreen.requestId, true)} disabled={jobActionBusy} />
           </View> : null}
 
           {completedRequestAwaitingRating && journeyScreen && ratingDraft?.requestId === journeyScreen.requestId ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 18, padding: 17, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>RATE YOUR PROVIDER</Text>
-            <Text style={{ color: "#172820", fontSize: 21, fontWeight: "900", marginTop: 8 }}>Rate the service Provider</Text>
+            <Text style={{ color: "#172820", fontSize: 21, fontWeight: "900", marginTop: 8 }}>Rate the service Service Provider</Text>
             <Text style={{ color: "#66756D", fontSize: 12, marginTop: 5 }}>{journeyScreen.providerName}</Text>
-            <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>{[1,2,3,4,5].map((value) => <Pressable key={`provider-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Provider ${value} out of 5`} onPress={() => setRatingDraft((current) => current ? { ...current, skillRating: value, platformRating: value } : current)}><Text style={{ fontSize: 30, color: value <= ratingDraft.skillRating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>{[1,2,3,4,5].map((value) => <Pressable key={`provider-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Service Provider ${value} out of 5`} onPress={() => setRatingDraft((current) => current ? { ...current, skillRating: value, platformRating: value } : current)}><Text style={{ fontSize: 30, color: value <= ratingDraft.skillRating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
             <TextInput value={ratingDraft.comment} onChangeText={(value) => setRatingDraft((current) => current ? { ...current, comment: value } : current)} placeholder="Share a comment (optional)" multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 14, color: "#172820" }} />
             <Primary label={jobActionBusy ? "Submitting rating..." : "Submit rating"} onPress={() => void submitProviderRating(journeyScreen.requestId)} disabled={jobActionBusy} />
           </View> : null}
@@ -3435,12 +3435,12 @@ export function ProviderJobScreen(p: Props) {
               <Primary label={jobActionBusy ? "Confirming trip..." : "Confirm Trip Completed"} onPress={() => void reviewCompletion(journeyScreen.requestId, submission.id, true)} disabled={jobActionBusy} />
             </> : <>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>COMPLETION REVIEW</Text>
-            <Text style={{ color: "#172820", fontSize: 19, fontWeight: "900", marginTop: 8 }}>Your Provider says the work is complete</Text>
+            <Text style={{ color: "#172820", fontSize: 19, fontWeight: "900", marginTop: 8 }}>Your Service Provider says the work is complete</Text>
             <Text style={{ color: "#829087", fontSize: 10, marginTop: 5 }}>Submitted {new Date(submission.submittedAt).toLocaleString()}</Text>
             <Text style={{ color: "#26372E", fontSize: 13, lineHeight: 21, marginTop: 13 }}>{submission.notes}</Text>
             {submission.evidenceAssets?.map((asset, index) => <Pressable key={asset.id} onPress={async () => { try { const result = await apiRequest<{url:string}>("/marketplace/media/" + asset.id + "/url", {}, true); await Linking.openURL(result.url); } catch (e) { setError(e instanceof Error ? e.message : "Could not open evidence photo."); } }} style={{ marginTop: 10 }}><Text style={{ color: "#176B55", fontWeight: "800" }}>View photo evidence {index + 1} · {asset.originalName}</Text></Pressable>)}
             {submission.evidenceUrls.map((url, index) => <Text key={url} style={{ color: "#66756D", fontSize: 11, marginTop: 6 }}>Legacy evidence link {index + 1}: {url}</Text>)}
-            <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 19, marginTop: 13 }}>Review the Provider's notes and photos. Approving marks the service complete and records the amount due. Payment is not taken in this review step; the Provider's 90% payout remains pending until payment is successfully confirmed.</Text>
+            <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 19, marginTop: 13 }}>Review the Service Provider's notes and photos. Approving marks the service complete and records the amount due. Payment is not taken in this review step; the Service Provider's 90% payout remains pending until payment is successfully confirmed.</Text>
             <Text style={{ color: "#26372E", fontSize: 12, fontWeight: "800", marginTop: 13 }}>Need corrections? Explain what still needs attention.</Text>
             <TextInput value={completionReviewNote} onChangeText={setCompletionReviewNote} placeholder="Describe the work that needs correction (at least 10 characters)..." multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 13, padding: 13, minHeight: 84, textAlignVertical: "top", marginTop: 8, color: "#172820", backgroundColor: "#FAFCFA" }} />
             <Primary label={jobActionBusy ? "Processing..." : "Approve completed work"} onPress={() => void reviewCompletion(journeyScreen.requestId, submission.id, true)} disabled={jobActionBusy} />
@@ -3467,7 +3467,7 @@ export function ProviderJobScreen(p: Props) {
         <View style={{ backgroundColor: "#FFFFFF", borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 12, paddingTop: 12, paddingBottom: insets.bottom + 16, maxHeight: "82%" }}>
           <View style={{ alignSelf: "center", width: 42, height: 5, borderRadius: 3, backgroundColor: "#D6E0D9", marginBottom: 17 }} />
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <View><Text style={{ color: "#15251E", fontSize: 20, fontWeight: "900" }}>Contact {p.mode === "provider" ? "Seeker" : "Provider"}</Text><Text style={{ color: "#66756D", fontSize: 12, marginTop: 4 }}>This conversation belongs to the active service.</Text></View>
+            <View><Text style={{ color: "#15251E", fontSize: 20, fontWeight: "900" }}>Contact {p.mode === "provider" ? "Customer" : "Service Provider"}</Text><Text style={{ color: "#66756D", fontSize: 12, marginTop: 4 }}>This conversation belongs to the active service.</Text></View>
             <Pressable onPress={() => setContactDrawerOpen(false)}><Text style={{ color: "#176B55", fontWeight: "900" }}>Close</Text></Pressable>
           </View>
           <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
@@ -3519,7 +3519,7 @@ function RatingScreen(p: {
         <Text style={{ color: "#87938C", fontSize: 12, marginTop: 4 }}>{p.serviceTitle}</Text>
         <Text style={{ color: "#26372E", fontSize: 13, fontWeight: "800", marginTop: 26 }}>Your rating</Text>
         <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
-          {[1, 2, 3, 4, 5].map((value) => <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Rate ${isProvider ? "Provider" : "Seeker"} ${value} out of 5`} onPress={() => p.onRatingChange(value)}><Text style={{ fontSize: 36, color: value <= p.rating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}
+          {[1, 2, 3, 4, 5].map((value) => <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Rate ${isProvider ? "Service Provider" : "Customer"} ${value} out of 5`} onPress={() => p.onRatingChange(value)}><Text style={{ fontSize: 36, color: value <= p.rating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}
         </View>
         <TextInput value={p.comment} onChangeText={p.onCommentChange} placeholder="Share a comment (optional)" multiline maxLength={1500} style={{ borderWidth: 1, borderColor: "#DCE7DF", padding: 13, minHeight: 100, textAlignVertical: "top", marginTop: 22, color: "#172820" }} />
         {p.error ? <Text accessibilityRole="alert" style={{ color: "#B42318", backgroundColor: "#FEF3F2", padding: 11, fontSize: 12, lineHeight: 18, marginTop: 14 }}>{p.error}</Text> : null}
