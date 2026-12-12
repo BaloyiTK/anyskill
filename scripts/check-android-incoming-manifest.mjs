@@ -53,6 +53,12 @@ if (customMessagingServices.length !== 0) failures.push("Obsolete custom incomin
 if (xml.includes('android:name="android.permission.USE_FULL_SCREEN_INTENT"')) {
   failures.push("Marketplace notifications must not request full-screen intent access");
 }
+if (xml.includes('android:name="android.permission.ACCESS_BACKGROUND_LOCATION"')) {
+  failures.push("Android Provider tracking must not request background location when using the user-initiated foreground service");
+}
+if (!xml.includes('android:name="android.permission.FOREGROUND_SERVICE_LOCATION"')) {
+  failures.push("Android Provider tracking must include the location foreground-service permission");
+}
 
 if (failures.length > 0) throw new Error(file + ": " + failures.join("; "));
 console.log("Verified merged Android manifest: " + file);
