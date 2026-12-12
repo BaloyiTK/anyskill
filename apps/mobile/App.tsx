@@ -1631,7 +1631,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={s.safe}>
-      <RenderErrorBoundary key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} screen={screen === "dashboard" ? `${screen} / ${mode} / ${activeTab}` : screen}>
+      <RenderErrorBoundary key={screen} screen={screen === "dashboard" ? `${screen} / ${mode} / ${activeTab}` : screen}>
       <>
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView style={s.flex} behavior={screen === "login" || screen === "register" ? (Platform.OS === "ios" ? "padding" : "height") : Platform.OS === "ios" ? "padding" : undefined}>
