@@ -411,8 +411,12 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       homeAddressSessionToken.current = Crypto.randomUUID().replaceAll("-", "");
       setMessage("Google address selected. Review or edit the populated address fields.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load the selected Google address.");
-    } finally { setAddressSearchBusy(false); }
+      if (version === homeAddressSearchVersionRef.current) {
+        setError(e instanceof Error ? e.message : "Could not load the selected Google address.");
+      }
+    } finally {
+      if (version === homeAddressSearchVersionRef.current) setAddressSearchBusy(false);
+    }
   };
 
   const selectBusinessAddress = async (item: AddressSuggestion) => {
@@ -433,8 +437,12 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       setBusinessAddressSearchQuery(details.label);
       businessAddressSessionToken.current = Crypto.randomUUID().replaceAll("-", "");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load the selected Google business address.");
-    } finally { setBusinessAddressSearchBusy(false); }
+      if (version === businessAddressSearchVersionRef.current) {
+        setError(e instanceof Error ? e.message : "Could not load the selected Google business address.");
+      }
+    } finally {
+      if (version === businessAddressSearchVersionRef.current) setBusinessAddressSearchBusy(false);
+    }
   };
 
   const uploadIdentityAsset = async (purpose: "ID_DOCUMENT_FRONT" | "ID_DOCUMENT_BACK" | "ID_BOOK_PAGE_1" | "ID_BOOK_PAGE_2" | "ID_SELFIE", uri: string, mimeType?: string | null, fileSize?: number | null, originalFileName?: string | null) => {
