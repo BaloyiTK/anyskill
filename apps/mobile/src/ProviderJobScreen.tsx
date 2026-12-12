@@ -2083,7 +2083,9 @@ export function ProviderJobScreen(p: Props) {
   const loadMyJobs = useCallback(async () => {
     try {
       const requestStartedAt = Date.now();
-      const result = await fetchMarketplaceData("providerJobs", () => apiRequest<ProviderJob[]>("/marketplace/my-jobs", {}, true), 0);
+      const currentRequestId = activeProviderJobId ?? providerSelectionWatch?.requestId ?? null;
+      const requestIdQuery = currentRequestId ? "?requestId=" + encodeURIComponent(currentRequestId) : "";
+      const result = await fetchMarketplaceData("providerJobs", () => apiRequest<ProviderJob[]>("/marketplace/my-jobs/updates" + requestIdQuery, {}, true), 0);
       const receivedAt = Date.now();
       const serverNow = result.find((item) => item.serverNow)?.serverNow;
       if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
@@ -2096,7 +2098,7 @@ export function ProviderJobScreen(p: Props) {
       // Keep the last complete snapshot visible and report the refresh error.
       setError(e instanceof Error ? e.message : "Could not refresh selected jobs.");
     }
-  }, [updateProviderJobs]);
+  }, [activeProviderJobId, providerSelectionWatch?.requestId, updateProviderJobs]);
 
   const loadMyJobUpdates = useCallback(async () => {
     if (providerJobUpdatesInFlightRef.current) return;
