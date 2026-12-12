@@ -186,11 +186,26 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
 
   useEffect(() => {
     if (!request?.responseDeadlineAt) { setSecondsRemaining(0); return; }
+    let timer: ReturnType<typeof setInterval> | null = null;
     const update = () => setSecondsRemaining(Math.max(0, Math.ceil((new Date(request.responseDeadlineAt!).getTime() - Date.now()) / 1000)));
-    update();
+    const start = () => {
+      update();
+      if (!timer) timer = setInterval(update, 1000);
+    };
+    const stop = () => {
+      if (timer) clearInterval(timer);
+      timer = null;
+    };
     countdownDurationRef.current = Math.max(1, Math.ceil((new Date(request.responseDeadlineAt).getTime() - Date.now()) / 1000));
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
+    if (AppState.currentState === "active") start();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") start();
+      else stop();
+    });
+    return () => {
+      stop();
+      subscription.remove();
+    };
   }, [request?.responseDeadlineAt]);
 
   const expired = Boolean(request?.responseDeadlineAt && new Date(request.responseDeadlineAt).getTime() <= Date.now());
