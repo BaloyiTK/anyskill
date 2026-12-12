@@ -137,6 +137,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const lastIdentityProgressPercent = useRef(0);
   const assetUploadInProgressRef = useRef(false);
   const identitySubmissionInProgressRef = useRef(false);
+  const onboardingSaveInProgressRef = useRef(false);
+  const onboardingSubmitInProgressRef = useRef(false);
   const [selfieCameraOpen, setSelfieCameraOpen] = useState(false);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const selfieCameraRef = useRef<CameraView>(null);
@@ -284,6 +286,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   }, [country]);
 
   const save = async (section: "profile" | "skills" | "portfolio"): Promise<boolean> => {
+    if (onboardingSaveInProgressRef.current) return false;
+    onboardingSaveInProgressRef.current = true;
     setBusy(true); setError(""); setMessage("");
     try {
       const body = section === "profile" ? { profile: {
@@ -306,7 +310,10 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       setMessage("Your changes have been saved as a draft.");
       return true;
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save this section."); return false; }
-    finally { setBusy(false); }
+    finally {
+      onboardingSaveInProgressRef.current = false;
+      setBusy(false);
+    }
   };
 
   const fetchAddressSuggestions = async (query: string, sessionToken: string): Promise<AddressSuggestion[]> => {
@@ -693,6 +700,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     if (await saveCurrent()) await submit();
   };
   const submit = async () => {
+    if (onboardingSubmitInProgressRef.current) return;
+    onboardingSubmitInProgressRef.current = true;
     setBusy(true); setError(""); setMessage("");
     try {
       // Re-read the saved sections before final submission. A successful draft
@@ -716,7 +725,10 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       setMessage(result.message);
       await p.onComplete();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your profile."); }
-    finally { setBusy(false); }
+    finally {
+      onboardingSubmitInProgressRef.current = false;
+      setBusy(false);
+    }
   };
 
   const submittedIdentityStatuses = ["PENDING", "PENDING_REVIEW", "SUBMITTED", "IN_REVIEW", "UNDER_REVIEW", "APPROVED", "VERIFIED", "COMPLETE", "COMPLETED"];
