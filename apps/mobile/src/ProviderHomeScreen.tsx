@@ -95,6 +95,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const earningsRefreshInFlightRef = useRef(false);
+  const availabilityMutationInProgressRef = useRef(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -167,7 +168,8 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   }, [profile?.isAvailable]);
 
   const setAvailability = async (next: boolean) => {
-    if (!profile || saving) return;
+    if (!profile || saving || availabilityMutationInProgressRef.current) return;
+    availabilityMutationInProgressRef.current = true;
     setSaving(true);
     setError("");
     try {
@@ -222,6 +224,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update your availability.");
     } finally {
+      availabilityMutationInProgressRef.current = false;
       setSaving(false);
     }
   };
