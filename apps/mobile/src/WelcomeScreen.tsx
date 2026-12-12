@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import WelcomeMap from "./WelcomeMap";
 import * as Location from "expo-location";
 import * as Crypto from "expo-crypto";
@@ -61,7 +61,11 @@ const WELCOME_SKILLS: WelcomeSkill[] = [
   { name: "Painting", description: "Interior & exterior", worker: "🧑‍🎨", scene: "🖌️", tint: "#FCE9E5" },
   { name: "Courier", description: "Parcel collection & delivery", worker: "🛵", scene: "📦", tint: "#FFF0E0" },
   { name: "Automotive", description: "Repairs & diagnostics", worker: "🧑‍🔧", scene: "🔧", tint: "#E9EDF2" },
-  { name: "Solar & Backup Power", description: "Solar & inverter systems", worker: "👷", scene: "☀️", tint: "#FFF4D8" },
+  { name: "Air Conditioning", description: "Installation, repairs & servicing", worker: "🧑‍🔧", scene: "❄️", tint: "#EAF3FF" },
+  { name: "Appliance Repairs", description: "Washing machines & fridges", worker: "🧑‍🔧", scene: "🧺", tint: "#E9F2F5" },
+  { name: "Tiling", description: "Floor & wall tiling", worker: "🧑‍🔧", scene: "🧱", tint: "#F2ECE5" },
+  { name: "Welding", description: "Metalwork & fabrication", worker: "🧑‍🏭", scene: "🛠️", tint: "#E9EDF2" },
+  { name: "Carpentry", description: "Doors, cupboards & woodwork", worker: "🧑‍🔧", scene: "🪚", tint: "#F5EBDD" },
 ];
 
 function AnimatedSkillCard({ skill }: { skill: WelcomeSkill }) {
@@ -88,6 +92,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
   );
 
   return <View style={styles.welcomeLanding}>
+    <ScrollView style={styles.welcomeMiddle} contentContainerStyle={styles.welcomeMiddleContent} keyboardShouldPersistTaps="handled">
     <View style={styles.welcomeSearch}>
       <Text style={styles.welcomeSearchIcon}>⌕</Text>
       <TextInput accessibilityLabel="Search services" value={search} onChangeText={setSearch}
@@ -105,6 +110,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
       {filteredSkills.map((skill) => <AnimatedSkillCard key={skill.name} skill={skill} />)}
     </View>
     {filteredSkills.length === 0 ? <Text style={styles.welcomeNoResults}>No matching services. Try another search.</Text> : null}
+    </ScrollView>
     <View style={styles.welcomeAuthFooter}>
       <View style={styles.welcomeJoinSection}>
         <View style={styles.welcomeJoinHeading}>
@@ -409,7 +415,9 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
 const styles = StyleSheet.create({
 
-  welcomeLanding: { flex: 1, gap: 12, paddingBottom: 12 },
+  welcomeLanding: { flex: 1, minHeight: 0, paddingBottom: 0 },
+  welcomeMiddle: { flex: 1, minHeight: 0 },
+  welcomeMiddleContent: { gap: 12, paddingBottom: 12 },
   welcomeHero: { backgroundColor: "#123F32", borderRadius: 18, paddingHorizontal: 17, paddingTop: 20, paddingBottom: 19, overflow: "hidden" },
   welcomeHeroEyebrow: { color: "#A8D8BC", fontSize: 9, fontWeight: "900", letterSpacing: 1.45, marginBottom: 10 },
   welcomeHeroTitle: { color: "#FFFFFF", fontSize: 27, lineHeight: 32, fontWeight: "900", letterSpacing: -0.8 },
