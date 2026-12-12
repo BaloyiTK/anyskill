@@ -132,6 +132,15 @@ export type SeekerRequest = {
     provider: { phone?: string | null; providerProfile: { publicName: string; hourlyRate: string | number | null; assessmentFee: string | number; skillCategories: string[]; serviceAreas: string[]; deliveryModes: string[]; isAvailable?: boolean; phone?: string | null; liveLatitude?: number | null; liveLongitude?: number | null; liveLocationUpdatedAt?: string | null; identityVerified?: boolean; vehicle?: { make: string | null; model: string | null; year: string | null; colour: string | null; registration: string | null; passengerCapacity: string | null } | null; experience?: string | null; distanceKm?: number | null; ratings?: {overall:number;overallReviewCount:number;overallIsRated:boolean;requestedSkill:number;requestedSkillReviewCount:number;requestedSkillIsRated:boolean} } | null };
   }>;
 };
+type SeekerRequestUpdate = Omit<SeekerRequest, "jobEngagement" | "providerResponses"> & {
+  jobEngagement: (Partial<JobEngagement> & Pick<JobEngagement, "id" | "status">) | null;
+  providerResponses: Array<Omit<SeekerRequest["providerResponses"][number], "provider"> & {
+    provider: {
+      phone?: string | null;
+      providerProfile: Partial<NonNullable<SeekerRequest["providerResponses"][number]["provider"]["providerProfile"]>> | null;
+    } | null;
+  }>;
+};
 type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;skillCategory:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;pickupLocation?:string|null;pickupLatitude?:number|null;pickupLongitude?:number|null;destinationLocation?:string|null;destinationLatitude?:number|null;destinationLongitude?:number|null;tripDistanceKm?:number|null;perKilometreRate?:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];vehicle?:{make:string|null;model:string|null;year:string|null;colour:string|null;registration:string|null;passengerCapacity:string|null}|null;phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;workStartedAt:string|null;workEndedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
 function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null {
   if (!request?.jobEngagement) return null;
@@ -760,8 +769,54 @@ export function ProviderJobScreen(p: Props) {
       try {
         const loadVersion = ++seekerRequestsLoadVersionRef.current;
         const requestStartedAt = Date.now();
-        const result = await fetchMarketplaceData("seekerRequests", () => apiRequest<SeekerRequest[]>("/marketplace/my-requests?_=" + Date.now(), {}, true), 0);
+        const requestIdQuery = journeyScreen?.requestId
+          ? "?requestId=" + encodeURIComponent(journeyScreen.requestId)
+          : "";
+        const snapshots = await apiRequest<SeekerRequestUpdate[]>("/marketplace/my-requests/updates" + requestIdQuery, {}, true);
         const receivedAt = Date.now();
+        const currentRequests = myRequestsRef.current;
+        const currentById = new Map(currentRequests.map((request) => [request.id, request]));
+        const needsFullRefresh = snapshots.some((snapshot) =>
+          !currentById.has(snapshot.id)
+          || snapshot.providerResponses.some((response) =>
+            !currentById.get(snapshot.id)?.providerResponses.some((current) => current.id === response.id),
+          ),
+        );
+        if (needsFullRefresh) {
+          await loadMyRequests();
+          return;
+        }
+        const snapshotById = new Map(snapshots.map((snapshot) => [snapshot.id, snapshot]));
+        const result: SeekerRequest[] = currentRequests.map((current) => {
+          const snapshot = snapshotById.get(current.id);
+          if (!snapshot) return current;
+          const jobEngagement = snapshot.jobEngagement
+            ? {
+                ...(current.jobEngagement ?? {}),
+                ...snapshot.jobEngagement,
+                adjustments: current.jobEngagement?.adjustments ?? [],
+                disputes: current.jobEngagement?.disputes ?? [],
+              } as JobEngagement
+            : null;
+          const providerResponses = current.providerResponses.map((response) => {
+            const updated = snapshot.providerResponses.find((item) => item.id === response.id);
+            if (!updated) return response;
+            return {
+              ...response,
+              ...updated,
+              provider: updated.provider && response.provider
+                ? {
+                    ...response.provider,
+                    ...updated.provider,
+                    providerProfile: updated.provider.providerProfile
+                      ? { ...(response.provider.providerProfile ?? {}), ...updated.provider.providerProfile }
+                      : null,
+                  }
+                : updated.provider,
+            };
+          });
+          return { ...current, ...snapshot, jobEngagement, providerResponses };
+        });
         const serverNow = result.find((item) => item.jobEngagement?.serverNow)?.jobEngagement?.serverNow;
         if (active && loadVersion === seekerRequestsLoadVersionRef.current) {
           if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
