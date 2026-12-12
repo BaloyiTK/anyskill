@@ -104,12 +104,12 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
     setRecord(null);
     try {
       if (mode === "provider") {
-        const jobs = await apiRequest<ProviderJobRecord[]>("/marketplace/my-jobs", { cache: "no-store" }, true);
+        const jobs = await apiRequest<ProviderJobRecord[]>(`/marketplace/my-jobs?requestId=${encodeURIComponent(requestId)}`, { cache: "no-store" }, true);
         const selected = jobs.find((job) => job.request?.id === requestId);
         if (!selected) throw new Error("This activity is no longer available. Return to Activities and refresh the list.");
         setRecord(selected);
       } else {
-        const requests = await apiRequest<RequestRecord[]>("/marketplace/my-requests", { cache: "no-store" }, true);
+        const requests = await apiRequest<RequestRecord[]>(`/marketplace/my-requests?requestId=${encodeURIComponent(requestId)}`, { cache: "no-store" }, true);
         const selected = requests.find((request) => request.id === requestId);
         if (!selected) throw new Error("This activity is no longer available. Return to Activities and refresh the list.");
         setRecord(selected);
