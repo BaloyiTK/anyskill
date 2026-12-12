@@ -110,12 +110,23 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     const isLatestRequest = () => requestVersion === refreshVersionRef.current;
     setLoading(true);
     setError("");
+    setPaymentError("");
     try {
       const [onboarding, verification, providerProfile, savedMethods] = await Promise.all([
         apiRequest<OnboardingProfile>("/profile/onboarding", {}, true),
         apiRequest<Identity>("/identity-verification/status", {}, true),
-        mode === "provider" ? apiRequest<ProviderProfile | null>("/marketplace/provider-profile", {}, true).catch(() => null) : Promise.resolve(null),
-        mode === "seeker" ? apiRequest<SavedPaymentMethod[]>("/marketplace/payment-methods", {}, true).catch(() => []) : Promise.resolve([]),
+        mode === "provider"
+          ? apiRequest<ProviderProfile | null>("/marketplace/provider-profile", {}, true).catch((e) => {
+              if (isLatestRequest()) setError(e instanceof Error ? e.message : "Could not load your Service Provider profile.");
+              return null;
+            })
+          : Promise.resolve(null),
+        mode === "seeker"
+          ? apiRequest<SavedPaymentMethod[]>("/marketplace/payment-methods", {}, true).catch((e) => {
+              if (isLatestRequest()) setPaymentError(e instanceof Error ? e.message : "Could not load saved cards.");
+              return [];
+            })
+          : Promise.resolve([]),
       ]);
       if (!isLatestRequest()) return;
       setProfile(onboarding);
@@ -127,7 +138,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     } finally {
       if (isLatestRequest()) setLoading(false);
     }
-  }, [mode]);
+  }, [email, mode]);
 
   useEffect(() => {
     void refresh();
@@ -540,7 +551,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                   </View>
                   {method.isDefault ? <View style={styles.statusBadge}><Text style={[styles.statusText, styles.goodText]}>DEFAULT</Text></View> : <Pressable disabled={paymentBusy} onPress={() => void chooseDefaultCard(method.id)} style={styles.paymentAction}><Text style={styles.paymentActionText}>Make default</Text></Pressable>}
                   <Pressable disabled={paymentBusy} onPress={() => void removePaymentCard(method.id)} style={styles.paymentRemove}><Text style={styles.paymentRemoveText}>Remove</Text></Pressable>
-                </View>) : <Text style={styles.detailText}>No saved cards yet. Add a card so it is ready when you approve a completed job.</Text>}
+                </View>) : <Text style={styles.detailText}>{paymentError ? "Your saved cards are temporarily unavailable." : "No saved cards yet. Add a card so it is ready when you approve a completed job."}</Text>}
                 <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => { setPaymentError(""); setPaymentNotice(""); setPaymentFormVisible(true); }} style={[styles.detailAction, paymentBusy && styles.skillDisabled]}>
                   <Text style={styles.detailActionText}>＋ Add payment card</Text>
                 </Pressable>
