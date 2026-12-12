@@ -518,6 +518,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
   const chooseLocation = async () => {
     const version = ++locationSelectionVersionRef.current;
+    setSearchingLocation(false);
     setLocating(true);
     setLocationError("");
     try {
@@ -590,6 +591,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
   const selectLocation = async (suggestion: LocationSuggestion) => {
     const version = ++locationSelectionVersionRef.current;
+    setLocating(false);
     setSearchingLocation(true);
     setLocationError("");
     try {
