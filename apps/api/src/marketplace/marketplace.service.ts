@@ -3239,7 +3239,15 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const profiles = await this.prisma.providerProfile.findMany({
       where: {
         isAvailable: true,
-        user: { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } },
+        user: {
+          is: {
+            providerRoleStatus: "ACTIVE",
+            identityVerification: "VERIFIED",
+            providerSkills: {
+              some: { category: normalise(request.skillCategory), status: "APPROVED", isPaused: false },
+            },
+          },
+        },
         userId: onsiteProviderIds
           ? { in: onsiteProviderIds.map((provider) => provider.user_id), not: request.seekerId }
           : { not: request.seekerId },
@@ -3249,9 +3257,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         liveLatitude: true, liveLongitude: true, liveAccuracyM: true, liveLocationUpdatedAt: true,
         user: {
           select: {
-            // ProviderSkill is the authoritative approval and experience record.
+            // Only fetch the requested approved skill; unrelated ProviderSkills
+            // are not needed to rank this request.
             providerSkills: {
-              where: { status: "APPROVED", isPaused: false },
+              where: { category: normalise(request.skillCategory), status: "APPROVED", isPaused: false },
               select: { category: true, details: true },
             },
           },
