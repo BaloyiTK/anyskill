@@ -685,7 +685,10 @@ export default function App() {
   useEffect(() => {
     if (!account || account.initialMode !== "PROVIDER" || screen !== "dashboard" || activeTab !== "home") return;
     let cancelled = false;
+    let syncing = false;
     const syncProviderApproval = async () => {
+      if (cancelled || AppState.currentState !== "active" || syncing) return;
+      syncing = true;
       try {
         const roles = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
         if (cancelled) return;
@@ -708,13 +711,24 @@ export default function App() {
         }
       } catch {
         // Keep the last known Home state if a background refresh temporarily fails.
+      } finally {
+        syncing = false;
       }
     };
     void syncProviderApproval();
     // Approval changes are not time-critical to the second. Poll at a calmer
     // cadence so Home does not continually re-render while the user is idle.
-    const interval = setInterval(() => { void syncProviderApproval(); }, 30000);
-    return () => { cancelled = true; clearInterval(interval); };
+    const interval = setInterval(() => {
+      if (AppState.currentState === "active") void syncProviderApproval();
+    }, 30000);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void syncProviderApproval();
+    });
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      subscription.remove();
+    };
   }, [account?.id, account?.initialMode, screen, activeTab, identity?.status, identity?.latestCase?.status]);
 
   // Identity status may change while the app is backgrounded. Refresh it
