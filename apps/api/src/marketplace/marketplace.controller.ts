@@ -429,6 +429,15 @@ export class MarketplaceController {
   @RequireMarketplaceRole("PROVIDER")
   myJobs(@CurrentUser() user: AuthenticatedUser) { return this.marketplace.listMyJobs(user.id); }
 
+  @Get("marketplace/my-jobs/updates")
+  @RequireMarketplaceRole("PROVIDER")
+  myJobUpdates(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query("requestId", new ParseUUIDPipe({ optional: true })) requestId?: string,
+  ) {
+    return this.marketplace.listMyJobUpdates(user.id, requestId);
+  }
+
   @Post("marketplace/requests/:requestId/rating")
   @RequireMarketplaceRole("SEEKER")
   submitProviderReview(@CurrentUser() user: AuthenticatedUser, @Param("requestId", new ParseUUIDPipe()) requestId: string, @Body() dto: SubmitProviderReviewDto) {
