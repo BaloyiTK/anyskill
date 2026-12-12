@@ -330,7 +330,7 @@ export function ProviderJobScreen(p: Props) {
   const [serviceChatLoading, setServiceChatLoading] = useState(false);
   const [serviceChatOlderLoading, setServiceChatOlderLoading] = useState(false);
   const [serviceChatHasOlder, setServiceChatHasOlder] = useState(false);
-  const [serviceChatOlderExhausted, setServiceChatOlderExhausted] = useState(false);
+  const serviceChatOlderExhaustedRef = useRef(false);
   const [contactDrawerOpen, setContactDrawerOpen] = useState(false);
   const [providerRoute, setProviderRoute] = useState<{requestId:string;origin:{latitude:number;longitude:number};coordinates:Array<{latitude:number;longitude:number}>}|null>(null);
   const [providerRouteLoading, setProviderRouteLoading] = useState(false);
@@ -1156,7 +1156,7 @@ export function ProviderJobScreen(p: Props) {
         const ordered = [...merged.values()].sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
         writeServiceChatCache(requestId, ordered);
         setServiceChatMessages(ordered);
-        if (!serviceChatOlderExhausted) setServiceChatHasOlder(messages.length === 200);
+        if (!serviceChatOlderExhaustedRef.current) setServiceChatHasOlder(messages.length === 200);
       }
     } catch (e) {
       if (activeChatRequestIdRef.current === requestId && serviceChatLoadVersionRef.current === loadVersion) {
@@ -1187,7 +1187,7 @@ export function ProviderJobScreen(p: Props) {
       writeServiceChatCache(requestId, ordered);
       setServiceChatMessages(ordered);
       const olderHistoryExhausted = olderMessages.length < 200;
-      setServiceChatOlderExhausted(olderHistoryExhausted);
+      serviceChatOlderExhaustedRef.current = olderHistoryExhausted;
       setServiceChatHasOlder(!olderHistoryExhausted);
     } catch (e) {
       if (activeChatRequestIdRef.current === requestId) {
@@ -1226,7 +1226,7 @@ export function ProviderJobScreen(p: Props) {
     const cachedChatMessages = activeChatRequestId ? readServiceChatCache(activeChatRequestId) ?? [] : [];
     setServiceChatMessages(cachedChatMessages);
     setServiceChatHasOlder(cachedChatMessages.length >= 200);
-    setServiceChatOlderExhausted(false);
+    serviceChatOlderExhaustedRef.current = false;
     setServiceChatOlderLoading(false);
     setServiceChatDraft("");
     serviceChatLoadVersionRef.current += 1;
