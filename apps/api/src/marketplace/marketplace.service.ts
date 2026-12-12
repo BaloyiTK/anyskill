@@ -933,6 +933,21 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             workSegmentStartedAt: true, workPausedAt: true, workEndedAt: true,
             review: { select: { id: true, skillRating: true, platformRating: true, comment: true } },
             seekerReview: { select: { id: true, rating: true, comment: true } },
+            adjustments: { orderBy: { createdAt: "desc" }, take: 20 },
+            disputes: {
+              orderBy: { createdAt: "desc" },
+              take: 1,
+              include: {
+                messages: {
+                  orderBy: { createdAt: "asc" },
+                  take: 50,
+                  include: {
+                    author: { select: { id: true } },
+                    evidenceAssets: { select: { id: true, originalName: true, contentType: true, sizeBytes: true } },
+                  },
+                },
+              },
+            },
             completionSubmissions: {
               orderBy: { submittedAt: "desc" },
               select: {
