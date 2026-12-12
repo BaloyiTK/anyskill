@@ -1002,14 +1002,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             workSegmentStartedAt: true, workPausedAt: true, workEndedAt: true,
             review: { select: { id: true, skillRating: true, platformRating: true, comment: true } },
             seekerReview: { select: { id: true, rating: true, comment: true } },
-            adjustments: { orderBy: { createdAt: "desc" }, take: 20 },
+            adjustments: { orderBy: { createdAt: "desc" } },
             disputes: {
               orderBy: { createdAt: "desc" },
               take: 1,
               include: {
                 messages: {
                   orderBy: { createdAt: "asc" },
-                  take: 50,
                   include: {
                     author: { select: { id: true } },
                     evidenceAssets: { select: { id: true, originalName: true, contentType: true, sizeBytes: true } },
@@ -2039,11 +2038,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             seeker: { select: { phone: true, identityVerification: true, onboardingDraft: { select: { profile: true } } } },
           },
         },
-        adjustments: { orderBy: { createdAt: "desc" }, take: 20 },
+        adjustments: { orderBy: { createdAt: "desc" } },
         completionSubmissions: {
           include: { evidenceAssets: { select: { id: true, contentType: true, originalName: true, sizeBytes: true } } },
           orderBy: { submittedAt: "desc" },
-          take: 5,
         },
         disputes: {
           orderBy: { createdAt: "desc" },
@@ -2051,7 +2049,6 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           include: {
             messages: {
               orderBy: { createdAt: "asc" },
-              take: 50,
               include: {
                 author: { select: { id: true } },
                 evidenceAssets: { select: { id: true, originalName: true, contentType: true, sizeBytes: true } },
