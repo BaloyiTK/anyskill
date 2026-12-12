@@ -1959,8 +1959,9 @@ test("seeker journey polling uses a narrow query for open, active and current re
     ],
   });
   assert.equal(query.take, undefined);
-  assert.equal(query.select.jobEngagement.select.disputes, undefined);
-  assert.equal(query.select.jobEngagement.select.adjustments, undefined);
+  assert.equal(query.select.jobEngagement.select.adjustments.take, 20);
+  assert.equal(query.select.jobEngagement.select.disputes.take, 1);
+  assert.equal(query.select.jobEngagement.select.disputes.include.messages.take, 50);
   assert.equal(query.select.jobEngagement.select.completionSubmissions.select.evidenceAssets.select.id, true);
   assert.equal(result[0].jobEngagement.serverNow != null, true);
   assert.equal(result[0].providerResponses[0].provider.providerProfile.liveLatitude, -26.2);
