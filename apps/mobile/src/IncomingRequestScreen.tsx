@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ContentLoader } from "./ContentLoader";
 import { useAudioPlayer } from "expo-audio";
 import type { ReactNode } from "react";
-import { Image, type ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AppState, Image, type ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -171,8 +171,17 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
     acceptedRef.current = false;
     setError("");
     void load(true);
-    const poll = setInterval(() => { void load(false, true); }, 5000);
-    return () => { active = false; clearInterval(poll); };
+    const poll = setInterval(() => {
+      if (AppState.currentState === "active") void load(false, true);
+    }, 5000);
+    const appStateSubscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void load(false, true);
+    });
+    return () => {
+      active = false;
+      clearInterval(poll);
+      appStateSubscription.remove();
+    };
   }, [requestId, refreshTrigger]);
 
   useEffect(() => {
