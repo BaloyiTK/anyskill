@@ -1129,6 +1129,19 @@ export default function App() {
       } catch (e) {
         restorationActive = false;
         console.warn("[AnySkill startup] Could not restore the saved session.", e);
+        // If credentials remain stored, this was a recoverable startup failure
+        // (for example, an unavailable API or the 15-second startup deadline).
+        // Leave the user on the existing retry screen instead of exposing an
+        // endless profile-check skeleton after the launch overlay disappears.
+        const sessionStillStored = await hasStoredAuthSession().catch(() => false);
+        if (active && sessionStillStored) {
+          setError(e instanceof Error
+            ? e.message
+            : "We could not restore your account. Check your connection and try again.");
+          setScreen("profile-check");
+        } else if (active) {
+          setScreen("welcome");
+        }
       } finally {
         if (startupTimeout) clearTimeout(startupTimeout);
         const remainingStartupTime = Math.max(
