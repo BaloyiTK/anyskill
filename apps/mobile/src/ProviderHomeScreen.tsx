@@ -191,7 +191,8 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
         }
       }
     }).catch(async (startError) => {
-      if (!active) return;
+      // A screen change must not leave a Provider falsely online if the
+      // native tracking task failed to start after this component unmounted.
       const currentProfile = profileRef.current;
       if (!currentProfile?.isAvailable) return;
       console.error("[AnySkill location] Could not resume Provider tracking", startError);
