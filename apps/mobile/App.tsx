@@ -329,6 +329,7 @@ export default function App() {
   // Prevent native Google sign-in and account-link flows from overlapping.
   const googleAuthInProgress = useRef(false);
   const authSubmissionInProgress = useRef(false);
+  const logoutInProgress = useRef(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "not-configured.apps.googleusercontent.com";
@@ -1623,6 +1624,8 @@ export default function App() {
   };
 
   const logout = async () => {
+    if (logoutInProgress.current) return;
+    logoutInProgress.current = true;
     setBusy(true);
     try {
       // Stop the OS location service immediately. Do not wait for network calls:
@@ -1668,6 +1671,7 @@ export default function App() {
       clearMarketplaceCache();
       setInitialProviderJobs(null); setInitialProviderRequests(null); setInitialSeekerRequests(null);
       setAccount(null); setRoleSummary(null); setIdentity(null); setPassword(""); setScreen("welcome"); setBusy(false);
+      logoutInProgress.current = false;
     }
   };
 
