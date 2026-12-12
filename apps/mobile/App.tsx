@@ -1702,7 +1702,7 @@ export default function App() {
             <View style={s.loginField}>
               <Text style={s.loginFieldLabel}>Email address</Text>
               <View style={s.loginInputWrap}>
-                <Text style={s.loginFieldIcon}>✉</Text>
+                <View accessible={false} style={s.loginEmailIcon}><View style={s.loginEmailFoldLeft} /><View style={s.loginEmailFoldRight} /></View>
                 <TextInput value={email} onChangeText={setEmail} placeholder="Enter your email address" placeholderTextColor="#94A3B8" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={s.loginInput} />
               </View>
             </View>
@@ -1714,7 +1714,7 @@ export default function App() {
                 </Pressable>
               </View>
               <View style={s.loginInputWrap}>
-                <Text style={s.loginFieldIcon}>▣</Text>
+                <View accessible={false} style={s.loginLockIcon}><View style={s.loginLockShackle} /><View style={s.loginLockBody}><View style={s.loginLockKeyhole} /></View></View>
                 <TextInput value={password} onChangeText={setPassword} placeholder="Enter your password" placeholderTextColor="#94A3B8" secureTextEntry textContentType="password" autoComplete="current-password" autoCapitalize="none" autoCorrect={false} style={s.loginInput} />
               </View>
             </View>
@@ -2367,7 +2367,13 @@ const s = StyleSheet.create({
   loginPasswordLabelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   loginForgot: { color: "#0866C6", fontSize: 12, fontWeight: "700", marginBottom: 8 },
   loginInputWrap: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 11, borderWidth: 1, borderColor: "#D5DEE8", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 13 },
-  loginFieldIcon: { width: 19, color: "#64748B", fontSize: 17, textAlign: "center" },
+  loginEmailIcon: { width: 19, height: 14, borderWidth: 1.6, borderColor: "#64748B", borderRadius: 3, marginRight: 0, position: "relative", overflow: "hidden" },
+  loginEmailFoldLeft: { position: "absolute", width: 12, height: 1.5, backgroundColor: "#64748B", left: -1, top: 3, transform: [{ rotate: "35deg" }] },
+  loginEmailFoldRight: { position: "absolute", width: 12, height: 1.5, backgroundColor: "#64748B", right: -1, top: 3, transform: [{ rotate: "-35deg" }] },
+  loginLockIcon: { width: 19, height: 19, alignItems: "center", justifyContent: "flex-end" },
+  loginLockShackle: { width: 10, height: 10, borderWidth: 1.6, borderColor: "#64748B", borderBottomWidth: 0, borderTopLeftRadius: 6, borderTopRightRadius: 6, marginBottom: -1 },
+  loginLockBody: { width: 15, height: 11, borderRadius: 2.5, backgroundColor: "#64748B", alignItems: "center", justifyContent: "center" },
+  loginLockKeyhole: { width: 2.5, height: 4, borderRadius: 2, backgroundColor: "#FFFFFF" },
   loginInput: { flex: 1, minWidth: 0, minHeight: 50, paddingVertical: 10, color: "#172B45", fontSize: 14 },
   loginPrimary: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderRadius: 10, backgroundColor: "#0866C6", marginTop: 2, paddingHorizontal: 16 },
   loginPrimaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
