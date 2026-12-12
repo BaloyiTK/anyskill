@@ -48,12 +48,25 @@ type TokenResponse = {
   expiresIn: number;
 };
 
-let refreshInFlight: Promise<TokenResponse | null> | null = null;
+let authSessionGeneration = 0;
+let refreshInFlight: { generation: number; promise: Promise<TokenResponse | null> } | null = null;
+
+async function persistTokens(tokens: TokenResponse): Promise<void> {
+  await Promise.all([
+    setStoredItem(ACCESS_TOKEN_KEY, tokens.accessToken),
+    setStoredItem(REFRESH_TOKEN_KEY, tokens.refreshToken),
+  ]);
+}
 
 async function refreshSessionOnce(): Promise<TokenResponse | null> {
-  if (!refreshInFlight) {
-    refreshInFlight = (async () => {
+  const generation = authSessionGeneration;
+  if (refreshInFlight?.generation === generation) return refreshInFlight.promise;
+
+  const flight = {
+    generation,
+    promise: (async () => {
       const refreshToken = await getStoredItem(REFRESH_TOKEN_KEY);
+      if (generation !== authSessionGeneration) return null;
       if (!refreshToken) {
         await clearTokens();
         return null;
@@ -63,6 +76,7 @@ async function refreshSessionOnce(): Promise<TokenResponse | null> {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
       });
+      if (generation !== authSessionGeneration) return null;
       if (response.status === 401 || response.status === 403) {
         await clearTokens();
         return null;
@@ -71,13 +85,17 @@ async function refreshSessionOnce(): Promise<TokenResponse | null> {
         throw new Error("Your session could not be refreshed because the service is temporarily unavailable.");
       }
       const tokens = (await response.json()) as TokenResponse;
-      await saveTokens(tokens);
+      if (generation !== authSessionGeneration) return null;
+      await persistTokens(tokens);
       return tokens;
-    })().finally(() => {
-      refreshInFlight = null;
-    });
+    })(),
+  };
+  refreshInFlight = flight;
+  try {
+    return await flight.promise;
+  } finally {
+    if (refreshInFlight === flight) refreshInFlight = null;
   }
-  return refreshInFlight;
 }
 
 async function readJson(response: Response) {
@@ -95,13 +113,14 @@ async function readJson(response: Response) {
 }
 
 export async function saveTokens(tokens: TokenResponse): Promise<void> {
-  await Promise.all([
-    setStoredItem(ACCESS_TOKEN_KEY, tokens.accessToken),
-    setStoredItem(REFRESH_TOKEN_KEY, tokens.refreshToken),
-  ]);
+  authSessionGeneration += 1;
+  refreshInFlight = null;
+  await persistTokens(tokens);
 }
 
 export async function clearTokens(): Promise<void> {
+  authSessionGeneration += 1;
+  refreshInFlight = null;
   await Promise.all([
     removeStoredItem(ACCESS_TOKEN_KEY),
     removeStoredItem(REFRESH_TOKEN_KEY),
