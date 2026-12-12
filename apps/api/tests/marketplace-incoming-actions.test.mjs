@@ -1992,3 +1992,30 @@ test("provider job polling limits the query to active and current selected jobs"
   assert.equal(query.include.disputes.take, 1);
   assert.equal(query.include.disputes.include.messages.take, 50);
 });
+
+test("marketplace request activity aggregates are cached and concurrent misses are shared", async () => {
+  let countCalls = 0;
+  let groupCalls = 0;
+  const service = new MarketplaceService({
+    serviceRequest: {
+      count: async () => { countCalls += 1; return 42; },
+      groupBy: async () => {
+        groupCalls += 1;
+        return [{ skillCategory: "plumber", _count: { _all: 12 } }];
+      },
+    },
+  }, {});
+
+  const [first, second] = await Promise.all([
+    service.getRequestActivityStats(),
+    service.getRequestActivityStats(),
+  ]);
+  assert.deepEqual(first, {
+    overallRequestCount: 42,
+    requestCountsBySkill: [{ skillCategory: "plumber", _count: { _all: 12 } }],
+  });
+  assert.deepEqual(second, first);
+  assert.deepEqual(await service.getRequestActivityStats(), first);
+  assert.equal(countCalls, 1);
+  assert.equal(groupCalls, 1);
+});
