@@ -180,7 +180,17 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   useEffect(() => {
     if (!profile?.isAvailable) return;
     let active = true;
-    void startProviderLocationUpdates().catch(async (startError) => {
+    void startProviderLocationUpdates().then(async () => {
+      // If the Provider went offline while the native start operation was
+      // queued, immediately stop the task after that start completes.
+      if (!active) {
+        try {
+          await stopProviderLocationUpdates();
+        } catch (stopError) {
+          console.error("[AnySkill location] Could not stop tracking after availability changed", stopError);
+        }
+      }
+    }).catch(async (startError) => {
       if (!active) return;
       const currentProfile = profileRef.current;
       if (!currentProfile?.isAvailable) return;
