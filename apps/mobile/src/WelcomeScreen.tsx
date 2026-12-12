@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import WelcomeMap from "./WelcomeMap";
 import * as Location from "expo-location";
 import * as Crypto from "expo-crypto";
@@ -46,6 +46,100 @@ const THEME = {
   danger: "#A12D2D",
 };
 
+
+type WelcomeSkill = { name: string; description: string; worker: string; scene: string; tint: string };
+
+const WELCOME_SKILLS: WelcomeSkill[] = [
+  { name: "Plumbing", description: "Leaks, pipes & drains", worker: "👨‍🔧", scene: "🚰", tint: "#E5F1FF" },
+  { name: "Electrical", description: "Wiring & installations", worker: "👷", scene: "⚡", tint: "#FFF4D8" },
+  { name: "Cleaning", description: "Home & office cleaning", worker: "🧑‍🔧", scene: "🧹", tint: "#E4F5EC" },
+  { name: "Roadside Assistance", description: "Breakdowns & jump-starts", worker: "🧑‍🔧", scene: "🚗", tint: "#E9EFF8" },
+  { name: "Driving (e-hailing)", description: "Rides & transport", worker: "🚕", scene: "🛣️", tint: "#E8F3FF" },
+  { name: "Garden Services", description: "Lawn & garden care", worker: "🧑‍🌾", scene: "🌿", tint: "#E7F4E5" },
+  { name: "Locksmith", description: "Locks & keys", worker: "🧑‍🔧", scene: "🔑", tint: "#F1EAFE" },
+  { name: "Moving Truck", description: "Furniture & relocations", worker: "🧑‍🔧", scene: "🚚", tint: "#E8F2F5" },
+  { name: "Painting", description: "Interior & exterior", worker: "🧑‍🎨", scene: "🖌️", tint: "#FCE9E5" },
+  { name: "Courier", description: "Parcel collection & delivery", worker: "🛵", scene: "📦", tint: "#FFF0E0" },
+  { name: "Automotive", description: "Repairs & diagnostics", worker: "🧑‍🔧", scene: "🔧", tint: "#E9EDF2" },
+  { name: "Solar & Backup Power", description: "Solar & inverter systems", worker: "👷", scene: "☀️", tint: "#FFF4D8" },
+];
+
+function AnimatedSkillCard({ skill }: { skill: WelcomeSkill }) {
+  const motion = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(motion, { toValue: 1, duration: 1050, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(motion, { toValue: 0, duration: 1050, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [motion]);
+
+  const workerY = motion.interpolate({ inputRange: [0, 1], outputRange: [0, -4] });
+  const sceneRotate = motion.interpolate({ inputRange: [0, 1], outputRange: ["-5deg", "5deg"] });
+
+  return <View style={styles.skillCard}>
+    <View style={[styles.skillScene, { backgroundColor: skill.tint }]}>
+      <View style={styles.skillSceneShine} />
+      <Animated.View style={[styles.skillWorker, { transform: [{ translateY: workerY }] }]}>
+        <Text style={styles.skillWorkerEmoji}>{skill.worker}</Text>
+      </Animated.View>
+      <Animated.View style={[styles.skillSceneObject, { transform: [{ rotate: sceneRotate }] }]}>
+        <Text style={styles.skillSceneEmoji}>{skill.scene}</Text>
+      </Animated.View>
+      <View style={styles.skillSceneGround} />
+    </View>
+    <Text numberOfLines={1} style={styles.skillName}>{skill.name}</Text>
+    <Text numberOfLines={1} style={styles.skillDescription}>{skill.description}</Text>
+  </View>;
+}
+
+function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSignIn" | "onSignUp" | "onSelectRole">) {
+  const [search, setSearch] = useState("");
+  const filteredSkills = WELCOME_SKILLS.filter((skill) =>
+    `${skill.name} ${skill.description}`.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+
+  return <View style={styles.welcomeLanding}>
+    <View style={styles.welcomeHero}>
+      <Text style={styles.welcomeHeroEyebrow}>SKILLS. SERVICE. SIMPLIFIED.</Text>
+      <Text style={styles.welcomeHeroTitle}>Find the right help.{"\n"}Right when you need it.</Text>
+      <Text style={styles.welcomeHeroSubtitle}>Discover skilled professionals for everyday jobs.</Text>
+    </View>
+    <View style={styles.welcomeSearch}>
+      <Text style={styles.welcomeSearchIcon}>⌕</Text>
+      <TextInput accessibilityLabel="Search services" value={search} onChangeText={setSearch}
+        placeholder="Search for a service..." placeholderTextColor="#788797"
+        style={styles.welcomeSearchInput} returnKeyType="search" />
+      {search.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Clear service search" onPress={() => setSearch("")}>
+        <Text style={styles.welcomeClearSearch}>×</Text>
+      </Pressable> : null}
+    </View>
+    <View style={styles.welcomeSectionHeading}>
+      <Text style={styles.welcomeSectionTitle}>Explore services</Text>
+      <Text style={styles.welcomeSectionCount}>{filteredSkills.length} SKILLS</Text>
+    </View>
+    <View style={styles.welcomeSkillsGrid}>
+      {filteredSkills.map((skill) => <AnimatedSkillCard key={skill.name} skill={skill} />)}
+    </View>
+    {filteredSkills.length === 0 ? <Text style={styles.welcomeNoResults}>No matching services. Try another search.</Text> : null}
+    <View style={styles.welcomeJoinSection}>
+      <Text style={styles.welcomeJoinTitle}>Join AnySkill</Text>
+      <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.welcomeProviderButton}>
+        <Text style={styles.welcomeProviderButtonText}>Sign up as a Service Provider</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("seeker") : onSignUp()} style={styles.welcomeCustomerButton}>
+        <Text style={styles.welcomeCustomerButtonText}>Sign up as a Customer</Text>
+      </Pressable>
+    </View>
+    <View style={styles.welcomeSignInRow}>
+      <Text style={styles.welcomeSignInPrompt}>Already have an account?</Text>
+      <Text onPress={onSignIn} accessibilityRole="link" style={styles.welcomeSignInLink}> Sign in</Text>
+    </View>
+    <Text style={styles.welcomeFooter}>Connecting people through skills and opportunity.</Text>
+  </View>;
+}
+
 export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRequestSkill, canRequestSkill = false, profileComplete = false, accountPendingReview = false, onSelectRole }: Props) {
   const [coordinates, setCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [areaLabel, setAreaLabel] = useState("Detecting your location…");
@@ -67,7 +161,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
   // A persistent WebSocket stream pushes map snapshots whenever a Service Provider
   // goes online/offline or publishes a new GPS position. No manual refresh.
   useEffect(() => {
-    if (!coordinates) return;
+    if (showAuthActions || !coordinates) return;
     let active = true;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let socket: WebSocket | null = null;
@@ -106,7 +200,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
       if (reconnectTimer) clearTimeout(reconnectTimer);
       socket?.close();
     };
-  }, [coordinates, radiusKm]);
+  }, [coordinates, radiusKm, showAuthActions]);
 
   const chooseLocation = async () => {
     setLocating(true);
@@ -140,6 +234,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
   // Search Google Places API (New) through the AnySkill API. The Google key stays server-side.
   useEffect(() => {
+    if (showAuthActions) return;
     const query = manualLocation.trim();
     if (query.length < 3) {
       setLocationSuggestions([]);
@@ -172,7 +267,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
       active = false;
       clearTimeout(timeout);
     };
-  }, [manualLocation, placesSessionToken, coordinates]);
+  }, [manualLocation, placesSessionToken, coordinates, showAuthActions]);
 
   const selectLocation = async (suggestion: LocationSuggestion) => {
     setSearchingLocation(true);
@@ -200,7 +295,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
   // Detect the device location automatically when the welcome screen opens.
   useEffect(() => {
-    void chooseLocation();
+    if (!showAuthActions) void chooseLocation();
     // Run once on mount; manual search remains available to correct the detected area.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -213,6 +308,8 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
     skills: provider.skills,
     distanceKm: provider.distanceKm,
   })), [visibleProviders]);
+
+  if (showAuthActions) return <WelcomeLanding onSignIn={onSignIn} onSignUp={onSignUp} onSelectRole={onSelectRole} />;
 
   return <View style={[styles.container, !showAuthActions && styles.seekerHomeContainer]}>
     <Text style={styles.heading}>Find help nearby.</Text>
@@ -317,6 +414,41 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 }
 
 const styles = StyleSheet.create({
+
+  welcomeLanding: { gap: 12, paddingBottom: 12 },
+  welcomeHero: { backgroundColor: "#123F32", borderRadius: 18, paddingHorizontal: 17, paddingTop: 20, paddingBottom: 19, overflow: "hidden" },
+  welcomeHeroEyebrow: { color: "#A8D8BC", fontSize: 9, fontWeight: "900", letterSpacing: 1.45, marginBottom: 10 },
+  welcomeHeroTitle: { color: "#FFFFFF", fontSize: 27, lineHeight: 32, fontWeight: "900", letterSpacing: -0.8 },
+  welcomeHeroSubtitle: { color: "#D5E8DD", fontSize: 12, lineHeight: 18, marginTop: 8 },
+  welcomeSearch: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: "#DCE4E9", borderRadius: 11, backgroundColor: "#FFFFFF" },
+  welcomeSearchIcon: { color: "#1B5E20", fontSize: 23, lineHeight: 26 },
+  welcomeSearchInput: { flex: 1, minHeight: 44, paddingVertical: 0, color: "#0B2545", fontSize: 13 },
+  welcomeClearSearch: { color: "#607080", fontSize: 22, paddingHorizontal: 3 },
+  welcomeSectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 },
+  welcomeSectionTitle: { color: "#0B2545", fontSize: 16, fontWeight: "900" },
+  welcomeSectionCount: { color: "#607080", fontSize: 9, fontWeight: "900", letterSpacing: 0.9 },
+  welcomeSkillsGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
+  skillCard: { width: "48.5%", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8F0", borderRadius: 12, padding: 7, overflow: "hidden" },
+  skillScene: { height: 91, borderRadius: 8, position: "relative", overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  skillSceneShine: { position: "absolute", top: -28, right: -15, width: 92, height: 92, borderRadius: 46, backgroundColor: "rgba(255,255,255,0.48)" },
+  skillWorker: { position: "absolute", left: "18%", bottom: 9, zIndex: 2 },
+  skillWorkerEmoji: { fontSize: 43, lineHeight: 53 },
+  skillSceneObject: { position: "absolute", right: "15%", bottom: 12, zIndex: 3 },
+  skillSceneEmoji: { fontSize: 35, lineHeight: 43 },
+  skillSceneGround: { position: "absolute", left: 12, right: 12, bottom: 7, height: 3, borderRadius: 2, backgroundColor: "rgba(30,55,75,0.10)" },
+  skillName: { color: "#0B2545", fontSize: 12, fontWeight: "900", marginTop: 8 },
+  skillDescription: { color: "#607080", fontSize: 9, marginTop: 3, marginBottom: 2 },
+  welcomeNoResults: { color: "#607080", fontSize: 12, textAlign: "center", paddingVertical: 18 },
+  welcomeJoinSection: { gap: 8, marginTop: 5 },
+  welcomeJoinTitle: { color: "#0B2545", fontSize: 17, fontWeight: "900", marginBottom: 2 },
+  welcomeProviderButton: { minHeight: 49, alignItems: "center", justifyContent: "center", backgroundColor: "#1B5E20", borderRadius: 10, paddingHorizontal: 12 },
+  welcomeProviderButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
+  welcomeCustomerButton: { minHeight: 49, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#1B5E20", borderRadius: 10, paddingHorizontal: 12 },
+  welcomeCustomerButtonText: { color: "#1B5E20", fontSize: 12, fontWeight: "900" },
+  welcomeSignInRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: 2 },
+  welcomeSignInPrompt: { color: "#607080", fontSize: 10 },
+  welcomeSignInLink: { color: "#0066CC", fontSize: 10, fontWeight: "900" },
+  welcomeFooter: { color: "#607080", fontSize: 9, textAlign: "center", marginTop: 1, marginBottom: 4 },
   container: { gap: 8 },
   seekerHomeContainer: { gap: 4 },
   seekerRequestSkillButton: { minHeight: 58, paddingVertical: 8 },
