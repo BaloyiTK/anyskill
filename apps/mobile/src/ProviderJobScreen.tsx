@@ -797,8 +797,8 @@ export function ProviderJobScreen(p: Props) {
             ? {
                 ...(current.jobEngagement ?? {}),
                 ...snapshot.jobEngagement,
-                adjustments: current.jobEngagement?.adjustments ?? [],
-                disputes: current.jobEngagement?.disputes ?? [],
+                adjustments: snapshot.jobEngagement.adjustments ?? current.jobEngagement?.adjustments ?? [],
+                disputes: snapshot.jobEngagement.disputes ?? current.jobEngagement?.disputes ?? [],
               } as JobEngagement
             : null;
           const providerResponses = current.providerResponses.map((response) => {
