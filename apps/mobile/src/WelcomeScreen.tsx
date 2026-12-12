@@ -258,7 +258,7 @@ const WELCOME_SKILL_CATEGORIES: Record<string, string> = {
   "Windscreen Repairs": "Automotive",
   "Auto Electrical": "Automotive",
   "Vehicle Air Conditioning": "Automotive",
-  "Furniture Removals": "Automotive",
+  "Furniture Removals": "Transport & Delivery",
   "Motorcycle Towing": "Automotive",
   "Car Upholstery": "Automotive",
   "Vehicle Spray Painting": "Automotive",
