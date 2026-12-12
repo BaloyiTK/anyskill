@@ -205,6 +205,164 @@ const WELCOME_SKILLS: WelcomeSkill[] = [
   { name: "Dog Walking", description: "Dog walking & exercise", worker: "🐕", scene: "🦮", tint: "#F1EAFE" },
   { name: "Pet Boarding", description: "Pet accommodation & care", worker: "🐾", scene: "🏡", tint: "#FCE9E5" },
 ];
+const WELCOME_SKILL_CATEGORIES: Record<string, string> = {
+  "Plumbing": "Home & Repairs",
+  "Electrical": "Home & Repairs",
+  "Cleaning": "Home & Repairs",
+  "Roadside Assistance": "Home & Repairs",
+  "Driving (e-hailing)": "Home & Repairs",
+  "Garden Services": "Home & Repairs",
+  "Locksmith": "Home & Repairs",
+  "Moving Truck": "Home & Repairs",
+  "Painting": "Home & Repairs",
+  "Courier": "Home & Repairs",
+  "Automotive": "Home & Repairs",
+  "Air Conditioning": "Home & Repairs",
+  "Appliance Repairs": "Home & Repairs",
+  "Tiling": "Home & Repairs",
+  "Welding": "Home & Repairs",
+  "Carpentry": "Home & Repairs",
+  "Roofing": "Home & Repairs",
+  "Ceiling Installation": "Home & Repairs",
+  "Flooring": "Home & Repairs",
+  "Waterproofing": "Home & Repairs",
+  "Gutter Cleaning": "Home & Repairs",
+  "Glass and Window Repairs": "Home & Repairs",
+  "Door Installation and Repairs": "Home & Repairs",
+  "Garage Door Repairs": "Home & Repairs",
+  "Handyman Services": "Home & Repairs",
+  "Wall Partitioning": "Home & Repairs",
+  "Plastering": "Home & Repairs",
+  "Bricklaying": "Home & Repairs",
+  "Deep Cleaning": "Cleaning & Garden",
+  "Carpet Cleaning": "Cleaning & Garden",
+  "Upholstery Cleaning": "Cleaning & Garden",
+  "Window Cleaning": "Cleaning & Garden",
+  "Lawn Mowing": "Cleaning & Garden",
+  "Tree Trimming": "Cleaning & Garden",
+  "Landscaping": "Cleaning & Garden",
+  "Pool Cleaning": "Cleaning & Garden",
+  "Pool Repairs": "Cleaning & Garden",
+  "Pest Control": "Cleaning & Garden",
+  "Waste Removal": "Cleaning & Garden",
+  "Pressure Washing": "Cleaning & Garden",
+  "Domestic Assistance": "Cleaning & Garden",
+  "Mobile Mechanic": "Automotive",
+  "Car Battery Replacement": "Automotive",
+  "Tyre Replacement": "Automotive",
+  "Tyre Repairs": "Automotive",
+  "Car Diagnostics": "Automotive",
+  "Vehicle Towing": "Automotive",
+  "Car Wash": "Automotive",
+  "Car Detailing": "Automotive",
+  "Windscreen Repairs": "Automotive",
+  "Auto Electrical": "Automotive",
+  "Vehicle Air Conditioning": "Automotive",
+  "Furniture Removals": "Automotive",
+  "Motorcycle Towing": "Automotive",
+  "Car Upholstery": "Automotive",
+  "Vehicle Spray Painting": "Automotive",
+  "Panel Beating": "Automotive",
+  "Vehicle Inspection": "Automotive",
+  "Car Audio Installation": "Automotive",
+  "Fleet Maintenance": "Automotive",
+  "Tailoring and Clothing Alterations": "Automotive",
+  "Household Moving": "Transport & Delivery",
+  "Small Deliveries": "Transport & Delivery",
+  "Heavy Goods Transport": "Transport & Delivery",
+  "Furniture Assembly": "Transport & Delivery",
+  "Driver for Hire": "Transport & Delivery",
+  "Refrigeration Repairs": "Transport & Delivery",
+  "Solar Installation": "Electrical & Technology",
+  "Solar Maintenance": "Electrical & Technology",
+  "Inverter Installation": "Electrical & Technology",
+  "Backup Power Systems": "Electrical & Technology",
+  "Generator Repairs": "Electrical & Technology",
+  "CCTV Installation": "Electrical & Technology",
+  "Alarm System Installation": "Electrical & Technology",
+  "Electric Fence Installation": "Electrical & Technology",
+  "Gate Motor Repairs": "Electrical & Technology",
+  "Internet and Wi-Fi Setup": "Electrical & Technology",
+  "Satellite Installation": "Electrical & Technology",
+  "Building Contractors": "Electrical & Technology",
+  "Home Renovations": "Construction",
+  "Kitchen Renovations": "Construction",
+  "Bathroom Renovations": "Construction",
+  "Concrete Work": "Construction",
+  "Paving": "Construction",
+  "Fencing": "Construction",
+  "Steel Fabrication": "Construction",
+  "Cabinet Making": "Construction",
+  "Decking Installation": "Construction",
+  "Hairdressing": "Construction",
+  "Barber Services": "Construction",
+  "Makeup Services": "Personal & Learning",
+  "Beauty Therapy": "Personal & Learning",
+  "Massage Therapy": "Personal & Learning",
+  "Personal Training": "Personal & Learning",
+  "Photography": "Personal & Learning",
+  "Videography": "Personal & Learning",
+  "Tutoring": "Personal & Learning",
+  "Computer Repairs": "Personal & Learning",
+  "Event Planning": "Personal & Learning",
+  "Catering": "Personal & Learning",
+  "Sewing": "Personal & Learning",
+  "Shoe Repairs": "Personal & Learning",
+  "Photography Editing": "Personal & Learning",
+  "Florists": "Personal & Learning",
+  "Wedding Planning": "Personal & Learning",
+  "Children's Party Services": "Personal & Learning",
+  "Pet Training": "Personal & Learning",
+  "Dog Walking": "Personal & Learning",
+  "Pet Boarding": "Personal & Learning",
+  "Baking": "Events & Pets",
+  "DJ Services": "Events & Pets",
+  "Sound System Hire": "Events & Pets",
+  "Event Decoration": "Events & Pets",
+  "Waitering": "Events & Pets",
+  "Security Services": "Events & Pets",
+  "Pet Grooming": "Events & Pets",
+  "Pet Sitting": "Events & Pets",
+  "Borehole Services": "Events & Pets",
+  "Septic Tank Services": "Specialist Home",
+  "Smart Home Installation": "Specialist Home",
+  "Safe Installation and Repairs": "Specialist Home",
+  "Chimney Cleaning": "Specialist Home",
+  "Drain Cleaning": "Specialist Home",
+  "Borehole Pump Repairs": "Specialist Home",
+  "Water Tank Installation": "Specialist Home",
+  "Water Filtration": "Specialist Home",
+  "Irrigation Systems": "Specialist Home",
+  "DStv Installation": "Specialist Home",
+  "Blinds and Curtain Installation": "Specialist Home",
+  "Furniture Restoration": "Specialist Home",
+  "Upholstery Repairs": "Specialist Home",
+  "Laundry and Ironing": "Specialist Home",
+  "Babysitting and Childcare": "Specialist Home",
+  "Elderly Care Assistance": "Specialist Home",
+  "House Sitting": "Household Assistance",
+  "Personal Shopping": "Household Assistance",
+  "Errand Services": "Household Assistance",
+  "Laundry Collection": "Household Assistance",
+  "Home Organisation": "Household Assistance",
+  "Cooking at Home": "Household Assistance",
+  "Moving and Packing Assistance": "Household Assistance",
+  "Computer Networking": "Household Assistance",
+  "Website Development": "Business & IT",
+  "Graphic Design": "Business & IT",
+  "IT Support": "Business & IT",
+  "Data Recovery": "Business & IT",
+  "Printing Services": "Business & IT",
+  "Accounting and Bookkeeping": "Business & IT",
+  "Tax Preparation": "Business & IT",
+  "Business Consulting": "Business & IT",
+  "Translation Services": "Business & IT",
+  "CV Writing": "Business & IT",
+  "Administrative Assistance": "Business & IT",
+  "Motorcycle Repairs": "Business & IT"
+};
+const WELCOME_CATEGORY_OPTIONS = ["All", ...Array.from(new Set(Object.values(WELCOME_SKILL_CATEGORIES)))];
+
 
 function AnimatedSkillCard({ skill }: { skill: WelcomeSkill }) {
   return <View style={styles.skillCard}>
@@ -225,14 +383,16 @@ function AnimatedSkillCard({ skill }: { skill: WelcomeSkill }) {
 
 function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSignIn" | "onSignUp" | "onSelectRole">) {
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
   const matchingSkills = WELCOME_SKILLS.filter((skill) =>
-    `${skill.name} ${skill.description}`.toLowerCase().includes(search.trim().toLowerCase()),
+    `${skill.name} ${skill.description}`.toLowerCase().includes(search.trim().toLowerCase()) &&
+    (selectedCategory === "All" || WELCOME_SKILL_CATEGORIES[skill.name] === selectedCategory),
   );
   const featuredSkills = matchingSkills.slice(0, 12);
   const moreSkills = matchingSkills.slice(12);
 
   return <View style={styles.welcomeLanding}>
-    <ScrollView style={styles.welcomeMiddle} contentContainerStyle={styles.welcomeMiddleContent} keyboardShouldPersistTaps="handled">
+    <View style={styles.welcomeBrowseHeader}>
     <View style={styles.welcomeSearch}>
       <Text style={styles.welcomeSearchIcon}>⌕</Text>
       <TextInput accessibilityLabel="Search services" value={search} onChangeText={setSearch}
@@ -246,6 +406,14 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
       <Text style={styles.welcomeSectionTitle}>Explore services</Text>
       <Text style={styles.welcomeSectionCount}>{matchingSkills.length} SKILLS</Text>
     </View>
+    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.welcomeCategoryScroll} contentContainerStyle={styles.welcomeCategoryBar} keyboardShouldPersistTaps="handled">
+      {WELCOME_CATEGORY_OPTIONS.map((category) => <Pressable key={category} accessibilityRole="button" accessibilityState={{ selected: selectedCategory === category }} onPress={() => setSelectedCategory(category)} style={[styles.welcomeCategoryChip, selectedCategory === category && styles.welcomeCategoryChipSelected]}>
+        <Text style={[styles.welcomeCategoryText, selectedCategory === category && styles.welcomeCategoryTextSelected]}>{category}</Text>
+      </Pressable>)}
+    </ScrollView>
+    </View>
+    <ScrollView style={styles.welcomeMiddle} contentContainerStyle={styles.welcomeMiddleContent} keyboardShouldPersistTaps="handled">
     <View style={styles.welcomeSkillsGrid}>
       {featuredSkills.map((skill) => <AnimatedSkillCard key={skill.name} skill={skill} />)}
     </View>
@@ -567,6 +735,13 @@ const styles = StyleSheet.create({
   welcomeLanding: { flex: 1, minHeight: 0, paddingBottom: 0 },
   welcomeMiddle: { flex: 1, minHeight: 0 },
   welcomeMiddleContent: { gap: 12, paddingBottom: 12 },
+  welcomeBrowseHeader: { gap: 10, paddingBottom: 8 },
+  welcomeCategoryScroll: { flexGrow: 0 },
+  welcomeCategoryBar: { flexDirection: "row", flexWrap: "nowrap", gap: 6, paddingRight: 10 },
+  welcomeCategoryChip: { minHeight: 30, justifyContent: "center", paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: "#D5DEE7", backgroundColor: "#FFFFFF" },
+  welcomeCategoryChipSelected: { borderColor: "#123B59", backgroundColor: "#123B59" },
+  welcomeCategoryText: { color: "#40536A", fontSize: 10, fontWeight: "800" },
+  welcomeCategoryTextSelected: { color: "#FFFFFF" },
   welcomeHero: { backgroundColor: "#123F32", borderRadius: 18, paddingHorizontal: 17, paddingTop: 20, paddingBottom: 19, overflow: "hidden" },
   welcomeHeroEyebrow: { color: "#A8D8BC", fontSize: 9, fontWeight: "900", letterSpacing: 1.45, marginBottom: 10 },
   welcomeHeroTitle: { color: "#FFFFFF", fontSize: 27, lineHeight: 32, fontWeight: "900", letterSpacing: -0.8 },
