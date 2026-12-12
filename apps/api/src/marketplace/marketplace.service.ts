@@ -3244,6 +3244,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(matchLatitude)) * Math.cos(radians(latitude)) * Math.sin(dLon / 2) ** 2;
       return 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     };
+    const rankingNow = Date.now();
     const eligible: Array<{ userId: string; completedJobs: number; experience: number; distanceKm: number | null }> = [];
     for (const profile of matchingProfiles) {
       const matchingSkill = profile.user.providerSkills.find((skill) => compact(skill.category) === requestedSkill
@@ -3257,7 +3258,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       let onsiteEligible = false;
       if ((request.deliveryMode === "ONSITE" || request.deliveryMode === "EITHER") && supportsOnsite) {
         const fresh = profile.liveLatitude != null && profile.liveLongitude != null && profile.liveLocationUpdatedAt != null
-          && now - profile.liveLocationUpdatedAt.getTime() <= LIVE_LOCATION_MAX_AGE_MS
+          && rankingNow - profile.liveLocationUpdatedAt.getTime() <= LIVE_LOCATION_MAX_AGE_MS
           && profile.liveAccuracyM != null && profile.liveAccuracyM <= MAX_LIVE_LOCATION_ACCURACY_M;
         distance = fresh ? distanceFromSeeker(profile.liveLatitude!, profile.liveLongitude!) : null;
         onsiteEligible = distance != null && distance <= Math.min(request.searchRadiusKm, skillMaxTravelDistanceKm);
