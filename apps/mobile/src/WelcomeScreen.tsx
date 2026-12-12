@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import WelcomeMap from "./WelcomeMap";
 import * as Location from "expo-location";
 import * as Crypto from "expo-crypto";
@@ -65,28 +65,15 @@ const WELCOME_SKILLS: WelcomeSkill[] = [
 ];
 
 function AnimatedSkillCard({ skill }: { skill: WelcomeSkill }) {
-  const motion = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(motion, { toValue: 1, duration: 1050, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      Animated.timing(motion, { toValue: 0, duration: 1050, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [motion]);
-
-  const workerY = motion.interpolate({ inputRange: [0, 1], outputRange: [0, -4] });
-  const sceneRotate = motion.interpolate({ inputRange: [0, 1], outputRange: ["-5deg", "5deg"] });
-
   return <View style={styles.skillCard}>
     <View style={[styles.skillScene, { backgroundColor: skill.tint }]}>
       <View style={styles.skillSceneShine} />
-      <Animated.View style={[styles.skillWorker, { transform: [{ translateY: workerY }] }]}>
+      <View style={styles.skillWorker}>
         <Text style={styles.skillWorkerEmoji}>{skill.worker}</Text>
-      </Animated.View>
-      <Animated.View style={[styles.skillSceneObject, { transform: [{ rotate: sceneRotate }] }]}>
+      </View>
+      <View style={styles.skillSceneObject}>
         <Text style={styles.skillSceneEmoji}>{skill.scene}</Text>
-      </Animated.View>
+      </View>
       <View style={styles.skillSceneGround} />
     </View>
     <Text numberOfLines={1} style={styles.skillName}>{skill.name}</Text>
