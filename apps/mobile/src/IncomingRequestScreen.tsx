@@ -79,15 +79,15 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const [accepted, setAccepted] = useState(false);
   const acceptedRef = useRef(false);
   const actionInProgressRef = useRef(false);
-  const pollInFlightRef = useRef(false);
   const expiredRequestIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!requestId) { acceptedRef.current = false; setAccepted(false); setRequest(null); setResolvedRequestId(null); setError(""); return; }
     let active = true;
+    let pollInFlight = false;
     const load = async (showSpinner: boolean, statusOnly = false) => {
-      if (actionInProgressRef.current || pollInFlightRef.current || acceptedRef.current) return;
-      pollInFlightRef.current = true;
+      if (actionInProgressRef.current || pollInFlight || acceptedRef.current) return;
+      pollInFlight = true;
       if (showSpinner) setLoading(true);
       try {
         if (statusOnly) {
@@ -157,7 +157,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         setError("Connection problem. Your request is still being checked. Please check your connection or retry.");
         setResolvedRequestId(requestId);
       } finally {
-        pollInFlightRef.current = false;
+        pollInFlight = false;
         if (active && showSpinner) setLoading(false);
       }
     };
