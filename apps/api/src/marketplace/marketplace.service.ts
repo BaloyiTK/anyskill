@@ -914,7 +914,6 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         ],
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 50,
       select: {
         id: true, title: true, skillCategory: true, description: true, deliveryMode: true,
         location: true, latitude: true, longitude: true,
