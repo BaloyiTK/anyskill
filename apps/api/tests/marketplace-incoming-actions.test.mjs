@@ -1854,3 +1854,114 @@ test("request creation rejects a second active request while holding the Seeker 
     ],
   });
 });
+
+test("seeker journey polling uses a narrow query for open, active and current requests", async () => {
+  let query;
+  const service = new MarketplaceService({
+    serviceRequest: {
+      findMany: async (args) => {
+        query = args;
+        return [{
+          id: "request-current",
+          title: "Repair a tap",
+          skillCategory: "plumber",
+          description: "Leaking tap",
+          deliveryMode: "ONSITE",
+          location: "Johannesburg",
+          latitude: -26.2,
+          longitude: 28.0,
+          pickupLocation: null,
+          pickupLatitude: null,
+          pickupLongitude: null,
+          destinationLocation: null,
+          destinationLatitude: null,
+          destinationLongitude: null,
+          tripDistanceKm: null,
+          status: "CLOSED",
+          createdAt: new Date("2026-12-12T10:00:00.000Z"),
+          matchingStartedAt: new Date("2026-12-12T10:00:00.000Z"),
+          preferredStartAt: null,
+          matchingWave: 1,
+          matchingNextAt: null,
+          matchingExhaustedAt: null,
+          _count: { matches: 1 },
+          jobEngagement: {
+            id: "engagement-1",
+            responseId: "response-1",
+            providerId: "provider-1",
+            status: "IN_PROGRESS",
+            paymentStatus: "UNPAID",
+            finalAmountDue: null,
+            hourlyRate: 250,
+            perKilometreRate: null,
+            tripDistanceKm: null,
+            assessmentFee: 0,
+            assessmentRequired: true,
+            seekerArrivalConfirmedAt: null,
+            estimatedHours: 1,
+            estimatedTotal: 250,
+            estimateNotes: null,
+            providerEnRouteAt: null,
+            providerArrivedAt: null,
+            assessmentStartedAt: null,
+            assessmentCompletedAt: null,
+            workStartedAt: new Date("2026-12-12T10:30:00.000Z"),
+            workAccumulatedMs: 0,
+            workSegmentStartedAt: new Date("2026-12-12T10:30:00.000Z"),
+            workPausedAt: null,
+            workEndedAt: null,
+            review: null,
+            seekerReview: null,
+            completionSubmissions: [],
+          },
+          providerResponses: [{
+            id: "response-1",
+            providerId: "provider-1",
+            status: "SELECTED",
+            message: null,
+            createdAt: new Date("2026-12-12T10:00:00.000Z"),
+            hourlyRateAtOffer: 250,
+            perKilometreRateAtOffer: null,
+            assessmentFeeAtOffer: 0,
+            assessmentRequiredAtOffer: true,
+            provider: {
+              phone: "+27123456789",
+              providerProfile: {
+                publicName: "Provider",
+                hourlyRate: 250,
+                assessmentFee: 0,
+                skillCategories: ["plumber"],
+                serviceAreas: ["Johannesburg"],
+                deliveryModes: ["ONSITE"],
+                isAvailable: true,
+                liveLatitude: -26.2,
+                liveLongitude: 28.0,
+                liveLocationUpdatedAt: new Date(),
+              },
+            },
+          }],
+        }];
+      },
+    },
+  }, {});
+
+  const result = await service.listMyRequestUpdates("seeker-1", "request-current");
+
+  assert.deepEqual(query.where, {
+    seekerId: "seeker-1",
+    OR: [
+      { status: "OPEN" },
+      { jobEngagement: { is: { status: { in: [
+        "ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED",
+        "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED",
+      ] } } },
+      { id: "request-current" },
+    ],
+  });
+  assert.equal(query.take, undefined);
+  assert.equal(query.select.jobEngagement.select.disputes, undefined);
+  assert.equal(query.select.jobEngagement.select.adjustments, undefined);
+  assert.equal(query.select.jobEngagement.select.completionSubmissions.select.evidenceAssets.select.id, true);
+  assert.equal(result[0].jobEngagement.serverNow != null, true);
+  assert.equal(result[0].providerResponses[0].provider.providerProfile.liveLatitude, -26.2);
+});
