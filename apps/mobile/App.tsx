@@ -802,6 +802,18 @@ export default function App() {
     activeIncomingRequestIdRef.current = activeIncomingRequestId;
   }, [activeIncomingRequestId]);
 
+  const closeUnavailableIncomingRequest = (requestId: string) => {
+    if (activeIncomingRequestIdRef.current === requestId) {
+      activeIncomingRequestIdRef.current = null;
+    }
+    setActiveIncomingRequestId((activeId) => activeId === requestId ? null : activeId);
+    setPendingAcceptRequestId((pendingId) => pendingId === requestId ? null : pendingId);
+    setPendingIncomingPushId((pendingId) => pendingId === requestId ? null : pendingId);
+    setActiveTab("home");
+    autoSwitchMarketplaceMode("provider");
+    setScreen("dashboard");
+  };
+
   const openMatchedRequest = async (requestId: string) => {
     // All incoming-request entry points (FCM, native deep link and foreground
     // reconciliation) must converge here. Never stack or replace an already
@@ -819,9 +831,7 @@ export default function App() {
           true,
         );
         if (!availability?.isAvailable) {
-          setActiveIncomingRequestId((activeId) => activeId === requestId ? null : activeId);
-          setPendingAcceptRequestId((pendingId) => pendingId === requestId ? null : pendingId);
-          setPendingIncomingPushId((pendingId) => pendingId === requestId ? null : pendingId);
+          closeUnavailableIncomingRequest(requestId);
           return;
         }
         const result = await apiRequest<{ items: Array<{ id: string; status: string; alreadyResponded: boolean }> }>(
@@ -831,9 +841,7 @@ export default function App() {
         );
         const current = result.items.find((item) => item.id === requestId);
         if (!current || current.status !== "OPEN" || current.alreadyResponded) {
-          setActiveIncomingRequestId((activeId) => activeId === requestId ? null : activeId);
-          setPendingAcceptRequestId((pendingId) => pendingId === requestId ? null : pendingId);
-          setPendingIncomingPushId((pendingId) => pendingId === requestId ? null : pendingId);
+          closeUnavailableIncomingRequest(requestId);
           return;
         }
       } catch {
