@@ -681,6 +681,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  async unregisterPushDevice(userId: string, installationId: string) {
+    const removed = await this.prisma.pushDevice.deleteMany({
+      where: { userId, installationId },
+    });
+    return { removed: removed.count > 0 };
+  }
+
   async listNotifications(userId: string) {
     return this.prisma.appNotification.findMany({
       where: { userId },
