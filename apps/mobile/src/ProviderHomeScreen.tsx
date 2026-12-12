@@ -148,7 +148,9 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   // Keep earnings current as completed jobs are recorded while the Provider dashboard is open.
   useEffect(() => {
     void refreshEarnings();
-    const interval = setInterval(() => { void refreshEarnings(); }, 30_000);
+    const interval = setInterval(() => {
+      if (AppState.currentState === "active") void refreshEarnings();
+    }, 30_000);
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") void refreshEarnings();
     });
