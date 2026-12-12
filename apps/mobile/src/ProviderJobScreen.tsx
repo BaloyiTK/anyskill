@@ -773,6 +773,7 @@ export function ProviderJobScreen(p: Props) {
           ? "?requestId=" + encodeURIComponent(journeyScreen.requestId)
           : "";
         const snapshots = await apiRequest<SeekerRequestUpdate[]>("/marketplace/my-requests/updates" + requestIdQuery, {}, true);
+        if (!active || loadVersion !== seekerRequestsLoadVersionRef.current) return;
         const receivedAt = Date.now();
         const currentRequests = myRequestsRef.current;
         const currentById = new Map(currentRequests.map((request) => [request.id, request]));
@@ -921,7 +922,7 @@ export function ProviderJobScreen(p: Props) {
       subscription.remove();
       clearInterval(refresh);
     };
-  }, [p.mode, p.onSeekerRequestsUpdated, journeyScreen?.requestId]);
+  }, [p.mode, p.onSeekerRequestsUpdated, journeyScreen?.requestId, loadMyRequests, updateSeekerRequests]);
 
   useEffect(() => {
     if (p.mode !== "provider") return;
