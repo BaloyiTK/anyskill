@@ -1965,3 +1965,29 @@ test("seeker journey polling uses a narrow query for open, active and current re
   assert.equal(result[0].jobEngagement.serverNow != null, true);
   assert.equal(result[0].providerResponses[0].provider.providerProfile.liveLatitude, -26.2);
 });
+
+test("provider job polling limits the query to active and current selected jobs", async () => {
+  let query;
+  const service = new MarketplaceService({
+    jobEngagement: {
+      findMany: async (args) => { query = args; return []; },
+    },
+  }, {});
+
+  assert.deepEqual(await service.listMyJobUpdates("provider-1", "request-1"), []);
+  assert.deepEqual(query.where, {
+    providerId: "provider-1",
+    response: { is: { providerId: "provider-1", status: "SELECTED" } },
+    OR: [
+      { status: { in: [
+        "ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED",
+        "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED",
+      ] } },
+      { requestId: "request-1" },
+    ],
+  });
+  assert.equal(query.include.adjustments.take, 20);
+  assert.equal(query.include.completionSubmissions.take, 5);
+  assert.equal(query.include.disputes.take, 1);
+  assert.equal(query.include.disputes.include.messages.take, 50);
+});
