@@ -397,7 +397,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
 const styles = StyleSheet.create({
 
-  welcomeLanding: { gap: 12, paddingBottom: 12 },
+  welcomeLanding: { flex: 1, gap: 12, paddingBottom: 12 },
   welcomeHero: { backgroundColor: "#123F32", borderRadius: 18, paddingHorizontal: 17, paddingTop: 20, paddingBottom: 19, overflow: "hidden" },
   welcomeHeroEyebrow: { color: "#A8D8BC", fontSize: 9, fontWeight: "900", letterSpacing: 1.45, marginBottom: 10 },
   welcomeHeroTitle: { color: "#FFFFFF", fontSize: 27, lineHeight: 32, fontWeight: "900", letterSpacing: -0.8 },
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
   welcomeProviderButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   welcomeCustomerButton: { minHeight: 49, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#1B5E20", borderRadius: 10, paddingHorizontal: 12 },
   welcomeCustomerButtonText: { color: "#1B5E20", fontSize: 12, fontWeight: "900" },
-  welcomeSignInRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: 2 },
+  welcomeSignInRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: "auto", paddingTop: 8, paddingBottom: 4 },
   welcomeSignInPrompt: { color: "#607080", fontSize: 10 },
   welcomeSignInLink: { color: "#0066CC", fontSize: 10, fontWeight: "900" },
   welcomeFooter: { color: "#607080", fontSize: 9, textAlign: "center", marginTop: 1, marginBottom: 4 },
