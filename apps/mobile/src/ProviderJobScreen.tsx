@@ -340,6 +340,7 @@ export function ProviderJobScreen(p: Props) {
   const incomingRequestsLoadInFlightRef = useRef(false);
   const providerJobUpdatesInFlightRef = useRef(0);
   const providerJobUpdatesVersionRef = useRef(0);
+  const providerJobsLoadVersionRef = useRef(0);
   const serviceChatLoadVersionRef = useRef(0);
   const serviceChatLoadInFlightRef = useRef(new Set<string>());
   const serviceChatSendInFlightRef = useRef(new Set<string>());
@@ -2128,6 +2129,7 @@ export function ProviderJobScreen(p: Props) {
   }, [p.mode]);
 
   const loadMyJobs = useCallback(async () => {
+    const loadVersion = ++providerJobsLoadVersionRef.current;
     try {
       const requestStartedAt = Date.now();
       const currentRequestId = activeProviderJobId ?? providerSelectionWatch?.requestId ?? null;
@@ -2136,13 +2138,14 @@ export function ProviderJobScreen(p: Props) {
       // under the single "providerJobs" cache key: a refresh for request A
       // must never receive the response for request B.
       const result = await apiRequest<ProviderJob[]>("/marketplace/my-jobs/updates" + requestIdQuery, {}, true);
+      if (loadVersion !== providerJobsLoadVersionRef.current) return;
       const receivedAt = Date.now();
       const serverNow = result.find((item) => item.serverNow)?.serverNow;
       if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
       updateProviderJobs((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
-      
       setProviderJobsLoaded(true);
     } catch (e) {
+      if (loadVersion !== providerJobsLoadVersionRef.current) return;
       // Once a server-confirmed job stage is on screen, a temporary refresh
       // failure must not replace it with the initial restore/loading screen.
       // Keep the last complete snapshot visible and report the refresh error.
@@ -2536,6 +2539,7 @@ export function ProviderJobScreen(p: Props) {
     });
     return () => {
       providerJobUpdatesVersionRef.current += 1;
+      providerJobsLoadVersionRef.current += 1;
       subscription.remove();
       stopPolling();
     };
