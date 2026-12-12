@@ -156,9 +156,11 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const load = async () => {
     setBusy(true); setError("");
     try {
-      const result = await apiRequest<Payload>("/profile/onboarding", {}, true);
-      const home = await apiRequest<{homeLocationLabel:string|null;homeLatitude:number|null;homeLongitude:number|null}>("/profile/location/home", {}, true).catch(() => null);
-      const verification = await apiRequest<{status:string;latestCase:{status:string}|null;idDocumentUploaded:boolean;idType:"SMART_ID_CARD"|"GREEN_ID_BOOK"|null;idFrontUploaded:boolean;idBackUploaded:boolean;bookPage1Uploaded:boolean;bookPage2Uploaded:boolean;selfieUploaded:boolean;previewAssetIds?:Record<string,string|null>}>("/identity-verification/status", {}, true).catch(() => null);
+      const [result, home, verification] = await Promise.all([
+        apiRequest<Payload>("/profile/onboarding", {}, true),
+        apiRequest<{homeLocationLabel:string|null;homeLatitude:number|null;homeLongitude:number|null}>("/profile/location/home", {}, true).catch(() => null),
+        apiRequest<{status:string;latestCase:{status:string}|null;idDocumentUploaded:boolean;idType:"SMART_ID_CARD"|"GREEN_ID_BOOK"|null;idFrontUploaded:boolean;idBackUploaded:boolean;bookPage1Uploaded:boolean;bookPage2Uploaded:boolean;selfieUploaded:boolean;previewAssetIds?:Record<string,string|null>}>("/identity-verification/status", {}, true).catch(() => null),
+      ]);
       if (verification) {
         setIdentityStatus(verification.latestCase?.status ?? verification.status);
         if (verification.idType) setIdType(verification.idType);
