@@ -368,7 +368,7 @@ export function ProviderJobScreen(p: Props) {
   const [disputeEvidenceAssets, setDisputeEvidenceAssets] = useState<Array<{id:string;name:string;uri:string;contentType:string;sizeBytes:number}>>([]);
   const [uploadingDisputeEvidence, setUploadingDisputeEvidence] = useState(false);
   useEffect(() => {
-    const requestId = p.mode === "provider" ? activeProviderJobId : journeyScreen?.requestId ?? null;
+    const requestId = `${p.mode}:${p.mode === "provider" ? activeProviderJobId ?? "" : journeyScreen?.requestId ?? ""}`;
     if (disputeDraftRequestIdRef.current === requestId) return;
     disputeDraftRequestIdRef.current = requestId;
     setDisputeReasonDraft("");
@@ -3365,6 +3365,8 @@ export function ProviderJobScreen(p: Props) {
         if (!job) return <View style={{ flex: 1, justifyContent: "center", backgroundColor: "#F5F7F5", padding: 24 }}><ContentLoader variant="page" rows={4} /></View>;
         const seekerName = [job.seeker?.firstName, job.seeker?.lastName].filter(Boolean).join(" ") || "Customer";
         const isDrivingJob = job.request.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving";
+        const activeDispute = job.disputes?.find((item) => ["OPEN", "UNDER_REVIEW"].includes(item.status));
+        const disputeForPanel = activeDispute ?? (job.status === "COMPLETION_PENDING" ? undefined : job.disputes?.[0]);
         const journeyLatitude = isDrivingJob ? job.request.pickupLatitude : job.request.latitude;
         const journeyLongitude = isDrivingJob ? job.request.pickupLongitude : job.request.longitude;
         const destinationReady = journeyLatitude != null && journeyLongitude != null;
@@ -3373,8 +3375,8 @@ export function ProviderJobScreen(p: Props) {
           <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 16 }}>
           <View style={{ marginBottom: 4 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.25 }}>SERVICE WORKSPACE</Text>
-            <Text style={{ color: "#15251E", fontSize: 26, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7, marginTop: 5 }}>{job.status === "ASSESSMENT_PENDING" ? job.assessmentRequired === false ? "Ready to start service" : job.assessmentCompletedAt ? "Assessment complete · estimate pending" : "Assessment required" : job.status === "ESTIMATE_SUBMITTED" ? "Estimate awaiting review" : job.status === "ESTIMATE_REJECTED" ? "Estimate revision required" : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Trip fare confirmed · ready for pickup" : "Ready to start work" : job.status === "IN_PROGRESS" ? isDrivingJob ? "Trip in progress" : "Service in progress" : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination reached · awaiting confirmation" : "Completion awaiting review" : job.status === "COMPLETED" ? "Service completed" : job.status === "CANCELLED" ? "Service cancelled" : "Selected service"}</Text>
-            <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>{job.status === "IN_PROGRESS" ? isDrivingJob ? "Drive to the destination. Confirm arrival when you reach it." : "Submit the completed work for review." : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination arrival reported. Waiting for the Customer to confirm the trip." : "Awaiting Customer review." : job.status === "COMPLETED" ? "Service completed." : job.status === "ESTIMATE_SUBMITTED" ? "Awaiting Customer approval." : job.status === "ESTIMATE_REJECTED" ? "Revise and resubmit the estimate." : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Travel to the pickup address. The Customer will confirm your arrival before the trip begins." : "Start the approved work." : job.request.deliveryMode === "REMOTE" ? job.seekerArrivalConfirmedAt ? "Readiness confirmed." : "Confirm your readiness." : job.seekerArrivalConfirmedAt ? "Arrival confirmed." : job.providerArrivedAt ? "Waiting for the Customer to confirm arrival." : "Travel to the Customer."}</Text>
+            <Text style={{ color: "#15251E", fontSize: 26, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7, marginTop: 5 }}>{job.status === "ASSESSMENT_PENDING" ? job.assessmentRequired === false ? "Ready to start service" : job.assessmentCompletedAt ? "Assessment complete · estimate pending" : "Assessment required" : job.status === "ESTIMATE_SUBMITTED" ? "Estimate awaiting review" : job.status === "ESTIMATE_REJECTED" ? "Estimate revision required" : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Trip fare confirmed · ready for pickup" : "Ready to start work" : job.status === "IN_PROGRESS" ? isDrivingJob ? "Trip in progress" : "Service in progress" : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination reached · awaiting confirmation" : "Completion awaiting review" : job.status === "DISPUTED" ? "Dispute under review" : job.status === "COMPLETED" ? "Service completed" : job.status === "CANCELLED" ? "Service cancelled" : "Selected service"}</Text>
+            <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>{job.status === "IN_PROGRESS" ? isDrivingJob ? "Drive to the destination. Confirm arrival when you reach it." : "Submit the completed work for review." : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination arrival reported. Waiting for the Customer to confirm the trip." : "Awaiting Customer review." : job.status === "DISPUTED" ? "The job is paused while AnySkill reviews the dispute and both parties' evidence." : job.status === "COMPLETED" ? "Service completed." : job.status === "ESTIMATE_SUBMITTED" ? "Awaiting Customer approval." : job.status === "ESTIMATE_REJECTED" ? "Revise and resubmit the estimate." : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Travel to the pickup address. The Customer will confirm your arrival before the trip begins." : "Start the approved work." : job.request.deliveryMode === "REMOTE" ? job.seekerArrivalConfirmedAt ? "Readiness confirmed." : "Confirm your readiness." : job.seekerArrivalConfirmedAt ? "Arrival confirmed." : job.providerArrivedAt ? "Waiting for the Customer to confirm arrival." : "Travel to the Customer."}</Text>
           </View>
           <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 14 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -3521,7 +3523,7 @@ export function ProviderJobScreen(p: Props) {
               {notice ? <Text style={{ color: "#176B55", backgroundColor: "#EAF4EE", borderRadius: 10, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 10 }}>{notice}</Text> : null}
             </> : null}
             {job.status === "COMPLETION_PENDING" ? <View style={{ backgroundColor: "#FFF8E8", borderRadius: 14, padding: 13, marginTop: 14 }}><Text style={{ color: "#8A5A12", fontWeight: "900" }}>{isDrivingJob ? "Destination arrival reported · Awaiting Customer confirmation" : "Completion submitted · Awaiting Customer approval"}</Text></View> : null}
-            {(job.status === "COMPLETION_PENDING" || job.status === "DISPUTED" || Boolean(job.disputes?.length)) ? renderDisputePanel(job.request.id, job.disputes?.[0], job.providerId, job.status === "COMPLETION_PENDING" && !job.disputes?.length) : null}
+            {(job.status === "COMPLETION_PENDING" || job.status === "DISPUTED" || Boolean(disputeForPanel)) ? renderDisputePanel(job.request.id, disputeForPanel, job.providerId, job.status === "COMPLETION_PENDING" && !activeDispute) : null}
           </View>
           <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 12 }}>
             <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>YOUR CUSTOMER</Text>
@@ -3834,7 +3836,11 @@ export function ProviderJobScreen(p: Props) {
             </>}
           </View>) : null}
           {!journeyScreen?.isCancelled && journeyScreen && (journeyScreen.engagementStatus === "COMPLETION_PENDING" || journeyScreen.engagementStatus === "DISPUTED" || Boolean(journeyScreen.disputes?.length))
-            ? renderDisputePanel(journeyScreen.requestId, journeyScreen.disputes?.[0], journeyScreen.providerId, journeyScreen.engagementStatus === "COMPLETION_PENDING" && !journeyScreen.disputes?.length)
+            ? (() => {
+                const activeDispute = journeyScreen.disputes?.find((item) => ["OPEN", "UNDER_REVIEW"].includes(item.status));
+                const disputeForPanel = activeDispute ?? (journeyScreen.engagementStatus === "COMPLETION_PENDING" ? undefined : journeyScreen.disputes?.[0]);
+                return renderDisputePanel(journeyScreen.requestId, disputeForPanel, journeyScreen.providerId, journeyScreen.engagementStatus === "COMPLETION_PENDING" && !activeDispute);
+              })()
             : null}
 
           {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus !== "COMPLETED" ? (
