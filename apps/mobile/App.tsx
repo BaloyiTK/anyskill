@@ -1684,6 +1684,27 @@ export default function App() {
       } catch {
         // Continue signing out even if the API is unreachable or the session expired.
       }
+
+      // Detach this installation from the account before revoking its session,
+      // otherwise push notifications could continue reaching a signed-out device.
+      try {
+        const installationId = await SecureStore.getItemAsync(PUSH_INSTALLATION_ID_KEY);
+        if (installationId) {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 5_000);
+          try {
+            await apiRequest("/notifications/devices/" + encodeURIComponent(installationId), {
+              method: "DELETE",
+              signal: controller.signal,
+            }, true);
+          } finally {
+            clearTimeout(timeout);
+          }
+        }
+        if (Platform.OS !== "web") await Notifications.dismissAllNotificationsAsync();
+      } catch (pushError) {
+        console.warn("[AnySkill notifications] Could not detach push device during logout", pushError);
+      }
       await signOut();
     } finally {
       clearMarketplaceCache();
