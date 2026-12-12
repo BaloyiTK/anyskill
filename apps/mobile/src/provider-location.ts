@@ -4,6 +4,8 @@ import { apiRequest, clearTokens, hasStoredAuthSession } from "./api";
 
 export const PROVIDER_LOCATION_TASK = "ANYSKILL_PROVIDER_LIVE_LOCATION";
 const MAX_ACCEPTED_ACCURACY_METRES = 50;
+let locationUpdateInFlight = false;
+let latestQueuedLocation: Location.LocationObject | null = null;
 // Expo replaces EXPO_OS at bundle time. Avoid importing Platform from
 // react-native here: the web resolver can otherwise target a missing
 // react-native-web internal export.
@@ -28,6 +30,7 @@ if (!IS_WEB && !TaskManager.isTaskDefined(PROVIDER_LOCATION_TASK)) {
       // A persisted OS task can outlive the screen that started it. Never
       // process GPS events after the user has signed out.
       if (!(await hasStoredAuthSession())) {
+        latestQueuedLocation = null;
         console.info("[AnySkill location] No authenticated session; stopping background tracking");
         try {
           await stopProviderLocationUpdates();
@@ -64,44 +67,57 @@ if (!IS_WEB && !TaskManager.isTaskDefined(PROVIDER_LOCATION_TASK)) {
         return;
       }
 
-      console.info("[AnySkill location] Posting background GPS fix", {
-        accuracyMetres: Number(accuracy.toFixed(1)),
-      });
+      // Coalesce concurrent OS events to the newest valid fix. A slow API
+      // request must never let an older queued coordinate overwrite a newer one.
+      latestQueuedLocation = position;
+      if (locationUpdateInFlight) return;
+      locationUpdateInFlight = true;
       try {
-        const result = await apiRequest("/marketplace/provider-location/live", {
-          method: "POST",
-          body: JSON.stringify({
-            latitude: Number(latitude.toFixed(7)),
-            longitude: Number(longitude.toFixed(7)),
-            accuracyM: Number(accuracy.toFixed(1)),
-          }),
-        }, true);
-        console.info("[AnySkill location] Background location API request succeeded", result);
-      } catch (requestError) {
-        console.error("[AnySkill location] Background location API request failed", requestError);
-        if (requestError instanceof Error && /stops after the Seeker confirms arrival or remote readiness/i.test(requestError.message)) {
-          // The Seeker has confirmed arrival/readiness. The API is authoritative;
-          // stop the persisted OS task as soon as any already-queued GPS event is rejected.
-          console.info("[AnySkill location] Arrival confirmed; stopping background updates");
+        while (latestQueuedLocation) {
+          const nextPosition = latestQueuedLocation;
+          latestQueuedLocation = null;
+          const nextAccuracy = nextPosition.coords.accuracy;
+          console.info("[AnySkill location] Posting background GPS fix", {
+            accuracyMetres: Number(nextAccuracy!.toFixed(1)),
+          });
           try {
-            await stopProviderLocationUpdates();
-          } catch (stopError) {
-            console.error("[AnySkill location] Could not stop task after arrival confirmation", stopError);
+            const result = await apiRequest("/marketplace/provider-location/live", {
+              method: "POST",
+              body: JSON.stringify({
+                latitude: Number(nextPosition.coords.latitude.toFixed(7)),
+                longitude: Number(nextPosition.coords.longitude.toFixed(7)),
+                accuracyM: Number(nextAccuracy!.toFixed(1)),
+              }),
+            }, true);
+            console.info("[AnySkill location] Background location API request succeeded", result);
+          } catch (requestError) {
+            console.error("[AnySkill location] Background location API request failed", requestError);
+            if (requestError instanceof Error && /stops after the Seeker confirms arrival or remote readiness/i.test(requestError.message)) {
+              latestQueuedLocation = null;
+              console.info("[AnySkill location] Arrival confirmed; stopping background updates");
+              try {
+                await stopProviderLocationUpdates();
+              } catch (stopError) {
+                console.error("[AnySkill location] Could not stop task after arrival confirmation", stopError);
+              }
+              break;
+            }
+            if (requestError instanceof Error && /unauthorized|unauthorised|401/i.test(requestError.message)) {
+              latestQueuedLocation = null;
+              await clearTokens();
+              try {
+                await stopProviderLocationUpdates();
+              } catch (stopError) {
+                console.error("[AnySkill location] Could not stop task after authentication failure", stopError);
+              }
+              break;
+            }
+            // A later, newer OS fix is attempted next. Never replay this failed
+            // coordinate or falsify freshness with a heartbeat.
           }
-          return;
         }
-        if (requestError instanceof Error && /unauthorized|unauthorised|401/i.test(requestError.message)) {
-          // An expired/revoked session must not leave an OS GPS task running.
-          await clearTokens();
-          try {
-            await stopProviderLocationUpdates();
-          } catch (stopError) {
-            console.error("[AnySkill location] Could not stop task after authentication failure", stopError);
-          }
-          return;
-        }
-        // A later OS location event retries with a newer fix. Do not falsify
-        // freshness by sending a heartbeat or replaying an expired coordinate.
+      } finally {
+        locationUpdateInFlight = false;
       }
     },
   );
