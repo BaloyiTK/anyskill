@@ -309,7 +309,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
     distanceKm: provider.distanceKm,
   })), [visibleProviders]);
 
-  if (showAuthActions) return <WelcomeLanding onSignIn={onSignIn} onSignUp={onSignUp} onSelectRole={onSelectRole} />;
+  if (showAuthActions) return <WelcomeLanding onSignIn={onSignIn} onSignUp={onSignUp} {...(onSelectRole ? { onSelectRole } : {})} />;
 
   return <View style={[styles.container, !showAuthActions && styles.seekerHomeContainer]}>
     <Text style={styles.heading}>Find help nearby.</Text>
