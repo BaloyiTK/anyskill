@@ -300,9 +300,10 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       if (!contentType || !Number.isFinite(file.size) || file.size < 1) throw new Error("Choose a valid JPEG, PNG or WebP image.");
       if (file.size > 10 * 1024 * 1024) throw new Error("The selected image must be 10 MB or smaller.");
       setSavingSkills(true); setSkillError(""); setSkillMessage("");
-      const reservation = await apiRequest<{ assetId: string; cloudName: string; apiKey: string; timestamp: number; signature: string; publicId: string; assetFolder: string }>("/identity-verification/uploads", {
+      const reservation = await apiRequest<{ assetId: string; cloudName: string; apiKey: string; timestamp: number; signature: string; publicId: string; assetFolder: string; maxBytes: number }>("/identity-verification/uploads", {
         method: "POST", body: JSON.stringify({ fileName, contentType, sizeBytes: file.size, purpose: "PROVIDER_QUALIFICATION" }),
       }, true);
+      if (file.size > reservation.maxBytes) throw new Error("The selected document exceeds the secure upload limit.");
       if (!reservation.cloudName || !reservation.signature || !reservation.apiKey) throw new Error("Secure upload is not configured. Please contact support.");
       const upload = await file.upload(`https://api.cloudinary.com/v1_1/${reservation.cloudName}/image/upload`, {
         httpMethod: "POST", uploadType: UploadType.MULTIPART, fieldName: "file", mimeType: contentType,
