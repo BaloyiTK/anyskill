@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { File, UploadType } from "expo-file-system";
 import { ContentLoader } from "./ContentLoader";
@@ -99,8 +99,11 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const [workingRadiusDraft, setWorkingRadiusDraft] = useState("25");
   const [savingServiceAreas, setSavingServiceAreas] = useState(false);
   const [serviceAreaError, setServiceAreaError] = useState("");
+  const refreshVersionRef = useRef(0);
 
   const refresh = useCallback(async () => {
+    const requestVersion = ++refreshVersionRef.current;
+    const isLatestRequest = () => requestVersion === refreshVersionRef.current;
     setLoading(true);
     setError("");
     try {
@@ -110,18 +113,22 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
         apiRequest<ProviderProfile | null>("/marketplace/provider-profile", {}, true).catch(() => null),
         mode === "seeker" ? apiRequest<SavedPaymentMethod[]>("/marketplace/payment-methods", {}, true).catch(() => []) : Promise.resolve([]),
       ]);
+      if (!isLatestRequest()) return;
       setProfile(onboarding);
       setIdentity(verification);
       setProvider(providerProfile);
       setPaymentMethods(savedMethods);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load your profile.");
+      if (isLatestRequest()) setError(e instanceof Error ? e.message : "Could not load your profile.");
     } finally {
-      setLoading(false);
+      if (isLatestRequest()) setLoading(false);
     }
   }, [mode]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    return () => { refreshVersionRef.current += 1; };
+  }, [refresh]);
 
   const openServiceAreaPicker = () => {
     setServiceAreaDraft((provider?.serviceAreas ?? []).filter((area) => ["Johannesburg", "Pretoria"].includes(area)));
