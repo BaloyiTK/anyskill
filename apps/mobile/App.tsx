@@ -732,15 +732,26 @@ export default function App() {
     void syncProviderApproval();
     // Approval changes are not time-critical to the second. Poll at a calmer
     // cadence so Home does not continually re-render while the user is idle.
-    const interval = setInterval(() => {
-      if (AppState.currentState === "active") void syncProviderApproval();
-    }, 30000);
+    let interval: ReturnType<typeof setInterval> | null = null;
+    const startPolling = () => {
+      if (!interval) interval = setInterval(() => { void syncProviderApproval(); }, 30000);
+    };
+    const stopPolling = () => {
+      if (interval) clearInterval(interval);
+      interval = null;
+    };
+    if (AppState.currentState === "active") startPolling();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void syncProviderApproval();
+      if (state === "active") {
+        void syncProviderApproval();
+        startPolling();
+      } else {
+        stopPolling();
+      }
     });
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      stopPolling();
       subscription.remove();
     };
   }, [account?.id, account?.initialMode, screen, activeTab, identity?.status, identity?.latestCase?.status]);
@@ -991,13 +1002,26 @@ export default function App() {
       } finally { checking = false; }
     };
     void reconcile();
-    const interval = setInterval(() => { void reconcile(); }, 5000);
+    let interval: ReturnType<typeof setInterval> | null = null;
+    const startPolling = () => {
+      if (!interval) interval = setInterval(() => { void reconcile(); }, 5000);
+    };
+    const stopPolling = () => {
+      if (interval) clearInterval(interval);
+      interval = null;
+    };
+    if (AppState.currentState === "active") startPolling();
     const appStateSubscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void reconcile();
+      if (state === "active") {
+        void reconcile();
+        startPolling();
+      } else {
+        stopPolling();
+      }
     });
     return () => {
       active = false;
-      clearInterval(interval);
+      stopPolling();
       appStateSubscription.remove();
     };
   }, [account?.id, roleSummary?.providerStatus, activeIncomingRequestId]);
