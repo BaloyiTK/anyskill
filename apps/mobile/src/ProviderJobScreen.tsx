@@ -723,10 +723,16 @@ export function ProviderJobScreen(p: Props) {
     // App navigation preloads the authoritative request snapshot before opening
     // this workspace. Avoid immediately downloading the same full list again.
     if (p.initialSeekerRequests == null) void loadMyRequests();
+  }, [p.mode, p.initialSeekerRequests == null, loadMyRequests]);
+
+  useEffect(() => {
+    if (p.mode !== "seeker") return;
+    // These supporting lookups do not depend on the request snapshot. Keep
+    // them separate so the first request load cannot trigger them twice.
     void loadHomeLocation();
     void searchSkills("");
     void loadSavedPaymentMethods();
-  }, [p.mode, p.initialSeekerRequests == null, loadMyRequests, loadSavedPaymentMethods, searchSkills]);
+  }, [p.mode, loadSavedPaymentMethods, searchSkills]);
 
   useEffect(() => {
     if (p.mode !== "seeker") return;
