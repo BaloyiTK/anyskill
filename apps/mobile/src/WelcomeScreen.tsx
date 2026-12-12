@@ -406,7 +406,6 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
       <Text style={styles.welcomeSectionTitle}>Explore services</Text>
       <Text style={styles.welcomeSectionCount}>{matchingSkills.length} SKILLS</Text>
     </View>
-    </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.welcomeCategoryScroll} contentContainerStyle={styles.welcomeCategoryBar} keyboardShouldPersistTaps="handled">
       {WELCOME_CATEGORY_OPTIONS.map((category) => <Pressable key={category} accessibilityRole="button" accessibilityState={{ selected: selectedCategory === category }} onPress={() => setSelectedCategory(category)} style={[styles.welcomeCategoryChip, selectedCategory === category && styles.welcomeCategoryChipSelected]}>
         <Text style={[styles.welcomeCategoryText, selectedCategory === category && styles.welcomeCategoryTextSelected]}>{category}</Text>
