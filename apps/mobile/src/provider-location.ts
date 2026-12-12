@@ -6,6 +6,15 @@ export const PROVIDER_LOCATION_TASK = "ANYSKILL_PROVIDER_LIVE_LOCATION";
 const MAX_ACCEPTED_ACCURACY_METRES = 50;
 let locationUpdateInFlight = false;
 let latestQueuedLocation: Location.LocationObject | null = null;
+
+// Native task start/stop calls can overlap during app resume and availability
+// changes. Serialize them so an offline action cannot be overtaken by a late start.
+let locationTaskOperation: Promise<void> = Promise.resolve();
+function runLocationTaskOperation(operation: () => Promise<void>): Promise<void> {
+  const result = locationTaskOperation.then(operation, operation);
+  locationTaskOperation = result.catch(() => undefined);
+  return result;
+}
 // Expo replaces EXPO_OS at bundle time. Avoid importing Platform from
 // react-native here: the web resolver can otherwise target a missing
 // react-native-web internal export.
@@ -169,39 +178,43 @@ export async function startProviderLocationUpdates(): Promise<void> {
     throw new Error("Live Provider location tracking requires the AnySkill Android or iOS app.");
   }
 
-  const alreadyStarted = await Location.hasStartedLocationUpdatesAsync(PROVIDER_LOCATION_TASK);
-  if (alreadyStarted) {
-    console.info("[AnySkill location] Background location updates already started");
-    return;
-  }
+  await runLocationTaskOperation(async () => {
+    const alreadyStarted = await Location.hasStartedLocationUpdatesAsync(PROVIDER_LOCATION_TASK);
+    if (alreadyStarted) {
+      console.info("[AnySkill location] Background location updates already started");
+      return;
+    }
 
-  await Location.startLocationUpdatesAsync(PROVIDER_LOCATION_TASK, {
-    accuracy: Location.Accuracy.High,
-    timeInterval: 15_000,
-    // A 15-second heartbeat keeps location fresh for matching without the
-    // unnecessary battery and API cost of requesting a fix every five seconds.
-    distanceInterval: 0,
-    deferredUpdatesInterval: 0,
-    deferredUpdatesDistance: 0,
-    pausesUpdatesAutomatically: false,
-    showsBackgroundLocationIndicator: true,
-    foregroundService: {
-      notificationTitle: "AnySkill — You're online",
-      notificationBody: "Sharing your live location so nearby service requests can reach you.",
-      notificationColor: "#176B55",
-      killServiceOnDestroy: false,
-    },
+    await Location.startLocationUpdatesAsync(PROVIDER_LOCATION_TASK, {
+      accuracy: Location.Accuracy.High,
+      timeInterval: 15_000,
+      // A 15-second heartbeat keeps location fresh for matching without the
+      // unnecessary battery and API cost of requesting a fix every five seconds.
+      distanceInterval: 0,
+      deferredUpdatesInterval: 0,
+      deferredUpdatesDistance: 0,
+      pausesUpdatesAutomatically: false,
+      showsBackgroundLocationIndicator: true,
+      foregroundService: {
+        notificationTitle: "AnySkill — You're online",
+        notificationBody: "Sharing your live location so nearby service requests can reach you.",
+        notificationColor: "#176B55",
+        killServiceOnDestroy: false,
+      },
+    });
+    console.info("[AnySkill location] Background location updates started");
   });
-  console.info("[AnySkill location] Background location updates started");
 }
 
 export async function stopProviderLocationUpdates(): Promise<void> {
   if (IS_WEB) return;
   latestQueuedLocation = null;
 
-  const started = await Location.hasStartedLocationUpdatesAsync(PROVIDER_LOCATION_TASK);
-  if (started) {
-    await Location.stopLocationUpdatesAsync(PROVIDER_LOCATION_TASK);
-    console.info("[AnySkill location] Background location updates stopped");
-  }
+  await runLocationTaskOperation(async () => {
+    const started = await Location.hasStartedLocationUpdatesAsync(PROVIDER_LOCATION_TASK);
+    if (started) {
+      await Location.stopLocationUpdatesAsync(PROVIDER_LOCATION_TASK);
+      console.info("[AnySkill location] Background location updates stopped");
+    }
+  });
 }
