@@ -18,6 +18,7 @@ type RecordRow = {
     latitude?: number | null; longitude?: number | null; deliveryMode?: "ONSITE" | "REMOTE" | "EITHER";
     createdAt?: string; preferredStartAt?: string | null; status?: string };
 };
+type ActivityPage = { items: RecordRow[]; nextCursor: string | null };
 type JobRow = { id: string; title: string; location: string; tripSummary: string | null; dateTime?: string | null; status: string; rawStatus: string };
 type Props = { mode: Mode; refreshKey: number; onOpenJob: (requestId: string) => void };
 const C = { ink: "#15251E", muted: "#66756D", primary: "#176B55", border: "#E1E8E3", danger: "#A12D2D" };
@@ -38,6 +39,10 @@ const timeLabel = (value?: string | null) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "Time not scheduled" : date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 };
+const sortActivityItems = (items: RecordRow[]) => [...items].sort((a, b) =>
+  (Date.parse(b.preferredStartAt ?? b.request?.preferredStartAt ?? b.createdAt ?? b.request?.createdAt ?? "") || 0)
+  - (Date.parse(a.preferredStartAt ?? a.request?.preferredStartAt ?? a.createdAt ?? a.request?.createdAt ?? "") || 0),
+);
 function ActivityMetaIcon({ name }: { name: "location" | "date" | "time" | "chevron" }) {
   const stroke = { borderColor: C.muted, borderWidth: 1.4 } as const;
   if (name === "location") return <View style={{ width: 18, height: 18, alignItems: "center", justifyContent: "center" }}><View style={{ width: 11, height: 11, borderRadius: 7, borderBottomRightRadius: 2, transform: [{ rotate: "45deg" }], ...stroke, alignItems: "center", justifyContent: "center" }}><View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: C.muted }} /></View></View>;
@@ -48,24 +53,50 @@ function ActivityMetaIcon({ name }: { name: "location" | "date" | "time" | "chev
 export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
   const [items, setItems] = useState<RecordRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [activityTab, setActivityTab] = useState<"upcoming" | "past">("past");
   const loadVersion = useRef(0);
+  const loadMoreInFlightRef = useRef(false);
+  const activityEndpoint = mode === "provider" ? "/marketplace/my-jobs/activities" : "/marketplace/my-requests/activities";
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
-    setLoading(true); setError("");
+    loadMoreInFlightRef.current = false;
+    setLoadingMore(false);
+    setLoading(true); setError(""); setNextCursor(null);
     try {
-      const result = mode === "provider"
-        ? await apiRequest<RecordRow[]>("/marketplace/my-jobs/activities", { cache: "no-store" }, true)
-        : await apiRequest<RecordRow[]>("/marketplace/my-requests/activities", { cache: "no-store" }, true);
+      const result = await apiRequest<ActivityPage>(activityEndpoint, { cache: "no-store" }, true);
       if (version !== loadVersion.current) return;
-      setItems([...result].sort((a,b) => (Date.parse(a.preferredStartAt ?? a.request?.preferredStartAt ?? a.createdAt ?? a.request?.createdAt ?? "") || 0) - (Date.parse(b.preferredStartAt ?? b.request?.preferredStartAt ?? b.createdAt ?? b.request?.createdAt ?? "") || 0)).reverse());
+      setItems(sortActivityItems(result.items));
+      setNextCursor(result.nextCursor);
     } catch (cause) {
       if (version === loadVersion.current) setError(cause instanceof Error ? cause.message : "Could not load job activities.");
     } finally {
       if (version === loadVersion.current) setLoading(false);
     }
-  }, [mode]);
+  }, [activityEndpoint]);
+  const loadMore = useCallback(async () => {
+    if (!nextCursor || loadMoreInFlightRef.current) return;
+    const version = loadVersion.current;
+    loadMoreInFlightRef.current = true;
+    setLoadingMore(true);
+    try {
+      const result = await apiRequest<ActivityPage>(`${activityEndpoint}?cursor=${encodeURIComponent(nextCursor)}`, { cache: "no-store" }, true);
+      if (version !== loadVersion.current) return;
+      setItems((current) => {
+        const byId = new Map(current.map((item) => [item.id, item]));
+        for (const item of result.items) byId.set(item.id, item);
+        return sortActivityItems([...byId.values()]);
+      });
+      setNextCursor(result.nextCursor);
+    } catch (cause) {
+      if (version === loadVersion.current) setError(cause instanceof Error ? cause.message : "Could not load more activities.");
+    } finally {
+      loadMoreInFlightRef.current = false;
+      if (version === loadVersion.current) setLoadingMore(false);
+    }
+  }, [activityEndpoint, nextCursor]);
   useEffect(() => {
     void load();
     return () => { loadVersion.current += 1; };
@@ -137,5 +168,8 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 7, marginTop: 12 }}><Text style={{ color: C.primary, fontSize: 12, fontWeight: "800" }}>View details</Text><ActivityMetaIcon name="chevron" /></View>
       </Pressable>;
     }) : null}
+    {!loading && !error && nextCursor ? <Pressable accessibilityRole="button" disabled={loadingMore} onPress={() => void loadMore()} style={{ alignItems: "center", paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: C.border }}>
+      <Text style={{ color: C.primary, fontSize: 13, fontWeight: "800" }}>{loadingMore ? "Loading more…" : "Load more activities"}</Text>
+    </Pressable> : null}
   </View>;
 }
