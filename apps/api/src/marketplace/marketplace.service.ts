@@ -899,6 +899,102 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     return { available: Boolean(available) };
   }
 
+  async listMyRequestUpdates(seekerId: string, currentRequestId?: string) {
+    const activeEngagementStatuses = [
+      "ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED",
+      "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED",
+    ] as const;
+    const requests = await this.prisma.serviceRequest.findMany({
+      where: {
+        seekerId,
+        OR: [
+          { status: "OPEN" },
+          { jobEngagement: { is: { status: { in: [...activeEngagementStatuses] } } } },
+          ...(currentRequestId ? [{ id: currentRequestId }] : []),
+        ],
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 50,
+      select: {
+        id: true, title: true, skillCategory: true, description: true, deliveryMode: true,
+        location: true, latitude: true, longitude: true,
+        pickupLocation: true, pickupLatitude: true, pickupLongitude: true,
+        destinationLocation: true, destinationLatitude: true, destinationLongitude: true,
+        tripDistanceKm: true, status: true, createdAt: true, matchingStartedAt: true,
+        preferredStartAt: true, matchingWave: true, matchingNextAt: true, matchingExhaustedAt: true,
+        _count: { select: { matches: true } },
+        jobEngagement: {
+          select: {
+            id: true, responseId: true, providerId: true, status: true, paymentStatus: true,
+            finalAmountDue: true, hourlyRate: true, perKilometreRate: true, tripDistanceKm: true,
+            assessmentFee: true, assessmentRequired: true, seekerArrivalConfirmedAt: true,
+            estimatedHours: true, estimatedTotal: true, estimateNotes: true,
+            providerEnRouteAt: true, providerArrivedAt: true, assessmentStartedAt: true,
+            assessmentCompletedAt: true, workStartedAt: true, workAccumulatedMs: true,
+            workSegmentStartedAt: true, workPausedAt: true, workEndedAt: true,
+            review: { select: { id: true, skillRating: true, platformRating: true, comment: true } },
+            seekerReview: { select: { id: true, rating: true, comment: true } },
+            completionSubmissions: {
+              orderBy: { submittedAt: "desc" },
+              select: {
+                id: true, notes: true, evidenceUrls: true, status: true,
+                reviewNote: true, submittedAt: true, reviewedAt: true,
+                evidenceAssets: { select: { id: true, originalName: true, contentType: true, sizeBytes: true } },
+              },
+            },
+          },
+        },
+        providerResponses: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true, providerId: true, status: true, message: true, createdAt: true,
+            hourlyRateAtOffer: true, perKilometreRateAtOffer: true,
+            assessmentFeeAtOffer: true, assessmentRequiredAtOffer: true,
+            provider: {
+              select: {
+                phone: true,
+                providerProfile: {
+                  select: {
+                    publicName: true, hourlyRate: true, assessmentFee: true,
+                    skillCategories: true, serviceAreas: true, deliveryModes: true,
+                    isAvailable: true, liveLatitude: true, liveLongitude: true,
+                    liveLocationUpdatedAt: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    const serverNow = new Date().toISOString();
+    return requests.map((request) => ({
+      ...request,
+      jobEngagement: request.jobEngagement ? { ...request.jobEngagement, serverNow } : null,
+      providerResponses: request.providerResponses.map((response) => {
+        const profile = response.provider?.providerProfile;
+        const isSelectedProvider = request.jobEngagement?.providerId === response.providerId;
+        const locationIsFresh = !!profile?.liveLocationUpdatedAt
+          && Date.now() - profile.liveLocationUpdatedAt.getTime() <= 60_000;
+        return {
+          ...response,
+          provider: response.provider ? {
+            ...response.provider,
+            phone: isSelectedProvider && request.jobEngagement
+              ? serviceContactPhone(request.jobEngagement.status, response.provider.phone)
+              : null,
+            providerProfile: profile ? {
+              ...profile,
+              liveLatitude: isSelectedProvider && locationIsFresh ? profile.liveLatitude : null,
+              liveLongitude: isSelectedProvider && locationIsFresh ? profile.liveLongitude : null,
+              liveLocationUpdatedAt: isSelectedProvider && locationIsFresh ? profile.liveLocationUpdatedAt : null,
+            } : null,
+          } : null,
+        };
+      }),
+    }));
+  }
+
   async listMyRequests(seekerId: string) {
     let failedStage = "load seeker requests and related records";
     try {
