@@ -3827,8 +3827,8 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
               data: { receiptCheckedAt: new Date(), lastError: null },
             });
           } else if (receipt.status === "error") {
-            // Persist the receipt outcome before deleting a stale device registration.
-            // The FK cascades its delivery row when the device is removed.
+            // Keep the delivery record for audit/reconciliation and deactivate the
+            // invalid token so future notification fan-out skips this device.
             await this.prisma.notificationDeviceDelivery.update({
               where: { id: delivery.id },
               data: {
@@ -3838,7 +3838,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
               },
             });
             if (errorCode === "DeviceNotRegistered") {
-              await this.prisma.pushDevice.deleteMany({ where: { id: delivery.pushDeviceId } });
+              await this.prisma.pushDevice.updateMany({
+                where: { id: delivery.pushDeviceId, isActive: true },
+                data: { isActive: false },
+              });
             }
             this.logger.warn(`Expo receipt failed for notification ${delivery.notificationId}, device ${delivery.pushDeviceId}: ${errorCode ?? "ExpoReceiptError"}`);
           }
