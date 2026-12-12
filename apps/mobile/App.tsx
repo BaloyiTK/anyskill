@@ -1674,14 +1674,13 @@ export default function App() {
             }}
           />}
 
-          {(screen === "register" || screen === "login") && <View style={s.form}>
-            <Text style={s.kicker}>{screen === "register" ? "GET STARTED" : "WELCOME BACK"}</Text>
-            <Text style={s.formTitle}>{screen === "register" ? "Create your account" : "Sign in to AnySkill"}</Text>
-            <Text style={s.subtitle}>{screen === "register" ? "One account gives you access to both operating modes." : "Sign in to continue to your account."}</Text>
+          {screen === "register" && <View style={s.form}>
+            <Text style={s.kicker}>GET STARTED</Text>
+            <Text style={s.formTitle}>Create your account</Text>
+            <Text style={s.subtitle}>One account gives you access to both operating modes.</Text>
             <Field label="Email address" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" />
-            {screen === "login" && <Field label="Password" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secureTextEntry textContentType="password" autoComplete="current-password" />}
-            {screen === "register" && <Text style={s.helper}>First, enter only your email address. We will send a six-digit code before asking for any other details.</Text>}
-            <Primary label={screen === "register" ? "Send verification code" : "Sign in"} onPress={screen === "register" ? register : login} disabled={busy || !email.trim() || (screen === "login" && password.length < 12)} />
+            <Text style={s.helper}>First, enter only your email address. We will send a six-digit code before asking for any other details.</Text>
+            <Primary label="Send verification code" onPress={register} disabled={busy || !email.trim()} />
             <View style={s.googleDivider}>
               <View style={s.googleDividerLine} />
               <Text style={s.googleDividerText}>OR</Text>
@@ -1691,9 +1690,57 @@ export default function App() {
               <Image source={require("./assets/branding/google-sign-in.png")} style={s.googleAuthIcon} resizeMode="contain" accessibilityLabel="Google" />
               <Text style={s.googleAuthText}>Continue with Google</Text>
             </Pressable>
-            <Secondary label={screen === "register" ? "I already have an account" : "Create a new account"} onPress={() => goTo(screen === "register" ? "login" : "register")} />
-            {screen === "login" && <TextButton label="Forgot password?" onPress={() => goTo("forgot-password")} />}
+            <Secondary label="I already have an account" onPress={() => goTo("login")} />
             <TextButton label="Back" onPress={() => goTo("welcome")} />
+          </View>}
+
+          {screen === "login" && <View style={s.loginForm}>
+            <View style={s.loginBrand}>
+              <Image source={require("./assets/branding/anyskill-logo.png")} style={s.loginLogo} resizeMode="contain" accessibilityLabel="AnySkill logo" />
+              <Text style={s.loginTitle}>Sign in to AnySkill</Text>
+              <Text style={s.loginSubtitle}>Sign in to continue to your account.</Text>
+            </View>
+            <View style={s.loginField}>
+              <Text style={s.loginFieldLabel}>Email address</Text>
+              <View style={s.loginInputWrap}>
+                <Text style={s.loginFieldIcon}>✉</Text>
+                <TextInput value={email} onChangeText={setEmail} placeholder="Enter your email address" placeholderTextColor="#94A3B8" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={s.loginInput} />
+              </View>
+            </View>
+            <View style={s.loginField}>
+              <View style={s.loginPasswordLabelRow}>
+                <Text style={s.loginFieldLabel}>Password</Text>
+                <Pressable accessibilityRole="button" onPress={() => goTo("forgot-password")} hitSlop={8}>
+                  <Text style={s.loginForgot}>Forgot password?</Text>
+                </Pressable>
+              </View>
+              <View style={s.loginInputWrap}>
+                <Text style={s.loginFieldIcon}>▣</Text>
+                <TextInput value={password} onChangeText={setPassword} placeholder="Enter your password" placeholderTextColor="#94A3B8" secureTextEntry textContentType="password" autoComplete="current-password" autoCapitalize="none" autoCorrect={false} style={s.loginInput} />
+              </View>
+            </View>
+            <Pressable accessibilityRole="button" onPress={login} disabled={busy || !email.trim() || password.length < 12} style={[s.loginPrimary, (busy || !email.trim() || password.length < 12) && s.disabled]}>
+              <Text style={s.loginPrimaryText}>{busy ? "Please wait..." : "Sign in"}</Text>
+              <Text style={s.loginPrimaryArrow}>→</Text>
+            </Pressable>
+            <View style={s.loginDivider}>
+              <View style={s.loginDividerLine} />
+              <Text style={s.loginDividerText}>OR</Text>
+              <View style={s.loginDividerLine} />
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Continue with Google" onPress={() => { void continueWithGoogle(); }} disabled={busy} style={[s.loginGoogleButton, busy && s.disabled]}>
+              <Image source={require("./assets/branding/google-sign-in.png")} style={s.googleAuthIcon} resizeMode="contain" accessibilityLabel="Google" />
+              <Text style={s.loginGoogleText}>Continue with Google</Text>
+            </Pressable>
+            <View style={s.loginCreateRow}>
+              <Text style={s.loginMutedText}>Don't have an account?</Text>
+              <Pressable accessibilityRole="button" onPress={() => goTo("register")} hitSlop={8}>
+                <Text style={s.loginCreateLink}>Create account</Text>
+              </Pressable>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => goTo("welcome")} style={s.loginBack}>
+              <Text style={s.loginBackText}>← Back to welcome</Text>
+            </Pressable>
           </View>}
 
           {screen === "verify-otp" && <View style={s.form}>
@@ -2311,6 +2358,31 @@ const s = StyleSheet.create({
   profileSkeletonLine: { width: "100%", height: 12, borderRadius: 6, backgroundColor: "#EEF1F4" },
   profileSkeletonLineShort: { width: "72%", height: 12, borderRadius: 6, backgroundColor: "#EEF1F4" },
   profileSkeletonBlock: { width: "100%", height: 76, borderRadius: 14, backgroundColor: "#E8EDF2", marginTop: 8 },
+  loginForm: { marginTop: 5, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 22, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20, shadowColor: "#0F172A", shadowOpacity: 0.045, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  loginBrand: { alignItems: "center", marginBottom: 28 },
+  loginLogo: { width: 58, height: 58, marginBottom: 15 },
+  loginTitle: { color: "#172B45", fontSize: 25, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7, textAlign: "center" },
+  loginSubtitle: { color: "#64748B", fontSize: 13, lineHeight: 20, marginTop: 7, textAlign: "center" },
+  loginField: { marginBottom: 18 },
+  loginFieldLabel: { color: "#24364B", fontSize: 13, fontWeight: "700", marginBottom: 8 },
+  loginPasswordLabelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  loginForgot: { color: "#0866C6", fontSize: 12, fontWeight: "700", marginBottom: 8 },
+  loginInputWrap: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 11, borderWidth: 1, borderColor: "#D5DEE8", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 13 },
+  loginFieldIcon: { width: 19, color: "#64748B", fontSize: 17, textAlign: "center" },
+  loginInput: { flex: 1, minWidth: 0, minHeight: 50, paddingVertical: 10, color: "#172B45", fontSize: 14 },
+  loginPrimary: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderRadius: 10, backgroundColor: "#0866C6", marginTop: 2, paddingHorizontal: 16 },
+  loginPrimaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  loginPrimaryArrow: { color: "#FFFFFF", fontSize: 19, fontWeight: "700" },
+  loginDivider: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 21 },
+  loginDividerLine: { flex: 1, height: 1, backgroundColor: "#D5DEE8" },
+  loginDividerText: { color: "#64748B", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
+  loginGoogleButton: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderWidth: 1, borderColor: "#D5DEE8", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 14 },
+  loginGoogleText: { color: "#24364B", fontSize: 13, fontWeight: "700" },
+  loginCreateRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 5, marginTop: 23 },
+  loginMutedText: { color: "#64748B", fontSize: 13 },
+  loginCreateLink: { color: "#0866C6", fontSize: 13, fontWeight: "800" },
+  loginBack: { alignItems: "center", paddingVertical: 15, marginTop: 2 },
+  loginBackText: { color: "#64748B", fontSize: 13, fontWeight: "600" },
   formTitle: { color: C.ink, fontSize: 28, lineHeight: 34, fontWeight: "900", letterSpacing: -0.8 },
   subtitle: { color: C.muted, fontSize: 15, lineHeight: 23, marginTop: 12, marginBottom: 22 },
   sectionTitle: { color: C.ink, fontSize: 18, fontWeight: "800", marginBottom: 13, marginTop: 18 },
