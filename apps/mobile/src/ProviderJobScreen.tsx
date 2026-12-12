@@ -450,6 +450,7 @@ export function ProviderJobScreen(p: Props) {
   const [deliveryMode, setDeliveryMode] = useState<"ONSITE" | "REMOTE" | "EITHER">("ONSITE");
   const [drivingServiceType, setDrivingServiceType] = useState<"PASSENGER_E_HAILING" | "DELIVERY" | "OTHER" | "">("");
   const [busy, setBusy] = useState(false);
+  const requestSubmissionInProgressRef = useRef(false);
   const [seekerRequestsLoaded, setSeekerRequestsLoaded] = useState(p.initialSeekerRequests != null);
   const [matchingRequest, setMatchingRequest] = useState<{id:string;title:string;skillCategory:string;location:string|null;deliveryMode:string;createdAt:string;notified:number;wave:number;exhausted:boolean}|null>(() => {
     const selected = p.initialSeekerRequestId
@@ -1838,6 +1839,7 @@ export function ProviderJobScreen(p: Props) {
   };
 
   const submitRequest = async () => {
+    if (requestSubmissionInProgressRef.current) return;
     setError(""); setNotice(""); setVerificationPrompt(false);
     if (matchingRequest || journeyScreen || hasActiveSeekerRequest) {
       setError("You already have an active service request. Continue with your existing service instead.");
@@ -1849,6 +1851,7 @@ export function ProviderJobScreen(p: Props) {
     if (isDrivingRequest && (!pickupAddress.trim() || !pickupCoordinates || !destinationAddress.trim() || !destinationCoordinates)) { setError("Choose both a pickup address and a destination from the Google Maps suggestions."); return; }
     if (!isDrivingRequest && deliveryMode !== "REMOTE" && (requestLatitude == null || requestLongitude == null || !location.trim())) { setError("Choose a job location with a readable address. Use your current location or search for the job address."); return; }
     if (uploadingRequestImages) { setError("Wait for the images to finish uploading."); return; }
+    requestSubmissionInProgressRef.current = true;
     setBusy(true);
     try {
       const published = await apiRequest<{
@@ -1876,7 +1879,10 @@ export function ProviderJobScreen(p: Props) {
       const message = e instanceof Error ? e.message : "Could not submit your request.";
       setError(message);
       if (message.toLowerCase().includes("identity verification")) setVerificationPrompt(true);
-    } finally { setBusy(false); }
+    } finally {
+      requestSubmissionInProgressRef.current = false;
+      setBusy(false);
+    }
   };
 
   const loadProviderProfile = useCallback(async () => {
