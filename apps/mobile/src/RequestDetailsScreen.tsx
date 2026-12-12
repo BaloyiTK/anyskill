@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, Text, View } from "react-native";
 import { apiRequest } from "./api";
@@ -91,8 +91,11 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
   const [record, setRecord] = useState<RequestRecord | ProviderJobRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const loadVersionRef = useRef(0);
 
   const load = useCallback(async () => {
+    const version = ++loadVersionRef.current;
+    const isCurrent = () => version === loadVersionRef.current;
     if (!requestId) {
       setRecord(null);
       setError("The selected activity could not be identified. Return to Activities and try again.");
@@ -105,23 +108,28 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
     try {
       if (mode === "provider") {
         const jobs = await apiRequest<ProviderJobRecord[]>(`/marketplace/my-jobs?requestId=${encodeURIComponent(requestId)}`, { cache: "no-store" }, true);
+        if (!isCurrent()) return;
         const selected = jobs.find((job) => job.request?.id === requestId);
         if (!selected) throw new Error("This activity is no longer available. Return to Activities and refresh the list.");
         setRecord(selected);
       } else {
         const requests = await apiRequest<RequestRecord[]>(`/marketplace/my-requests?requestId=${encodeURIComponent(requestId)}`, { cache: "no-store" }, true);
+        if (!isCurrent()) return;
         const selected = requests.find((request) => request.id === requestId);
         if (!selected) throw new Error("This activity is no longer available. Return to Activities and refresh the list.");
         setRecord(selected);
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load request details. Please try again.");
+      if (isCurrent()) setError(cause instanceof Error ? cause.message : "Could not load request details. Please try again.");
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, [mode, requestId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    return () => { loadVersionRef.current += 1; };
+  }, [load]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => { onBack(); return true; });
