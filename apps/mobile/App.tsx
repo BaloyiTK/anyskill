@@ -9,7 +9,7 @@ import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import {
   ActivityIndicator, Animated, AppState, Easing, Image, type ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable,
-  ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
+  ScrollView, StatusBar, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -216,6 +216,40 @@ class RenderErrorBoundary extends Component<RenderErrorBoundaryProps, RenderErro
       </View>
     );
   }
+}
+
+
+function ScreenContentContainer({
+  plain,
+  children,
+  style,
+  contentContainerStyle,
+  scrollEnabled,
+  keyboardDismissMode,
+  keyboardShouldPersistTaps,
+}: {
+  plain: boolean;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  contentContainerStyle?: StyleProp<ViewStyle>;
+  scrollEnabled?: boolean;
+  keyboardDismissMode?: "none" | "on-drag" | "interactive";
+  keyboardShouldPersistTaps?: boolean | "always" | "never" | "handled";
+}) {
+  if (plain) {
+    return <View style={[style, contentContainerStyle]}>{children}</View>;
+  }
+  return (
+    <ScrollView
+      style={style}
+      contentContainerStyle={contentContainerStyle}
+      scrollEnabled={scrollEnabled}
+      keyboardDismissMode={keyboardDismissMode}
+      keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+    >
+      {children}
+    </ScrollView>
+  );
 }
 
 export default function App() {
@@ -1643,7 +1677,7 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView style={s.flex} behavior={screen === "login" || screen === "register" ? (Platform.OS === "ios" ? "padding" : "height") : Platform.OS === "ios" ? "padding" : undefined}>
         {platformHeader}
-        <ScrollView style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
+        <ScreenContentContainer plain={screen === "welcome"} style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
           <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={screen === "welcome" || screen === "request-details" ? { flex: 1, minHeight: 0 } : { flexGrow: 1 }}>
           {screen === "profile-check" && <View style={s.form}>
             {error ? (
@@ -2218,7 +2252,7 @@ export default function App() {
           {error ? <View style={s.errorNotice}><Text style={s.errorText}>{error}</Text></View> : null}
           {busy ? <ActivityIndicator color={C.primary} style={s.loader} /> : null}
           </View>
-        </ScrollView>
+        </ScreenContentContainer>
       </KeyboardAvoidingView>
       {account && <View style={s.bottomTabBar}>
         <BottomTab label="Home" icon="house" selected={activeTab === "home"} onPress={() => { void navigateHome(); }} />
