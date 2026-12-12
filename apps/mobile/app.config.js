@@ -33,6 +33,11 @@ module.exports = () => {
     } else {
       console.warn("[AnySkill] GOOGLE_SERVICES_JSON was set but the file does not exist at " + googleServicesPath);
     }
+  } else if (process.env.EAS_BUILD === "true") {
+    // Do not publish an EAS binary that silently ships without Android push
+    // notifications. Supply GOOGLE_SERVICES_JSON as an EAS file environment
+    // variable for the selected build environment.
+    throw new Error("[AnySkill] GOOGLE_SERVICES_JSON is required for EAS Android builds; configure it as an EAS file environment variable.");
   } else {
     console.warn("[AnySkill] GOOGLE_SERVICES_JSON is missing; Android FCM will not initialize in this native build.");
   }
