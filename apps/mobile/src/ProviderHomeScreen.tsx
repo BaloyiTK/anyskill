@@ -173,9 +173,37 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   }, [refreshEarnings]);
 
   // Resume OS-managed location updates for Providers who are already online.
+  // If permission/service startup fails after an app restart, fail closed and
+  // take the Provider offline rather than showing "online" without live GPS.
   useEffect(() => {
     if (!profile?.isAvailable) return;
-    void startProviderLocationUpdates().catch(() => undefined);
+    let active = true;
+    void startProviderLocationUpdates().catch(async (startError) => {
+      if (!active) return;
+      console.error("[AnySkill location] Could not resume Provider tracking", startError);
+      try {
+        await apiRequest("/marketplace/provider-profile", {
+          method: "POST",
+          body: JSON.stringify({
+            publicName: profile.publicName,
+            ...(profile.hourlyRate == null ? {} : { hourlyRate: Number(profile.hourlyRate) }),
+            assessmentFee: Number(profile.assessmentFee),
+            skillCategories: profile.skillCategories,
+            serviceAreas: profile.serviceAreas,
+            deliveryModes: profile.deliveryModes,
+            isAvailable: false,
+            maxTravelDistanceKm: profile.maxTravelDistanceKm,
+          }),
+        }, true);
+      } catch (offlineError) {
+        console.error("[AnySkill location] Could not mark Provider offline after tracking failed", offlineError);
+      }
+      if (active) {
+        setProfile((current) => current ? { ...current, isAvailable: false } : current);
+        setError("Live location could not be resumed. You're now offline; check location access before going online again.");
+      }
+    });
+    return () => { active = false; };
   }, [profile?.isAvailable]);
 
   const setAvailability = async (next: boolean) => {
