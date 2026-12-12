@@ -17,8 +17,8 @@ check(Array.isArray(config.scheme) && config.scheme.includes("anyskill") && conf
 
 const location = options("expo-location");
 check(Boolean(plugin("expo-location")), "expo-location config plugin is missing.");
-check(location.isAndroidBackgroundLocationEnabled === true, "Android background location must be enabled.");
-check(location.isAndroidForegroundServiceEnabled === true, "Android foreground location service must be enabled.");
+check(location.isAndroidBackgroundLocationEnabled !== true, "Android Provider tracking must not request ACCESS_BACKGROUND_LOCATION when using a user-initiated foreground service.");
+check(location.isAndroidForegroundServiceEnabled === true, "Android foreground location service must be enabled for backgrounded-app tracking.");
 check(location.isIosBackgroundLocationEnabled === true, "iOS background location must be enabled.");
 
 const notifications = options("expo-notifications");
