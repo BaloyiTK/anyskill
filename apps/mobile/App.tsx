@@ -461,7 +461,7 @@ export default function App() {
       if (!isCurrent()) return;
       const activeMode = (roles.activeMode ?? initialMode ?? account?.initialMode ?? "SEEKER").toLowerCase();
       if (activeMode === "provider") {
-        const jobs = await apiRequest<ProviderJob[] | null>("/marketplace/my-jobs", {}, true);
+        const jobs = await apiRequest<ProviderJob[] | null>("/marketplace/my-jobs/updates", {}, true);
         if (!isCurrent()) return;
         if (!Array.isArray(jobs)) {
           throw new Error("Your active services could not be loaded. Please retry.");
