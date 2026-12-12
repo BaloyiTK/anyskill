@@ -1172,7 +1172,8 @@ export default function App() {
               mode: selectedMode === "PROVIDER" ? "PROVIDER" : "SEEKER",
             }),
           });
-          await saveTokens(tokens);
+          clearMarketplaceCache();
+      await saveTokens(tokens);
           await loadAccount();
         }
       } catch (e) {
@@ -1274,6 +1275,7 @@ export default function App() {
       const tokens = await apiRequest<Tokens>("/auth/complete-registration", {
         method: "POST", body: JSON.stringify({ registrationToken, password }),
       });
+      clearMarketplaceCache();
       await saveTokens(tokens);
       setPassword("");
       setRegistrationToken("");
@@ -1290,6 +1292,7 @@ export default function App() {
       const tokens = await apiRequest<Tokens>("/auth/login", {
         method: "POST", body: JSON.stringify({ email: email.trim(), password }),
       });
+      clearMarketplaceCache();
       await saveTokens(tokens);
       await loadAccount();
       setPassword("");
@@ -1351,6 +1354,7 @@ export default function App() {
         method: "POST",
         body: JSON.stringify({ idToken, mode: mode.toUpperCase() }),
       });
+      clearMarketplaceCache();
       await saveTokens(tokens);
       await loadAccount();
     } catch (e) {
@@ -1459,6 +1463,7 @@ export default function App() {
       const tokens = await apiRequest<Tokens>("/auth/reset-password", {
         method: "POST", body: JSON.stringify({ token: resetToken, newPassword }),
       });
+      clearMarketplaceCache();
       await saveTokens(tokens);
       setPassword("");
       setNewPassword("");
