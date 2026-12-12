@@ -654,6 +654,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           installationId: input.installationId,
           platform: input.platform,
           lastSeenAt: new Date(),
+          isActive: true,
         },
         select: { id: true, platform: true, lastSeenAt: true },
       });
@@ -676,6 +677,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         expoPushToken: input.expoPushToken,
         platform: input.platform,
         lastSeenAt: new Date(),
+        isActive: true,
       },
       select: { id: true, platform: true, lastSeenAt: true },
     });
@@ -3631,7 +3633,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
       try {
         const devices = await this.prisma.pushDevice.findMany({
-          where: { userId: notification.userId },
+          where: { userId: notification.userId, isActive: true },
           select: { id: true, platform: true, expoPushToken: true },
         });
         if (devices.length === 0) {
@@ -3723,7 +3725,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
                   where: { id: delivery.id },
                   data: { status: "FAILED", lastError: errorCode },
                 });
-                await this.prisma.pushDevice.deleteMany({ where: { id: device.id } });
+                await this.prisma.pushDevice.updateMany({
+                  where: { id: device.id, isActive: true },
+                  data: { isActive: false },
+                });
               } else {
                 throw new Error(`${errorCode}: ${message}`);
               }
