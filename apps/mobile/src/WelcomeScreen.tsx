@@ -419,7 +419,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
     <View style={styles.welcomeAuthFooter}>
       <View style={styles.welcomeJoinSection}>
         <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.welcomeProviderButton}>
-          <View style={styles.welcomeProviderIcon}><Text style={styles.welcomeProviderIconText}>🛠</Text></View>
+          <View style={styles.welcomeProviderIcon}><Text style={styles.welcomeProviderIconText}>⚒</Text></View>
           <View style={styles.welcomeRoleCopy}>
             <Text style={styles.welcomeProviderButtonText}>Join as a Service Provider</Text>
             <Text style={styles.welcomeProviderButtonHint}>Offer your skills and earn money.</Text>
@@ -427,7 +427,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
           <Text style={styles.welcomeProviderArrow}>›</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("seeker") : onSignUp()} style={styles.welcomeCustomerButton}>
-          <View style={styles.welcomeCustomerIcon}><Text style={styles.welcomeCustomerIconText}>👤</Text></View>
+          <View style={styles.welcomeCustomerIcon}><Text style={styles.welcomeCustomerIconText}>♙</Text></View>
           <View style={styles.welcomeRoleCopy}>
             <Text style={styles.welcomeCustomerButtonText}>Join as a Customer</Text>
             <Text style={styles.welcomeCustomerButtonHint}>Find trusted people for the job.</Text>
@@ -759,18 +759,18 @@ const styles = StyleSheet.create({
   welcomeJoinTitle: { color: "#0B2545", fontSize: 17, fontWeight: "900" },
   welcomeJoinSubtitle: { color: "#607080", fontSize: 10 },
   welcomeRoleCopy: { flex: 1, gap: 3 },
-  welcomeProviderIcon: { width: 36, height: 36, borderRadius: 9, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center", marginRight: 12 },
-  welcomeProviderIconText: { fontSize: 20 },
-  welcomeCustomerIcon: { width: 36, height: 36, borderRadius: 9, backgroundColor: "#EAF3FF", alignItems: "center", justifyContent: "center", marginRight: 12 },
-  welcomeCustomerIconText: { fontSize: 20 },
-  welcomeProviderButton: { minHeight: 58, flexDirection: "row", alignItems: "center", backgroundColor: "#123B59", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9 },
-  welcomeProviderButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
-  welcomeProviderButtonHint: { color: "#D5E5F0", fontSize: 10 },
-  welcomeProviderArrow: { color: "#FFFFFF", fontSize: 25, fontWeight: "400", marginLeft: 8 },
-  welcomeCustomerButton: { minHeight: 58, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D5DEE7", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9 },
-  welcomeCustomerButtonText: { color: "#123B59", fontSize: 12, fontWeight: "900" },
-  welcomeCustomerButtonHint: { color: "#607080", fontSize: 10 },
-  welcomeCustomerArrow: { color: "#123B59", fontSize: 25, fontWeight: "400", marginLeft: 8 },
+  welcomeProviderIcon: { width: 36, height: 36, borderRadius: 8, backgroundColor: "#F4F7FA", alignItems: "center", justifyContent: "center", marginRight: 12 },
+  welcomeProviderIconText: { color: "#172C40", fontSize: 20 },
+  welcomeCustomerIcon: { width: 36, height: 36, borderRadius: 8, backgroundColor: "#F4F7FA", alignItems: "center", justifyContent: "center", marginRight: 12 },
+  welcomeCustomerIconText: { color: "#172C40", fontSize: 20 },
+  welcomeProviderButton: { minHeight: 58, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 9 },
+  welcomeProviderButtonText: { color: "#172C40", fontSize: 12, fontWeight: "800" },
+  welcomeProviderButtonHint: { color: "#64748B", fontSize: 10 },
+  welcomeProviderArrow: { color: "#64748B", fontSize: 22, fontWeight: "400", marginLeft: 8 },
+  welcomeCustomerButton: { minHeight: 58, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 9 },
+  welcomeCustomerButtonText: { color: "#172C40", fontSize: 12, fontWeight: "800" },
+  welcomeCustomerButtonHint: { color: "#64748B", fontSize: 10 },
+  welcomeCustomerArrow: { color: "#64748B", fontSize: 22, fontWeight: "400", marginLeft: 8 },
   welcomeSignInRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingTop: 2, paddingBottom: 2 },
   welcomeSignInPrompt: { color: "#607080", fontSize: 10 },
   welcomeSignInLink: { color: "#0066CC", fontSize: 10, fontWeight: "900" },
