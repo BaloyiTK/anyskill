@@ -352,8 +352,12 @@ export class MarketplaceController {
   }
 
   @Get("marketplace/requests/:requestId/chat")
-  getServiceChat(@CurrentUser() user: AuthenticatedUser, @Param("requestId", new ParseUUIDPipe()) requestId: string) {
-    return this.marketplace.listServiceChatMessages(user.id, requestId);
+  getServiceChat(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("requestId", new ParseUUIDPipe()) requestId: string,
+    @Query("before") beforeMessageId?: string,
+  ) {
+    return this.marketplace.listServiceChatMessages(user.id, requestId, beforeMessageId);
   }
 
   @Post("marketplace/requests/:requestId/chat")
