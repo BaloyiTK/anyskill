@@ -8,28 +8,14 @@ if (!root || !fs.existsSync(root)) {
 
 const expectedService = "expo.modules.notifications.service.ExpoFirebaseMessagingService";
 const removedCustomService = "com.anyskill.mobile.AnySkillFirebaseMessagingService";
-let finalManifest = null;
-
-function visit(directory) {
-  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-    const fullPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) visit(fullPath);
-    else if (
-      entry.isFile()
-      && entry.name === "AndroidManifest.xml"
-      && fullPath.includes(path.join("merged_manifests", "debug", "processDebugManifest"))
-    ) {
-      finalManifest = { file: fullPath, xml: fs.readFileSync(fullPath, "utf8") };
-    }
-  }
+// Gradle writes the merged debug manifest to this deterministic location.
+// Read that file directly instead of recursively walking every build
+// intermediate, which can contain thousands of generated files.
+const file = path.join(root, "merged_manifests", "debug", "processDebugManifest", "AndroidManifest.xml");
+if (!fs.existsSync(file)) {
+  throw new Error("The final merged Android debug manifest was not generated at " + file);
 }
-
-visit(root);
-if (!finalManifest) {
-  throw new Error("The final merged Android debug manifest was not generated.");
-}
-
-const { file, xml } = finalManifest;
+const xml = fs.readFileSync(file, "utf8");
 // Include both self-closing and nested service declarations. A simple
 // <service>...</service> expression can accidentally absorb adjacent entries.
 const services = [...xml.matchAll(/<service\b[^>]*\/>|<service\b[^>]*>[\s\S]*?<\/service>/g)]
