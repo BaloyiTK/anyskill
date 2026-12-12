@@ -1998,7 +1998,8 @@ test("provider job polling limits the query to active and current selected jobs"
     ],
   });
   assert.equal(query.include.adjustments.take, undefined);
-  assert.equal(query.include.completionSubmissions.take, undefined);
+  assert.deepEqual(query.include.completionSubmissions.where, { status: "PENDING" });
+  assert.equal(query.include.completionSubmissions.take, 1);
   assert.equal(query.include.disputes.take, 1);
   assert.equal(query.include.disputes.include.messages.take, undefined);
 });
