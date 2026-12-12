@@ -96,6 +96,8 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   const [error, setError] = useState("");
   const earningsRefreshInFlightRef = useRef(false);
   const availabilityMutationInProgressRef = useRef(false);
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -180,19 +182,21 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
     let active = true;
     void startProviderLocationUpdates().catch(async (startError) => {
       if (!active) return;
+      const currentProfile = profileRef.current;
+      if (!currentProfile?.isAvailable) return;
       console.error("[AnySkill location] Could not resume Provider tracking", startError);
       try {
         await apiRequest("/marketplace/provider-profile", {
           method: "POST",
           body: JSON.stringify({
-            publicName: profile.publicName,
-            ...(profile.hourlyRate == null ? {} : { hourlyRate: Number(profile.hourlyRate) }),
-            assessmentFee: Number(profile.assessmentFee),
-            skillCategories: profile.skillCategories,
-            serviceAreas: profile.serviceAreas,
-            deliveryModes: profile.deliveryModes,
+            publicName: currentProfile.publicName,
+            ...(currentProfile.hourlyRate == null ? {} : { hourlyRate: Number(currentProfile.hourlyRate) }),
+            assessmentFee: Number(currentProfile.assessmentFee),
+            skillCategories: currentProfile.skillCategories,
+            serviceAreas: currentProfile.serviceAreas,
+            deliveryModes: currentProfile.deliveryModes,
             isAvailable: false,
-            maxTravelDistanceKm: profile.maxTravelDistanceKm,
+            maxTravelDistanceKm: currentProfile.maxTravelDistanceKm,
           }),
         }, true);
       } catch (offlineError) {
