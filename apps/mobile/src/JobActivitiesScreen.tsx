@@ -55,6 +55,7 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadMoreError, setLoadMoreError] = useState("");
   const [error, setError] = useState("");
   const [activityTab, setActivityTab] = useState<"upcoming" | "past">("past");
   const loadVersion = useRef(0);
@@ -64,7 +65,7 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
     const version = ++loadVersion.current;
     loadMoreInFlightRef.current = false;
     setLoadingMore(false);
-    setLoading(true); setError(""); setNextCursor(null);
+    setLoading(true); setError(""); setLoadMoreError(""); setNextCursor(null);
     try {
       const result = await apiRequest<ActivityPage>(activityEndpoint, { cache: "no-store" }, true);
       if (version !== loadVersion.current) return;
@@ -80,7 +81,7 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
     if (!nextCursor || loadMoreInFlightRef.current) return;
     const version = loadVersion.current;
     loadMoreInFlightRef.current = true;
-    setLoadingMore(true);
+    setLoadingMore(true); setLoadMoreError("");
     try {
       const result = await apiRequest<ActivityPage>(`${activityEndpoint}?cursor=${encodeURIComponent(nextCursor)}`, { cache: "no-store" }, true);
       if (version !== loadVersion.current) return;
@@ -91,7 +92,7 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
       });
       setNextCursor(result.nextCursor);
     } catch (cause) {
-      if (version === loadVersion.current) setError(cause instanceof Error ? cause.message : "Could not load more activities.");
+      if (version === loadVersion.current) setLoadMoreError(cause instanceof Error ? cause.message : "Could not load more activities.");
     } finally {
       loadMoreInFlightRef.current = false;
       if (version === loadVersion.current) setLoadingMore(false);
@@ -168,8 +169,11 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 7, marginTop: 12 }}><Text style={{ color: C.primary, fontSize: 12, fontWeight: "800" }}>View details</Text><ActivityMetaIcon name="chevron" /></View>
       </Pressable>;
     }) : null}
+    {!loading && !error && loadMoreError ? <View style={{ paddingVertical: 12 }}>
+      <Text accessibilityRole="alert" style={{ color: C.danger, fontSize: 12 }}>{loadMoreError}</Text>
+    </View> : null}
     {!loading && !error && nextCursor ? <Pressable accessibilityRole="button" disabled={loadingMore} onPress={() => void loadMore()} style={{ alignItems: "center", paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: C.border }}>
-      <Text style={{ color: C.primary, fontSize: 13, fontWeight: "800" }}>{loadingMore ? "Loading more…" : "Load more activities"}</Text>
+      <Text style={{ color: C.primary, fontSize: 13, fontWeight: "800" }}>{loadingMore ? "Loading more…" : loadMoreError ? "Try loading more" : "Load more activities"}</Text>
     </Pressable> : null}
   </View>;
 }
