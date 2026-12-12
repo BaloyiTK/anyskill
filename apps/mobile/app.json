@@ -62,7 +62,11 @@
       "bundleIdentifier": "com.anyskill.mobile"
     },
     "android": {
-      "package": "com.anyskill.mobile"
+      "package": "com.anyskill.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/branding/anyskill-logo.png",
+        "backgroundColor": "#FFFFFF"
+      }
     },
     "extra": {
       "eas": {
@@ -73,6 +77,7 @@
       "image": "./assets/branding/anyskill-logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#FFFFFF"
-    }
+    },
+    "icon": "./assets/branding/anyskill-logo.png"
   }
 }
