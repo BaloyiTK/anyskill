@@ -2185,33 +2185,41 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   async sendServiceChatMessage(userId: string, requestId: string, body: string) {
     const message = body.trim();
     if (!message || message.length > 2000) throw new BadRequestException("Enter a message of 1 to 2000 characters.");
-    const job = await this.prisma.jobEngagement.findUnique({
-      where: { requestId }, select: { seekerId: true, providerId: true },
-    });
-    if (!job || (job.seekerId !== userId && job.providerId !== userId)) {
-      throw new ForbiddenException("Only the Seeker and selected Provider can send messages in this service chat.");
-    }
-    const saved = await this.prisma.serviceChatMessage.create({
-      data: { requestId, senderId: userId, body: message },
-      select: { id: true, senderId: true, body: true, createdAt: true },
-    });
-    const recipientId = job.seekerId === userId ? job.providerId : job.seekerId;
-    if (recipientId) {
-      await this.prisma.appNotification.create({
-        data: {
-          userId: recipientId,
-          title: "New service chat message",
-          body: message.length > 100 ? message.slice(0, 97) + "..." : message,
-          data: { type: "SERVICE_CHAT_MESSAGE", requestId, messageId: saved.id },
-        },
+    // Persist the message and its notification atomically. Otherwise a failed
+    // notification insert can make the client see a failed send even though
+    // the message was committed, encouraging a duplicate retry.
+    const result = await this.prisma.$transaction(async (tx) => {
+      const job = await tx.jobEngagement.findUnique({
+        where: { requestId }, select: { seekerId: true, providerId: true },
       });
+      if (!job || (job.seekerId !== userId && job.providerId !== userId)) {
+        throw new ForbiddenException("Only the Seeker and selected Provider can send messages in this service chat.");
+      }
+      const saved = await tx.serviceChatMessage.create({
+        data: { requestId, senderId: userId, body: message },
+        select: { id: true, senderId: true, body: true, createdAt: true },
+      });
+      const recipientId = job.seekerId === userId ? job.providerId : job.seekerId;
+      if (recipientId) {
+        await tx.appNotification.create({
+          data: {
+            userId: recipientId,
+            title: "New service chat message",
+            body: message.length > 100 ? message.slice(0, 97) + "..." : message,
+            data: { type: "SERVICE_CHAT_MESSAGE", requestId, messageId: saved.id },
+          },
+        });
+      }
+      return { saved, recipientId };
+    });
+    if (result.recipientId) {
       // Chat alerts should not wait for the next 15-second worker poll.
       // The delivery claims keep this safe if the worker is processing at the same time.
       void this.dispatchPendingNotifications().catch((error) => {
         this.logger.error("Immediate service chat notification dispatch failed.", error);
       });
     }
-    return saved;
+    return result.saved;
   }
 
 
