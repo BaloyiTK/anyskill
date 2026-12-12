@@ -224,6 +224,7 @@ export function ProviderJobScreen(p: Props) {
   const [requests, setRequests] = useState<ProviderIncomingRequest[]>(p.initialProviderRequests ?? []);
   const [myRequests, setMyRequests] = useState<SeekerRequest[]>(p.initialSeekerRequests ?? []);
   const [selectingOfferId, setSelectingOfferId] = useState<string | null>(null);
+  const selectingOfferInProgressRef = useRef(false);
   const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
   const [dismissedOfferIds, setDismissedOfferIds] = useState<string[]>([]);
   const activeOfferIdRef = useRef<string | null>(null);
@@ -1392,6 +1393,8 @@ export function ProviderJobScreen(p: Props) {
   };
 
   const performSelectProvider = async (requestId: string, responseId: string) => {
+    if (selectingOfferInProgressRef.current) return;
+    selectingOfferInProgressRef.current = true;
     setSelectingOfferId(responseId); setError(""); setNotice("");
     try {
       const result = await apiRequest<{success:boolean;requestId:string;selectedResponseId:string;status:string}>(`/marketplace/requests/${requestId}/select-provider`, {
@@ -1457,7 +1460,10 @@ export function ProviderJobScreen(p: Props) {
       // Refresh first: loadMyRequests clears transient errors while loading.
       await loadMyRequests();
       setError(message);
-    } finally { setSelectingOfferId(null); }
+    } finally {
+      selectingOfferInProgressRef.current = false;
+      setSelectingOfferId(null);
+    }
   };
 
   const declineProviderOffer = async (requestId: string, responseId: string) => {
