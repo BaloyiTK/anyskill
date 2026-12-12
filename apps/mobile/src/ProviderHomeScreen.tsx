@@ -185,6 +185,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
       const currentProfile = profileRef.current;
       if (!currentProfile?.isAvailable) return;
       console.error("[AnySkill location] Could not resume Provider tracking", startError);
+      let offlineConfirmed = true;
       try {
         await apiRequest("/marketplace/provider-profile", {
           method: "POST",
@@ -200,11 +201,14 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
           }),
         }, true);
       } catch (offlineError) {
-        console.error("[AnySkill location] Could not mark Provider offline after tracking failed", offlineError);
+        offlineConfirmed = false;
+        console.error("[AnySkill location] Could not confirm Provider offline status after tracking failed", offlineError);
       }
       if (active) {
         setProfile((current) => current ? { ...current, isAvailable: false } : current);
-        setError("Live location could not be resumed. You're now offline; check location access before going online again.");
+        setError(offlineConfirmed
+          ? "Live location could not be resumed. You're now offline; check location access before going online again."
+          : "Live location could not be resumed, and AnySkill could not confirm your offline status. Restore your connection before trying again.");
       }
     });
     return () => { active = false; };
