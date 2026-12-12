@@ -33,7 +33,7 @@ module.exports = () => {
     } else {
       console.warn("[AnySkill] GOOGLE_SERVICES_JSON was set but the file does not exist at " + googleServicesPath);
     }
-  } else if (process.env.EAS_BUILD === "true") {
+  } else if (process.env.EAS_BUILD === "true" && process.env.EAS_BUILD_PLATFORM === "android") {
     // Do not publish an EAS binary that silently ships without Android push
     // notifications. Supply GOOGLE_SERVICES_JSON as an EAS file environment
     // variable for the selected build environment.
