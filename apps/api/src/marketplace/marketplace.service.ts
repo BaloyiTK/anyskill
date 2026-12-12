@@ -3218,32 +3218,31 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const radians = (degrees: number) => degrees * Math.PI / 180;
     const matchLatitude = normalise(request.skillCategory) === "driving" ? request.pickupLatitude : request.latitude;
     const matchLongitude = normalise(request.skillCategory) === "driving" ? request.pickupLongitude : request.longitude;
-    const now = Date.now();
     if (request.deliveryMode === "ONSITE" && (matchLatitude == null || matchLongitude == null)) return [];
-    const onsiteBounds = request.deliveryMode === "ONSITE" && matchLatitude != null && matchLongitude != null
-      ? (() => {
-          const radiusKm = Math.max(0, request.searchRadiusKm);
-          const latitudeDelta = radiusKm / 110.574;
-          const outerLatitude = Math.min(89.9, Math.abs(matchLatitude) + latitudeDelta);
-          const longitudeDelta = radiusKm / (111.320 * Math.max(0.01, Math.cos(radians(outerLatitude))));
-          const minLongitude = matchLongitude - longitudeDelta;
-          const maxLongitude = matchLongitude + longitudeDelta;
-          return {
-            liveLatitude: { gte: Math.max(-90, matchLatitude - latitudeDelta), lte: Math.min(90, matchLatitude + latitudeDelta) },
-            ...(minLongitude >= -180 && maxLongitude <= 180
-              ? { liveLongitude: { gte: minLongitude, lte: maxLongitude } }
-              : {}),
-            liveLocationUpdatedAt: { gte: new Date(now - LIVE_LOCATION_MAX_AGE_MS) },
-            liveAccuracyM: { lte: MAX_LIVE_LOCATION_ACCURACY_M },
-          };
-        })()
+    const onsiteProviderIds = request.deliveryMode === "ONSITE"
+      ? await this.prisma.$queryRaw<Array<{ user_id: string }>>(Prisma.sql`
+          SELECT user_id
+          FROM provider_profiles
+          WHERE is_available = TRUE
+            AND live_latitude IS NOT NULL
+            AND live_longitude IS NOT NULL
+            AND live_location_updated_at >= ${new Date(Date.now() - LIVE_LOCATION_MAX_AGE_MS)}
+            AND live_accuracy_m <= ${MAX_LIVE_LOCATION_ACCURACY_M}
+            AND ST_DWithin(
+              ST_SetSRID(ST_MakePoint(live_longitude, live_latitude), 4326)::geography,
+              ST_SetSRID(ST_MakePoint(${matchLongitude}, ${matchLatitude}), 4326)::geography,
+              ${Math.max(0, request.searchRadiusKm) * 1000}
+            )
+        `)
       : null;
+    if (onsiteProviderIds && onsiteProviderIds.length === 0) return [];
     const profiles = await this.prisma.providerProfile.findMany({
       where: {
         isAvailable: true,
         user: { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } },
-        userId: { not: request.seekerId },
-        ...(onsiteBounds ?? {}),
+        userId: onsiteProviderIds
+          ? { in: onsiteProviderIds.map((provider) => provider.user_id), not: request.seekerId }
+          : { not: request.seekerId },
       },
       select: {
         userId: true, deliveryModes: true, maxTravelDistanceKm: true,
