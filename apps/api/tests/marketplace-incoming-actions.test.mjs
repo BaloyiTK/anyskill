@@ -1754,3 +1754,36 @@ test("Provider-favour dispute resolution records pending 90/10 ledger obligation
   assert.ok(seekerNotification);
   assert.equal(seekerNotification.data.successfulDebit, false);
 });
+
+test("incoming request status polling uses a minimal provider-scoped availability query", async () => {
+  const calls = [];
+  let matchingRequest = { id: "request-1" };
+  const service = new MarketplaceService({
+    serviceRequest: {
+      findFirst: async (args) => {
+        calls.push(args);
+        return matchingRequest;
+      },
+    },
+  }, {});
+
+  assert.deepEqual(
+    await service.getIncomingRequestStatus("provider-1", "request-1"),
+    { available: true },
+  );
+  assert.deepEqual(calls[0], {
+    where: {
+      id: "request-1",
+      status: "OPEN",
+      matches: { some: { providerId: "provider-1", status: { in: ["NOTIFIED", "RESPONDED"] } } },
+      providerResponses: { none: { providerId: "provider-1" } },
+    },
+    select: { id: true },
+  });
+
+  matchingRequest = null;
+  assert.deepEqual(
+    await service.getIncomingRequestStatus("provider-1", "request-1"),
+    { available: false },
+  );
+});
