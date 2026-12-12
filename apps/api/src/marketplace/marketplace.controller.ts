@@ -558,6 +558,14 @@ export class MarketplaceController {
     return this.marketplace.registerPushDevice(user.id, dto);
   }
 
+  @Delete("notifications/devices/:installationId")
+  unregisterPushDevice(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("installationId", new ParseUUIDPipe()) installationId: string,
+  ) {
+    return this.marketplace.unregisterPushDevice(user.id, installationId);
+  }
+
   @Get("notifications")
   notifications(@CurrentUser() user: AuthenticatedUser) {
     return this.marketplace.listNotifications(user.id);
