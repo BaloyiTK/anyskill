@@ -329,6 +329,7 @@ export default function App() {
   // Prevent native Google sign-in and account-link flows from overlapping.
   const googleAuthInProgress = useRef(false);
   const authSubmissionInProgress = useRef(false);
+  const marketplaceRoleMutationInProgressRef = useRef(false);
   const logoutInProgress = useRef(false);
   const accountDeletionInProgress = useRef(false);
   const [message, setMessage] = useState("");
@@ -1581,7 +1582,8 @@ export default function App() {
   };
 
   const switchMarketplaceMode = async (nextMode: UserMode, options?: { deferLocalMode?: boolean }): Promise<boolean> => {
-    if (busy) return false;
+    if (busy || marketplaceRoleMutationInProgressRef.current) return false;
+    marketplaceRoleMutationInProgressRef.current = true;
     feedback(); setBusy(true);
     try {
       const roles = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles/active-mode", {
@@ -1594,10 +1596,12 @@ export default function App() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not switch marketplace mode.");
       return false;
-    } finally { setBusy(false); }
+    } finally { marketplaceRoleMutationInProgressRef.current = false; setBusy(false); }
   };
 
   const activateSeekerRole = async () => {
+    if (marketplaceRoleMutationInProgressRef.current) return;
+    marketplaceRoleMutationInProgressRef.current = true;
     feedback(); setBusy(true);
     try {
       const roles = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles/seeker/activate", { method: "POST" }, true);
@@ -1606,7 +1610,7 @@ export default function App() {
       setMessage("Customer role activated.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not activate Customer mode.");
-    } finally { setBusy(false); }
+    } finally { marketplaceRoleMutationInProgressRef.current = false; setBusy(false); }
   };
 
   const submitProviderApplication = async () => {
@@ -1617,6 +1621,8 @@ export default function App() {
       setError("Enter your public name, at least one skill and at least one portfolio item.");
       return;
     }
+    if (marketplaceRoleMutationInProgressRef.current) return;
+    marketplaceRoleMutationInProgressRef.current = true;
     feedback(); setBusy(true);
     try {
       const roles = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles/provider/applications", {
@@ -1632,7 +1638,7 @@ export default function App() {
       setMessage("Your Service Provider application has been submitted for manual review. You can continue using your active role.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not submit your Service Provider application.");
-    } finally { setBusy(false); }
+    } finally { marketplaceRoleMutationInProgressRef.current = false; setBusy(false); }
   };
 
   const logout = async () => {
