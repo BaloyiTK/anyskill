@@ -328,6 +328,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   // Prevent native Google sign-in and account-link flows from overlapping.
   const googleAuthInProgress = useRef(false);
+  const authSubmissionInProgress = useRef(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "not-configured.apps.googleusercontent.com";
@@ -1192,6 +1193,8 @@ export default function App() {
       setError("Enter a valid email address to continue.");
       return;
     }
+    if (authSubmissionInProgress.current) return;
+    authSubmissionInProgress.current = true;
     feedback(); setBusy(true);
     try {
       const result = await apiRequest<{ message: string; resendAfterSeconds?: number }>("/auth/register", {
@@ -1204,7 +1207,7 @@ export default function App() {
       setScreen("verify-otp");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not send verification code.");
-    } finally { setBusy(false); }
+    } finally { authSubmissionInProgress.current = false; setBusy(false); }
   };
 
   const resendRegistrationOtp = async () => {
@@ -1228,6 +1231,8 @@ export default function App() {
   };
 
   const verifyRegistrationOtp = async () => {
+    if (!/^\d{6}$/.test(otp) || authSubmissionInProgress.current) return;
+    authSubmissionInProgress.current = true;
     feedback(); setBusy(true);
     try {
       const result = await apiRequest<{ registrationToken: string }>("/auth/verify-registration-otp", {
@@ -1237,10 +1242,12 @@ export default function App() {
       setScreen("complete-registration");
       setMessage("Email verified. Set a password to finish creating your account.");
     } catch (e) { setError(e instanceof Error ? e.message : "Code verification failed."); }
-    finally { setBusy(false); }
+    finally { authSubmissionInProgress.current = false; setBusy(false); }
   };
 
   const completeRegistration = async () => {
+    if (!registrationToken || password.length < 12 || authSubmissionInProgress.current) return;
+    authSubmissionInProgress.current = true;
     feedback(); setBusy(true);
     try {
       const tokens = await apiRequest<Tokens>("/auth/complete-registration", {
@@ -1251,10 +1258,12 @@ export default function App() {
       setRegistrationToken("");
       await loadAccount();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not complete registration."); }
-    finally { setBusy(false); }
+    finally { authSubmissionInProgress.current = false; setBusy(false); }
   };
 
   const login = async () => {
+    if (!email.trim() || password.length < 12 || authSubmissionInProgress.current) return;
+    authSubmissionInProgress.current = true;
     feedback(); setBusy(true);
     try {
       const tokens = await apiRequest<Tokens>("/auth/login", {
@@ -1266,7 +1275,7 @@ export default function App() {
     } catch (e) {
       await clearTokens();
       setError(e instanceof Error ? e.message : "Sign in failed.");
-    } finally { setBusy(false); }
+    } finally { authSubmissionInProgress.current = false; setBusy(false); }
   };
 
   const getNativeGoogleIdToken = async (): Promise<string | null> => {
