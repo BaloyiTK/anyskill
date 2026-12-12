@@ -1696,7 +1696,6 @@ export default function App() {
 
           {screen === "login" && <View style={s.loginForm}>
             <View style={s.loginBrand}>
-              <Image source={require("./assets/branding/anyskill-logo.png")} style={s.loginLogo} resizeMode="contain" accessibilityLabel="AnySkill logo" />
               <Text style={s.loginTitle}>Sign in to AnySkill</Text>
               <Text style={s.loginSubtitle}>Sign in to continue to your account.</Text>
             </View>
