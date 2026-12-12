@@ -239,6 +239,11 @@ export default function App() {
   const [otpResendSeconds, setOtpResendSeconds] = useState(0);
   const [registrationToken, setRegistrationToken] = useState("");
   const [password, setPassword] = useState("");
+  const [loginPasswordVisible, setLoginPasswordVisible] = useState(false);
+  const [loginEmailFocused, setLoginEmailFocused] = useState(false);
+  const [loginPasswordFocused, setLoginPasswordFocused] = useState(false);
+  const loginEmailInputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const loginPasswordInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [newPassword, setNewPassword] = useState("");
   const [resetToken, setResetToken] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -1701,9 +1706,9 @@ export default function App() {
             </View>
             <View style={s.loginField}>
               <Text style={s.loginFieldLabel}>Email address</Text>
-              <View style={s.loginInputWrap}>
+              <View style={[s.loginInputWrap, loginEmailFocused && s.loginInputWrapFocused]}>
                 <View accessible={false} style={s.loginEmailIcon}><View style={s.loginEmailFoldLeft} /><View style={s.loginEmailFoldRight} /></View>
-                <TextInput accessibilityLabel="Email address" value={email} onChangeText={setEmail} placeholder="Enter your email address" placeholderTextColor="#94A3B8" keyboardType="email-address" textContentType="emailAddress" autoComplete="email" autoCapitalize="none" autoCorrect={false} style={s.loginInput} />
+                <TextInput ref={loginEmailInputRef} accessibilityLabel="Email address" value={email} onChangeText={setEmail} placeholder="Enter your email address" placeholderTextColor="#94A3B8" keyboardType="email-address" textContentType="emailAddress" autoComplete="email" autoCapitalize="none" autoCorrect={false} returnKeyType="next" onFocus={() => setLoginEmailFocused(true)} onBlur={() => setLoginEmailFocused(false)} onSubmitEditing={() => loginPasswordInputRef.current?.focus()} style={s.loginInput} />
               </View>
             </View>
             <View style={s.loginField}>
@@ -1713,9 +1718,12 @@ export default function App() {
                   <Text style={s.loginForgot}>Forgot password?</Text>
                 </Pressable>
               </View>
-              <View style={s.loginInputWrap}>
+              <View style={[s.loginInputWrap, loginPasswordFocused && s.loginInputWrapFocused]}>
                 <View accessible={false} style={s.loginLockIcon}><View style={s.loginLockShackle} /><View style={s.loginLockBody}><View style={s.loginLockKeyhole} /></View></View>
-                <TextInput accessibilityLabel="Password" value={password} onChangeText={setPassword} placeholder="Enter your password" placeholderTextColor="#94A3B8" secureTextEntry textContentType="password" autoComplete="current-password" autoCapitalize="none" autoCorrect={false} returnKeyType="go" onSubmitEditing={login} style={s.loginInput} />
+                <TextInput ref={loginPasswordInputRef} accessibilityLabel="Password" value={password} onChangeText={setPassword} placeholder="Enter your password" placeholderTextColor="#94A3B8" secureTextEntry={!loginPasswordVisible} textContentType="password" autoComplete="current-password" autoCapitalize="none" autoCorrect={false} returnKeyType="go" onFocus={() => setLoginPasswordFocused(true)} onBlur={() => setLoginPasswordFocused(false)} onSubmitEditing={login} style={s.loginInput} />
+                <Pressable accessibilityRole="button" accessibilityLabel={loginPasswordVisible ? "Hide password" : "Show password"} accessibilityState={{ selected: loginPasswordVisible }} hitSlop={10} onPress={() => setLoginPasswordVisible((visible) => !visible)} style={s.loginPasswordToggle}>
+                  <Text style={s.loginPasswordToggleText}>{loginPasswordVisible ? "Hide" : "Show"}</Text>
+                </Pressable>
               </View>
             </View>
             <Pressable accessibilityRole="button" onPress={login} disabled={busy || !email.trim() || password.length < 12} style={[s.loginPrimary, (busy || !email.trim() || password.length < 12) && s.disabled]}>
@@ -2358,15 +2366,18 @@ const s = StyleSheet.create({
   profileSkeletonLineShort: { width: "72%", height: 12, borderRadius: 6, backgroundColor: "#EEF1F4" },
   profileSkeletonBlock: { width: "100%", height: 76, borderRadius: 14, backgroundColor: "#E8EDF2", marginTop: 8 },
   loginForm: { width: "100%", flexGrow: 1, marginTop: 0, paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24 },
-  loginBrand: { alignItems: "flex-start", marginBottom: 30 },
+  loginBrand: { alignItems: "flex-start", marginBottom: 34 },
   loginLogo: { width: 58, height: 58, marginBottom: 15 },
   loginTitle: { color: "#172B45", fontSize: 27, lineHeight: 34, fontWeight: "900", letterSpacing: -0.8, textAlign: "left" },
   loginSubtitle: { color: "#64748B", fontSize: 14, lineHeight: 21, marginTop: 7, textAlign: "left" },
-  loginField: { marginBottom: 18 },
+  loginField: { marginBottom: 20 },
   loginFieldLabel: { color: "#24364B", fontSize: 13, fontWeight: "700", marginBottom: 8 },
   loginPasswordLabelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   loginForgot: { color: "#0866C6", fontSize: 12, fontWeight: "700", marginBottom: 8 },
-  loginInputWrap: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 12, backgroundColor: "#FFFFFF", paddingHorizontal: 15 },
+  loginInputWrap: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 13, backgroundColor: "#FFFFFF", paddingHorizontal: 15 },
+  loginInputWrapFocused: { borderColor: "#0866C6", borderWidth: 1.6, backgroundColor: "#FBFDFF" },
+  loginPasswordToggle: { minWidth: 42, minHeight: 44, alignItems: "center", justifyContent: "center", marginRight: -5, paddingHorizontal: 4 },
+  loginPasswordToggleText: { color: "#0866C6", fontSize: 12, fontWeight: "800" },
   loginEmailIcon: { width: 19, height: 14, borderWidth: 1.6, borderColor: "#64748B", borderRadius: 3, marginRight: 0, position: "relative", overflow: "hidden" },
   loginEmailFoldLeft: { position: "absolute", width: 12, height: 1.5, backgroundColor: "#64748B", left: -1, top: 3, transform: [{ rotate: "35deg" }] },
   loginEmailFoldRight: { position: "absolute", width: 12, height: 1.5, backgroundColor: "#64748B", right: -1, top: 3, transform: [{ rotate: "-35deg" }] },
@@ -2378,7 +2389,7 @@ const s = StyleSheet.create({
   loginPrimary: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderRadius: 12, backgroundColor: "#0866C6", marginTop: 2, paddingHorizontal: 16 },
   loginPrimaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   loginPrimaryArrow: { color: "#FFFFFF", fontSize: 19, fontWeight: "700" },
-  loginDivider: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 21 },
+  loginDivider: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 24 },
   loginDividerLine: { flex: 1, height: 1, backgroundColor: "#D5DEE8" },
   loginDividerText: { color: "#64748B", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   loginGoogleButton: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 12, backgroundColor: "#FFFFFF", paddingHorizontal: 14 },
