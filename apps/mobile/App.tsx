@@ -511,6 +511,7 @@ export default function App() {
         }
       }
     } catch (e) {
+      if (!isCurrent()) return;
       // A failed lookup is not an empty request list. Keep the user on a
       // dedicated retry screen so they cannot accidentally create a duplicate.
       console.warn("[AnySkill marketplace] Could not restore active service on startup.", e);
@@ -597,6 +598,7 @@ export default function App() {
       setRoleSummary(rolesSnapshot);
       setMode((rolesSnapshot.activeMode ?? me.initialMode).toLowerCase() as UserMode);
     } catch {
+      if (!isCurrent()) return;
       rolesSnapshot = {
         seekerStatus: me.seekerRoleStatus,
         providerStatus: me.providerRoleStatus,
