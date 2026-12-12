@@ -2094,9 +2094,11 @@ test("activity history queries return list fields without loading full job detai
     },
   }, {});
 
-  assert.deepEqual(await service.listMyRequestActivities("seeker-1"), []);
-  assert.deepEqual(await service.listMyJobActivities("provider-1"), []);
+  assert.deepEqual(await service.listMyRequestActivities("seeker-1"), { items: [], nextCursor: null });
+  assert.deepEqual(await service.listMyJobActivities("provider-1"), { items: [], nextCursor: null });
   assert.deepEqual(seekerQuery.where, { seekerId: "seeker-1" });
+  assert.equal(seekerQuery.take, 51);
+  assert.equal(seekerQuery.cursor, undefined);
   assert.equal(seekerQuery.select.jobEngagement.select.status, true);
   assert.equal(seekerQuery.select.providerResponses, undefined);
   assert.equal(seekerQuery.select.jobEngagement.select.disputes, undefined);
@@ -2104,6 +2106,8 @@ test("activity history queries return list fields without loading full job detai
     providerId: "provider-1",
     response: { is: { providerId: "provider-1", status: "SELECTED" } },
   });
+  assert.equal(providerQuery.take, 51);
+  assert.equal(providerQuery.cursor, undefined);
   assert.equal(providerQuery.select.request.select.id, true);
   assert.equal(providerQuery.select.adjustments, undefined);
   assert.equal(providerQuery.select.disputes, undefined);
