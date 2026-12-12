@@ -321,6 +321,8 @@ export function ProviderJobScreen(p: Props) {
   const activeChatRequestIdRef = useRef<string | null>(null);
   const hasLoadedIncomingRequestsRef = useRef(p.initialProviderRequests != null);
   const incomingRequestsLoadInFlightRef = useRef(false);
+  const providerJobUpdatesInFlightRef = useRef(0);
+  const providerJobUpdatesVersionRef = useRef(0);
   const serviceChatLoadVersionRef = useRef(0);
   const serviceChatLoadInFlightRef = useRef(new Set<string>());
   const seekerRequestsLoadVersionRef = useRef(0);
@@ -2048,6 +2050,48 @@ export function ProviderJobScreen(p: Props) {
     }
   }, [updateProviderJobs]);
 
+  const loadMyJobUpdates = useCallback(async () => {
+    if (providerJobUpdatesInFlightRef.current) return;
+    const requestVersion = ++providerJobUpdatesVersionRef.current;
+    providerJobUpdatesInFlightRef.current = requestVersion;
+    const requestStartedAt = Date.now();
+    const currentRequestId = activeProviderJobId ?? providerSelectionWatch?.requestId ?? null;
+    const requestIdQuery = currentRequestId ? "?requestId=" + encodeURIComponent(currentRequestId) : "";
+    try {
+      const updates = await apiRequest<ProviderJob[]>("/marketplace/my-jobs/updates" + requestIdQuery, {}, true);
+      if (requestVersion !== providerJobUpdatesVersionRef.current) return;
+      const currentJobs = myJobsRef.current;
+      const currentByRequestId = new Map(currentJobs.map((job) => [job.request.id, job]));
+      if (updates.some((job) => !currentByRequestId.has(job.request.id))) {
+        await loadMyJobs();
+        return;
+      }
+      const receivedAt = Date.now();
+      const serverNow = updates.find((item) => item.serverNow)?.serverNow;
+      if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
+      const updateByRequestId = new Map(updates.map((job) => [job.request.id, job]));
+      const merged = currentJobs.map((current) => {
+        const updated = updateByRequestId.get(current.request.id);
+        if (!updated) return current;
+        return {
+          ...current,
+          ...updated,
+          request: { ...current.request, ...updated.request },
+          seeker: updated.seeker ?? current.seeker,
+        };
+      });
+      updateProviderJobs((current) => JSON.stringify(current) === JSON.stringify(merged) ? current : merged);
+    } catch (e) {
+      if (requestVersion === providerJobUpdatesVersionRef.current) {
+        setError(e instanceof Error ? e.message : "Could not refresh selected job updates.");
+      }
+    } finally {
+      if (providerJobUpdatesInFlightRef.current === requestVersion) {
+        providerJobUpdatesInFlightRef.current = 0;
+      }
+    }
+  }, [activeProviderJobId, providerSelectionWatch?.requestId, loadMyJobs, updateProviderJobs]);
+
   const cancelProviderJob = (requestId: string, title: string) => {
     Alert.alert("Cancel selected service?", `Are you sure you want to cancel "${title}"? The Customer will be notified and can find another Service Provider.`, [
       { text: "Keep service", style: "cancel" },
@@ -2368,17 +2412,18 @@ export function ProviderJobScreen(p: Props) {
     const refreshMs = providerSelectionWatch ? 5000 : 12000;
     const refreshWorkspace = () => {
       void loadRequests();
-      void loadMyJobs();
+      void loadMyJobUpdates();
     };
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") refreshWorkspace();
     });
     const refreshIncoming = setInterval(refreshWorkspace, refreshMs);
     return () => {
+      providerJobUpdatesVersionRef.current += 1;
       subscription.remove();
       clearInterval(refreshIncoming);
     };
-  }, [p.mode, p.initialProviderRequests == null, p.initialProviderJobs == null, loadRequests, loadProviderProfile, loadMyJobs, providerSelectionWatch?.responseId]);
+  }, [p.mode, p.initialProviderRequests == null, p.initialProviderJobs == null, loadRequests, loadProviderProfile, loadMyJobs, loadMyJobUpdates, providerSelectionWatch?.responseId]);
 
   // Activities can reopen any server-confirmed active engagement. This is a
   // navigation action only; dismissing the modal never changes job status.
