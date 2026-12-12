@@ -2193,10 +2193,10 @@ test("service chat loads the newest 200 messages and returns them oldest-to-newe
   assert.deepEqual(query, {
     where: { requestId: "request-1" },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: 200,
+    take: 201,
     select: { id: true, senderId: true, body: true, createdAt: true },
   });
-  assert.deepEqual(result.map((message) => ({ id: message.id, isMine: message.isMine })), [
+  assert.deepEqual(result.messages.map((message) => ({ id: message.id, isMine: message.isMine })), [
     { id: "message-old", isMine: true },
     { id: "message-new", isMine: false },
   ]);
