@@ -1844,6 +1844,39 @@ export function ProviderJobScreen(p: Props) {
     setNotice("Payment status refreshed.");
   };
 
+  const retryCompletedJobPayment = async (requestId: string) => {
+    if (jobActionInProgressRef.current) return;
+    const activeMethods = savedPaymentMethods.filter((method) => method.status === "ACTIVE");
+    const method = activeMethods.find((item) => item.isDefault) ?? (activeMethods.length === 1 ? activeMethods[0] : null);
+    if (!method) {
+      setError(activeMethods.length > 1
+        ? "Choose a default saved card in Profile before retrying this payment."
+        : "Add a saved card in Profile before retrying this payment.");
+      return;
+    }
+    jobActionInProgressRef.current = true;
+    setJobActionBusy(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest<{ success: boolean; status: string; amount?: string; merchantPaymentId?: string }>(
+        `/marketplace/requests/${requestId}/payment/payfast/saved-card`,
+        { method: "POST", body: JSON.stringify({ paymentMethodId: method.id }) },
+        true,
+      );
+      setNotice(result.status === "PENDING_CONFIRMATION"
+        ? `Payment of R ${Number(result.amount ?? journeyScreen?.finalAmountDue ?? 0).toFixed(2)} was submitted to PayFast. Confirmation is pending; do not retry while it is being confirmed.`
+        : result.status === "COMPLETE"
+          ? "PayFast confirmed the payment."
+          : "Payment status updated. Refresh to confirm the latest result.");
+      await loadMyRequests();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not retry the completed job payment.");
+      await loadMyRequests().catch(() => undefined);
+    } finally {
+      jobActionInProgressRef.current = false;
+      setJobActionBusy(false);
+    }
+  };
+
   // A Service Provider rating is available only after the API-backed request record confirms
   // completion. The request editor / Preview Request flow must never create a rating.
   const completedRequestAwaitingRating = p.mode === "seeker"
@@ -3827,6 +3860,28 @@ export function ProviderJobScreen(p: Props) {
             <TextInput value={ratingDraft.comment} onChangeText={(value) => setRatingDraft((current) => current ? { ...current, comment: value } : current)} placeholder="Share a comment (optional)" multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 14, color: "#172820" }} />
             <Primary label={jobActionBusy ? "Submitting rating..." : "Submit rating"} onPress={() => void submitProviderRating(journeyScreen.requestId)} disabled={jobActionBusy} />
           </View> : null}
+          {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", padding: 17, marginTop: 14 }}>
+            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>JOB PAYMENT</Text>
+            <Text style={{ color: "#172820", fontSize: 20, fontWeight: "900", marginTop: 8 }}>R {Number(journeyScreen.finalAmountDue ?? 0).toFixed(2)}</Text>
+            {journeyScreen.paymentStatus === "PAYFAST_PAID" || journeyScreen.paymentStatus === "SIMULATED_PAID" ? <>
+              <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800", marginTop: 7 }}>Payment confirmed</Text>
+              <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 4 }}>The Service Provider's 90% payout is tracked separately and is not marked as transferred until settlement is confirmed.</Text>
+            </> : journeyScreen.paymentStatus === "PAYFAST_PENDING" ? <>
+              <Text style={{ color: "#9A6700", fontSize: 12, fontWeight: "800", marginTop: 7 }}>Payment confirmation pending</Text>
+              <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 4 }}>PayFast is still confirming this payment. Do not start another charge.</Text>
+              <Secondary label={jobActionBusy ? "Refreshing..." : "Refresh payment status"} onPress={() => void refreshPaymentStatus()} />
+            </> : <>
+              <Text style={{ color: "#9A6700", fontSize: 12, fontWeight: "800", marginTop: 7 }}>Payment not yet confirmed</Text>
+              <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 4 }}>The job is complete, but payment still needs to be collected. You can retry with your saved PayFast card.</Text>
+              <Primary label={jobActionBusy ? "Starting payment..." : "Retry payment"} onPress={() => void retryCompletedJobPayment(journeyScreen.requestId)} disabled={jobActionBusy} />
+              {savedPaymentMethods.filter((method) => method.status === "ACTIVE").length > 1 && !savedPaymentMethods.some((method) => method.status === "ACTIVE" && method.isDefault)
+                ? <Text style={{ color: "#66756D", fontSize: 11, marginTop: 8 }}>Choose a default card in Profile before retrying.</Text>
+                : savedPaymentMethods.every((method) => method.status !== "ACTIVE")
+                  ? <Text style={{ color: "#66756D", fontSize: 11, marginTop: 8 }}>Add a saved card in Profile if you do not have one yet.</Text>
+                  : null}
+            </>}
+          </View> : null}
+
           {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.completionSubmissions.filter((submission) => submission.status === "PENDING").map((submission) => <View key={submission.id} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2EAE5", borderRadius: 20, padding: 17, marginTop: 14 }}>
             {journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? <>
               <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>DESTINATION ARRIVAL</Text>
