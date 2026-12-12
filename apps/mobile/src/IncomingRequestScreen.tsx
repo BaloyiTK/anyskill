@@ -80,6 +80,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   const acceptedRef = useRef(false);
   const actionInProgressRef = useRef(false);
   const expiredRequestIdRef = useRef<string | null>(null);
+  const requestLoadedRef = useRef(false);
 
   useEffect(() => {
     if (!requestId) { acceptedRef.current = false; setAccepted(false); setRequest(null); setResolvedRequestId(null); setError(""); return; }
@@ -90,7 +91,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
       pollInFlight = true;
       if (showSpinner) setLoading(true);
       try {
-        if (statusOnly) {
+        if (statusOnly && requestLoadedRef.current) {
           const status = await apiRequest<{ available: boolean }>(
             `/marketplace/incoming-requests/${requestId}/status`,
             {},
@@ -130,6 +131,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         }
         if (!active || actionInProgressRef.current) return;
         setRequest(found);
+        requestLoadedRef.current = true;
         if (found.imageAssets?.length) {
           const sources = await Promise.all(found.imageAssets.map(async (asset) => {
             let source = requestImageSourceCacheRef.current.get(asset.id);
@@ -158,12 +160,17 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         // an explicit retry validate its status. Only a successful response
         // that no longer contains this OPEN offer calls onUnavailable above.
         setError("Connection problem. Your request is still being checked. Please check your connection or retry.");
-        setResolvedRequestId(requestId);
+        // Do not expose the full-screen incoming modal until the authenticated
+        // request-details response has succeeded. If the first lookup fails,
+        // the five-second poll retries the details lookup instead of only
+        // checking status for a request whose details were never loaded.
+        if (requestLoadedRef.current) setResolvedRequestId(requestId);
       } finally {
         pollInFlight = false;
         if (active && showSpinner) setLoading(false);
       }
     };
+    requestLoadedRef.current = false;
     setRequest(null);
     setRequestImageSources([]);
     setSeekerAvatarImageSource(null);
