@@ -1623,9 +1623,9 @@ export default function App() {
       <RenderErrorBoundary key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} screen={screen === "dashboard" ? `${screen} / ${mode} / ${activeTab}` : screen}>
       <>
       <StatusBar barStyle="dark-content" />
-      <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={s.flex} behavior={screen === "login" ? (Platform.OS === "ios" ? "padding" : "height") : Platform.OS === "ios" ? "padding" : undefined}>
         {platformHeader}
-        <ScrollView style={screen === "welcome" ? s.flex : undefined} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }]} keyboardShouldPersistTaps="handled">
+        <ScrollView style={screen === "welcome" || screen === "login" ? s.flex : undefined} keyboardDismissMode={screen === "login" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "login" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
           <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={screen === "welcome" || screen === "request-details" ? { flex: 1, minHeight: 0 } : { flexGrow: 1 }} onLayout={() => setNavigationPreparing(false)}>
           {screen === "profile-check" && <View style={s.form}>
             {error ? (
@@ -1703,7 +1703,7 @@ export default function App() {
               <Text style={s.loginFieldLabel}>Email address</Text>
               <View style={s.loginInputWrap}>
                 <View accessible={false} style={s.loginEmailIcon}><View style={s.loginEmailFoldLeft} /><View style={s.loginEmailFoldRight} /></View>
-                <TextInput value={email} onChangeText={setEmail} placeholder="Enter your email address" placeholderTextColor="#94A3B8" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={s.loginInput} />
+                <TextInput accessibilityLabel="Email address" value={email} onChangeText={setEmail} placeholder="Enter your email address" placeholderTextColor="#94A3B8" keyboardType="email-address" textContentType="emailAddress" autoComplete="email" autoCapitalize="none" autoCorrect={false} style={s.loginInput} />
               </View>
             </View>
             <View style={s.loginField}>
@@ -1715,7 +1715,7 @@ export default function App() {
               </View>
               <View style={s.loginInputWrap}>
                 <View accessible={false} style={s.loginLockIcon}><View style={s.loginLockShackle} /><View style={s.loginLockBody}><View style={s.loginLockKeyhole} /></View></View>
-                <TextInput value={password} onChangeText={setPassword} placeholder="Enter your password" placeholderTextColor="#94A3B8" secureTextEntry textContentType="password" autoComplete="current-password" autoCapitalize="none" autoCorrect={false} style={s.loginInput} />
+                <TextInput accessibilityLabel="Password" value={password} onChangeText={setPassword} placeholder="Enter your password" placeholderTextColor="#94A3B8" secureTextEntry textContentType="password" autoComplete="current-password" autoCapitalize="none" autoCorrect={false} returnKeyType="go" onSubmitEditing={login} style={s.loginInput} />
               </View>
             </View>
             <Pressable accessibilityRole="button" onPress={login} disabled={busy || !email.trim() || password.length < 12} style={[s.loginPrimary, (busy || !email.trim() || password.length < 12) && s.disabled]}>
@@ -2357,16 +2357,16 @@ const s = StyleSheet.create({
   profileSkeletonLine: { width: "100%", height: 12, borderRadius: 6, backgroundColor: "#EEF1F4" },
   profileSkeletonLineShort: { width: "72%", height: 12, borderRadius: 6, backgroundColor: "#EEF1F4" },
   profileSkeletonBlock: { width: "100%", height: 76, borderRadius: 14, backgroundColor: "#E8EDF2", marginTop: 8 },
-  loginForm: { marginTop: 5, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20 },
-  loginBrand: { alignItems: "center", marginBottom: 28 },
+  loginForm: { width: "100%", flexGrow: 1, marginTop: 0, paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24 },
+  loginBrand: { alignItems: "flex-start", marginBottom: 30 },
   loginLogo: { width: 58, height: 58, marginBottom: 15 },
-  loginTitle: { color: "#172B45", fontSize: 25, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7, textAlign: "center" },
-  loginSubtitle: { color: "#64748B", fontSize: 13, lineHeight: 20, marginTop: 7, textAlign: "center" },
+  loginTitle: { color: "#172B45", fontSize: 27, lineHeight: 34, fontWeight: "900", letterSpacing: -0.8, textAlign: "left" },
+  loginSubtitle: { color: "#64748B", fontSize: 14, lineHeight: 21, marginTop: 7, textAlign: "left" },
   loginField: { marginBottom: 18 },
   loginFieldLabel: { color: "#24364B", fontSize: 13, fontWeight: "700", marginBottom: 8 },
   loginPasswordLabelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   loginForgot: { color: "#0866C6", fontSize: 12, fontWeight: "700", marginBottom: 8 },
-  loginInputWrap: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 11, borderWidth: 1, borderColor: "#D5DEE8", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 13 },
+  loginInputWrap: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 12, backgroundColor: "#FFFFFF", paddingHorizontal: 15 },
   loginEmailIcon: { width: 19, height: 14, borderWidth: 1.6, borderColor: "#64748B", borderRadius: 3, marginRight: 0, position: "relative", overflow: "hidden" },
   loginEmailFoldLeft: { position: "absolute", width: 12, height: 1.5, backgroundColor: "#64748B", left: -1, top: 3, transform: [{ rotate: "35deg" }] },
   loginEmailFoldRight: { position: "absolute", width: 12, height: 1.5, backgroundColor: "#64748B", right: -1, top: 3, transform: [{ rotate: "-35deg" }] },
@@ -2374,14 +2374,14 @@ const s = StyleSheet.create({
   loginLockShackle: { width: 10, height: 10, borderWidth: 1.6, borderColor: "#64748B", borderBottomWidth: 0, borderTopLeftRadius: 6, borderTopRightRadius: 6, marginBottom: -1 },
   loginLockBody: { width: 15, height: 11, borderRadius: 2.5, backgroundColor: "#64748B", alignItems: "center", justifyContent: "center" },
   loginLockKeyhole: { width: 2.5, height: 4, borderRadius: 2, backgroundColor: "#FFFFFF" },
-  loginInput: { flex: 1, minWidth: 0, minHeight: 50, paddingVertical: 10, color: "#172B45", fontSize: 14 },
-  loginPrimary: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderRadius: 10, backgroundColor: "#0866C6", marginTop: 2, paddingHorizontal: 16 },
+  loginInput: { flex: 1, minWidth: 0, minHeight: 54, paddingVertical: 12, color: "#172B45", fontSize: 16 },
+  loginPrimary: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderRadius: 12, backgroundColor: "#0866C6", marginTop: 2, paddingHorizontal: 16 },
   loginPrimaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   loginPrimaryArrow: { color: "#FFFFFF", fontSize: 19, fontWeight: "700" },
   loginDivider: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 21 },
   loginDividerLine: { flex: 1, height: 1, backgroundColor: "#D5DEE8" },
   loginDividerText: { color: "#64748B", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
-  loginGoogleButton: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderWidth: 1, borderColor: "#D5DEE8", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 14 },
+  loginGoogleButton: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 12, backgroundColor: "#FFFFFF", paddingHorizontal: 14 },
   loginGoogleText: { color: "#24364B", fontSize: 13, fontWeight: "700" },
   loginCreateRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 5, marginTop: 23 },
   loginMutedText: { color: "#64748B", fontSize: 13 },
