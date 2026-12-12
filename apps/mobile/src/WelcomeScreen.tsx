@@ -106,17 +106,28 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
     </View>
     {filteredSkills.length === 0 ? <Text style={styles.welcomeNoResults}>No matching services. Try another search.</Text> : null}
     <View style={styles.welcomeJoinSection}>
-      <Text style={styles.welcomeJoinTitle}>Join AnySkill</Text>
+      <View style={styles.welcomeJoinHeading}>
+        <Text style={styles.welcomeJoinTitle}>Join AnySkill</Text>
+        <Text style={styles.welcomeJoinSubtitle}>How would you like to use AnySkill?</Text>
+      </View>
       <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.welcomeProviderButton}>
-        <Text style={styles.welcomeProviderButtonText}>Sign up as a Service Provider</Text>
+        <View style={styles.welcomeRoleCopy}>
+          <Text style={styles.welcomeProviderButtonText}>Join as a Service Provider</Text>
+          <Text style={styles.welcomeProviderButtonHint}>Offer your skills and earn money.</Text>
+        </View>
+        <Text style={styles.welcomeProviderArrow}>›</Text>
       </Pressable>
       <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("seeker") : onSignUp()} style={styles.welcomeCustomerButton}>
-        <Text style={styles.welcomeCustomerButtonText}>Sign up as a Customer</Text>
+        <View style={styles.welcomeRoleCopy}>
+          <Text style={styles.welcomeCustomerButtonText}>Join as a Customer</Text>
+          <Text style={styles.welcomeCustomerButtonHint}>Find trusted people for the job.</Text>
+        </View>
+        <Text style={styles.welcomeCustomerArrow}>›</Text>
       </Pressable>
     </View>
     <View style={styles.welcomeSignInRow}>
       <Text style={styles.welcomeSignInPrompt}>Already have an account?</Text>
-      <Text onPress={onSignIn} accessibilityRole="link" style={styles.welcomeSignInLink}> Sign in</Text>
+      <Text onPress={onSignIn} accessibilityRole="link" style={styles.welcomeSignInLink}>Sign in</Text>
     </View>
   </View>;
 }
@@ -421,11 +432,18 @@ const styles = StyleSheet.create({
   skillDescription: { color: "#607080", fontSize: 7, marginTop: 1, marginBottom: 0 },
   welcomeNoResults: { color: "#607080", fontSize: 12, textAlign: "center", paddingVertical: 18 },
   welcomeJoinSection: { gap: 8, marginTop: 5 },
-  welcomeJoinTitle: { color: "#0B2545", fontSize: 17, fontWeight: "900", marginBottom: 2 },
-  welcomeProviderButton: { minHeight: 49, alignItems: "center", justifyContent: "center", backgroundColor: "#1B5E20", borderRadius: 10, paddingHorizontal: 12 },
+  welcomeJoinHeading: { gap: 2, marginBottom: 2 },
+  welcomeJoinTitle: { color: "#0B2545", fontSize: 17, fontWeight: "900" },
+  welcomeJoinSubtitle: { color: "#607080", fontSize: 10 },
+  welcomeRoleCopy: { flex: 1, gap: 3 },
+  welcomeProviderButton: { minHeight: 58, flexDirection: "row", alignItems: "center", backgroundColor: "#123B59", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9 },
   welcomeProviderButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
-  welcomeCustomerButton: { minHeight: 49, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#1B5E20", borderRadius: 10, paddingHorizontal: 12 },
-  welcomeCustomerButtonText: { color: "#1B5E20", fontSize: 12, fontWeight: "900" },
+  welcomeProviderButtonHint: { color: "#D5E5F0", fontSize: 10 },
+  welcomeProviderArrow: { color: "#FFFFFF", fontSize: 25, fontWeight: "400", marginLeft: 8 },
+  welcomeCustomerButton: { minHeight: 58, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D5DEE7", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9 },
+  welcomeCustomerButtonText: { color: "#123B59", fontSize: 12, fontWeight: "900" },
+  welcomeCustomerButtonHint: { color: "#607080", fontSize: 10 },
+  welcomeCustomerArrow: { color: "#123B59", fontSize: 25, fontWeight: "400", marginLeft: 8 },
   welcomeSignInRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: "auto", paddingTop: 8, paddingBottom: 4 },
   welcomeSignInPrompt: { color: "#607080", fontSize: 10 },
   welcomeSignInLink: { color: "#0066CC", fontSize: 10, fontWeight: "900" },
