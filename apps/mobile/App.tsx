@@ -1005,9 +1005,12 @@ export default function App() {
   useEffect(() => {
     let active = true;
     let startupTimeout: ReturnType<typeof setTimeout> | undefined;
+    const startupStartedAt = Date.now();
+    const minimumStartupDurationMs = 900;
 
-    // A fresh install or signed-out launch must not wait for the API. Restore
-    // the account only when SecureStore actually contains an auth session.
+    // Keep the branded startup screen visible briefly even when there is no
+    // saved session and SecureStore returns immediately. Session restoration
+    // can extend this naturally for signed-in users.
     const restoreStartupSession = async () => {
       try {
         const hasSession = await hasStoredAuthSession();
@@ -1028,6 +1031,13 @@ export default function App() {
         console.warn("[AnySkill startup] Could not restore the saved session.", e);
       } finally {
         if (startupTimeout) clearTimeout(startupTimeout);
+        const remainingStartupTime = Math.max(
+          0,
+          minimumStartupDurationMs - (Date.now() - startupStartedAt),
+        );
+        if (remainingStartupTime > 0) {
+          await new Promise((resolve) => setTimeout(resolve, remainingStartupTime));
+        }
         if (active) setStartupChecking(false);
       }
     };
