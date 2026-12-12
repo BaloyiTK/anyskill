@@ -814,9 +814,12 @@ export function ProviderJobScreen(p: Props) {
         const currentById = new Map(currentRequests.map((request) => [request.id, request]));
         const needsFullRefresh = snapshots.some((snapshot) =>
           !currentById.has(snapshot.id)
-          || snapshot.providerResponses.some((response) =>
-            !currentById.get(snapshot.id)?.providerResponses.some((current) => current.id === response.id),
-          ),
+          || snapshot.providerResponses.some((response) => {
+            const current = currentById.get(snapshot.id)?.providerResponses.find((item) => item.id === response.id);
+            return !current
+              || (!current.provider && !!response.provider)
+              || (!current.provider?.providerProfile && !!response.provider?.providerProfile);
+          }),
         );
         if (needsFullRefresh) {
           await loadMyRequests();
@@ -840,15 +843,15 @@ export function ProviderJobScreen(p: Props) {
             return {
               ...response,
               ...updated,
-              provider: updated.provider && response.provider
+              provider: response.provider && updated.provider
                 ? {
                     ...response.provider,
-                    ...updated.provider,
-                    providerProfile: updated?.provider?.providerProfile
-                      ? { ...(response?.provider?.providerProfile ?? {}), ...updated?.provider?.providerProfile }
+                    phone: updated.provider.phone !== undefined ? updated.provider.phone : response.provider.phone,
+                    providerProfile: response.provider.providerProfile
+                      ? { ...response.provider.providerProfile, ...(updated.provider.providerProfile ?? {}) }
                       : null,
                   }
-                : updated.provider,
+                : response.provider,
             };
           });
           return { ...current, ...snapshot, jobEngagement, providerResponses };
@@ -1313,7 +1316,7 @@ export function ProviderJobScreen(p: Props) {
 
   const acceptRequest = async (request: ProviderIncomingRequest) => {
     if (!p.verified) { p.onIdentityRequired(request.id); return; }
-    if (jobActionInProgressRef.current) return;
+    if (jobActionInProgressRef.current) return false;
     jobActionInProgressRef.current = true;
     setBusy(true); setError(""); setNotice("");
     try {
@@ -2162,11 +2165,13 @@ export function ProviderJobScreen(p: Props) {
       const merged = currentJobs.map((current) => {
         const updated = updateByRequestId.get(current.request.id);
         if (!updated) return current;
+        const { seeker: updatedSeeker, ...updatedFields } = updated;
+        const seeker = updatedSeeker ?? current.seeker;
         return {
           ...current,
-          ...updated,
+          ...updatedFields,
           request: { ...current.request, ...updated.request },
-          seeker: updated.seeker ?? current.seeker,
+          ...(seeker ? { seeker } : {}),
         };
       });
       updateProviderJobs((current) => JSON.stringify(current) === JSON.stringify(merged) ? current : merged);
