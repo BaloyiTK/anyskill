@@ -328,6 +328,8 @@ export function ProviderJobScreen(p: Props) {
   const [serviceChatDraft, setServiceChatDraft] = useState("");
   const [serviceChatBusy, setServiceChatBusy] = useState(false);
   const [serviceChatLoading, setServiceChatLoading] = useState(false);
+  const [serviceChatOlderLoading, setServiceChatOlderLoading] = useState(false);
+  const [serviceChatHasOlder, setServiceChatHasOlder] = useState(false);
   const [contactDrawerOpen, setContactDrawerOpen] = useState(false);
   const [providerRoute, setProviderRoute] = useState<{requestId:string;origin:{latitude:number;longitude:number};coordinates:Array<{latitude:number;longitude:number}>}|null>(null);
   const [providerRouteLoading, setProviderRouteLoading] = useState(false);
@@ -1147,8 +1149,13 @@ export function ProviderJobScreen(p: Props) {
       const messages = await apiRequest<ServiceChatMessage[]>("/marketplace/requests/" + requestId + "/chat", {}, true);
       // Ignore late responses from a chat that is no longer open.
       if (activeChatRequestIdRef.current === requestId && serviceChatLoadVersionRef.current === loadVersion) {
-        writeServiceChatCache(requestId, messages);
-        setServiceChatMessages(readServiceChatCache(requestId) ?? messages);
+        const cachedMessages = readServiceChatCache(requestId) ?? [];
+        const merged = new Map<string, ServiceChatMessage>();
+        for (const message of [...cachedMessages, ...messages]) merged.set(message.id, message);
+        const ordered = [...merged.values()].sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
+        writeServiceChatCache(requestId, ordered);
+        setServiceChatMessages(ordered);
+        setServiceChatHasOlder(messages.length === 200 || cachedMessages.length > messages.length);
       }
     } catch (e) {
       if (activeChatRequestIdRef.current === requestId && serviceChatLoadVersionRef.current === loadVersion) {
@@ -1159,6 +1166,33 @@ export function ProviderJobScreen(p: Props) {
       if (serviceChatLoadVersionRef.current === loadVersion) setServiceChatLoading(false);
     }
   }, []);
+
+  const loadOlderServiceChatMessages = async () => {
+    const requestId = activeChatRequestIdRef.current;
+    const oldestMessage = serviceChatMessages[0];
+    if (!requestId || !oldestMessage || serviceChatOlderLoading || !serviceChatHasOlder) return;
+    setServiceChatOlderLoading(true);
+    try {
+      const olderMessages = await apiRequest<ServiceChatMessage[]>(
+        "/marketplace/requests/" + requestId + "/chat?before=" + encodeURIComponent(oldestMessage.id),
+        {},
+        true,
+      );
+      if (activeChatRequestIdRef.current !== requestId) return;
+      const merged = new Map<string, ServiceChatMessage>();
+      for (const message of [...olderMessages, ...serviceChatMessages]) merged.set(message.id, message);
+      const ordered = [...merged.values()].sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
+      writeServiceChatCache(requestId, ordered);
+      setServiceChatMessages(ordered);
+      setServiceChatHasOlder(olderMessages.length === 200);
+    } catch (e) {
+      if (activeChatRequestIdRef.current === requestId) {
+        setError(e instanceof Error ? e.message : "Could not load earlier chat messages.");
+      }
+    } finally {
+      setServiceChatOlderLoading(false);
+    }
+  };
 
   const sendServiceChatMessage = async (requestId: string) => {
     const body = serviceChatDraft.trim();
@@ -1185,7 +1219,10 @@ export function ProviderJobScreen(p: Props) {
     activeChatRequestIdRef.current = activeChatRequestId;
     // Never leave another service's messages or unsent draft visible when
     // switching between selected jobs / seeker journeys.
-    setServiceChatMessages(activeChatRequestId ? readServiceChatCache(activeChatRequestId) ?? [] : []);
+    const cachedChatMessages = activeChatRequestId ? readServiceChatCache(activeChatRequestId) ?? [] : [];
+    setServiceChatMessages(cachedChatMessages);
+    setServiceChatHasOlder(cachedChatMessages.length >= 200);
+    setServiceChatOlderLoading(false);
     setServiceChatDraft("");
     serviceChatLoadVersionRef.current += 1;
     if (!activeChatRequestId) {
@@ -3939,6 +3976,11 @@ export function ProviderJobScreen(p: Props) {
 
           </View>
           <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900", marginTop: 18, marginBottom: 9 }}>Service chat</Text>
+          {serviceChatHasOlder ? (
+            <Pressable accessibilityRole="button" disabled={serviceChatOlderLoading} onPress={() => void loadOlderServiceChatMessages()} style={{ alignSelf: "center", paddingVertical: 8, paddingHorizontal: 12 }}>
+              <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>{serviceChatOlderLoading ? "Loading earlier messages..." : "Load earlier messages"}</Text>
+            </Pressable>
+          ) : null}
           <ScrollView style={{ maxHeight: 230 }} contentContainerStyle={{ paddingBottom: 8 }}>
             {serviceChatLoading && serviceChatMessages.length === 0 ? <ContentLoader variant="compact" rows={3} /> : serviceChatMessages.length === 0 ? <Text style={{ color: "#66756D", fontSize: 12, paddingVertical: 18 }}>No messages yet. Start the conversation to coordinate arrival and access.</Text> : serviceChatMessages.map((message) => <View key={message.id} style={{ alignSelf: message.isMine ? "flex-end" : "flex-start", maxWidth: "88%", backgroundColor: message.isMine ? "#E5F3EA" : "#F1F4F2", borderRadius: 13, padding: 10, marginBottom: 8 }}><Text style={{ color: "#24352C", fontSize: 12, lineHeight: 18 }}>{message.body}</Text><Text style={{ color: "#718078", fontSize: 9, marginTop: 4 }}>{new Date(message.createdAt).toLocaleString()}</Text></View>)}
           </ScrollView>
