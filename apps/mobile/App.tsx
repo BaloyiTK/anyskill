@@ -393,7 +393,7 @@ export default function App() {
 
   const goTo = (next: Screen) => { feedback(); setScreen(next); };
 
-  const refreshHomeEligibility = async () => {
+  const refreshHomeEligibility = async (isCurrent: () => boolean = () => true) => {
     // Profile completion and identity approval are both required before
     // entering the marketplace. A failed identity-status lookup is fail-closed.
     const [profileResult, identityResult] = await Promise.allSettled([
@@ -408,6 +408,7 @@ export default function App() {
       apiRequest<IdentitySummary>("/identity-verification/status", {}, true),
     ]);
 
+    if (!isCurrent()) return false;
     if (profileResult.status === "rejected") {
       throw new Error("We could not verify your saved profile right now. Please try again.");
     }
@@ -429,13 +430,17 @@ export default function App() {
     initialMode?: string,
     onboardingApprovedAt?: string | null,
     rolesSnapshot?: MarketplaceRoleSummary,
+    isCurrent: () => boolean = () => true,
   ) => {
+    if (!isCurrent()) return;
     setScreen("profile-check");
     setError("");
     let onboardingEligible = false;
     try {
-      onboardingEligible = await refreshHomeEligibility();
+      onboardingEligible = await refreshHomeEligibility(isCurrent);
+      if (!isCurrent()) return;
     } catch (e) {
+      if (!isCurrent()) return;
       // Use the authenticated account's persisted approval marker if the
       // onboarding endpoint is temporarily unavailable; otherwise fail closed.
       onboardingEligible = Boolean(onboardingApprovedAt);
@@ -453,9 +458,11 @@ export default function App() {
     setScreen("service-check");
     try {
       const roles = rolesSnapshot ?? await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
+      if (!isCurrent()) return;
       const activeMode = (roles.activeMode ?? initialMode ?? account?.initialMode ?? "SEEKER").toLowerCase();
       if (activeMode === "provider") {
         const jobs = await apiRequest<ProviderJob[] | null>("/marketplace/my-jobs", {}, true);
+        if (!isCurrent()) return;
         if (!Array.isArray(jobs)) {
           throw new Error("Your active services could not be loaded. Please retry.");
         }
@@ -475,6 +482,7 @@ export default function App() {
         // without having an active JobEngagement yet. Restore that persisted
         // offer before showing Home so a cold launch/reload cannot lose its stage.
         const incoming = await apiRequest<{ items: ProviderIncomingRequest[] }>("/marketplace/incoming-requests", {}, true);
+        if (!isCurrent()) return;
         cacheProviderRequests(incoming.items);
         const pendingOffer = incoming.items.find((request) =>
           request.status === "OPEN" && request.myResponse?.status === "OFFERED",
@@ -488,6 +496,7 @@ export default function App() {
         }
       } else {
         const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
+        if (!isCurrent()) return;
         cacheSeekerRequests(requests);
         const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
         const hasActiveRequest = requests.some((request) =>
@@ -578,8 +587,9 @@ export default function App() {
     }
   };
 
-  const loadAccount = async () => {
+  const loadAccount = async (isCurrent: () => boolean = () => true) => {
     const me = await apiRequest<AccountSummary>("/auth/me", {}, true);
+    if (!isCurrent()) return;
     setAccount(me);
     let rolesSnapshot: MarketplaceRoleSummary;
     try {
@@ -596,12 +606,13 @@ export default function App() {
       setRoleSummary(rolesSnapshot);
       setMode((me.activeMarketplaceMode ?? me.initialMode).toLowerCase() as UserMode);
     }
+    if (!isCurrent()) return;
     setIdentity(null);
     setProfileComplete(false);
 
     // Reuse the role snapshot already loaded for this session instead of
     // fetching /marketplace/roles a second time during startup restoration.
-    await routeAfterAuthentication(me.initialMode, me.onboardingApprovedAt, rolesSnapshot);
+    await routeAfterAuthentication(me.initialMode, me.onboardingApprovedAt, rolesSnapshot, isCurrent);
   };
 
   const verifyEmailFromLink = async (url: string) => {
@@ -1060,6 +1071,8 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    let restorationActive = true;
+    const isCurrentRestoration = () => active && restorationActive;
     let startupTimeout: ReturnType<typeof setTimeout> | undefined;
     const startupStartedAt = Date.now();
     const minimumStartupDurationMs = 900;
@@ -1075,7 +1088,7 @@ export default function App() {
         // A temporarily unreachable API must not leave the native launch
         // overlay spinning forever.
         await Promise.race([
-          loadAccount(),
+          loadAccount(isCurrentRestoration),
           new Promise<never>((_, reject) => {
             startupTimeout = setTimeout(
               () => reject(new Error("Account restoration timed out after 15 seconds.")),
@@ -1084,6 +1097,7 @@ export default function App() {
           }),
         ]);
       } catch (e) {
+        restorationActive = false;
         console.warn("[AnySkill startup] Could not restore the saved session.", e);
       } finally {
         if (startupTimeout) clearTimeout(startupTimeout);
@@ -1106,6 +1120,7 @@ export default function App() {
     const subscription = Linking.addEventListener("url", ({ url }) => { void verifyEmailFromLink(url); });
     return () => {
       active = false;
+      restorationActive = false;
       if (startupTimeout) clearTimeout(startupTimeout);
       subscription.remove();
     };
