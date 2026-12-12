@@ -2164,22 +2164,42 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  async listServiceChatMessages(userId: string, requestId: string) {
+  async listServiceChatMessages(userId: string, requestId: string, beforeMessageId?: string) {
     const job = await this.prisma.jobEngagement.findUnique({
       where: { requestId }, select: { seekerId: true, providerId: true },
     });
     if (!job || (job.seekerId !== userId && job.providerId !== userId)) {
       throw new ForbiddenException("Only the Seeker and selected Provider can access this service chat.");
     }
+
+    let before: { createdAt: Date; id: string } | null = null;
+    if (beforeMessageId !== undefined) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(beforeMessageId)) {
+        throw new BadRequestException("The chat pagination cursor is invalid.");
+      }
+      before = await this.prisma.serviceChatMessage.findFirst({
+        where: { id: beforeMessageId, requestId },
+        select: { id: true, createdAt: true },
+      });
+      if (!before) throw new BadRequestException("The chat pagination cursor does not belong to this conversation.");
+    }
+
     const messages = await this.prisma.serviceChatMessage.findMany({
-      where: { requestId },
-      // Fetch the newest page so long-running conversations do not become
-      // permanently stuck showing only their first 200 messages.
+      where: {
+        requestId,
+        ...(before ? {
+          OR: [
+            { createdAt: { lt: before.createdAt } },
+            { createdAt: before.createdAt, id: { lt: before.id } },
+          ],
+        } : {}),
+      },
+      // Fetch 201 so the client can tell whether another older page exists.
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 200,
+      take: 201,
       select: { id: true, senderId: true, body: true, createdAt: true },
     });
-    return [...messages].reverse().map((message) => ({ ...message, isMine: message.senderId === userId }));
+    return messages.slice(0, 200).reverse().map((message) => ({ ...message, isMine: message.senderId === userId }));
   }
 
   async sendServiceChatMessage(userId: string, requestId: string, body: string) {
