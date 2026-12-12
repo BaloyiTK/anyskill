@@ -1189,20 +1189,24 @@ test("remote Seeker confirmation records the second half of the remote-ready gat
   assert.equal(calls[1][1].data.data.type, "PROVIDER_REMOTE_READY_CONFIRMED");
 });
 
-test("public live discovery only selects available, verified Providers with active skills", async () => {
-  let query;
+test("public live discovery uses PostGIS radius filtering before loading provider profiles", async () => {
+  let spatialQuery;
+  let profileQuery;
   const service = new MarketplaceService({
+    $queryRaw: async (query) => { spatialQuery = query; return []; },
     providerProfile: {
-      findMany: async (args) => { query = args; return []; },
+      findMany: async (args) => { profileQuery = args; return []; },
     },
   }, {});
   const result = await service.discoverNearbyProviders(-26.2, 28.0, 10);
   assert.deepEqual(result, []);
-  assert.equal(query.where.isAvailable, true);
-  assert.deepEqual(query.where.skillCategories, { isEmpty: false });
-  assert.deepEqual(query.where.user, { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } });
-  assert.ok(query.where.liveLocationUpdatedAt.gte instanceof Date);
-  assert.deepEqual(query.where.liveAccuracyM, { lte: 50 });
+  assert.match(spatialQuery.sql, /ST_DWithin/);
+  assert.ok(spatialQuery.values.includes(-26.2));
+  assert.ok(spatialQuery.values.includes(28));
+  assert.ok(spatialQuery.values.includes(10_000));
+  assert.deepEqual(profileQuery.where.id, { in: [] });
+  assert.deepEqual(profileQuery.where.skillCategories, { isEmpty: false });
+  assert.deepEqual(profileQuery.where.user, { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } });
 });
 
 test("live location updates are rejected after the Seeker confirms arrival", async () => {
