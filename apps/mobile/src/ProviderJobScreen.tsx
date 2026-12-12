@@ -129,7 +129,7 @@ export type SeekerRequest = {
   providerResponses: Array<{
     id: string; providerId: string; status: string; message: string | null; createdAt: string;
     hourlyRateAtOffer: string | number | null; perKilometreRateAtOffer?: string | number | null; assessmentFeeAtOffer: string | number | null; assessmentRequiredAtOffer?: boolean;
-    provider: { phone?: string | null; providerProfile: { publicName: string; hourlyRate: string | number | null; assessmentFee: string | number; skillCategories: string[]; serviceAreas: string[]; deliveryModes: string[]; isAvailable?: boolean; phone?: string | null; liveLatitude?: number | null; liveLongitude?: number | null; liveLocationUpdatedAt?: string | null; identityVerified?: boolean; vehicle?: { make: string | null; model: string | null; year: string | null; colour: string | null; registration: string | null; passengerCapacity: string | null } | null; experience?: string | null; distanceKm?: number | null; ratings?: {overall:number;overallReviewCount:number;overallIsRated:boolean;requestedSkill:number;requestedSkillReviewCount:number;requestedSkillIsRated:boolean} } | null };
+    provider: { phone?: string | null; providerProfile: { publicName: string; hourlyRate: string | number | null; assessmentFee: string | number; skillCategories: string[]; serviceAreas: string[]; deliveryModes: string[]; isAvailable?: boolean; phone?: string | null; liveLatitude?: number | null; liveLongitude?: number | null; liveLocationUpdatedAt?: string | null; identityVerified?: boolean; vehicle?: { make: string | null; model: string | null; year: string | null; colour: string | null; registration: string | null; passengerCapacity: string | null } | null; experience?: string | null; distanceKm?: number | null; ratings?: {overall:number;overallReviewCount:number;overallIsRated:boolean;requestedSkill:number;requestedSkillReviewCount:number;requestedSkillIsRated:boolean} } | null } | null;
   }>;
 };
 type SeekerRequestUpdate = Omit<SeekerRequest, "jobEngagement" | "providerResponses"> & {
@@ -137,7 +137,7 @@ type SeekerRequestUpdate = Omit<SeekerRequest, "jobEngagement" | "providerRespon
   providerResponses: Array<Omit<SeekerRequest["providerResponses"][number], "provider"> & {
     provider: {
       phone?: string | null;
-      providerProfile: Partial<NonNullable<SeekerRequest["providerResponses"][number]["provider"]["providerProfile"]>> | null;
+      providerProfile: Partial<NonNullable<NonNullable<SeekerRequest["providerResponses"][number]["provider"]>["providerProfile"]>> | null;
     } | null;
   }>;
 };
@@ -147,13 +147,13 @@ function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null
   const engagement = request.jobEngagement;
   const selectedOffer = request.providerResponses.find((offer) => offer.id === engagement.responseId)
     ?? request.providerResponses.find((offer) => offer.status === "SELECTED");
-  const profile = selectedOffer?.provider.providerProfile;
+  const profile = selectedOffer?.provider?.providerProfile;
   return {
     requestId: request.id, responseId: selectedOffer?.id ?? engagement.responseId ?? "",
     title: request.title, skillCategory: request.skillCategory, isCancelled: request.status === "CANCELLED" || engagement.status === "CANCELLED", location: request.location, latitude: request.latitude, longitude: request.longitude,
     deliveryMode: request.deliveryMode, assessmentRequired: engagement.assessmentRequired !== false,
     providerName: profile?.publicName ?? "Your selected Service Provider", providerSkills: profile?.skillCategories ?? [], vehicle: profile?.vehicle ?? null,
-    phone: selectedOffer?.provider.phone ?? profile?.phone ?? null,
+    phone: selectedOffer?.provider?.phone ?? profile?.phone ?? null,
     liveLatitude: profile?.liveLatitude ?? null, liveLongitude: profile?.liveLongitude ?? null,
     liveLocationUpdatedAt: profile?.liveLocationUpdatedAt ?? null,
     providerEnRouteAt: engagement.providerEnRouteAt ?? null, providerArrivedAt: engagement.providerArrivedAt ?? null,
@@ -582,7 +582,7 @@ export function ProviderJobScreen(p: Props) {
         const engagement = activeJourney.jobEngagement;
         const selectedOffer = activeJourney.providerResponses.find((offer) => offer.id === engagement.responseId)
           ?? activeJourney.providerResponses.find((offer) => offer.status === "SELECTED");
-        const profile = selectedOffer?.provider.providerProfile;
+        const profile = selectedOffer?.provider?.providerProfile;
         setJourneyScreen((current) => ({ ...(current?.requestId === activeJourney.id ? current : {}),
           requestId: activeJourney.id,
           responseId: selectedOffer?.id ?? engagement.responseId ?? "",
@@ -604,7 +604,7 @@ export function ProviderJobScreen(p: Props) {
           assessmentRequired: engagement.assessmentRequired !== false,
           providerName: profile?.publicName ?? "Your selected Service Provider",
           providerSkills: profile?.skillCategories ?? [], vehicle: profile?.vehicle ?? null,
-          phone: selectedOffer?.provider.phone ?? profile?.phone ?? null,
+          phone: selectedOffer?.provider?.phone ?? profile?.phone ?? null,
           liveLatitude: profile?.liveLatitude ?? null,
           liveLongitude: profile?.liveLongitude ?? null,
           liveLocationUpdatedAt: profile?.liveLocationUpdatedAt ?? null,
@@ -811,8 +811,8 @@ export function ProviderJobScreen(p: Props) {
                 ? {
                     ...response.provider,
                     ...updated.provider,
-                    providerProfile: updated.provider.providerProfile
-                      ? { ...(response.provider.providerProfile ?? {}), ...updated.provider.providerProfile }
+                    providerProfile: updated?.provider?.providerProfile
+                      ? { ...(response?.provider?.providerProfile ?? {}), ...updated?.provider?.providerProfile }
                       : null,
                   }
                 : updated.provider,
@@ -837,7 +837,7 @@ export function ProviderJobScreen(p: Props) {
             const engagement = activeJourney.jobEngagement;
             const selectedOffer = activeJourney.providerResponses.find((offer) => offer.id === engagement.responseId)
               ?? activeJourney.providerResponses.find((offer) => offer.status === "SELECTED");
-            const profile = selectedOffer?.provider.providerProfile;
+            const profile = selectedOffer?.provider?.providerProfile;
             setJourneyScreen((current) => {
               const next = {
                 ...(current?.requestId === activeJourney.id ? current : {}),
@@ -857,7 +857,7 @@ export function ProviderJobScreen(p: Props) {
                 assessmentRequired: engagement.assessmentRequired !== false,
                 providerName: profile?.publicName ?? "Your selected Service Provider",
                 providerSkills: profile?.skillCategories ?? [], vehicle: profile?.vehicle ?? null,
-                phone: selectedOffer?.provider.phone ?? profile?.phone ?? null,
+                phone: selectedOffer?.provider?.phone ?? profile?.phone ?? null,
                 liveLatitude: profile?.liveLatitude ?? null,
                 liveLongitude: profile?.liveLongitude ?? null,
                 liveLocationUpdatedAt: profile?.liveLocationUpdatedAt ?? null,
@@ -1127,14 +1127,14 @@ export function ProviderJobScreen(p: Props) {
     if (!journeyScreen) return;
     const request = myRequests.find((item) => item.id === journeyScreen.requestId);
     const offer = request?.providerResponses.find((item) => item.id === journeyScreen.responseId);
-    const profile = offer?.provider.providerProfile;
+    const profile = offer?.provider?.providerProfile;
     const liveAt = profile?.liveLocationUpdatedAt ?? null;
     const isFresh = !!liveAt && Date.now() - Date.parse(liveAt) <= 60_000;
     setJourneyScreen((current) => {
       if (!current || current.requestId !== journeyScreen.requestId) return current;
       const liveLatitude = isFresh ? profile?.liveLatitude ?? null : null;
       const liveLongitude = isFresh ? profile?.liveLongitude ?? null : null;
-      const phone = offer?.provider.phone ?? profile?.phone ?? current.phone;
+      const phone = offer?.provider?.phone ?? profile?.phone ?? current.phone;
       const providerEnRouteAt = request?.jobEngagement?.providerEnRouteAt ?? current.providerEnRouteAt;
       const providerArrivedAt = request?.jobEngagement?.providerArrivedAt ?? current.providerArrivedAt;
       const seekerArrivalConfirmedAt = request?.jobEngagement?.seekerArrivalConfirmedAt ?? current.seekerArrivalConfirmedAt;
@@ -1304,12 +1304,12 @@ export function ProviderJobScreen(p: Props) {
         perKilometreRate: selectedOffer?.perKilometreRateAtOffer == null ? null : Number(selectedOffer.perKilometreRateAtOffer),
         deliveryMode: selectedRequest?.deliveryMode ?? matchingRequest?.deliveryMode ?? "ONSITE",
         assessmentRequired: selectedOffer?.assessmentRequiredAtOffer !== false,
-        providerName: selectedOffer?.provider.providerProfile?.publicName ?? "Your selected Service Provider",
-        providerSkills: selectedOffer?.provider.providerProfile?.skillCategories ?? [],
-        phone: selectedOffer?.provider.phone ?? selectedOffer?.provider.providerProfile?.phone ?? null,
-        liveLatitude: selectedOffer?.provider.providerProfile?.liveLatitude ?? null,
-        liveLongitude: selectedOffer?.provider.providerProfile?.liveLongitude ?? null,
-        liveLocationUpdatedAt: selectedOffer?.provider.providerProfile?.liveLocationUpdatedAt ?? null,
+        providerName: selectedOffer?.provider?.providerProfile?.publicName ?? "Your selected Service Provider",
+        providerSkills: selectedOffer?.provider?.providerProfile?.skillCategories ?? [],
+        phone: selectedOffer?.provider?.phone ?? selectedOffer?.provider?.providerProfile?.phone ?? null,
+        liveLatitude: selectedOffer?.provider?.providerProfile?.liveLatitude ?? null,
+        liveLongitude: selectedOffer?.provider?.providerProfile?.liveLongitude ?? null,
+        liveLocationUpdatedAt: selectedOffer?.provider?.providerProfile?.liveLocationUpdatedAt ?? null,
         providerEnRouteAt: null,
         providerArrivedAt: null,
         seekerArrivalConfirmedAt: null,
@@ -2938,7 +2938,7 @@ export function ProviderJobScreen(p: Props) {
           const tripDistanceKm = Number(activeOfferRequest?.tripDistanceKm ?? 0);
           const perKilometreRate = Number(activeOffer?.perKilometreRateAtOffer ?? 0);
           const tripFare = tripDistanceKm > 0 && perKilometreRate > 0 ? Number((tripDistanceKm * perKilometreRate).toFixed(2)) : null;
-          const profile = activeOffer?.provider.providerProfile;
+          const profile = activeOffer?.provider?.providerProfile;
           const rating = profile?.ratings;
           return activeOffer ? (
             <View style={{ flex: 1, justifyContent: "flex-end" }}>
@@ -3025,8 +3025,8 @@ export function ProviderJobScreen(p: Props) {
               <Text style={{ color: "#66756D", fontSize: 12, marginTop: 8 }}>Matching attempt {matchingRequest.wave} · AnySkill contacts one Service Provider at a time</Text>
             </View>
             {currentOffer ? <Pressable onPress={() => { setAutoOpenedOfferIds((ids) => ids.includes(currentOffer.id) ? ids : [...ids, currentOffer.id]); setActiveOfferId(currentOffer.id); setShowProviderProfile(false); }} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#C8DCD1", padding: 15, marginTop: 12 }}>
-              <Text style={{ color: "#15251E", fontWeight: "900", fontSize: 15 }}>{currentOffer.provider.providerProfile?.publicName || "Service Provider"}</Text>
-              <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800", marginTop: 4 }}>✓ Identity verified · ★ {currentOffer.provider.providerProfile?.ratings?.overallIsRated ? currentOffer.provider.providerProfile.ratings.overall.toFixed(1) : "New Service Provider"}</Text>
+              <Text style={{ color: "#15251E", fontWeight: "900", fontSize: 15 }}>{currentOffer?.provider?.providerProfile?.publicName || "Service Provider"}</Text>
+              <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800", marginTop: 4 }}>✓ Identity verified · ★ {currentOffer?.provider?.providerProfile?.ratings?.overallIsRated ? currentOffer?.provider?.providerProfile.ratings.overall.toFixed(1) : "New Service Provider"}</Text>
               <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }} numberOfLines={2}>{currentOffer.message || "This Service Provider is available for your request."}</Text>
               <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900", marginTop: 10 }}>Review current offer →</Text>
             </Pressable> : null}
