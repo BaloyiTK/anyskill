@@ -141,7 +141,7 @@ type SeekerRequestUpdate = Omit<SeekerRequest, "jobEngagement" | "providerRespon
     } | null;
   }>;
 };
-type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;skillCategory:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;pickupLocation?:string|null;pickupLatitude?:number|null;pickupLongitude?:number|null;destinationLocation?:string|null;destinationLatitude?:number|null;destinationLongitude?:number|null;tripDistanceKm?:number|null;perKilometreRate?:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];vehicle?:{make:string|null;model:string|null;year:string|null;colour:string|null;registration:string|null;passengerCapacity:string|null}|null;phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;workStartedAt:string|null;workEndedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[];disputes?:JobDispute[]};
+type SeekerJourneyScreen = {requestId:string;responseId:string;providerId:string|null;title:string;skillCategory:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;pickupLocation?:string|null;pickupLatitude?:number|null;pickupLongitude?:number|null;destinationLocation?:string|null;destinationLatitude?:number|null;destinationLongitude?:number|null;tripDistanceKm?:number|null;perKilometreRate?:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];vehicle?:{make:string|null;model:string|null;year:string|null;colour:string|null;registration:string|null;passengerCapacity:string|null}|null;phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;workStartedAt:string|null;workEndedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[];disputes?:JobDispute[]};
 function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null {
   if (!request?.jobEngagement) return null;
   const engagement = request.jobEngagement;
@@ -149,7 +149,7 @@ function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null
     ?? request.providerResponses.find((offer) => offer.status === "SELECTED");
   const profile = selectedOffer?.provider?.providerProfile;
   return {
-    requestId: request.id, responseId: selectedOffer?.id ?? engagement.responseId ?? "",
+    requestId: request.id, responseId: selectedOffer?.id ?? engagement.responseId ?? "", providerId: engagement.providerId ?? selectedOffer?.providerId ?? null,
     title: request.title, skillCategory: request.skillCategory, isCancelled: request.status === "CANCELLED" || engagement.status === "CANCELLED", location: request.location, latitude: request.latitude, longitude: request.longitude,
     deliveryMode: request.deliveryMode, assessmentRequired: engagement.assessmentRequired !== false,
     providerName: profile?.publicName ?? "Your selected Service Provider", providerSkills: profile?.skillCategories ?? [], vehicle: profile?.vehicle ?? null,
@@ -892,6 +892,7 @@ export function ProviderJobScreen(p: Props) {
                 ...(current?.requestId === activeJourney.id ? current : {}),
                 requestId: activeJourney.id,
                 responseId: selectedOffer?.id ?? engagement.responseId ?? "",
+                providerId: engagement.providerId ?? selectedOffer?.providerId ?? null,
                 title: activeJourney.title,
           skillCategory: activeJourney.skillCategory ?? "",
           pickupLocation: activeJourney.pickupLocation ?? null,
@@ -1670,7 +1671,7 @@ export function ProviderJobScreen(p: Props) {
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       await apiRequest("/marketplace/requests/" + requestId + "/disputes", { method: "POST", body: JSON.stringify({ reason: disputeReasonDraft.trim(), evidenceAssetIds: disputeEvidenceAssets.map((asset) => asset.id) }) }, true);
-      setDisputeReasonDraft(""); setDisputeEvidenceAssets([]);
+      setDisputeReasonDraft(""); setDisputeEvidenceAssets([]); setDisputeFormOpen(false);
       setNotice("Dispute opened. The job is paused while AnySkill reviews both parties' responses.");
       await (p.mode === "provider" ? loadMyJobs() : loadMyRequests());
     } catch (e) { setError(e instanceof Error ? e.message : "Could not open the dispute."); }
@@ -1701,7 +1702,7 @@ export function ProviderJobScreen(p: Props) {
         <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>DISPUTE & SUPPORT</Text>
         {dispute ? <>
           <Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900", marginTop: 8 }}>{isActive ? "Dispute under review" : "Dispute resolved"}</Text>
-          <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "800", marginTop: 5 }}>{statusLabel(dispute.status)}</Text>
+          <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "800", marginTop: 5 }}>{dispute.status.replace(/_/g, " ")}</Text>
           <Text style={{ color: "#34453B", fontSize: 12, lineHeight: 19, marginTop: 9 }}>{dispute.reason}</Text>
           {dispute.messages.map((message) => <View key={message.id} style={{ backgroundColor: "#F4F7F5", borderRadius: 10, padding: 11, marginTop: 9 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900" }}>{message.author.id === providerId ? (p.mode === "provider" ? "You" : "Service Provider") : (p.mode === "provider" ? "Customer" : "You")}</Text>
@@ -3516,6 +3517,7 @@ export function ProviderJobScreen(p: Props) {
               {notice ? <Text style={{ color: "#176B55", backgroundColor: "#EAF4EE", borderRadius: 10, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 10 }}>{notice}</Text> : null}
             </> : null}
             {job.status === "COMPLETION_PENDING" ? <View style={{ backgroundColor: "#FFF8E8", borderRadius: 14, padding: 13, marginTop: 14 }}><Text style={{ color: "#8A5A12", fontWeight: "900" }}>{isDrivingJob ? "Destination arrival reported · Awaiting Customer confirmation" : "Completion submitted · Awaiting Customer approval"}</Text></View> : null}
+            {(job.status === "COMPLETION_PENDING" || job.status === "DISPUTED" || Boolean(job.disputes?.length)) ? renderDisputePanel(job.request.id, job.disputes?.[0], job.providerId, job.status === "COMPLETION_PENDING" && !job.disputes?.length) : null}
           </View>
           <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 12 }}>
             <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>YOUR CUSTOMER</Text>
@@ -3827,6 +3829,9 @@ export function ProviderJobScreen(p: Props) {
             <Secondary label="Request corrections" onPress={() => { if (!jobActionBusy && completionReviewNote.trim().length >= 10) void reviewCompletion(journeyScreen.requestId, submission.id, false); }} />
             </>}
           </View>) : null}
+          {!journeyScreen?.isCancelled && journeyScreen && (journeyScreen.engagementStatus === "COMPLETION_PENDING" || journeyScreen.engagementStatus === "DISPUTED" || Boolean(journeyScreen.disputes?.length))
+            ? renderDisputePanel(journeyScreen.requestId, journeyScreen.disputes?.[0], journeyScreen.providerId, journeyScreen.engagementStatus === "COMPLETION_PENDING" && !journeyScreen.disputes?.length)
+            : null}
 
           {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus !== "COMPLETED" ? (
             <>
