@@ -1316,7 +1316,7 @@ export function ProviderJobScreen(p: Props) {
 
   const acceptRequest = async (request: ProviderIncomingRequest) => {
     if (!p.verified) { p.onIdentityRequired(request.id); return; }
-    if (jobActionInProgressRef.current) return false;
+    if (jobActionInProgressRef.current) return;
     jobActionInProgressRef.current = true;
     setBusy(true); setError(""); setNotice("");
     try {
@@ -2204,7 +2204,7 @@ export function ProviderJobScreen(p: Props) {
 
   const markProviderEnRoute = async (requestId: string): Promise<boolean> => {
     if (jobActionBusy) return false;
-    if (jobActionInProgressRef.current) return;
+    if (jobActionInProgressRef.current) return false;
     jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     let locationTrackingStarted = false;
