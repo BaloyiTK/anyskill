@@ -1096,11 +1096,11 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     }));
   }
 
-  async listMyRequests(seekerId: string) {
+  async listMyRequests(seekerId: string, requestId?: string) {
     let failedStage = "load seeker requests and related records";
     try {
     const requests = await this.prisma.serviceRequest.findMany({
-      where: { seekerId },
+      where: { seekerId, ...(requestId ? { id: requestId } : {}) },
       orderBy: { createdAt: "desc" },
       include: {
         jobEngagement: { include: { review: true, seekerReview: true, adjustments: { orderBy: { createdAt: "desc" } }, completionSubmissions: { include: { evidenceAssets: { select: { id: true, contentType: true, originalName: true, sizeBytes: true } } }, orderBy: { submittedAt: "desc" } }, disputes: { orderBy: { createdAt: "desc" }, take: 1, include: { messages: { orderBy: { createdAt: "asc" }, include: { author: { select: { id: true } }, evidenceAssets: { select: { id: true, originalName: true, contentType: true, sizeBytes: true } } } } } } } },
@@ -2102,12 +2102,17 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  async listMyJobs(providerId: string) {
+  async listMyJobs(providerId: string, requestId?: string) {
     const jobs = await this.prisma.jobEngagement.findMany({
       // A job is visible to its Provider only after the exact linked offer has
       // been selected by the Seeker. This also prevents orphan/stale engagements
       // from advancing the Provider from offer review into assessment.
-      where: { providerId, response: { is: { providerId, status: "SELECTED" } } }, orderBy: { updatedAt: "desc" },
+      where: {
+        providerId,
+        ...(requestId ? { request: { is: { id: requestId } } } : {}),
+        response: { is: { providerId, status: "SELECTED" } },
+      },
+      orderBy: { updatedAt: "desc" },
       include: {
         review: true,
         seekerReview: true,
