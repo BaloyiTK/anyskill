@@ -2019,3 +2019,58 @@ test("marketplace request activity aggregates are cached and concurrent misses a
   assert.equal(countCalls, 1);
   assert.equal(groupCalls, 1);
 });
+
+test("onsite matching filters providers by fresh GPS location before ranking", async () => {
+  let query;
+  const service = new MarketplaceService({
+    providerProfile: {
+      findMany: async (args) => { query = args; return []; },
+    },
+  }, {});
+  const before = Date.now();
+
+  assert.deepEqual(await service.rankedProviders({
+    id: "request-1",
+    seekerId: "seeker-1",
+    skillCategory: "plumber",
+    location: "Johannesburg",
+    latitude: -26.2,
+    longitude: 28.0,
+    deliveryMode: "ONSITE",
+    searchRadiusKm: 10,
+  }), []);
+
+  assert.equal(query.where.isAvailable, true);
+  assert.deepEqual(query.where.liveLatitude, {
+    gte: -26.2 - 10 / 110.574,
+    lte: -26.2 + 10 / 110.574,
+  });
+  assert.ok(query.where.liveLongitude.gte < 28);
+  assert.ok(query.where.liveLongitude.lte > 28);
+  assert.equal(query.where.liveAccuracyM.lte, 50);
+  assert.ok(query.where.liveLocationUpdatedAt.gte instanceof Date);
+  assert.ok(query.where.liveLocationUpdatedAt.gte.getTime() >= before - 30_100);
+});
+
+test("remote matching does not require a live GPS fix", async () => {
+  let query;
+  const service = new MarketplaceService({
+    providerProfile: {
+      findMany: async (args) => { query = args; return []; },
+    },
+  }, {});
+
+  assert.deepEqual(await service.rankedProviders({
+    id: "request-2",
+    seekerId: "seeker-1",
+    skillCategory: "tutor",
+    location: null,
+    latitude: null,
+    longitude: null,
+    deliveryMode: "REMOTE",
+    searchRadiusKm: 10,
+  }), []);
+  assert.equal("liveLatitude" in query.where, false);
+  assert.equal("liveLongitude" in query.where, false);
+  assert.equal("liveLocationUpdatedAt" in query.where, false);
+});
