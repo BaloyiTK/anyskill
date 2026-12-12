@@ -595,6 +595,7 @@ export default function App() {
     let rolesSnapshot: MarketplaceRoleSummary;
     try {
       rolesSnapshot = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
+      if (!isCurrent()) return;
       setRoleSummary(rolesSnapshot);
       setMode((rolesSnapshot.activeMode ?? me.initialMode).toLowerCase() as UserMode);
     } catch {
