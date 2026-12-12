@@ -1954,7 +1954,7 @@ test("seeker journey polling uses a narrow query for open, active and current re
       { jobEngagement: { is: { status: { in: [
         "ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED",
         "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED",
-      ] } } },
+      ] } } } },
       { id: "request-current" },
     ],
   });
