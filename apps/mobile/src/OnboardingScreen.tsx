@@ -137,8 +137,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const lastIdentityProgressPercent = useRef(0);
   const assetUploadInProgressRef = useRef(false);
   const identitySubmissionInProgressRef = useRef(false);
-  const onboardingSaveInProgressRef = useRef(false);
-  const onboardingSubmitInProgressRef = useRef(false);
+  const onboardingMutationInProgressRef = useRef(false);
   const [selfieCameraOpen, setSelfieCameraOpen] = useState(false);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const selfieCameraRef = useRef<CameraView>(null);
@@ -286,8 +285,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   }, [country]);
 
   const save = async (section: "profile" | "skills" | "portfolio"): Promise<boolean> => {
-    if (onboardingSaveInProgressRef.current) return false;
-    onboardingSaveInProgressRef.current = true;
+    if (onboardingMutationInProgressRef.current) return false;
+    onboardingMutationInProgressRef.current = true;
     setBusy(true); setError(""); setMessage("");
     try {
       const body = section === "profile" ? { profile: {
@@ -311,7 +310,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       return true;
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save this section."); return false; }
     finally {
-      onboardingSaveInProgressRef.current = false;
+      onboardingMutationInProgressRef.current = false;
       setBusy(false);
     }
   };
@@ -700,8 +699,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     if (await saveCurrent()) await submit();
   };
   const submit = async () => {
-    if (onboardingSubmitInProgressRef.current) return;
-    onboardingSubmitInProgressRef.current = true;
+    if (onboardingMutationInProgressRef.current) return;
+    onboardingMutationInProgressRef.current = true;
     setBusy(true); setError(""); setMessage("");
     try {
       // Re-read the saved sections before final submission. A successful draft
@@ -726,7 +725,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       await p.onComplete();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your profile."); }
     finally {
-      onboardingSubmitInProgressRef.current = false;
+      onboardingMutationInProgressRef.current = false;
       setBusy(false);
     }
   };
