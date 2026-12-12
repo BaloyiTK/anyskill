@@ -103,6 +103,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const paymentRefreshVersionRef = useRef(0);
   const paymentMutationInProgressRef = useRef(false);
   const serviceAreaMutationInProgressRef = useRef(false);
+  const skillMutationInProgressRef = useRef(false);
   const paymentResultHandlingRef = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -228,7 +229,8 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const updateSkill = (index: number, patch: Partial<ProfileSkill>) => setSkillDraft((current) => current.map((skill, itemIndex) => itemIndex === index ? { ...skill, ...patch } : skill));
   const toggleSkillPaused = async (index: number) => {
     const currentSkill = skills[index];
-    if (!currentSkill || reviewForSkill(currentSkill.category)?.status !== "APPROVED") return;
+    if (!currentSkill || skillMutationInProgressRef.current || reviewForSkill(currentSkill.category)?.status !== "APPROVED") return;
+    skillMutationInProgressRef.current = true;
     const isPaused = !currentSkill.isPaused;
     const next = cloneSkills().map((skill, itemIndex) =>
       itemIndex === index ? { ...skill, isPaused } : skill,
@@ -239,11 +241,11 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       setProfile(result);
       setSkillMessage(isPaused ? `${currentSkill.category} has been paused.` : `${currentSkill.category} is active again.`);
     } catch (e) { setSkillError(e instanceof Error ? e.message : "Could not update this skill."); setSkillDraft(cloneSkills()); }
-    finally { setSavingSkills(false); }
+    finally { skillMutationInProgressRef.current = false; setSavingSkills(false); }
   };
   const removeSkill = (index: number) => {
     const currentSkill = skills[index];
-    if (!currentSkill || savingSkills) return;
+    if (!currentSkill || savingSkills || skillMutationInProgressRef.current) return;
     Alert.alert(
       "Remove skill?",
       `Remove ${currentSkill.category} from your profile? This change will be saved immediately.`,
@@ -254,6 +256,8 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
           style: "destructive",
           onPress: () => {
             void (async () => {
+              if (skillMutationInProgressRef.current) return;
+              skillMutationInProgressRef.current = true;
               const next = cloneSkills().filter((_, itemIndex) => itemIndex !== index);
               setSavingSkills(true);
               setSkillError("");
@@ -269,6 +273,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
               } catch (e) {
                 setSkillError(e instanceof Error ? e.message : "Could not remove this skill. Please try again.");
               } finally {
+                skillMutationInProgressRef.current = false;
                 setSavingSkills(false);
               }
             })();
@@ -279,6 +284,8 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   };
   const updateQualification = (skillIndex: number, qualificationIndex: number, patch: Partial<{ name: string; attachmentUrl: string; attachmentName?: string; hasExpiryDate?: boolean; expiryDate?: string }>) => setSkillDraft((current) => current.map((skill, index) => index !== skillIndex ? skill : { ...skill, licencesQualifications: (skill.licencesQualifications ?? []).map((item, qIndex) => qIndex === qualificationIndex ? { ...item, ...patch } : item) }));
   const uploadQualification = async (skillIndex: number, qualificationIndex: number) => {
+    if (skillMutationInProgressRef.current) return;
+    skillMutationInProgressRef.current = true;
     try {
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9 });
       if (picked.canceled || !picked.assets[0]) return;
@@ -307,7 +314,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       setSkillMessage("Supporting document uploaded securely. Submit the updated skill for approval.");
     } catch (e) {
       setSkillError(e instanceof Error ? e.message : "Could not upload this document.");
-    } finally { setSavingSkills(false); }
+    } finally { skillMutationInProgressRef.current = false; setSavingSkills(false); }
   };
   const updatePortfolio = (skillIndex: number, portfolioIndex: number, patch: Partial<{ title: string; description: string; links?: string[]; imageUrls?: string[]; linkTitle?: string; linkUrl?: string }>) => setSkillDraft((current) => current.map((skill, index) => index !== skillIndex ? skill : { ...skill, portfolio: (skill.portfolio ?? []).map((item, pIndex) => pIndex === portfolioIndex ? { ...item, ...patch } : item) }));
   const addSkill = (category: string) => {
@@ -333,14 +340,18 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     return cleaned;
   };
   const saveSkills = async () => {
+    if (skillMutationInProgressRef.current) return;
+    skillMutationInProgressRef.current = true;
     setSavingSkills(true); setSkillError(""); setSkillMessage("");
     try {
       await persistSkillDraft();
       setEditingSkills(false); setSkillDrawerVisible(false); setSkillSearch(""); setSkillMessage("Your skill changes have been saved.");
     } catch (e) { setSkillError(e instanceof Error ? e.message : "Could not save your skills."); }
-    finally { setSavingSkills(false); }
+    finally { skillMutationInProgressRef.current = false; setSavingSkills(false); }
   };
   const submitSkillsForReview = async () => {
+    if (skillMutationInProgressRef.current) return;
+    skillMutationInProgressRef.current = true;
     setSavingSkills(true); setSkillError(""); setSkillMessage("");
     try {
       for (const skill of skillDraft) {
@@ -357,7 +368,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       setProfile(refreshed); setSkillDraft(refreshed.skills ?? []);
       setEditingSkills(false); setSkillDrawerVisible(false); setSkillSearch(""); setSkillMessage("Your skill changes have been submitted for review.");
     } catch (e) { setSkillError(e instanceof Error ? e.message : "Could not submit your skills for review."); }
-    finally { setSavingSkills(false); }
+    finally { skillMutationInProgressRef.current = false; setSavingSkills(false); }
   };
   const refreshPaymentMethods = async () => {
     const requestVersion = ++paymentRefreshVersionRef.current;
