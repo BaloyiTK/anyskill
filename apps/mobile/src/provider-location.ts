@@ -192,6 +192,7 @@ export async function startProviderLocationUpdates(): Promise<void> {
 
 export async function stopProviderLocationUpdates(): Promise<void> {
   if (IS_WEB) return;
+  latestQueuedLocation = null;
 
   const started = await Location.hasStartedLocationUpdatesAsync(PROVIDER_LOCATION_TASK);
   if (started) {
