@@ -1927,6 +1927,81 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  async listMyJobUpdates(providerId: string, currentRequestId?: string) {
+    const activeEngagementStatuses = [
+      "ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED",
+      "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED",
+    ] as const;
+    const jobs = await this.prisma.jobEngagement.findMany({
+      where: {
+        providerId,
+        response: { is: { providerId, status: "SELECTED" } },
+        OR: [
+          { status: { in: [...activeEngagementStatuses] } },
+          ...(currentRequestId ? [{ requestId: currentRequestId }] : []),
+        ],
+      },
+      orderBy: { updatedAt: "desc" },
+      include: {
+        review: true,
+        seekerReview: true,
+        request: {
+          select: {
+            id: true, title: true, skillCategory: true, description: true, location: true,
+            latitude: true, longitude: true, pickupLocation: true, pickupLatitude: true,
+            pickupLongitude: true, destinationLocation: true, destinationLatitude: true,
+            destinationLongitude: true, tripDistanceKm: true, instructions: true,
+            preferredStartAt: true, deliveryMode: true,
+            seeker: { select: { phone: true, identityVerification: true, onboardingDraft: { select: { profile: true } } } },
+          },
+        },
+        adjustments: { orderBy: { createdAt: "desc" }, take: 20 },
+        completionSubmissions: {
+          include: { evidenceAssets: { select: { id: true, contentType: true, originalName: true, sizeBytes: true } } },
+          orderBy: { submittedAt: "desc" },
+          take: 5,
+        },
+        disputes: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          include: {
+            messages: {
+              orderBy: { createdAt: "asc" },
+              take: 50,
+              include: {
+                author: { select: { id: true } },
+                evidenceAssets: { select: { id: true, originalName: true, contentType: true, sizeBytes: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    const serverNow = new Date().toISOString();
+    return jobs.map((job) => {
+      const profile = job.request.seeker?.onboardingDraft?.profile;
+      const seekerProfile = profile && typeof profile === "object" && !Array.isArray(profile)
+        ? profile as Record<string, unknown> : {};
+      const firstName = typeof seekerProfile.firstName === "string" ? seekerProfile.firstName.trim() : "";
+      const lastName = typeof seekerProfile.lastName === "string" ? seekerProfile.lastName.trim() : "";
+      const profilePhotoUrl = typeof seekerProfile.profilePhotoUrl === "string" ? seekerProfile.profilePhotoUrl.trim() : "";
+      return {
+        ...job,
+        skillCategory: job.request.skillCategory,
+        approvedAdditionalHours: job.adjustments.filter((item) => item.status === "APPROVED").reduce((sum, item) => sum + Number(item.requestedHours), 0),
+        approvedAdditionalAmount: Number(job.adjustments.filter((item) => item.status === "APPROVED").reduce((sum, item) => sum + Number(item.requestedAmount), 0).toFixed(2)),
+        agreedWorkTotal: Number((Number(job.estimatedTotal ?? 0) + job.adjustments.filter((item) => item.status === "APPROVED").reduce((sum, item) => sum + Number(item.requestedAmount), 0)).toFixed(2)),
+        request: { ...job.request, seeker: undefined },
+        seeker: {
+          firstName, lastName, profilePhotoUrl: profilePhotoUrl || null,
+          phone: serviceContactPhone(job.status, job.request.seeker?.phone),
+          identityVerified: job.request.seeker?.identityVerification === "VERIFIED",
+        },
+        serverNow,
+      };
+    });
+  }
+
   async listMyJobs(providerId: string) {
     const jobs = await this.prisma.jobEngagement.findMany({
       // A job is visible to its Provider only after the exact linked offer has
