@@ -51,11 +51,30 @@ type TokenResponse = {
 let authSessionGeneration = 0;
 let refreshInFlight: { generation: number; promise: Promise<TokenResponse | null> } | null = null;
 
-async function persistTokens(tokens: TokenResponse): Promise<void> {
-  await Promise.all([
-    setStoredItem(ACCESS_TOKEN_KEY, tokens.accessToken),
-    setStoredItem(REFRESH_TOKEN_KEY, tokens.refreshToken),
-  ]);
+let tokenStorageQueue: Promise<void> = Promise.resolve();
+
+async function persistTokens(tokens: TokenResponse, generation: number): Promise<void> {
+  const operation = tokenStorageQueue.then(async () => {
+    if (generation !== authSessionGeneration) return;
+    await Promise.all([
+      setStoredItem(ACCESS_TOKEN_KEY, tokens.accessToken),
+      setStoredItem(REFRESH_TOKEN_KEY, tokens.refreshToken),
+    ]);
+  });
+  tokenStorageQueue = operation.catch(() => undefined);
+  await operation;
+}
+
+async function removePersistedTokens(generation: number): Promise<void> {
+  const operation = tokenStorageQueue.then(async () => {
+    if (generation !== authSessionGeneration) return;
+    await Promise.all([
+      removeStoredItem(ACCESS_TOKEN_KEY),
+      removeStoredItem(REFRESH_TOKEN_KEY),
+    ]);
+  });
+  tokenStorageQueue = operation.catch(() => undefined);
+  await operation;
 }
 
 async function refreshSessionOnce(): Promise<TokenResponse | null> {
@@ -86,8 +105,8 @@ async function refreshSessionOnce(): Promise<TokenResponse | null> {
       }
       const tokens = (await response.json()) as TokenResponse;
       if (generation !== authSessionGeneration) return null;
-      await persistTokens(tokens);
-      return tokens;
+      await persistTokens(tokens, generation);
+      return generation === authSessionGeneration ? tokens : null;
     })(),
   };
   refreshInFlight = flight;
@@ -113,18 +132,15 @@ async function readJson(response: Response) {
 }
 
 export async function saveTokens(tokens: TokenResponse): Promise<void> {
-  authSessionGeneration += 1;
+  const generation = ++authSessionGeneration;
   refreshInFlight = null;
-  await persistTokens(tokens);
+  await persistTokens(tokens, generation);
 }
 
 export async function clearTokens(): Promise<void> {
-  authSessionGeneration += 1;
+  const generation = ++authSessionGeneration;
   refreshInFlight = null;
-  await Promise.all([
-    removeStoredItem(ACCESS_TOKEN_KEY),
-    removeStoredItem(REFRESH_TOKEN_KEY),
-  ]);
+  await removePersistedTokens(generation);
 }
 
 export async function hasStoredAuthSession(): Promise<boolean> {
