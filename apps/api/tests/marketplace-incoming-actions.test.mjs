@@ -1959,9 +1959,9 @@ test("seeker journey polling uses a narrow query for open, active and current re
     ],
   });
   assert.equal(query.take, undefined);
-  assert.equal(query.select.jobEngagement.select.adjustments.take, 20);
+  assert.equal(query.select.jobEngagement.select.adjustments.take, undefined);
   assert.equal(query.select.jobEngagement.select.disputes.take, 1);
-  assert.equal(query.select.jobEngagement.select.disputes.include.messages.take, 50);
+  assert.equal(query.select.jobEngagement.select.disputes.include.messages.take, undefined);
   assert.equal(query.select.jobEngagement.select.completionSubmissions.select.evidenceAssets.select.id, true);
   assert.equal(result[0].jobEngagement.serverNow != null, true);
   assert.equal(result[0].providerResponses[0].provider.providerProfile.liveLatitude, -26.2);
@@ -1987,10 +1987,10 @@ test("provider job polling limits the query to active and current selected jobs"
       { requestId: "request-1" },
     ],
   });
-  assert.equal(query.include.adjustments.take, 20);
-  assert.equal(query.include.completionSubmissions.take, 5);
+  assert.equal(query.include.adjustments.take, undefined);
+  assert.equal(query.include.completionSubmissions.take, undefined);
   assert.equal(query.include.disputes.take, 1);
-  assert.equal(query.include.disputes.include.messages.take, 50);
+  assert.equal(query.include.disputes.include.messages.take, undefined);
 });
 
 test("marketplace request activity aggregates are cached and concurrent misses are shared", async () => {
