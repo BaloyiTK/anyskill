@@ -495,7 +495,7 @@ export default function App() {
           return;
         }
       } else {
-        const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
+        const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests/updates", {}, true);
         if (!isCurrent()) return;
         cacheSeekerRequests(requests);
         const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
