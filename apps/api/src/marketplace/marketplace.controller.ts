@@ -143,6 +143,15 @@ export class MarketplaceController {
     return this.marketplace.listMyRequests(user.id);
   }
 
+  @Get("marketplace/my-requests/updates")
+  @RequireMarketplaceRole("SEEKER")
+  myRequestUpdates(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query("requestId") requestId?: string,
+  ) {
+    return this.marketplace.listMyRequestUpdates(user.id, requestId);
+  }
+
   @Post("marketplace/requests/:requestId/accept")
   @UseGuards(MarketplaceAccessGuard)
   @RequireIdentityFor("PROVIDER_ACCEPT_REQUEST")
