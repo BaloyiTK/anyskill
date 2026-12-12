@@ -1147,16 +1147,16 @@ export function ProviderJobScreen(p: Props) {
     const loadVersion = ++serviceChatLoadVersionRef.current;
     setServiceChatLoading(true);
     try {
-      const messages = await apiRequest<ServiceChatMessage[]>("/marketplace/requests/" + requestId + "/chat", {}, true);
+      const page = await apiRequest<{ messages: ServiceChatMessage[]; hasOlder: boolean }>("/marketplace/requests/" + requestId + "/chat", {}, true);
       // Ignore late responses from a chat that is no longer open.
       if (activeChatRequestIdRef.current === requestId && serviceChatLoadVersionRef.current === loadVersion) {
         const cachedMessages = readServiceChatCache(requestId) ?? [];
         const merged = new Map<string, ServiceChatMessage>();
-        for (const message of [...cachedMessages, ...messages]) merged.set(message.id, message);
+        for (const message of [...cachedMessages, ...page.messages]) merged.set(message.id, message);
         const ordered = [...merged.values()].sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
         writeServiceChatCache(requestId, ordered);
         setServiceChatMessages(ordered);
-        if (!serviceChatOlderExhaustedRef.current) setServiceChatHasOlder(messages.length === 200);
+        if (!serviceChatOlderExhaustedRef.current) setServiceChatHasOlder(page.hasOlder);
       }
     } catch (e) {
       if (activeChatRequestIdRef.current === requestId && serviceChatLoadVersionRef.current === loadVersion) {
@@ -1174,7 +1174,7 @@ export function ProviderJobScreen(p: Props) {
     if (!requestId || !oldestMessage || serviceChatOlderLoading || !serviceChatHasOlder) return;
     setServiceChatOlderLoading(true);
     try {
-      const olderMessages = await apiRequest<ServiceChatMessage[]>(
+      const page = await apiRequest<{ messages: ServiceChatMessage[]; hasOlder: boolean }>(
         "/marketplace/requests/" + requestId + "/chat?before=" + encodeURIComponent(oldestMessage.id),
         {},
         true,
@@ -1182,13 +1182,12 @@ export function ProviderJobScreen(p: Props) {
       if (activeChatRequestIdRef.current !== requestId) return;
       const currentMessages = readServiceChatCache(requestId) ?? serviceChatMessages;
       const merged = new Map<string, ServiceChatMessage>();
-      for (const message of [...olderMessages, ...currentMessages]) merged.set(message.id, message);
+      for (const message of [...page.messages, ...currentMessages]) merged.set(message.id, message);
       const ordered = [...merged.values()].sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
       writeServiceChatCache(requestId, ordered);
       setServiceChatMessages(ordered);
-      const olderHistoryExhausted = olderMessages.length < 200;
-      serviceChatOlderExhaustedRef.current = olderHistoryExhausted;
-      setServiceChatHasOlder(!olderHistoryExhausted);
+      serviceChatOlderExhaustedRef.current = !page.hasOlder;
+      setServiceChatHasOlder(page.hasOlder);
     } catch (e) {
       if (activeChatRequestIdRef.current === requestId) {
         setError(e instanceof Error ? e.message : "Could not load earlier chat messages.");
