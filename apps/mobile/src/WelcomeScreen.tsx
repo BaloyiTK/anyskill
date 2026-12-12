@@ -722,7 +722,7 @@ const styles = StyleSheet.create({
 
   welcomeLanding: { flex: 1, minHeight: 0, paddingBottom: 0, position: "relative" },
   welcomeMiddle: { flex: 1, minHeight: 0 },
-  welcomeMiddleContent: { gap: 12, paddingBottom: 280 },
+  welcomeMiddleContent: { gap: 12, paddingBottom: 12 },
   welcomeBrowseHeader: { gap: 10, paddingBottom: 8 },
   welcomeCategoryScroll: { flexGrow: 0 },
   welcomeCategoryBar: { flexDirection: "row", flexWrap: "nowrap", gap: 6, paddingRight: 10 },
@@ -755,7 +755,7 @@ const styles = StyleSheet.create({
   skillName: { color: "#0B2545", fontSize: 9, fontWeight: "900", marginTop: 4 },
   skillDescription: { color: "#607080", fontSize: 7, marginTop: 1, marginBottom: 0 },
   welcomeNoResults: { color: "#607080", fontSize: 12, textAlign: "center", paddingVertical: 18 },
-  welcomeAuthFooter: { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 5, elevation: 8, paddingTop: 12, paddingBottom: 8, paddingHorizontal: 10, backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8F0", gap: 8 },
+  welcomeAuthFooter: { flexShrink: 0, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 10, backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8F0", gap: 7 },
   welcomeJoinSection: { gap: 8, marginTop: 0 },
   welcomeJoinHeading: { gap: 2, marginBottom: 2 },
   welcomeJoinTitle: { color: "#0B2545", fontSize: 17, fontWeight: "900" },
