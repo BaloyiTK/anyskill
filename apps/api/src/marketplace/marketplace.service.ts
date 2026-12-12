@@ -3168,11 +3168,34 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     id: string; seekerId: string; skillCategory: string; location: string | null;
     latitude?: number | null; longitude?: number | null; pickupLatitude?: number | null; pickupLongitude?: number | null; deliveryMode: string; drivingServiceType?: string | null; searchRadiusKm: number;
   }): Promise<RankedProvider[]> {
+    const radians = (degrees: number) => degrees * Math.PI / 180;
+    const matchLatitude = normalise(request.skillCategory) === "driving" ? request.pickupLatitude : request.latitude;
+    const matchLongitude = normalise(request.skillCategory) === "driving" ? request.pickupLongitude : request.longitude;
+    const now = Date.now();
+    if (request.deliveryMode === "ONSITE" && (matchLatitude == null || matchLongitude == null)) return [];
+    const onsiteBounds = request.deliveryMode === "ONSITE" && matchLatitude != null && matchLongitude != null
+      ? (() => {
+          const radiusKm = Math.max(0, request.searchRadiusKm);
+          const latitudeDelta = radiusKm / 110.574;
+          const longitudeDelta = radiusKm / (111.320 * Math.max(0.01, Math.cos(radians(matchLatitude))));
+          const minLongitude = matchLongitude - longitudeDelta;
+          const maxLongitude = matchLongitude + longitudeDelta;
+          return {
+            liveLatitude: { gte: Math.max(-90, matchLatitude - latitudeDelta), lte: Math.min(90, matchLatitude + latitudeDelta) },
+            ...(minLongitude >= -180 && maxLongitude <= 180
+              ? { liveLongitude: { gte: minLongitude, lte: maxLongitude } }
+              : {}),
+            liveLocationUpdatedAt: { gte: new Date(now - LIVE_LOCATION_MAX_AGE_MS) },
+            liveAccuracyM: { lte: MAX_LIVE_LOCATION_ACCURACY_M },
+          };
+        })()
+      : null;
     const profiles = await this.prisma.providerProfile.findMany({
       where: {
         isAvailable: true,
         user: { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } },
         userId: { not: request.seekerId },
+        ...(onsiteBounds ?? {}),
       },
       select: {
         userId: true, deliveryModes: true, maxTravelDistanceKm: true,
@@ -3215,16 +3238,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const match = String(details.yearsOfExperience ?? "").match(/\d+(?:\.\d+)?/);
       return match ? Number(match[0]) : 0;
     };
-    const radians = (degrees: number) => degrees * Math.PI / 180;
-    const matchLatitude = normalise(request.skillCategory) === "driving" ? request.pickupLatitude : request.latitude;
-    const matchLongitude = normalise(request.skillCategory) === "driving" ? request.pickupLongitude : request.longitude;
     const distanceFromSeeker = (latitude: number, longitude: number) => {
       if (matchLatitude == null || matchLongitude == null) return null;
       const dLat = radians(latitude - matchLatitude), dLon = radians(longitude - matchLongitude);
       const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(matchLatitude)) * Math.cos(radians(latitude)) * Math.sin(dLon / 2) ** 2;
       return 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     };
-    const now = Date.now();
     const eligible: Array<{ userId: string; completedJobs: number; experience: number; distanceKm: number | null }> = [];
     for (const profile of matchingProfiles) {
       const matchingSkill = profile.user.providerSkills.find((skill) => compact(skill.category) === requestedSkill
