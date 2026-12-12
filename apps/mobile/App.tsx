@@ -1453,6 +1453,8 @@ export default function App() {
   };
 
   const requestPasswordReset = async () => {
+    if (authSubmissionInProgress.current) return;
+    authSubmissionInProgress.current = true;
     feedback(); setBusy(true);
     try {
       const result = await apiRequest<{ message: string; resendAfterSeconds?: number }>("/auth/forgot-password", {
@@ -1464,11 +1466,12 @@ export default function App() {
       setScreen("reset-password-otp");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not request password reset.");
-    } finally { setBusy(false); }
+    } finally { authSubmissionInProgress.current = false; setBusy(false); }
   };
 
   const resendPasswordResetOtp = async () => {
-    if (busy || otpResendSeconds > 0) return;
+    if (busy || otpResendSeconds > 0 || authSubmissionInProgress.current) return;
+    authSubmissionInProgress.current = true;
     feedback(); setBusy(true);
     try {
       const result = await apiRequest<{ message: string; resendAfterSeconds?: number }>("/auth/resend-password-reset-otp", {
@@ -1480,10 +1483,12 @@ export default function App() {
       setMessage(result.message);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not resend password reset code.");
-    } finally { setBusy(false); }
+    } finally { authSubmissionInProgress.current = false; setBusy(false); }
   };
 
   const verifyPasswordResetOtp = async () => {
+    if (authSubmissionInProgress.current) return;
+    authSubmissionInProgress.current = true;
     feedback(); setBusy(true);
     try {
       const result = await apiRequest<{ resetToken: string }>("/auth/verify-password-reset-otp", {
@@ -1498,10 +1503,12 @@ export default function App() {
       setMessage("Code verified. Choose a new password.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Code verification failed.");
-    } finally { setBusy(false); }
+    } finally { authSubmissionInProgress.current = false; setBusy(false); }
   };
 
   const completePasswordReset = async () => {
+    if (authSubmissionInProgress.current) return;
+    authSubmissionInProgress.current = true;
     feedback(); setBusy(true);
     try {
       const tokens = await apiRequest<Tokens>("/auth/reset-password", {
@@ -1517,10 +1524,12 @@ export default function App() {
       setMessage("Password updated successfully. You are now signed in.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reset password.");
-    } finally { setBusy(false); }
+    } finally { authSubmissionInProgress.current = false; setBusy(false); }
   };
 
   const resendVerification = async () => {
+    if (authSubmissionInProgress.current) return;
+    authSubmissionInProgress.current = true;
     feedback(); setBusy(true);
     try {
       const result = await apiRequest<{ message: string }>("/auth/resend-verification", {
@@ -1529,10 +1538,12 @@ export default function App() {
       setMessage(result.message);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not resend verification email.");
-    } finally { setBusy(false); }
+    } finally { authSubmissionInProgress.current = false; setBusy(false); }
   };
 
   const startIdentityVerification = async () => {
+    if (authSubmissionInProgress.current) return;
+    authSubmissionInProgress.current = true;
     feedback(); setBusy(true);
     try {
       const result = await apiRequest<{ status: string; message?: string }>(
@@ -1543,7 +1554,7 @@ export default function App() {
       setMessage(result.message ?? "Your verification request has been recorded.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not submit verification request.");
-    } finally { setBusy(false); }
+    } finally { authSubmissionInProgress.current = false; setBusy(false); }
   };
 
   const refreshIdentityStatus = async () => {
