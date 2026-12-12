@@ -101,6 +101,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const [serviceAreaError, setServiceAreaError] = useState("");
   const refreshVersionRef = useRef(0);
   const paymentRefreshVersionRef = useRef(0);
+  const paymentMutationInProgressRef = useRef(false);
 
   const refresh = useCallback(async () => {
     const requestVersion = ++refreshVersionRef.current;
@@ -359,7 +360,8 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     }
   };
   const addPaymentCard = async () => {
-    if (!paymentConsent || paymentBusy) return;
+    if (!paymentConsent || paymentBusy || paymentMutationInProgressRef.current) return;
+    paymentMutationInProgressRef.current = true;
     setPaymentBusy(true); setPaymentError(""); setPaymentNotice("");
     try {
       const result = await apiRequest<{ checkoutUrl: string }>("/marketplace/payment-methods/payfast/setup", {
@@ -370,7 +372,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       }
       setPaymentCheckoutUrl(result.checkoutUrl);
     } catch (e) { setPaymentError(e instanceof Error ? e.message : "Could not start secure card registration."); }
-    finally { setPaymentBusy(false); }
+    finally { paymentMutationInProgressRef.current = false; setPaymentBusy(false); }
   };
   const handlePayFastCardSetupResult = async (rawMessage: string) => {
     let payload: { type?: string; result?: string };
@@ -401,22 +403,26 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     setPaymentNotice("PayFast has submitted the registration, but confirmation is still pending. Refresh your saved cards shortly.");
   };
   const chooseDefaultCard = async (methodId: string) => {
+    if (paymentBusy || paymentMutationInProgressRef.current) return;
+    paymentMutationInProgressRef.current = true;
     setPaymentBusy(true); setPaymentError(""); setPaymentNotice("");
     try {
       const result = await apiRequest<{ paymentMethods: SavedPaymentMethod[] }>(`/marketplace/payment-methods/${methodId}/default`, { method: "POST", body: "{}" }, true);
       setPaymentMethods(result.paymentMethods);
       setPaymentNotice("Your default payment card has been updated.");
     } catch (e) { setPaymentError(e instanceof Error ? e.message : "Could not update your default card."); }
-    finally { setPaymentBusy(false); }
+    finally { paymentMutationInProgressRef.current = false; setPaymentBusy(false); }
   };
   const removePaymentCard = async (methodId: string) => {
+    if (paymentBusy || paymentMutationInProgressRef.current) return;
+    paymentMutationInProgressRef.current = true;
     setPaymentBusy(true); setPaymentError(""); setPaymentNotice("");
     try {
       await apiRequest(`/marketplace/payment-methods/${methodId}`, { method: "DELETE" }, true);
       await refreshPaymentMethods();
       setPaymentNotice("The card was removed from your AnySkill profile.");
     } catch (e) { setPaymentError(e instanceof Error ? e.message : "Could not remove this card."); }
-    finally { setPaymentBusy(false); }
+    finally { paymentMutationInProgressRef.current = false; setPaymentBusy(false); }
   };
 
   const personName = [profile?.profile?.firstName, profile?.profile?.lastName].filter(Boolean).join(" ");
