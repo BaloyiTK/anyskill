@@ -2113,3 +2113,33 @@ test("activity history queries return list fields without loading full job detai
   assert.equal(providerQuery.select.disputes, undefined);
   assert.equal(providerQuery.select.completionSubmissions, undefined);
 });
+
+test("activity history pages are bounded and return a stable next cursor", async () => {
+  let seekerQuery;
+  let providerQuery;
+  const seekerRows = Array.from({ length: 51 }, (_, index) => ({ id: `request-${index}` }));
+  const providerRows = Array.from({ length: 51 }, (_, index) => ({
+    id: `job-${index}`, request: { skillCategory: "Plumber" },
+  }));
+  const service = new MarketplaceService({
+    serviceRequest: {
+      findMany: async (args) => { seekerQuery = args; return seekerRows; },
+    },
+    jobEngagement: {
+      findMany: async (args) => { providerQuery = args; return providerRows; },
+    },
+  }, {});
+
+  const seekerPage = await service.listMyRequestActivities("seeker-1", "cursor-request");
+  const providerPage = await service.listMyJobActivities("provider-1", "cursor-job");
+  assert.equal(seekerPage.items.length, 50);
+  assert.equal(seekerPage.nextCursor, "request-49");
+  assert.equal(seekerQuery.take, 51);
+  assert.deepEqual(seekerQuery.cursor, { id: "cursor-request" });
+  assert.equal(seekerQuery.skip, 1);
+  assert.equal(providerPage.items.length, 50);
+  assert.equal(providerPage.nextCursor, "job-49");
+  assert.equal(providerQuery.take, 51);
+  assert.deepEqual(providerQuery.cursor, { id: "cursor-job" });
+  assert.equal(providerQuery.skip, 1);
+});
