@@ -819,7 +819,7 @@ export default function App() {
     setPendingAcceptRequestId((pendingId) => pendingId === requestId ? null : pendingId);
     setPendingIncomingPushId((pendingId) => pendingId === requestId ? null : pendingId);
     setActiveTab("home");
-    autoSwitchMarketplaceMode("provider");
+    setMode("provider");
     setScreen("dashboard");
   };
 
