@@ -407,12 +407,14 @@ model PushDevice {
   expoPushToken String  @unique @map("expo_push_token") @db.VarChar(255)
   platform     String   @db.VarChar(30)
   lastSeenAt   DateTime @default(now()) @map("last_seen_at")
+  isActive     Boolean  @default(true) @map("is_active")
   createdAt    DateTime @default(now()) @map("created_at")
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   notificationDeliveries NotificationDeviceDelivery[]
 
   @@unique([userId, installationId])
   @@index([userId])
+  @@index([userId, isActive])
   @@map("push_devices")
 }
 
