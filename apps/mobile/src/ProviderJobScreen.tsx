@@ -1168,6 +1168,8 @@ export function ProviderJobScreen(p: Props) {
 
   const acceptRequest = async (request: ProviderIncomingRequest) => {
     if (!p.verified) { p.onIdentityRequired(request.id); return; }
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await apiRequest<{id:string;status:string;hourlyRateAtOffer?:string|number|null;perKilometreRateAtOffer?:string|number|null}>(`/marketplace/requests/${request.id}/accept`, {
@@ -1180,7 +1182,10 @@ export function ProviderJobScreen(p: Props) {
       await loadRequests();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not send your offer.");
-    } finally { setBusy(false); }
+    } finally {
+      jobActionInProgressRef.current = false;
+      setBusy(false);
+    }
   };
   
   const withdrawProviderOffer = async () => {
