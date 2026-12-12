@@ -80,6 +80,8 @@ if (!IS_WEB && !TaskManager.isTaskDefined(PROVIDER_LOCATION_TASK)) {
           console.info("[AnySkill location] Posting background GPS fix", {
             accuracyMetres: Number(nextAccuracy!.toFixed(1)),
           });
+          const controller = new AbortController();
+          const requestTimeout = setTimeout(() => controller.abort(), 12_000);
           try {
             const result = await apiRequest("/marketplace/provider-location/live", {
               method: "POST",
@@ -88,6 +90,7 @@ if (!IS_WEB && !TaskManager.isTaskDefined(PROVIDER_LOCATION_TASK)) {
                 longitude: Number(nextPosition.coords.longitude.toFixed(7)),
                 accuracyM: Number(nextAccuracy!.toFixed(1)),
               }),
+              signal: controller.signal,
             }, true);
             console.info("[AnySkill location] Background location API request succeeded", result);
           } catch (requestError) {
@@ -114,6 +117,8 @@ if (!IS_WEB && !TaskManager.isTaskDefined(PROVIDER_LOCATION_TASK)) {
             }
             // A later, newer OS fix is attempted next. Never replay this failed
             // coordinate or falsify freshness with a heartbeat.
+          } finally {
+            clearTimeout(requestTimeout);
           }
         }
       } finally {
