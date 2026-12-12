@@ -342,6 +342,7 @@ export function ProviderJobScreen(p: Props) {
   const providerJobUpdatesVersionRef = useRef(0);
   const serviceChatLoadVersionRef = useRef(0);
   const serviceChatLoadInFlightRef = useRef(new Set<string>());
+  const serviceChatSendInFlightRef = useRef(new Set<string>());
   const seekerRequestsLoadVersionRef = useRef(0);
   const [clockNow, setClockNow] = useState(Date.now());
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
@@ -1138,7 +1139,8 @@ export function ProviderJobScreen(p: Props) {
 
   const sendServiceChatMessage = async (requestId: string) => {
     const body = serviceChatDraft.trim();
-    if (!body || serviceChatBusy || activeChatRequestIdRef.current !== requestId) return;
+    if (!body || serviceChatBusy || serviceChatSendInFlightRef.current.has(requestId) || activeChatRequestIdRef.current !== requestId) return;
+    serviceChatSendInFlightRef.current.add(requestId);
     setServiceChatBusy(true); setError("");
     try {
       await apiRequest("/marketplace/requests/" + requestId + "/chat", { method: "POST", body: JSON.stringify({ body }) }, true);
@@ -1149,7 +1151,10 @@ export function ProviderJobScreen(p: Props) {
         await loadServiceChat(requestId);
       }
     } catch (e) { setError(e instanceof Error ? e.message : "Could not send your message."); }
-    finally { setServiceChatBusy(false); }
+    finally {
+      serviceChatSendInFlightRef.current.delete(requestId);
+      setServiceChatBusy(false);
+    }
   };
 
   const activeChatRequestId = p.mode === "provider" ? activeProviderJobId : p.mode === "seeker" ? journeyScreen?.requestId ?? null : null;
