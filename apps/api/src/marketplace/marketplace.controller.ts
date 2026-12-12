@@ -147,7 +147,7 @@ export class MarketplaceController {
   @RequireMarketplaceRole("SEEKER")
   myRequestUpdates(
     @CurrentUser() user: AuthenticatedUser,
-    @Query("requestId") requestId?: string,
+    @Query("requestId", new ParseUUIDPipe({ optional: true })) requestId?: string,
   ) {
     return this.marketplace.listMyRequestUpdates(user.id, requestId);
   }
