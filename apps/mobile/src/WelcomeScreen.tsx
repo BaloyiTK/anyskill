@@ -418,10 +418,6 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
     </ScrollView>
     <View style={styles.welcomeAuthFooter}>
       <View style={styles.welcomeJoinSection}>
-        <View style={styles.welcomeJoinHeading}>
-          <Text style={styles.welcomeJoinTitle}>Join AnySkill</Text>
-          <Text style={styles.welcomeJoinSubtitle}>How would you like to use AnySkill?</Text>
-        </View>
         <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.welcomeProviderButton}>
           <View style={styles.welcomeRoleCopy}>
             <Text style={styles.welcomeProviderButtonText}>Join as a Service Provider</Text>
