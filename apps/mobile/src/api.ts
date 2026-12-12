@@ -54,15 +54,21 @@ async function refreshSessionOnce(): Promise<TokenResponse | null> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       const refreshToken = await getStoredItem(REFRESH_TOKEN_KEY);
-      if (!refreshToken) return null;
+      if (!refreshToken) {
+        await clearTokens();
+        return null;
+      }
       const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
       });
-      if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
         await clearTokens();
         return null;
+      }
+      if (!response.ok) {
+        throw new Error("Your session could not be refreshed because the service is temporarily unavailable.");
       }
       const tokens = (await response.json()) as TokenResponse;
       await saveTokens(tokens);
