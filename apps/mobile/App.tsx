@@ -1713,7 +1713,6 @@ export default function App() {
               </View>
               {email.trim().length > 0 && !registrationEmailValid && <Text style={s.registerFieldHint}>Enter a valid email address.</Text>}
             </View>
-            <Text style={s.registerHelper}>We’ll send a six-digit code to verify your email. No password or other personal details are needed yet.</Text>
             <Pressable accessibilityRole="button" onPress={() => { void register(); }} disabled={busy || !registrationEmailValid} style={[s.loginPrimary, (busy || !registrationEmailValid) && s.disabled]}>
               <Text style={s.loginPrimaryText}>{busy ? "Please wait..." : "Send verification code"}</Text>
               <Text style={s.loginPrimaryArrow}>→</Text>
@@ -2408,7 +2407,6 @@ const s = StyleSheet.create({
   loginBrand: { alignItems: "flex-start", marginBottom: 34 },
   registerStep: { color: "#0866C6", fontSize: 10, fontWeight: "800", letterSpacing: 1.15, marginBottom: 13 },
   registerFieldHint: { color: "#B42318", fontSize: 12, lineHeight: 18, marginTop: 7 },
-  registerHelper: { color: "#64748B", fontSize: 12, lineHeight: 19, marginTop: -8, marginBottom: 22 },
   loginLogo: { width: 58, height: 58, marginBottom: 15 },
   loginTitle: { color: "#172B45", fontSize: 27, lineHeight: 34, fontWeight: "900", letterSpacing: -0.8, textAlign: "left" },
   loginSubtitle: { color: "#64748B", fontSize: 14, lineHeight: 21, marginTop: 7, textAlign: "left" },
