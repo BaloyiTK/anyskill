@@ -234,7 +234,7 @@ function ScreenContentContainer({
   contentContainerStyle?: StyleProp<ViewStyle>;
   scrollEnabled?: boolean;
   keyboardDismissMode?: "none" | "on-drag" | "interactive";
-  keyboardShouldPersistTaps?: boolean | "always" | "never" | "handled";
+  keyboardShouldPersistTaps?: "always" | "never" | "handled";
 }) {
   if (plain) {
     return <View style={[style, contentContainerStyle]}>{children}</View>;
