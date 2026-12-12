@@ -102,6 +102,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const refreshVersionRef = useRef(0);
   const paymentRefreshVersionRef = useRef(0);
   const paymentMutationInProgressRef = useRef(false);
+  const serviceAreaMutationInProgressRef = useRef(false);
   const paymentResultHandlingRef = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -145,11 +146,12 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
 
   const saveServiceAreas = async () => {
     const workingRadius = Number(workingRadiusDraft);
-    if (!provider || savingServiceAreas || serviceAreaDraft.length === 0) return;
+    if (!provider || savingServiceAreas || serviceAreaMutationInProgressRef.current || serviceAreaDraft.length === 0) return;
     if (!Number.isFinite(workingRadius) || workingRadius < 1 || workingRadius > 200) {
       setServiceAreaError("Working radius must be between 1 and 200 km.");
       return;
     }
+    serviceAreaMutationInProgressRef.current = true;
     setSavingServiceAreas(true);
     setServiceAreaError("");
     try {
@@ -177,6 +179,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     } catch (e) {
       setServiceAreaError(e instanceof Error ? e.message : "Could not update your service areas.");
     } finally {
+      serviceAreaMutationInProgressRef.current = false;
       setSavingServiceAreas(false);
     }
   };
