@@ -56,8 +56,8 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
     setLoading(true); setError("");
     try {
       const result = mode === "provider"
-        ? await apiRequest<RecordRow[]>("/marketplace/my-jobs", { cache: "no-store" }, true)
-        : await apiRequest<RecordRow[]>("/marketplace/my-requests", { cache: "no-store" }, true);
+        ? await apiRequest<RecordRow[]>("/marketplace/my-jobs/activities", { cache: "no-store" }, true)
+        : await apiRequest<RecordRow[]>("/marketplace/my-requests/activities", { cache: "no-store" }, true);
       if (version !== loadVersion.current) return;
       setItems([...result].sort((a,b) => (Date.parse(a.preferredStartAt ?? a.request?.preferredStartAt ?? a.createdAt ?? a.request?.createdAt ?? "") || 0) - (Date.parse(b.preferredStartAt ?? b.request?.preferredStartAt ?? b.createdAt ?? b.request?.createdAt ?? "") || 0)).reverse());
     } catch (cause) {
