@@ -87,9 +87,11 @@ function AnimatedSkillCard({ skill }: { skill: WelcomeSkill }) {
 
 function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSignIn" | "onSignUp" | "onSelectRole">) {
   const [search, setSearch] = useState("");
-  const filteredSkills = WELCOME_SKILLS.filter((skill) =>
+  const matchingSkills = WELCOME_SKILLS.filter((skill) =>
     `${skill.name} ${skill.description}`.toLowerCase().includes(search.trim().toLowerCase()),
   );
+  const featuredSkills = matchingSkills.slice(0, 12);
+  const moreSkills = matchingSkills.slice(12);
 
   return <View style={styles.welcomeLanding}>
     <ScrollView style={styles.welcomeMiddle} contentContainerStyle={styles.welcomeMiddleContent} keyboardShouldPersistTaps="handled">
@@ -104,12 +106,21 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
     </View>
     <View style={styles.welcomeSectionHeading}>
       <Text style={styles.welcomeSectionTitle}>Explore services</Text>
-      <Text style={styles.welcomeSectionCount}>{filteredSkills.length} SKILLS</Text>
+      <Text style={styles.welcomeSectionCount}>{matchingSkills.length} SKILLS</Text>
     </View>
     <View style={styles.welcomeSkillsGrid}>
-      {filteredSkills.map((skill) => <AnimatedSkillCard key={skill.name} skill={skill} />)}
+      {featuredSkills.map((skill) => <AnimatedSkillCard key={skill.name} skill={skill} />)}
     </View>
-    {filteredSkills.length === 0 ? <Text style={styles.welcomeNoResults}>No matching services. Try another search.</Text> : null}
+    {moreSkills.length > 0 ? <>
+      <View style={styles.welcomeMoreHeading}>
+        <Text style={styles.welcomeMoreTitle}>More services</Text>
+        <Text style={styles.welcomeSectionCount}>{moreSkills.length} MORE</Text>
+      </View>
+      <View style={styles.welcomeSkillsGrid}>
+        {moreSkills.map((skill) => <AnimatedSkillCard key={skill.name} skill={skill} />)}
+      </View>
+    </> : null}
+    {matchingSkills.length === 0 ? <Text style={styles.welcomeNoResults}>No matching services. Try another search.</Text> : null}
     </ScrollView>
     <View style={styles.welcomeAuthFooter}>
       <View style={styles.welcomeJoinSection}>
@@ -428,15 +439,17 @@ const styles = StyleSheet.create({
   welcomeClearSearch: { color: "#607080", fontSize: 22, paddingHorizontal: 3 },
   welcomeSectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 },
   welcomeSectionTitle: { color: "#0B2545", fontSize: 16, fontWeight: "900" },
+  welcomeMoreHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 },
+  welcomeMoreTitle: { color: "#0B2545", fontSize: 13, fontWeight: "900" },
   welcomeSectionCount: { color: "#607080", fontSize: 9, fontWeight: "900", letterSpacing: 0.9 },
   welcomeSkillsGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 6 },
   skillCard: { width: "31.8%", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8F0", borderRadius: 9, padding: 5, overflow: "hidden" },
-  skillScene: { height: 42, borderRadius: 6, position: "relative", overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  skillScene: { height: 36, borderRadius: 6, position: "relative", overflow: "hidden", alignItems: "center", justifyContent: "center" },
   skillSceneShine: { position: "absolute", top: -28, right: -15, width: 92, height: 92, borderRadius: 46, backgroundColor: "rgba(255,255,255,0.48)" },
   skillWorker: { position: "absolute", left: "14%", bottom: 3, zIndex: 2 },
-  skillWorkerEmoji: { fontSize: 24, lineHeight: 29 },
+  skillWorkerEmoji: { fontSize: 21, lineHeight: 25 },
   skillSceneObject: { position: "absolute", right: "12%", bottom: 5, zIndex: 3 },
-  skillSceneEmoji: { fontSize: 21, lineHeight: 26 },
+  skillSceneEmoji: { fontSize: 18, lineHeight: 22 },
   skillSceneGround: { position: "absolute", left: 7, right: 7, bottom: 3, height: 2, borderRadius: 2, backgroundColor: "rgba(30,55,75,0.10)" },
   skillName: { color: "#0B2545", fontSize: 9, fontWeight: "900", marginTop: 4 },
   skillDescription: { color: "#607080", fontSize: 7, marginTop: 1, marginBottom: 0 },
