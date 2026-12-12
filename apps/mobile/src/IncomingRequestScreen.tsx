@@ -85,11 +85,25 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
   useEffect(() => {
     if (!requestId) { acceptedRef.current = false; setAccepted(false); setRequest(null); setResolvedRequestId(null); setError(""); return; }
     let active = true;
-    const load = async (showSpinner: boolean) => {
+    const load = async (showSpinner: boolean, statusOnly = false) => {
       if (actionInProgressRef.current || pollInFlightRef.current || acceptedRef.current) return;
       pollInFlightRef.current = true;
       if (showSpinner) setLoading(true);
       try {
+        if (statusOnly) {
+          const status = await apiRequest<{ available: boolean }>(
+            `/marketplace/incoming-requests/${requestId}/status`,
+            {},
+            true,
+          );
+          if (!active || actionInProgressRef.current) return;
+          if (!status.available) {
+            onUnavailable(requestId);
+            return;
+          }
+          setError("");
+          return;
+        }
         const result = await apiRequest<{ items: IncomingRequest[] }>("/marketplace/incoming-requests", {}, true);
         if (!active || actionInProgressRef.current) return;
         const found = result.items.find((item) => item.id === requestId && item.status === "OPEN" && !item.alreadyResponded);
@@ -157,7 +171,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
     acceptedRef.current = false;
     setError("");
     void load(true);
-    const poll = setInterval(() => { void load(false); }, 5000);
+    const poll = setInterval(() => { void load(false, true); }, 5000);
     return () => { active = false; clearInterval(poll); };
   }, [requestId, refreshTrigger]);
 
