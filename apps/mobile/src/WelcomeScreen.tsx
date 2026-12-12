@@ -388,8 +388,6 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
     `${skill.name} ${skill.description}`.toLowerCase().includes(search.trim().toLowerCase()) &&
     (selectedCategory === "All" || WELCOME_SKILL_CATEGORIES[skill.name] === selectedCategory),
   );
-  const featuredSkills = matchingSkills.slice(0, 12);
-  const moreSkills = matchingSkills.slice(12);
 
   return <View style={styles.welcomeLanding}>
     <View style={styles.welcomeBrowseHeader}>
@@ -414,17 +412,8 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
     </View>
     <ScrollView style={styles.welcomeMiddle} contentContainerStyle={styles.welcomeMiddleContent} keyboardShouldPersistTaps="handled">
     <View style={styles.welcomeSkillsGrid}>
-      {featuredSkills.map((skill) => <AnimatedSkillCard key={skill.name} skill={skill} />)}
+      {matchingSkills.map((skill) => <AnimatedSkillCard key={skill.name} skill={skill} />)}
     </View>
-    {moreSkills.length > 0 ? <>
-      <View style={styles.welcomeMoreHeading}>
-        <Text style={styles.welcomeMoreTitle}>More services</Text>
-        <Text style={styles.welcomeSectionCount}>{moreSkills.length} MORE</Text>
-      </View>
-      <View style={styles.welcomeSkillsGrid}>
-        {moreSkills.map((skill) => <AnimatedSkillCard key={skill.name} skill={skill} />)}
-      </View>
-    </> : null}
     {matchingSkills.length === 0 ? <Text style={styles.welcomeNoResults}>No matching services. Try another search.</Text> : null}
     </ScrollView>
     <View style={styles.welcomeAuthFooter}>
@@ -731,9 +720,9 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
 const styles = StyleSheet.create({
 
-  welcomeLanding: { flex: 1, minHeight: 0, paddingBottom: 0 },
+  welcomeLanding: { flex: 1, minHeight: 0, paddingBottom: 0, position: "relative" },
   welcomeMiddle: { flex: 1, minHeight: 0 },
-  welcomeMiddleContent: { gap: 12, paddingBottom: 12 },
+  welcomeMiddleContent: { gap: 12, paddingBottom: 280 },
   welcomeBrowseHeader: { gap: 10, paddingBottom: 8 },
   welcomeCategoryScroll: { flexGrow: 0 },
   welcomeCategoryBar: { flexDirection: "row", flexWrap: "nowrap", gap: 6, paddingRight: 10 },
@@ -766,7 +755,7 @@ const styles = StyleSheet.create({
   skillName: { color: "#0B2545", fontSize: 9, fontWeight: "900", marginTop: 4 },
   skillDescription: { color: "#607080", fontSize: 7, marginTop: 1, marginBottom: 0 },
   welcomeNoResults: { color: "#607080", fontSize: 12, textAlign: "center", paddingVertical: 18 },
-  welcomeAuthFooter: { marginTop: "auto", paddingTop: 12, paddingBottom: 8, paddingHorizontal: 10, backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8F0", gap: 8 },
+  welcomeAuthFooter: { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 5, elevation: 8, paddingTop: 12, paddingBottom: 8, paddingHorizontal: 10, backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8F0", gap: 8 },
   welcomeJoinSection: { gap: 8, marginTop: 0 },
   welcomeJoinHeading: { gap: 2, marginBottom: 2 },
   welcomeJoinTitle: { color: "#0B2545", fontSize: 17, fontWeight: "900" },
