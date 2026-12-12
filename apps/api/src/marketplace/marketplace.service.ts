@@ -2161,10 +2161,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       throw new ForbiddenException("Only the Seeker and selected Provider can access this service chat.");
     }
     const messages = await this.prisma.serviceChatMessage.findMany({
-      where: { requestId }, orderBy: { createdAt: "asc" }, take: 200,
+      where: { requestId },
+      // Fetch the newest page so long-running conversations do not become
+      // permanently stuck showing only their first 200 messages.
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 200,
       select: { id: true, senderId: true, body: true, createdAt: true },
     });
-    return messages.map((message) => ({ ...message, isMine: message.senderId === userId }));
+    return [...messages].reverse().map((message) => ({ ...message, isMine: message.senderId === userId }));
   }
 
   async sendServiceChatMessage(userId: string, requestId: string, body: string) {
