@@ -948,14 +948,27 @@ export function ProviderJobScreen(p: Props) {
     };
     // The initial load already runs in the Customer workspace mount effect.
     // Revalidate promptly on resume, then use a calmer cadence while active.
+    let refresh: ReturnType<typeof setInterval> | null = null;
+    const startPolling = () => {
+      if (!refresh) refresh = setInterval(() => { void refreshJobState(); }, 5000);
+    };
+    const stopPolling = () => {
+      if (refresh) clearInterval(refresh);
+      refresh = null;
+    };
+    if (AppState.currentState === "active") startPolling();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void refreshJobState();
+      if (state === "active") {
+        void refreshJobState();
+        startPolling();
+      } else {
+        stopPolling();
+      }
     });
-    const refresh = setInterval(() => { void refreshJobState(); }, 5000);
     return () => {
       active = false;
       subscription.remove();
-      clearInterval(refresh);
+      stopPolling();
     };
   }, [p.mode, p.onSeekerRequestsUpdated, journeyScreen?.requestId, loadMyRequests, updateSeekerRequests]);
 
@@ -1152,12 +1165,25 @@ export function ProviderJobScreen(p: Props) {
       if (AppState.currentState === "active") void loadServiceChat(activeChatRequestId);
     };
     refreshChat();
-    const timer = setInterval(refreshChat, 5000);
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const startPolling = () => {
+      if (!timer) timer = setInterval(refreshChat, 5000);
+    };
+    const stopPolling = () => {
+      if (timer) clearInterval(timer);
+      timer = null;
+    };
+    if (AppState.currentState === "active") startPolling();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") refreshChat();
+      if (state === "active") {
+        refreshChat();
+        startPolling();
+      } else {
+        stopPolling();
+      }
     });
     return () => {
-      clearInterval(timer);
+      stopPolling();
       subscription.remove();
       serviceChatLoadVersionRef.current += 1;
     };
@@ -1261,13 +1287,26 @@ export function ProviderJobScreen(p: Props) {
       }
     };
     void loadSeekerRoute();
-    const interval = setInterval(() => { void loadSeekerRoute(); }, 30_000);
+    let interval: ReturnType<typeof setInterval> | null = null;
+    const startPolling = () => {
+      if (!interval) interval = setInterval(() => { void loadSeekerRoute(); }, 30_000);
+    };
+    const stopPolling = () => {
+      if (interval) clearInterval(interval);
+      interval = null;
+    };
+    if (AppState.currentState === "active") startPolling();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void loadSeekerRoute();
+      if (state === "active") {
+        void loadSeekerRoute();
+        startPolling();
+      } else {
+        stopPolling();
+      }
     });
     return () => {
       active = false;
-      clearInterval(interval);
+      stopPolling();
       subscription.remove();
     };
   }, [p.mode, journeyScreen?.requestId, journeyScreen?.skillCategory, journeyScreen?.providerEnRouteAt, journeyScreen?.isCancelled, journeyScreen?.engagementStatus, journeyScreen?.liveLatitude != null && journeyScreen?.liveLongitude != null]);
@@ -2465,14 +2504,27 @@ export function ProviderJobScreen(p: Props) {
       void loadRequests();
       void loadMyJobUpdates();
     };
+    let refreshIncoming: ReturnType<typeof setInterval> | null = null;
+    const startPolling = () => {
+      if (!refreshIncoming) refreshIncoming = setInterval(refreshWorkspace, refreshMs);
+    };
+    const stopPolling = () => {
+      if (refreshIncoming) clearInterval(refreshIncoming);
+      refreshIncoming = null;
+    };
+    if (AppState.currentState === "active") startPolling();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") refreshWorkspace();
+      if (state === "active") {
+        refreshWorkspace();
+        startPolling();
+      } else {
+        stopPolling();
+      }
     });
-    const refreshIncoming = setInterval(refreshWorkspace, refreshMs);
     return () => {
       providerJobUpdatesVersionRef.current += 1;
       subscription.remove();
-      clearInterval(refreshIncoming);
+      stopPolling();
     };
   }, [p.mode, p.initialProviderRequests == null, p.initialProviderJobs == null, loadRequests, loadProviderProfile, loadMyJobs, loadMyJobUpdates, providerSelectionWatch?.responseId]);
 
