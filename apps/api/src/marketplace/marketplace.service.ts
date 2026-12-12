@@ -2199,7 +2199,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       take: 201,
       select: { id: true, senderId: true, body: true, createdAt: true },
     });
-    return messages.slice(0, 200).reverse().map((message) => ({ ...message, isMine: message.senderId === userId }));
+    return {
+      messages: messages.slice(0, 200).reverse().map((message) => ({ ...message, isMine: message.senderId === userId })),
+      hasOlder: messages.length > 200,
+    };
   }
 
   async sendServiceChatMessage(userId: string, requestId: string, body: string) {
