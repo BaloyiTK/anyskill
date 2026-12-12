@@ -330,6 +330,7 @@ export default function App() {
   const googleAuthInProgress = useRef(false);
   const authSubmissionInProgress = useRef(false);
   const logoutInProgress = useRef(false);
+  const accountDeletionInProgress = useRef(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "not-configured.apps.googleusercontent.com";
@@ -1676,10 +1677,14 @@ export default function App() {
   };
 
   const deleteProfile = async () => {
-    if (deleteConfirmation.trim() !== "DELETE" || busy) return;
+    if (deleteConfirmation.trim() !== "DELETE" || busy || accountDeletionInProgress.current) return;
+    accountDeletionInProgress.current = true;
     feedback();
     setBusy(true);
     try {
+      // Account deletion must not leave the OS location task collecting GPS
+      // after the Provider's profile and session have been permanently removed.
+      await stopProviderLocationUpdates();
       await apiRequest("/auth/account", { method: "DELETE" }, true);
       await clearTokens();
       clearMarketplaceCache();
@@ -1697,6 +1702,7 @@ export default function App() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not delete your account. Please try again.");
     } finally {
+      accountDeletionInProgress.current = false;
       setBusy(false);
     }
   };
