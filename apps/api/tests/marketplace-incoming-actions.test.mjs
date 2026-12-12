@@ -2205,6 +2205,7 @@ test("service chat loads the newest 200 messages and returns them oldest-to-newe
 test("service chat history returns chronological cursor pages and ownership flags", async () => {
   const requestId = "11111111-1111-4111-8111-111111111111";
   const cursorId = "22222222-2222-4222-8222-222222222222";
+  const sameTimeOlderId = "11111111-1111-4111-8111-111111111112";
   const olderId = "33333333-3333-4333-8333-333333333333";
   const cursorDate = new Date("2026-12-01T10:00:00.000Z");
   const olderDate = new Date("2026-12-01T09:00:00.000Z");
@@ -2216,7 +2217,7 @@ test("service chat history returns chronological cursor pages and ownership flag
       findMany: async (args) => {
         query = args;
         return [
-          { id: cursorId, senderId: "seeker-1", body: "Earlier", createdAt: cursorDate },
+          { id: sameTimeOlderId, senderId: "provider-1", body: "Same-time earlier", createdAt: cursorDate },
           { id: olderId, senderId: "provider-1", body: "Oldest", createdAt: olderDate },
         ];
       },
@@ -2233,7 +2234,7 @@ test("service chat history returns chronological cursor pages and ownership flag
   assert.deepEqual(page, {
     messages: [
       { id: olderId, senderId: "provider-1", body: "Oldest", createdAt: olderDate, isMine: false },
-      { id: cursorId, senderId: "seeker-1", body: "Earlier", createdAt: cursorDate, isMine: true },
+      { id: sameTimeOlderId, senderId: "provider-1", body: "Same-time earlier", createdAt: cursorDate, isMine: false },
     ],
     hasOlder: false,
   });
