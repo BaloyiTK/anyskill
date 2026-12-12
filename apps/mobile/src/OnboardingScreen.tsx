@@ -115,6 +115,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [businessAddressSearchQuery, setBusinessAddressSearchQuery] = useState("");
   const [businessAddressSuggestions, setBusinessAddressSuggestions] = useState<AddressSuggestion[]>([]);
   const businessAddressSessionToken = useRef(Crypto.randomUUID().replaceAll("-", ""));
+  const businessAddressSearchVersionRef = useRef(0);
+  const businessAddressSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [contactFirstName, setContactFirstName] = useState("");
   const [contactLastName, setContactLastName] = useState("");
   const [contactJobTitle, setContactJobTitle] = useState("");
@@ -147,6 +149,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [homeAddressSearchQuery, setHomeAddressSearchQuery] = useState("");
   const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
   const homeAddressSessionToken = useRef(Crypto.randomUUID().replaceAll("-", ""));
+  const homeAddressSearchVersionRef = useRef(0);
+  const homeAddressSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [skills, setSkills] = useState<SkillEntry[]>([emptySkill()]);
   const [vehiclePicker, setVehiclePicker] = useState<"make" | "model" | "year" | "colour" | null>(null);
   const [vehicleSearch, setVehicleSearch] = useState("");
@@ -242,7 +246,13 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   };
   useEffect(() => {
     void load();
-    return () => { loadVersionRef.current += 1; };
+    return () => {
+      loadVersionRef.current += 1;
+      homeAddressSearchVersionRef.current += 1;
+      businessAddressSearchVersionRef.current += 1;
+      if (homeAddressSearchTimerRef.current) clearTimeout(homeAddressSearchTimerRef.current);
+      if (businessAddressSearchTimerRef.current) clearTimeout(businessAddressSearchTimerRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -328,28 +338,63 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     );
   };
 
-  const searchHomeAddress = async (query: string) => {
+  const searchHomeAddress = (query: string) => {
     setHomeAddressSearchQuery(query);
-    if (query.trim().length < 3) { setAddressSuggestions([]); return; }
+    const version = ++homeAddressSearchVersionRef.current;
+    if (homeAddressSearchTimerRef.current) clearTimeout(homeAddressSearchTimerRef.current);
+    if (query.trim().length < 3) {
+      setAddressSuggestions([]);
+      setAddressSearchBusy(false);
+      return;
+    }
     setAddressSearchBusy(true);
-    try { setAddressSuggestions(await fetchAddressSuggestions(query, homeAddressSessionToken.current)); }
-    catch (e) { setAddressSuggestions([]); setError(e instanceof Error ? e.message : "Could not search for this address."); }
-    finally { setAddressSearchBusy(false); }
+    homeAddressSearchTimerRef.current = setTimeout(async () => {
+      try {
+        const suggestions = await fetchAddressSuggestions(query, homeAddressSessionToken.current);
+        if (version === homeAddressSearchVersionRef.current) setAddressSuggestions(suggestions);
+      } catch (e) {
+        if (version === homeAddressSearchVersionRef.current) {
+          setAddressSuggestions([]);
+          setError(e instanceof Error ? e.message : "Could not search for this address.");
+        }
+      } finally {
+        if (version === homeAddressSearchVersionRef.current) setAddressSearchBusy(false);
+      }
+    }, 300);
   };
 
-  const searchBusinessAddress = async (query: string) => {
+  const searchBusinessAddress = (query: string) => {
     setBusinessAddressSearchQuery(query);
-    if (query.trim().length < 3) { setBusinessAddressSuggestions([]); return; }
+    const version = ++businessAddressSearchVersionRef.current;
+    if (businessAddressSearchTimerRef.current) clearTimeout(businessAddressSearchTimerRef.current);
+    if (query.trim().length < 3) {
+      setBusinessAddressSuggestions([]);
+      setBusinessAddressSearchBusy(false);
+      return;
+    }
     setBusinessAddressSearchBusy(true);
-    try { setBusinessAddressSuggestions(await fetchAddressSuggestions(query, businessAddressSessionToken.current)); }
-    catch (e) { setBusinessAddressSuggestions([]); setError(e instanceof Error ? e.message : "Could not search for this business address."); }
-    finally { setBusinessAddressSearchBusy(false); }
+    businessAddressSearchTimerRef.current = setTimeout(async () => {
+      try {
+        const suggestions = await fetchAddressSuggestions(query, businessAddressSessionToken.current);
+        if (version === businessAddressSearchVersionRef.current) setBusinessAddressSuggestions(suggestions);
+      } catch (e) {
+        if (version === businessAddressSearchVersionRef.current) {
+          setBusinessAddressSuggestions([]);
+          setError(e instanceof Error ? e.message : "Could not search for this business address.");
+        }
+      } finally {
+        if (version === businessAddressSearchVersionRef.current) setBusinessAddressSearchBusy(false);
+      }
+    }, 300);
   };
 
   const selectAddress = async (item: AddressSuggestion) => {
+    const version = ++homeAddressSearchVersionRef.current;
+    if (homeAddressSearchTimerRef.current) clearTimeout(homeAddressSearchTimerRef.current);
     setAddressSearchBusy(true);
     try {
       const details = await fetchSelectedPlace(item, homeAddressSessionToken.current);
+      if (version !== homeAddressSearchVersionRef.current) return;
       setAddress(details.street || details.label);
       setHouseNumber(details.houseNumber || "");
       setPostalCode(details.postcode || "");
@@ -371,9 +416,12 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   };
 
   const selectBusinessAddress = async (item: AddressSuggestion) => {
+    const version = ++businessAddressSearchVersionRef.current;
+    if (businessAddressSearchTimerRef.current) clearTimeout(businessAddressSearchTimerRef.current);
     setBusinessAddressSearchBusy(true);
     try {
       const details = await fetchSelectedPlace(item, businessAddressSessionToken.current);
+      if (version !== businessAddressSearchVersionRef.current) return;
       setBusinessAddress(details.street || details.label);
       setBusinessHouseNumber(details.houseNumber || "");
       setBusinessSuburb(details.suburb || "");
