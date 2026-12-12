@@ -3177,7 +3177,8 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       ? (() => {
           const radiusKm = Math.max(0, request.searchRadiusKm);
           const latitudeDelta = radiusKm / 110.574;
-          const longitudeDelta = radiusKm / (111.320 * Math.max(0.01, Math.cos(radians(matchLatitude))));
+          const outerLatitude = Math.min(89.9, Math.abs(matchLatitude) + latitudeDelta);
+          const longitudeDelta = radiusKm / (111.320 * Math.max(0.01, Math.cos(radians(outerLatitude))));
           const minLongitude = matchLongitude - longitudeDelta;
           const maxLongitude = matchLongitude + longitudeDelta;
           return {
