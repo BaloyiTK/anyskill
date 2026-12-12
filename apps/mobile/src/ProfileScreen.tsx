@@ -380,6 +380,8 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     try { payload = JSON.parse(rawMessage); } catch { return; }
     if (payload.type !== "PAYFAST_ONSITE_RESULT" || paymentResultHandlingRef.current) return;
     paymentResultHandlingRef.current = true;
+    const requestVersion = ++paymentRefreshVersionRef.current;
+    const isLatestRequest = () => requestVersion === paymentRefreshVersionRef.current;
     try {
       setPaymentCheckoutUrl(null);
     setPaymentFormVisible(false);
@@ -389,9 +391,11 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     }
     setPaymentNotice("PayFast submitted your card registration. Waiting for secure confirmation…");
     for (let attempt = 0; attempt < 6; attempt += 1) {
+      if (!isLatestRequest()) return;
       if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 1800));
       try {
         const methods = await apiRequest<SavedPaymentMethod[]>("/marketplace/payment-methods", {}, true);
+        if (!isLatestRequest()) return;
         setPaymentMethods(methods);
         const active = methods.some((method) => method.provider === "PAYFAST" && method.status === "ACTIVE");
         if (active) {
