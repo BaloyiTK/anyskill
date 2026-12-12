@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import WelcomeMap from "./WelcomeMap";
 import * as Location from "expo-location";
@@ -467,6 +467,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
   const [loadingProviders, setLoadingProviders] = useState(false);
   const [locationError, setLocationError] = useState("");
   const [providerError, setProviderError] = useState("");
+  const locationSelectionVersionRef = useRef(0);
 
   const mapCenter = coordinates ?? DEFAULT_CENTER;
   const mapZoom = Math.max(5, Math.min(14, 11 - Math.log2(radiusKm / 10)));
@@ -516,11 +517,13 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
   }, [coordinates, radiusKm, showAuthActions]);
 
   const chooseLocation = async () => {
+    const version = ++locationSelectionVersionRef.current;
     setLocating(true);
     setLocationError("");
     try {
       let permission = await Location.getForegroundPermissionsAsync();
       if (!permission.granted) permission = await Location.requestForegroundPermissionsAsync();
+      if (version !== locationSelectionVersionRef.current) return;
       if (!permission.granted) {
         setLocationError("Location permission is needed to find available Service Providers near you.");
         return;
@@ -528,20 +531,23 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
       const position = await Location.getCurrentPositionAsync({
         accuracy: Platform.OS === "web" ? Location.Accuracy.High : Location.Accuracy.Balanced,
       });
+      if (version !== locationSelectionVersionRef.current) return;
       const next = { latitude: position.coords.latitude, longitude: position.coords.longitude };
       setCoordinates(next);
       setAreaLabel("Your current area");
       try {
         const query = new URLSearchParams({ latitude: String(next.latitude), longitude: String(next.longitude) });
         const result = await apiRequest<{ label: string | null }>(`/marketplace/places/reverse-geocode?${query.toString()}`);
-        if (result.label) setAreaLabel(result.label);
+        if (version === locationSelectionVersionRef.current && result.label) setAreaLabel(result.label);
       } catch {
         // GPS coordinates remain usable if Google reverse geocoding is unavailable.
       }
     } catch (error) {
-      setLocationError(error instanceof Error ? error.message : "Could not determine your location. Please try again.");
+      if (version === locationSelectionVersionRef.current) {
+        setLocationError(error instanceof Error ? error.message : "Could not determine your location. Please try again.");
+      }
     } finally {
-      setLocating(false);
+      if (version === locationSelectionVersionRef.current) setLocating(false);
     }
   };
 
@@ -583,6 +589,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
   }, [manualLocation, placesSessionToken, coordinates, showAuthActions]);
 
   const selectLocation = async (suggestion: LocationSuggestion) => {
+    const version = ++locationSelectionVersionRef.current;
     setSearchingLocation(true);
     setLocationError("");
     try {
@@ -593,6 +600,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
         latitude: number;
         longitude: number;
       }>(`/marketplace/places/details/${encodeURIComponent(suggestion.placeId)}?${params.toString()}`);
+      if (version !== locationSelectionVersionRef.current) return;
       setCoordinates({ latitude: place.latitude, longitude: place.longitude });
       setAreaLabel(place.label || suggestion.label);
       setManualLocation("");
@@ -600,9 +608,11 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
       // A Place Details request ends the current Google autocomplete session.
       setPlacesSessionToken(Crypto.randomUUID());
     } catch (error) {
-      setLocationError(error instanceof Error ? error.message : "Could not load the selected location.");
+      if (version === locationSelectionVersionRef.current) {
+        setLocationError(error instanceof Error ? error.message : "Could not load the selected location.");
+      }
     } finally {
-      setSearchingLocation(false);
+      if (version === locationSelectionVersionRef.current) setSearchingLocation(false);
     }
   };
 
