@@ -1005,6 +1005,11 @@ test("matching ranks exact-skill Providers by completed jobs, experience, then d
     user: { providerSkills: [{ category: "Plumber", details: { yearsOfExperience: years } }] },
   });
   const prisma = {
+    $queryRaw: async () => [
+      { user_id: "provider-a" }, { user_id: "provider-b" },
+      { user_id: "provider-c" }, { user_id: "provider-d" },
+      { user_id: "wrong-skill" },
+    ],
     providerProfile: { findMany: async () => [
       provider("provider-a", "1 year", -26.21),
       provider("provider-b", "10 years", -26.205),
@@ -1193,7 +1198,7 @@ test("public live discovery uses PostGIS radius filtering before loading provide
   let spatialQuery;
   let profileQuery;
   const service = new MarketplaceService({
-    $queryRaw: async (query) => { spatialQuery = query; return []; },
+    $queryRaw: async (query) => { spatialQuery = query; return [{ id: "nearby-profile" }]; },
     providerProfile: {
       findMany: async (args) => { profileQuery = args; return []; },
     },
@@ -1204,7 +1209,7 @@ test("public live discovery uses PostGIS radius filtering before loading provide
   assert.ok(spatialQuery.values.includes(-26.2));
   assert.ok(spatialQuery.values.includes(28));
   assert.ok(spatialQuery.values.includes(10_000));
-  assert.deepEqual(profileQuery.where.id, { in: [] });
+  assert.deepEqual(profileQuery.where.id, { in: ["nearby-profile"] });
   assert.deepEqual(profileQuery.where.skillCategories, { isEmpty: false });
   assert.deepEqual(profileQuery.where.user, { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } });
 });
