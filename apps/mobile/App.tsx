@@ -342,7 +342,7 @@ export default function App() {
   }, []);
 
   const feedback = () => { setMessage(""); setError(""); };
-  const registrationEmailValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim());
+  const registrationEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const hasDualActiveRoles =
     (roleSummary?.seekerStatus ?? account?.seekerRoleStatus) === "ACTIVE" &&
     (roleSummary?.providerStatus ?? account?.providerRoleStatus) === "ACTIVE";
@@ -1634,7 +1634,7 @@ export default function App() {
       <RenderErrorBoundary key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} screen={screen === "dashboard" ? `${screen} / ${mode} / ${activeTab}` : screen}>
       <>
       <StatusBar barStyle="dark-content" />
-      <KeyboardAvoidingView style={s.flex} behavior={screen === "login" ? (Platform.OS === "ios" ? "padding" : "height") : Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={s.flex} behavior={screen === "login" || screen === "register" ? (Platform.OS === "ios" ? "padding" : "height") : Platform.OS === "ios" ? "padding" : undefined}>
         {platformHeader}
         <ScrollView style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
           <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={screen === "welcome" || screen === "request-details" ? { flex: 1, minHeight: 0 } : { flexGrow: 1 }} onLayout={() => setNavigationPreparing(false)}>
