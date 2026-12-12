@@ -2132,7 +2132,10 @@ export function ProviderJobScreen(p: Props) {
       const requestStartedAt = Date.now();
       const currentRequestId = activeProviderJobId ?? providerSelectionWatch?.requestId ?? null;
       const requestIdQuery = currentRequestId ? "?requestId=" + encodeURIComponent(currentRequestId) : "";
-      const result = await fetchMarketplaceData("providerJobs", () => apiRequest<ProviderJob[]>("/marketplace/my-jobs/updates" + requestIdQuery, {}, true), 0);
+      // This endpoint is request-scoped. Do not deduplicate concurrent calls
+      // under the single "providerJobs" cache key: a refresh for request A
+      // must never receive the response for request B.
+      const result = await apiRequest<ProviderJob[]>("/marketplace/my-jobs/updates" + requestIdQuery, {}, true);
       const receivedAt = Date.now();
       const serverNow = result.find((item) => item.serverNow)?.serverNow;
       if (serverNow) setClockOffsetMs(Date.parse(serverNow) - (requestStartedAt + receivedAt) / 2);
