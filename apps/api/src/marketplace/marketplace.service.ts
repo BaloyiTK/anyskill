@@ -593,7 +593,6 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const profiles = await this.prisma.providerProfile.findMany({
       where: {
         id: { in: nearby.map((profile) => profile.id) },
-        skillCategories: { isEmpty: false },
         user: { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } },
       },
       select: {
