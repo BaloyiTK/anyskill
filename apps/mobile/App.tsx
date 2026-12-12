@@ -220,6 +220,7 @@ class RenderErrorBoundary extends Component<RenderErrorBoundaryProps, RenderErro
 
 export default function App() {
   const [startupChecking, setStartupChecking] = useState(true);
+  const [startupHasSession, setStartupHasSession] = useState(false);
   const [navigationRevision, setNavigationRevision] = useState(0);
   const [screen, setScreenState] = useState<Screen>("welcome");
   const setScreen = useCallback((nextScreen: Screen, options?: { preserveCurrent?: boolean }) => {
@@ -1013,6 +1014,7 @@ export default function App() {
         const hasSession = await hasStoredAuthSession();
         console.info("[AnySkill startup] Stored session check completed", { hasSession });
         if (!active || !hasSession) return;
+        setStartupHasSession(true);
 
         // A temporarily unreachable API must not leave the native launch
         // overlay spinning forever.
@@ -2255,7 +2257,7 @@ export default function App() {
           setMessage("Your offer has been sent and is awaiting the Customer's approval.");
         }}
       />
-      {startupChecking && <View pointerEvents="auto" style={s.startupOverlay}>
+      {startupChecking && startupHasSession && <View pointerEvents="auto" style={s.startupOverlay}>
         <SafeAreaView style={s.startupScreen}>
           <StatusBar barStyle="dark-content" />
           <Image
