@@ -928,6 +928,46 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     return { available: Boolean(available) };
   }
 
+  async listMyRequestActivities(seekerId: string) {
+    return this.prisma.serviceRequest.findMany({
+      where: { seekerId },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true, title: true, skillCategory: true, location: true,
+        latitude: true, longitude: true, pickupLocation: true, destinationLocation: true,
+        tripDistanceKm: true, deliveryMode: true, status: true, createdAt: true,
+        preferredStartAt: true,
+        jobEngagement: {
+          select: {
+            status: true, providerEnRouteAt: true, providerArrivedAt: true,
+            workStartedAt: true, workEndedAt: true, tripDistanceKm: true, estimatedTotal: true,
+          },
+        },
+      },
+    });
+  }
+
+  async listMyJobActivities(providerId: string) {
+    const jobs = await this.prisma.jobEngagement.findMany({
+      where: { providerId, response: { is: { providerId, status: "SELECTED" } } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true, status: true, createdAt: true, providerEnRouteAt: true,
+        providerArrivedAt: true, workStartedAt: true, workEndedAt: true,
+        tripDistanceKm: true, estimatedTotal: true,
+        request: {
+          select: {
+            id: true, title: true, skillCategory: true, location: true,
+            pickupLocation: true, destinationLocation: true, tripDistanceKm: true,
+            latitude: true, longitude: true, deliveryMode: true, createdAt: true,
+            preferredStartAt: true, status: true,
+          },
+        },
+      },
+    });
+    return jobs.map((job) => ({ ...job, skillCategory: job.request.skillCategory }));
+  }
+
   async listMyRequestUpdates(seekerId: string, currentRequestId?: string) {
     const activeEngagementStatuses = [
       "ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED",
