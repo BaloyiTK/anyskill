@@ -110,6 +110,12 @@ export class MarketplaceController {
     return this.marketplace.listIncomingRequests(user.id, query.cursor);
   }
 
+  @Get("marketplace/incoming-requests/available")
+  @RequireMarketplaceRole("PROVIDER")
+  availableIncomingRequestIds(@CurrentUser() user: AuthenticatedUser) {
+    return this.marketplace.listAvailableIncomingRequestIds(user.id);
+  }
+
   @Get("marketplace/incoming-requests/:requestId/status")
   @RequireMarketplaceRole("PROVIDER")
   incomingRequestStatus(
