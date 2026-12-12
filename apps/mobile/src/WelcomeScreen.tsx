@@ -118,7 +118,6 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
       <Text style={styles.welcomeSignInPrompt}>Already have an account?</Text>
       <Text onPress={onSignIn} accessibilityRole="link" style={styles.welcomeSignInLink}> Sign in</Text>
     </View>
-    <Text style={styles.welcomeFooter}>Connecting people through skills and opportunity.</Text>
   </View>;
 }
 
