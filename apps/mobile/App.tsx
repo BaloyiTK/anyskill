@@ -1739,6 +1739,27 @@ export default function App() {
     } finally {
       clearMarketplaceCache();
       setInitialProviderJobs(null); setInitialProviderRequests(null); setInitialSeekerRequests(null);
+      // A sign-out must also discard account-scoped notification/navigation
+      // work. Otherwise an incoming modal or deferred cold-start response can
+      // survive on the signed-out welcome screen or replay after another login.
+      activeIncomingRequestIdRef.current = null;
+      pendingNativeIncomingRequestId.current = null;
+      pendingNotificationResponse.current = null;
+      handledNotificationResponses.current.clear();
+      dismissedIncomingRequestIds.current.clear();
+      openingIncomingRequestIds.current.clear();
+      if (Platform.OS !== "web") void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
+      setActiveIncomingRequestId(null);
+      setPendingAcceptRequestId(null);
+      setPendingIncomingPushId(null);
+      setPendingProviderJobId(null);
+      setPendingSeekerRequestId(null);
+      setSelectedActivityRequestId(null);
+      setPendingProviderOfferRequestId(null);
+      setNotifications([]);
+      setProfileComplete(false);
+      setMode("seeker");
+      setActiveTab("home");
       setAccount(null); setRoleSummary(null); setIdentity(null); setPassword(""); setScreen("welcome"); setBusy(false);
       logoutInProgress.current = false;
     }
@@ -1757,6 +1778,20 @@ export default function App() {
       await clearTokens();
       clearMarketplaceCache();
       setInitialProviderJobs(null); setInitialProviderRequests(null); setInitialSeekerRequests(null);
+      activeIncomingRequestIdRef.current = null;
+      pendingNativeIncomingRequestId.current = null;
+      pendingNotificationResponse.current = null;
+      handledNotificationResponses.current.clear();
+      dismissedIncomingRequestIds.current.clear();
+      openingIncomingRequestIds.current.clear();
+      if (Platform.OS !== "web") void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
+      setActiveIncomingRequestId(null);
+      setPendingAcceptRequestId(null);
+      setPendingIncomingPushId(null);
+      setPendingProviderJobId(null);
+      setPendingSeekerRequestId(null);
+      setSelectedActivityRequestId(null);
+      setPendingProviderOfferRequestId(null);
       setAccount(null);
       setRoleSummary(null);
       setIdentity(null);
