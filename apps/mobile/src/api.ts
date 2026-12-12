@@ -52,6 +52,32 @@ let authSessionGeneration = 0;
 let refreshInFlight: { generation: number; promise: Promise<TokenResponse | null> } | null = null;
 
 let tokenStorageQueue: Promise<void> = Promise.resolve();
+async function fetchWithTimeout(url: string, options: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const callerSignal = options.signal;
+  let callerAborted = callerSignal?.aborted ?? false;
+  const abortFromCaller = () => {
+    callerAborted = true;
+    controller.abort();
+  };
+  if (callerSignal) {
+    if (callerSignal.aborted) abortFromCaller();
+    else callerSignal.addEventListener("abort", abortFromCaller, { once: true });
+  }
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (controller.signal.aborted && !callerAborted) {
+      throw new Error("The request timed out. Check your connection and try again.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    callerSignal?.removeEventListener("abort", abortFromCaller);
+  }
+}
+
 
 async function persistTokens(tokens: TokenResponse, generation: number): Promise<void> {
   const operation = tokenStorageQueue.then(async () => {
@@ -90,11 +116,11 @@ async function refreshSessionOnce(): Promise<TokenResponse | null> {
         await clearTokens();
         return null;
       }
-      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
-      });
+      }, 30_000);
       if (generation !== authSessionGeneration) return null;
       if (response.status === 401 || response.status === 403) {
         await clearTokens();
@@ -166,19 +192,20 @@ export async function apiRequest<T>(
     if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
-  let response = await fetch(`${API_BASE_URL}${path}`, {
+  const requestTimeoutMs = isMultipart ? 120_000 : 30_000;
+  let response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
     ...options,
     headers,
-  });
+  }, requestTimeoutMs);
 
   if (authenticated && response.status === 401) {
     const tokens = await refreshSessionOnce();
     if (tokens) {
       headers.set("Authorization", `Bearer ${tokens.accessToken}`);
-      response = await fetch(`${API_BASE_URL}${path}`, {
+      response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
         ...options,
         headers,
-      });
+      }, requestTimeoutMs);
     }
   }
 
