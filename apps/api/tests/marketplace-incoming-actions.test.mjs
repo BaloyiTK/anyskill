@@ -1210,8 +1210,9 @@ test("public live discovery uses PostGIS radius filtering before loading provide
   assert.ok(spatialQuery.values.includes(28));
   assert.ok(spatialQuery.values.includes(10_000));
   assert.deepEqual(profileQuery.where.id, { in: ["nearby-profile"] });
-  assert.deepEqual(profileQuery.where.skillCategories, { isEmpty: false });
+  assert.equal(profileQuery.where.skillCategories, undefined);
   assert.deepEqual(profileQuery.where.user, { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } });
+  assert.deepEqual(profileQuery.select.user.select.providerSkills.where, { status: "APPROVED", isPaused: false });
 });
 
 test("live location updates are rejected after the Seeker confirms arrival", async () => {
