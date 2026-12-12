@@ -135,6 +135,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [identityUploadPhase, setIdentityUploadPhase] = useState<"uploading" | "finalising">("uploading");
   const lastIdentityProgressUpdate = useRef(0);
   const lastIdentityProgressPercent = useRef(0);
+  const assetUploadInProgressRef = useRef(false);
+  const identitySubmissionInProgressRef = useRef(false);
   const [selfieCameraOpen, setSelfieCameraOpen] = useState(false);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const selfieCameraRef = useRef<CameraView>(null);
@@ -382,6 +384,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   };
 
   const uploadIdentityAsset = async (purpose: "ID_DOCUMENT_FRONT" | "ID_DOCUMENT_BACK" | "ID_BOOK_PAGE_1" | "ID_BOOK_PAGE_2" | "ID_SELFIE", uri: string, mimeType?: string | null, fileSize?: number | null, originalFileName?: string | null) => {
+    if (assetUploadInProgressRef.current) return;
+    assetUploadInProgressRef.current = true;
     setBusy(true); setError(""); setMessage("");
     let stage: "read_file" | "reserve" | "cloudinary_upload" | "confirm" = "read_file";
     try {
@@ -499,6 +503,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       setError(`Upload failed during ${stage.replace("_", " ")}: ${message}`);
     }
     finally {
+      assetUploadInProgressRef.current = false;
       setBusy(false);
       setUploadingIdentityPurpose(null);
       setIdentityUploadPercent(0);
@@ -507,6 +512,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   };
 
   const uploadSkillEvidence = async (purpose: "PROVIDER_QUALIFICATION" | "PROVIDER_PORTFOLIO_IMAGE", onUploaded: (assetId: string, fileName: string, uri: string) => void) => {
+    if (assetUploadInProgressRef.current) return;
+    assetUploadInProgressRef.current = true;
     try {
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9 });
       if (picked.canceled || !picked.assets[0]) return;
@@ -535,7 +542,10 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       setMessage("File uploaded securely.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not upload this file.");
-    } finally { setBusy(false); }
+    } finally {
+      assetUploadInProgressRef.current = false;
+      setBusy(false);
+    }
   };
 
   const openIdentityUploadOptions = (purpose: "ID_DOCUMENT_FRONT" | "ID_DOCUMENT_BACK" | "ID_BOOK_PAGE_1" | "ID_BOOK_PAGE_2") => {
@@ -581,14 +591,19 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   };
 
   const submitIdentityVerification = async () => {
+    if (identitySubmissionInProgressRef.current) return false;
     const idComplete = idType === "SMART_ID_CARD" ? idFrontReady && idBackReady : bookPage1Ready;
     if (!idComplete || !selfieReady) { setError("Complete both required ID images and take a live selfie before continuing."); return false; }
+    identitySubmissionInProgressRef.current = true;
     setBusy(true); setError(""); setMessage("");
     try {
       const result = await apiRequest<{status:string;message?:string}>("/identity-verification/submit", { method: "POST", body: JSON.stringify({ idType }) }, true);
       setIdentityStatus(result.status); setMessage(result.message ?? "Your identity documents were submitted for administrator review."); return true;
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit identity verification."); return false; }
-    finally { setBusy(false); }
+    finally {
+      identitySubmissionInProgressRef.current = false;
+      setBusy(false);
+    }
   };
 
   const saveCurrent = async () => {
