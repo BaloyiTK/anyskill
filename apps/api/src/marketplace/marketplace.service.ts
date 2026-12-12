@@ -938,10 +938,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     return { available: Boolean(available) };
   }
 
-  async listMyRequestActivities(seekerId: string) {
-    return this.prisma.serviceRequest.findMany({
+  async listMyRequestActivities(seekerId: string, cursor?: string) {
+    const records = await this.prisma.serviceRequest.findMany({
       where: { seekerId },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 51,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       select: {
         id: true, title: true, skillCategory: true, location: true,
         latitude: true, longitude: true, pickupLocation: true, destinationLocation: true,
@@ -955,12 +957,17 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         },
       },
     });
+    const hasMore = records.length > 50;
+    const items = records.slice(0, 50);
+    return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
   }
 
-  async listMyJobActivities(providerId: string) {
+  async listMyJobActivities(providerId: string, cursor?: string) {
     const jobs = await this.prisma.jobEngagement.findMany({
       where: { providerId, response: { is: { providerId, status: "SELECTED" } } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 51,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       select: {
         id: true, status: true, createdAt: true, providerEnRouteAt: true,
         providerArrivedAt: true, workStartedAt: true, workEndedAt: true,
@@ -975,7 +982,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         },
       },
     });
-    return jobs.map((job) => ({ ...job, skillCategory: job.request.skillCategory }));
+    const hasMore = jobs.length > 50;
+    const page = jobs.slice(0, 50).map((job) => ({ ...job, skillCategory: job.request.skillCategory }));
+    return { items: page, nextCursor: hasMore ? jobs[49]?.id ?? null : null };
   }
 
   async listMyRequestUpdates(seekerId: string, currentRequestId?: string) {
