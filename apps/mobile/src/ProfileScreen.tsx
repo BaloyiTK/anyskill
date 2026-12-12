@@ -102,6 +102,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const refreshVersionRef = useRef(0);
   const paymentRefreshVersionRef = useRef(0);
   const paymentMutationInProgressRef = useRef(false);
+  const paymentResultHandlingRef = useRef(false);
 
   const refresh = useCallback(async () => {
     const requestVersion = ++refreshVersionRef.current;
@@ -377,8 +378,10 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const handlePayFastCardSetupResult = async (rawMessage: string) => {
     let payload: { type?: string; result?: string };
     try { payload = JSON.parse(rawMessage); } catch { return; }
-    if (payload.type !== "PAYFAST_ONSITE_RESULT") return;
-    setPaymentCheckoutUrl(null);
+    if (payload.type !== "PAYFAST_ONSITE_RESULT" || paymentResultHandlingRef.current) return;
+    paymentResultHandlingRef.current = true;
+    try {
+      setPaymentCheckoutUrl(null);
     setPaymentFormVisible(false);
     if (payload.result !== "COMPLETED_IN_GATEWAY") {
       setPaymentNotice("Card registration was closed before PayFast confirmed completion. No card has been added.");
@@ -400,7 +403,10 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
         // ITN delivery and card registration can complete asynchronously.
       }
     }
-    setPaymentNotice("PayFast has submitted the registration, but confirmation is still pending. Refresh your saved cards shortly.");
+      setPaymentNotice("PayFast has submitted the registration, but confirmation is still pending. Refresh your saved cards shortly.");
+    } finally {
+      paymentResultHandlingRef.current = false;
+    }
   };
   const chooseDefaultCard = async (methodId: string) => {
     if (paymentBusy || paymentMutationInProgressRef.current) return;
