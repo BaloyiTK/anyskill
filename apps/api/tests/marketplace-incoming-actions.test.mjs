@@ -1815,3 +1815,42 @@ test("background incoming request discovery returns only minimal eligible reques
     select: { id: true },
   });
 });
+
+test("request creation rejects a second active request while holding the Seeker row lock", async () => {
+  const calls = [];
+  const service = new MarketplaceService({
+    user: { findUnique: async () => ({ identityVerification: "VERIFIED" }) },
+    $transaction: async (callback) => callback({
+      $queryRaw: async () => { calls.push("lock-seeker"); return []; },
+      user: { findUnique: async () => ({ identityVerification: "VERIFIED" }) },
+      serviceRequest: {
+        findFirst: async (args) => {
+          calls.push(["find-active", args]);
+          return { id: "existing-request", title: "Existing job", status: "OPEN" };
+        },
+        create: async () => { throw new Error("must not create a second active request"); },
+      },
+    }),
+  }, {});
+
+  await assert.rejects(
+    service.createRequest("seeker-1", {
+      title: "Repair another tap",
+      skillCategory: "plumber",
+      description: "A second repair request",
+      deliveryMode: "REMOTE",
+    }),
+    (error) => error.getResponse?.()?.code === "SEEKER_ACTIVE_REQUEST_EXISTS",
+  );
+  assert.equal(calls[0], "lock-seeker");
+  assert.deepEqual(calls[1][1].where, {
+    seekerId: "seeker-1",
+    OR: [
+      { status: "OPEN" },
+      { jobEngagement: { is: { status: { in: [
+        "ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED",
+        "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED",
+      ] } } } },
+    ],
+  });
+});
