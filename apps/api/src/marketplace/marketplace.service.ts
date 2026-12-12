@@ -571,19 +571,30 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException("Provide valid coordinates and a supported map radius (5, 10, 20 or 50 km).");
     }
 
-    // Discovery is independent of service-request matching, but only active,
-    // identity-verified Providers with at least one active approved skill may
-    // appear. A pin is live only while the location is recent and accurate.
+    // Use the existing PostGIS GiST index to restrict candidates to the
+    // requested radius in the database. The previous implementation loaded
+    // every live Provider globally and calculated distance in JavaScript.
     const cutoff = new Date(Date.now() - LIVE_LOCATION_MAX_AGE_MS);
+    const nearby = await this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT id
+      FROM provider_profiles
+      WHERE is_available = TRUE
+        AND live_latitude IS NOT NULL
+        AND live_longitude IS NOT NULL
+        AND live_location_updated_at >= ${cutoff}
+        AND live_accuracy_m <= ${MAX_LIVE_LOCATION_ACCURACY_M}
+        AND ST_DWithin(
+          ST_SetSRID(ST_MakePoint(live_longitude, live_latitude), 4326)::geography,
+          ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)::geography,
+          ${seekerRadiusKm * 1000}
+        )
+    `);
+    if (!nearby.length) return [];
     const profiles = await this.prisma.providerProfile.findMany({
       where: {
-        isAvailable: true,
+        id: { in: nearby.map((profile) => profile.id) },
         skillCategories: { isEmpty: false },
         user: { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } },
-        liveLatitude: { not: null },
-        liveLongitude: { not: null },
-        liveLocationUpdatedAt: { gte: cutoff },
-        liveAccuracyM: { lte: MAX_LIVE_LOCATION_ACCURACY_M },
       },
       select: {
         id: true,
@@ -592,7 +603,6 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         liveLongitude: true,
         user: { select: { providerSkills: { where: { status: "APPROVED", isPaused: false }, select: { category: true, details: true } } } },
       },
-      orderBy: { liveLocationUpdatedAt: "desc" },
     });
 
     const radians = (degrees: number) => degrees * Math.PI / 180;
