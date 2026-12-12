@@ -242,19 +242,34 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
         try {
           await startProviderLocationUpdates();
         } catch (startError) {
-          // Never leave the Provider marked online if the OS tracking task
-          // could not be started after the initial GPS fix was accepted.
-          await apiRequest("/marketplace/provider-profile", {
-            method: "POST",
-            body: JSON.stringify({
-              ...profilePayload,
-              isAvailable: false,
-              latitude: undefined,
-              longitude: undefined,
-              accuracyM: undefined,
-            }),
-          }, true);
+          // A partially started native task must not continue collecting GPS
+          // after the Provider's attempt to go online has failed.
+          try {
+            await stopProviderLocationUpdates();
+          } catch (stopError) {
+            console.error("[AnySkill location] Could not stop partially started tracking", stopError);
+          }
+          let offlineConfirmed = true;
+          try {
+            await apiRequest("/marketplace/provider-profile", {
+              method: "POST",
+              body: JSON.stringify({
+                ...profilePayload,
+                isAvailable: false,
+                latitude: undefined,
+                longitude: undefined,
+                accuracyM: undefined,
+              }),
+            }, true);
+          } catch (rollbackError) {
+            offlineConfirmed = false;
+            console.error("[AnySkill location] Could not confirm offline status after tracking failed", rollbackError);
+          }
           setProfile((current) => current ? { ...current, ...updated, ...(current.skillRates ? { skillRates: current.skillRates } : {}), ...(current.ratings ? { ratings: current.ratings } : {}), isAvailable: false } : { ...updated, isAvailable: false });
+          if (!offlineConfirmed) {
+            setError("Live location could not start, and AnySkill could not confirm your offline status. Restore your connection and retry before going online again.");
+            return;
+          }
           throw startError;
         }
         setProfile((current) => current ? { ...current, ...updated, ...(current.skillRates ? { skillRates: current.skillRates } : {}), ...(current.ratings ? { ratings: current.ratings } : {}) } : updated);
