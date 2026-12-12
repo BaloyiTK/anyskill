@@ -2148,3 +2148,25 @@ test("activity history pages are bounded and return a stable next cursor", async
   assert.deepEqual(providerQuery.cursor, { id: "cursor-job" });
   assert.equal(providerQuery.skip, 1);
 });
+
+test("activity detail queries are scoped to one request owned by the current account", async () => {
+  let seekerQuery;
+  let providerQuery;
+  const service = new MarketplaceService({
+    serviceRequest: {
+      findMany: async (args) => { seekerQuery = args; return []; },
+    },
+    jobEngagement: {
+      findMany: async (args) => { providerQuery = args; return []; },
+    },
+  }, {});
+
+  assert.deepEqual(await service.listMyRequests("seeker-1", "request-1"), []);
+  assert.deepEqual(await service.listMyJobs("provider-1", "request-1"), []);
+  assert.deepEqual(seekerQuery.where, { seekerId: "seeker-1", id: "request-1" });
+  assert.deepEqual(providerQuery.where, {
+    providerId: "provider-1",
+    request: { is: { id: "request-1" } },
+    response: { is: { providerId: "provider-1", status: "SELECTED" } },
+  });
+});
