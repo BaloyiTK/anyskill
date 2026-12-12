@@ -843,16 +843,8 @@ export default function App() {
           closeUnavailableIncomingRequest(requestId);
           return;
         }
-        const result = await apiRequest<{ items: Array<{ id: string; status: string; alreadyResponded: boolean }> }>(
-          "/marketplace/incoming-requests",
-          {},
-          true,
-        );
-        const current = result.items.find((item) => item.id === requestId);
-        if (!current || current.status !== "OPEN" || current.alreadyResponded) {
-          closeUnavailableIncomingRequest(requestId);
-          return;
-        }
+        // IncomingRequestScreen performs the authoritative full-detail lookup
+        // before making its modal visible. Avoid fetching the same list twice.
       } catch {
         // Fail closed: an unverified or stale push must not interrupt the
         // Service Provider's current offer-review or active-service workspace.
