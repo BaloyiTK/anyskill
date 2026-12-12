@@ -183,7 +183,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
     void startProviderLocationUpdates().then(async () => {
       // If the Provider went offline while the native start operation was
       // queued, immediately stop the task after that start completes.
-      if (!active) {
+      if (!profileRef.current?.isAvailable) {
         try {
           await stopProviderLocationUpdates();
         } catch (stopError) {
