@@ -100,6 +100,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   const [savingServiceAreas, setSavingServiceAreas] = useState(false);
   const [serviceAreaError, setServiceAreaError] = useState("");
   const refreshVersionRef = useRef(0);
+  const paymentRefreshVersionRef = useRef(0);
 
   const refresh = useCallback(async () => {
     const requestVersion = ++refreshVersionRef.current;
@@ -110,7 +111,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       const [onboarding, verification, providerProfile, savedMethods] = await Promise.all([
         apiRequest<OnboardingProfile>("/profile/onboarding", {}, true),
         apiRequest<Identity>("/identity-verification/status", {}, true),
-        apiRequest<ProviderProfile | null>("/marketplace/provider-profile", {}, true).catch(() => null),
+        mode === "provider" ? apiRequest<ProviderProfile | null>("/marketplace/provider-profile", {}, true).catch(() => null) : Promise.resolve(null),
         mode === "seeker" ? apiRequest<SavedPaymentMethod[]>("/marketplace/payment-methods", {}, true).catch(() => []) : Promise.resolve([]),
       ]);
       if (!isLatestRequest()) return;
@@ -127,7 +128,10 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
 
   useEffect(() => {
     void refresh();
-    return () => { refreshVersionRef.current += 1; };
+    return () => {
+      refreshVersionRef.current += 1;
+      paymentRefreshVersionRef.current += 1;
+    };
   }, [refresh]);
 
   const openServiceAreaPicker = () => {
@@ -340,13 +344,19 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
     finally { setSavingSkills(false); }
   };
   const refreshPaymentMethods = async () => {
+    const requestVersion = ++paymentRefreshVersionRef.current;
+    const isLatestRequest = () => requestVersion === paymentRefreshVersionRef.current;
     setPaymentLoading(true); setPaymentError("");
     try {
       const methods = await apiRequest<SavedPaymentMethod[]>("/marketplace/payment-methods", {}, true);
+      if (!isLatestRequest()) return;
       setPaymentMethods(methods);
       setPaymentNotice("Your saved payment methods have been refreshed.");
-    } catch (e) { setPaymentError(e instanceof Error ? e.message : "Could not load saved cards."); }
-    finally { setPaymentLoading(false); }
+    } catch (e) {
+      if (isLatestRequest()) setPaymentError(e instanceof Error ? e.message : "Could not load saved cards.");
+    } finally {
+      if (isLatestRequest()) setPaymentLoading(false);
+    }
   };
   const addPaymentCard = async () => {
     if (!paymentConsent || paymentBusy) return;
