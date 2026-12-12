@@ -425,7 +425,11 @@ export default function App() {
     return onboardingApproved;
   };
 
-  const routeAfterAuthentication = async (initialMode?: string, onboardingApprovedAt?: string | null) => {
+  const routeAfterAuthentication = async (
+    initialMode?: string,
+    onboardingApprovedAt?: string | null,
+    rolesSnapshot?: MarketplaceRoleSummary,
+  ) => {
     setScreen("profile-check");
     setError("");
     let onboardingEligible = false;
@@ -448,7 +452,7 @@ export default function App() {
     // offers await the Customer's decision; it does not need a JobEngagement yet.
     setScreen("service-check");
     try {
-      const roles = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
+      const roles = rolesSnapshot ?? await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
       const activeMode = (roles.activeMode ?? initialMode ?? account?.initialMode ?? "SEEKER").toLowerCase();
       if (activeMode === "provider") {
         const jobs = await apiRequest<ProviderJob[] | null>("/marketplace/my-jobs", {}, true);
@@ -577,24 +581,27 @@ export default function App() {
   const loadAccount = async () => {
     const me = await apiRequest<AccountSummary>("/auth/me", {}, true);
     setAccount(me);
+    let rolesSnapshot: MarketplaceRoleSummary;
     try {
-      const roles = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
-      setRoleSummary(roles);
-      setMode((roles.activeMode ?? me.initialMode).toLowerCase() as UserMode);
+      rolesSnapshot = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
+      setRoleSummary(rolesSnapshot);
+      setMode((rolesSnapshot.activeMode ?? me.initialMode).toLowerCase() as UserMode);
     } catch {
-      setRoleSummary({
+      rolesSnapshot = {
         seekerStatus: me.seekerRoleStatus,
         providerStatus: me.providerRoleStatus,
         activeMode: me.activeMarketplaceMode,
         providerApplication: null,
-      });
+      };
+      setRoleSummary(rolesSnapshot);
       setMode((me.activeMarketplaceMode ?? me.initialMode).toLowerCase() as UserMode);
     }
     setIdentity(null);
     setProfileComplete(false);
 
-    // Returning users bypass onboarding permanently after administrator approval.
-    await routeAfterAuthentication(me.initialMode, me.onboardingApprovedAt);
+    // Reuse the role snapshot already loaded for this session instead of
+    // fetching /marketplace/roles a second time during startup restoration.
+    await routeAfterAuthentication(me.initialMode, me.onboardingApprovedAt, rolesSnapshot);
   };
 
   const verifyEmailFromLink = async (url: string) => {
