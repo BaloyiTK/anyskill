@@ -1401,6 +1401,7 @@ export function ProviderJobScreen(p: Props) {
       setJourneyScreen({
         requestId,
         responseId,
+        providerId: selectedOffer?.providerId ?? null,
         title: selectedRequest?.title ?? matchingRequest?.title ?? "Your service",
         skillCategory: selectedSkillCategory,
         isCancelled: selectedRequest?.status === "CANCELLED",
@@ -1427,6 +1428,7 @@ export function ProviderJobScreen(p: Props) {
         workStartedAt: null,
         workEndedAt: null,
         completionSubmissions: [],
+        disputes: [],
         engagementStatus: result.status,
         paymentStatus: "UNPAID",
         finalAmountDue: null,
