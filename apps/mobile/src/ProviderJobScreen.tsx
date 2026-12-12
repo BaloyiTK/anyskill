@@ -367,6 +367,15 @@ export function ProviderJobScreen(p: Props) {
   const disputeDraftRequestIdRef = useRef<string | null>(null);
   const [disputeEvidenceAssets, setDisputeEvidenceAssets] = useState<Array<{id:string;name:string;uri:string;contentType:string;sizeBytes:number}>>([]);
   const [uploadingDisputeEvidence, setUploadingDisputeEvidence] = useState(false);
+  useEffect(() => {
+    const requestId = p.mode === "provider" ? activeProviderJobId : journeyScreen?.requestId ?? null;
+    if (disputeDraftRequestIdRef.current === requestId) return;
+    disputeDraftRequestIdRef.current = requestId;
+    setDisputeReasonDraft("");
+    setDisputeReplyDraft("");
+    setDisputeEvidenceAssets([]);
+    setDisputeFormOpen(false);
+  }, [p.mode, activeProviderJobId, journeyScreen?.requestId]);
   const [ratingDraft, setRatingDraft] = useState<{requestId:string;skillRating:number;platformRating:number;comment:string}|null>(null);
   const [seekerRatingDraft, setSeekerRatingDraft] = useState<{requestId:string;rating:number;comment:string}|null>(null);
   const [dismissedRatingRequestIds, setDismissedRatingRequestIds] = useState<string[]>([]);
@@ -1682,6 +1691,75 @@ export function ProviderJobScreen(p: Props) {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not send your dispute response."); }
     finally { jobActionInProgressRef.current = false;
       setJobActionBusy(false); }
+  };
+
+  const renderDisputePanel = (requestId: string, dispute: JobDispute | undefined, providerId: string | null | undefined, allowOpen: boolean): ReactNode => {
+    const isActive = Boolean(dispute && ["OPEN", "UNDER_REVIEW"].includes(dispute.status));
+    if (!dispute && !allowOpen) return null;
+    return (
+      <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8E3", borderRadius: 15, padding: 15, marginTop: 14 }}>
+        <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>DISPUTE & SUPPORT</Text>
+        {dispute ? <>
+          <Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900", marginTop: 8 }}>{isActive ? "Dispute under review" : "Dispute resolved"}</Text>
+          <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "800", marginTop: 5 }}>{statusLabel(dispute.status)}</Text>
+          <Text style={{ color: "#34453B", fontSize: 12, lineHeight: 19, marginTop: 9 }}>{dispute.reason}</Text>
+          {dispute.messages.map((message) => <View key={message.id} style={{ backgroundColor: "#F4F7F5", borderRadius: 10, padding: 11, marginTop: 9 }}>
+            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900" }}>{message.author.id === providerId ? (p.mode === "provider" ? "You" : "Service Provider") : (p.mode === "provider" ? "Customer" : "You")}</Text>
+            <Text style={{ color: "#26372E", fontSize: 12, lineHeight: 18, marginTop: 4 }}>{message.body}</Text>
+            <Text style={{ color: "#87948B", fontSize: 9, marginTop: 5 }}>{new Date(message.createdAt).toLocaleString()}</Text>
+            {message.evidenceAssets?.map((asset, index) => <Pressable key={asset.id} accessibilityRole="button" onPress={async () => {
+              try {
+                const result = await apiRequest<{url:string}>("/marketplace/media/" + asset.id + "/url", {}, true);
+                await Linking.openURL(result.url);
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "Could not open dispute evidence.");
+              }
+            }} style={{ marginTop: 7 }}>
+              <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800" }}>View evidence {index + 1} · {asset.originalName}</Text>
+            </Pressable>)}
+          </View>)}
+          {!isActive && dispute.resolutionNote ? <View style={{ backgroundColor: "#EAF4EE", padding: 11, borderRadius: 10, marginTop: 10 }}>
+            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900" }}>ANY SKILL RESOLUTION</Text>
+            <Text style={{ color: "#26372E", fontSize: 12, lineHeight: 18, marginTop: 4 }}>{dispute.resolutionNote}</Text>
+          </View> : null}
+          {isActive ? <>
+            <TextInput value={disputeReplyDraft} onChangeText={setDisputeReplyDraft} placeholder="Add your response (at least 10 characters)..." multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 12, color: "#15251E" }} />
+            <Pressable accessibilityRole="button" onPress={() => void pickDisputeEvidence()} disabled={uploadingDisputeEvidence || jobActionBusy || disputeEvidenceAssets.length >= 8} style={{ minHeight: 42, borderWidth: 1, borderColor: "#176B55", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 9, opacity: uploadingDisputeEvidence || jobActionBusy ? 0.5 : 1 }}>
+              <Text style={{ color: "#176B55", fontWeight: "900", fontSize: 12 }}>{uploadingDisputeEvidence ? "Uploading evidence…" : "Attach evidence"}</Text>
+            </Pressable>
+            {disputeEvidenceAssets.map((asset) => <View key={asset.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 7 }}>
+              <Text numberOfLines={1} style={{ color: "#66756D", fontSize: 10, flex: 1 }}>{asset.name}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={"Remove " + asset.name} disabled={uploadingDisputeEvidence || jobActionBusy} onPress={() => setDisputeEvidenceAssets((current) => current.filter((item) => item.id !== asset.id))}>
+                <Text style={{ color: "#B42318", fontWeight: "900", padding: 6 }}>Remove</Text>
+              </Pressable>
+            </View>)}
+            <Pressable accessibilityRole="button" disabled={jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10} onPress={() => void replyToJobDispute(requestId, dispute.id)} style={{ backgroundColor: "#176B55", borderRadius: 11, minHeight: 46, alignItems: "center", justifyContent: "center", marginTop: 11, opacity: jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10 ? 0.5 : 1 }}>
+              <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Sending…" : "Send response"}</Text>
+            </Pressable>
+          </> : null}
+        </> : <>
+          <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 7 }}>If the submitted work is not complete or there is a serious issue, you can ask AnySkill to review it. The job remains paused while an open dispute is reviewed.</Text>
+          <Pressable accessibilityRole="button" onPress={() => setDisputeFormOpen((current) => !current)} style={{ minHeight: 43, borderWidth: 1, borderColor: "#B42318", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 11 }}>
+            <Text style={{ color: "#B42318", fontWeight: "900" }}>{disputeFormOpen ? "Close dispute form" : "Raise a dispute"}</Text>
+          </Pressable>
+          {disputeFormOpen ? <>
+            <TextInput value={disputeReasonDraft} onChangeText={setDisputeReasonDraft} placeholder="Explain the issue (at least 20 characters)..." multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, padding: 12, minHeight: 88, textAlignVertical: "top", marginTop: 10, color: "#15251E" }} />
+            <Pressable accessibilityRole="button" onPress={() => void pickDisputeEvidence()} disabled={uploadingDisputeEvidence || jobActionBusy || disputeEvidenceAssets.length >= 8} style={{ minHeight: 42, borderWidth: 1, borderColor: "#176B55", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 9, opacity: uploadingDisputeEvidence || jobActionBusy ? 0.5 : 1 }}>
+              <Text style={{ color: "#176B55", fontWeight: "900", fontSize: 12 }}>{uploadingDisputeEvidence ? "Uploading evidence…" : "Attach evidence"}</Text>
+            </Pressable>
+            {disputeEvidenceAssets.map((asset) => <View key={asset.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 7 }}>
+              <Text numberOfLines={1} style={{ color: "#66756D", fontSize: 10, flex: 1 }}>{asset.name}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={"Remove " + asset.name} disabled={uploadingDisputeEvidence || jobActionBusy} onPress={() => setDisputeEvidenceAssets((current) => current.filter((item) => item.id !== asset.id))}>
+                <Text style={{ color: "#B42318", fontWeight: "900", padding: 6 }}>Remove</Text>
+              </Pressable>
+            </View>)}
+            <Pressable accessibilityRole="button" disabled={jobActionBusy || uploadingDisputeEvidence || disputeReasonDraft.trim().length < 20} onPress={() => void openJobDispute(requestId)} style={{ backgroundColor: "#B42318", borderRadius: 11, minHeight: 46, alignItems: "center", justifyContent: "center", marginTop: 11, opacity: jobActionBusy || uploadingDisputeEvidence || disputeReasonDraft.trim().length < 20 ? 0.5 : 1 }}>
+              <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting…" : "Submit dispute"}</Text>
+            </Pressable>
+          </> : null}
+        </>}
+      </View>
+    );
   };
 
   const submitCompletion = async (requestId: string) => {
