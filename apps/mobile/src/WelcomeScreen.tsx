@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import WelcomeMap from "./WelcomeMap";
 import * as Location from "expo-location";
 import * as Crypto from "expo-crypto";
@@ -410,12 +410,21 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
       </Pressable>)}
     </ScrollView>
     </View>
-    <ScrollView style={styles.welcomeMiddle} contentContainerStyle={styles.welcomeMiddleContent} keyboardShouldPersistTaps="handled">
-    <View style={styles.welcomeSkillsGrid}>
-      {matchingSkills.map((skill) => <AnimatedSkillCard key={skill.name} skill={skill} />)}
-    </View>
-    {matchingSkills.length === 0 ? <Text style={styles.welcomeNoResults}>No matching services. Try another search.</Text> : null}
-    </ScrollView>
+    <FlatList
+      style={styles.welcomeMiddle}
+      contentContainerStyle={styles.welcomeMiddleContent}
+      data={matchingSkills}
+      numColumns={3}
+      keyExtractor={(skill) => skill.name}
+      renderItem={({ item }) => <AnimatedSkillCard skill={item} />}
+      columnWrapperStyle={styles.welcomeSkillsGrid}
+      initialNumToRender={15}
+      maxToRenderPerBatch={15}
+      windowSize={7}
+      removeClippedSubviews={Platform.OS === "android"}
+      keyboardShouldPersistTaps="handled"
+      ListEmptyComponent={<Text style={styles.welcomeNoResults}>No matching services. Try another search.</Text>}
+    />
     <View style={styles.welcomeAuthFooter}>
       <View style={styles.welcomeJoinSection}>
         <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.welcomeProviderButton}>
@@ -742,7 +751,7 @@ const styles = StyleSheet.create({
   welcomeMoreHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 },
   welcomeMoreTitle: { color: "#0B2545", fontSize: 13, fontWeight: "900" },
   welcomeSectionCount: { color: "#607080", fontSize: 9, fontWeight: "900", letterSpacing: 0.9 },
-  welcomeSkillsGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 6 },
+  welcomeSkillsGrid: { justifyContent: "space-between", marginBottom: 6 },
   skillCard: { width: "31.8%", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8F0", borderRadius: 9, padding: 5, overflow: "hidden" },
   skillScene: { height: 36, borderRadius: 6, position: "relative", overflow: "hidden", alignItems: "center", justifyContent: "center" },
   skillSceneShine: { position: "absolute", top: -28, right: -15, width: 92, height: 92, borderRadius: 46, backgroundColor: "rgba(255,255,255,0.48)" },
