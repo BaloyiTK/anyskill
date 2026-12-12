@@ -1042,7 +1042,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
               },
             },
             completionSubmissions: {
+              where: { status: "PENDING" },
               orderBy: { submittedAt: "desc" },
+              take: 1,
               select: {
                 id: true, notes: true, evidenceUrls: true, status: true,
                 reviewNote: true, submittedAt: true, reviewedAt: true,
@@ -2065,8 +2067,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         },
         adjustments: { orderBy: { createdAt: "desc" } },
         completionSubmissions: {
+          where: { status: "PENDING" },
           include: { evidenceAssets: { select: { id: true, contentType: true, originalName: true, sizeBytes: true } } },
           orderBy: { submittedAt: "desc" },
+          take: 1,
         },
         disputes: {
           orderBy: { createdAt: "desc" },
@@ -2131,7 +2135,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           },
         },
         adjustments: { orderBy: { createdAt: "desc" } },
-        completionSubmissions: { include: { evidenceAssets: { select: { id: true, contentType: true, originalName: true, sizeBytes: true } } }, orderBy: { submittedAt: "desc" } },
+        completionSubmissions: { where: { status: "PENDING" }, include: { evidenceAssets: { select: { id: true, contentType: true, originalName: true, sizeBytes: true } } }, orderBy: { submittedAt: "desc" }, take: 1 },
         disputes: { orderBy: { createdAt: "desc" }, take: 1, include: { messages: { orderBy: { createdAt: "asc" }, include: { author: { select: { id: true } }, evidenceAssets: { select: { id: true, originalName: true, contentType: true, sizeBytes: true } } } } } },
       },
     });
