@@ -705,7 +705,7 @@ export function ProviderJobScreen(p: Props) {
     } catch (e) {
       if (loadVersion === seekerRequestsLoadVersionRef.current) setError(e instanceof Error ? e.message : "Could not load your requests.");
     } finally {
-      setBusy(false);
+      if (loadVersion === seekerRequestsLoadVersionRef.current) setBusy(false);
     }
   }, [updateSeekerRequests]);
 
