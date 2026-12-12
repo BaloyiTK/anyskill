@@ -1687,9 +1687,7 @@ export default function App() {
 
           {screen === "register" && <View style={s.loginForm}>
             <View style={s.loginBrand}>
-              <Text style={s.registerStep}>STEP 1 OF 2  ·  EMAIL VERIFICATION</Text>
               <Text style={s.loginTitle}>Create your account</Text>
-              <Text style={s.loginSubtitle}>Start with your email. We’ll verify it before you set a password.</Text>
             </View>
             <View style={s.loginField}>
               <Text style={s.loginFieldLabel}>Email address</Text>
