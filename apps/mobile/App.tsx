@@ -1739,7 +1739,7 @@ export default function App() {
                 <Text style={s.loginCreateLink}>Sign in</Text>
               </Pressable>
             </View>
-            <Pressable accessibilityRole="button" onPress={() => goTo("welcome")} style={s.loginBack}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Back to welcome" onPress={() => goTo("welcome")} android_ripple={{ color: "#E7EEF6", borderless: false }} style={({ pressed }) => [s.loginBack, pressed && s.loginBackPressed]}>
               <Text style={s.loginBackText}>← Back to welcome</Text>
             </Pressable>
           </View>}
@@ -1790,7 +1790,7 @@ export default function App() {
                 <Text style={s.loginCreateLink}>Create account</Text>
               </Pressable>
             </View>
-            <Pressable accessibilityRole="button" onPress={() => goTo("welcome")} style={s.loginBack}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Back to welcome" onPress={() => goTo("welcome")} android_ripple={{ color: "#E7EEF6", borderless: false }} style={({ pressed }) => [s.loginBack, pressed && s.loginBackPressed]}>
               <Text style={s.loginBackText}>← Back to welcome</Text>
             </Pressable>
           </View>}
@@ -2444,8 +2444,9 @@ const s = StyleSheet.create({
   loginCreateRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 5, marginTop: 23 },
   loginMutedText: { color: "#64748B", fontSize: 13 },
   loginCreateLink: { color: "#0866C6", fontSize: 13, fontWeight: "800" },
-  loginBack: { alignItems: "center", paddingVertical: 15, marginTop: 2 },
-  loginBackText: { color: "#64748B", fontSize: 13, fontWeight: "600" },
+  loginBack: { minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 16, paddingVertical: 12, marginTop: 2, borderRadius: 12, backgroundColor: "#F5F8FC", overflow: "hidden" },
+  loginBackPressed: { backgroundColor: "#E8EFF7", transform: [{ scale: 0.985 }] },
+  loginBackText: { color: "#42566F", fontSize: 13, fontWeight: "700" },
   formTitle: { color: C.ink, fontSize: 28, lineHeight: 34, fontWeight: "900", letterSpacing: -0.8 },
   subtitle: { color: C.muted, fontSize: 15, lineHeight: 23, marginTop: 12, marginBottom: 22 },
   sectionTitle: { color: C.ink, fontSize: 18, fontWeight: "800", marginBottom: 13, marginTop: 18 },
