@@ -188,6 +188,15 @@ class RenderErrorBoundary extends Component<RenderErrorBoundaryProps, RenderErro
     console.error("[AnySkill render diagnostic]", diagnostic);
   }
 
+  componentDidUpdate(previousProps: RenderErrorBoundaryProps) {
+    // Dashboard tabs and marketplace modes share the same route. Reset a
+    // captured screen error when the user navigates to a different workspace,
+    // without remounting the entire app tree on every tab change.
+    if (previousProps.screen !== this.props.screen && this.state.error) {
+      this.setState({ error: null, componentStack: "" });
+    }
+  }
+
   render() {
     if (!this.state.error) return this.props.children;
     return (
