@@ -757,8 +757,24 @@ export function ProviderJobScreen(p: Props) {
   }, [p.mode, myRequests, activeOfferId, dismissedOfferIds, autoOpenedOfferIds]);
 
   useEffect(() => {
-    const clock = setInterval(() => setClockNow(Date.now()), 1000);
-    return () => clearInterval(clock);
+    let clock: ReturnType<typeof setInterval> | null = null;
+    const startClock = () => {
+      setClockNow(Date.now());
+      if (!clock) clock = setInterval(() => setClockNow(Date.now()), 1000);
+    };
+    const stopClock = () => {
+      if (clock) clearInterval(clock);
+      clock = null;
+    };
+    if (AppState.currentState === "active") startClock();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") startClock();
+      else stopClock();
+    });
+    return () => {
+      stopClock();
+      subscription.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -766,7 +782,7 @@ export function ProviderJobScreen(p: Props) {
     let active = true;
     let refreshing = false;
     const refreshJobState = async () => {
-      if (refreshing) return;
+      if (AppState.currentState !== "active" || refreshing) return;
       refreshing = true;
       try {
         const loadVersion = ++seekerRequestsLoadVersionRef.current;
@@ -1115,10 +1131,17 @@ export function ProviderJobScreen(p: Props) {
       setServiceChatLoading(false);
       return;
     }
-    void loadServiceChat(activeChatRequestId);
-    const timer = setInterval(() => { void loadServiceChat(activeChatRequestId); }, 5000);
+    const refreshChat = () => {
+      if (AppState.currentState === "active") void loadServiceChat(activeChatRequestId);
+    };
+    refreshChat();
+    const timer = setInterval(refreshChat, 5000);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshChat();
+    });
     return () => {
       clearInterval(timer);
+      subscription.remove();
       serviceChatLoadVersionRef.current += 1;
     };
   }, [activeChatRequestId, loadServiceChat]);
@@ -1207,6 +1230,7 @@ export function ProviderJobScreen(p: Props) {
     }
     let active = true;
     const loadSeekerRoute = async () => {
+      if (!active || AppState.currentState !== "active") return;
       try {
         const origin = seekerLiveLocationRef.current;
         if (!origin) return;
@@ -1221,7 +1245,14 @@ export function ProviderJobScreen(p: Props) {
     };
     void loadSeekerRoute();
     const interval = setInterval(() => { void loadSeekerRoute(); }, 30_000);
-    return () => { active = false; clearInterval(interval); };
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void loadSeekerRoute();
+    });
+    return () => {
+      active = false;
+      clearInterval(interval);
+      subscription.remove();
+    };
   }, [p.mode, journeyScreen?.requestId, journeyScreen?.skillCategory, journeyScreen?.providerEnRouteAt, journeyScreen?.isCancelled, journeyScreen?.engagementStatus, journeyScreen?.liveLatitude != null && journeyScreen?.liveLongitude != null]);
 
   const acceptRequest = async (request: ProviderIncomingRequest) => {
@@ -2411,6 +2442,7 @@ export function ProviderJobScreen(p: Props) {
     // requests. Check more often only while a just-accepted offer is resolving.
     const refreshMs = providerSelectionWatch ? 5000 : 12000;
     const refreshWorkspace = () => {
+      if (AppState.currentState !== "active") return;
       void loadRequests();
       void loadMyJobUpdates();
     };
