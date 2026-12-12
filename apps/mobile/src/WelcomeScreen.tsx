@@ -105,29 +105,31 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
       {filteredSkills.map((skill) => <AnimatedSkillCard key={skill.name} skill={skill} />)}
     </View>
     {filteredSkills.length === 0 ? <Text style={styles.welcomeNoResults}>No matching services. Try another search.</Text> : null}
-    <View style={styles.welcomeJoinSection}>
-      <View style={styles.welcomeJoinHeading}>
-        <Text style={styles.welcomeJoinTitle}>Join AnySkill</Text>
-        <Text style={styles.welcomeJoinSubtitle}>How would you like to use AnySkill?</Text>
+    <View style={styles.welcomeAuthFooter}>
+      <View style={styles.welcomeJoinSection}>
+        <View style={styles.welcomeJoinHeading}>
+          <Text style={styles.welcomeJoinTitle}>Join AnySkill</Text>
+          <Text style={styles.welcomeJoinSubtitle}>How would you like to use AnySkill?</Text>
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.welcomeProviderButton}>
+          <View style={styles.welcomeRoleCopy}>
+            <Text style={styles.welcomeProviderButtonText}>Join as a Service Provider</Text>
+            <Text style={styles.welcomeProviderButtonHint}>Offer your skills and earn money.</Text>
+          </View>
+          <Text style={styles.welcomeProviderArrow}>›</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("seeker") : onSignUp()} style={styles.welcomeCustomerButton}>
+          <View style={styles.welcomeRoleCopy}>
+            <Text style={styles.welcomeCustomerButtonText}>Join as a Customer</Text>
+            <Text style={styles.welcomeCustomerButtonHint}>Find trusted people for the job.</Text>
+          </View>
+          <Text style={styles.welcomeCustomerArrow}>›</Text>
+        </Pressable>
       </View>
-      <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.welcomeProviderButton}>
-        <View style={styles.welcomeRoleCopy}>
-          <Text style={styles.welcomeProviderButtonText}>Join as a Service Provider</Text>
-          <Text style={styles.welcomeProviderButtonHint}>Offer your skills and earn money.</Text>
-        </View>
-        <Text style={styles.welcomeProviderArrow}>›</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("seeker") : onSignUp()} style={styles.welcomeCustomerButton}>
-        <View style={styles.welcomeRoleCopy}>
-          <Text style={styles.welcomeCustomerButtonText}>Join as a Customer</Text>
-          <Text style={styles.welcomeCustomerButtonHint}>Find trusted people for the job.</Text>
-        </View>
-        <Text style={styles.welcomeCustomerArrow}>›</Text>
-      </Pressable>
-    </View>
-    <View style={styles.welcomeSignInRow}>
-      <Text style={styles.welcomeSignInPrompt}>Already have an account?</Text>
-      <Text onPress={onSignIn} accessibilityRole="link" style={styles.welcomeSignInLink}>Sign in</Text>
+      <View style={styles.welcomeSignInRow}>
+        <Text style={styles.welcomeSignInPrompt}>Already have an account?</Text>
+        <Text onPress={onSignIn} accessibilityRole="link" style={styles.welcomeSignInLink}>Sign in</Text>
+      </View>
     </View>
   </View>;
 }
@@ -431,7 +433,8 @@ const styles = StyleSheet.create({
   skillName: { color: "#0B2545", fontSize: 9, fontWeight: "900", marginTop: 4 },
   skillDescription: { color: "#607080", fontSize: 7, marginTop: 1, marginBottom: 0 },
   welcomeNoResults: { color: "#607080", fontSize: 12, textAlign: "center", paddingVertical: 18 },
-  welcomeJoinSection: { gap: 8, marginTop: 5 },
+  welcomeAuthFooter: { marginTop: "auto", paddingTop: 12, paddingBottom: 8, paddingHorizontal: 10, backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8F0", gap: 8 },
+  welcomeJoinSection: { gap: 8, marginTop: 0 },
   welcomeJoinHeading: { gap: 2, marginBottom: 2 },
   welcomeJoinTitle: { color: "#0B2545", fontSize: 17, fontWeight: "900" },
   welcomeJoinSubtitle: { color: "#607080", fontSize: 10 },
@@ -444,7 +447,7 @@ const styles = StyleSheet.create({
   welcomeCustomerButtonText: { color: "#123B59", fontSize: 12, fontWeight: "900" },
   welcomeCustomerButtonHint: { color: "#607080", fontSize: 10 },
   welcomeCustomerArrow: { color: "#123B59", fontSize: 25, fontWeight: "400", marginLeft: 8 },
-  welcomeSignInRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: "auto", paddingTop: 8, paddingBottom: 4 },
+  welcomeSignInRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingTop: 2, paddingBottom: 2 },
   welcomeSignInPrompt: { color: "#607080", fontSize: 10 },
   welcomeSignInLink: { color: "#0066CC", fontSize: 10, fontWeight: "900" },
   welcomeFooter: { color: "#607080", fontSize: 9, textAlign: "center", marginTop: 1, marginBottom: 4 },
