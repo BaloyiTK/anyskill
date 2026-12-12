@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ContentLoader } from "./ContentLoader";
 import { apiRequest } from "./api";
@@ -94,6 +94,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   const [showEarningsDetails, setShowEarningsDetails] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const earningsRefreshInFlightRef = useRef(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -129,6 +130,8 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const refreshEarnings = useCallback(async () => {
+    if (earningsRefreshInFlightRef.current) return;
+    earningsRefreshInFlightRef.current = true;
     try {
       const earnings = await apiRequest<DailyEarnings>("/marketplace/provider-earnings/today", {}, true);
       setDailyEarnings(earnings);
@@ -137,6 +140,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
       // Keep the last successful total visible if a temporary network error occurs.
       setEarningsUnavailable(true);
     } finally {
+      earningsRefreshInFlightRef.current = false;
       setEarningsLoading(false);
     }
   }, []);
