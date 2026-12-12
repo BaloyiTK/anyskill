@@ -59,11 +59,11 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
   const [error, setError] = useState("");
   const [activityTab, setActivityTab] = useState<"upcoming" | "past">("past");
   const loadVersion = useRef(0);
-  const loadMoreInFlightRef = useRef(false);
+  const loadMoreInFlightRef = useRef<number | null>(null);
   const activityEndpoint = mode === "provider" ? "/marketplace/my-jobs/activities" : "/marketplace/my-requests/activities";
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
-    loadMoreInFlightRef.current = false;
+    loadMoreInFlightRef.current = null;
     setLoadingMore(false);
     setLoading(true); setError(""); setLoadMoreError(""); setNextCursor(null);
     try {
@@ -78,9 +78,10 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
     }
   }, [activityEndpoint]);
   const loadMore = useCallback(async () => {
-    if (!nextCursor || loadMoreInFlightRef.current) return;
+    if (!nextCursor) return;
     const version = loadVersion.current;
-    loadMoreInFlightRef.current = true;
+    if (loadMoreInFlightRef.current === version) return;
+    loadMoreInFlightRef.current = version;
     setLoadingMore(true); setLoadMoreError("");
     try {
       const result = await apiRequest<ActivityPage>(`${activityEndpoint}?cursor=${encodeURIComponent(nextCursor)}`, { cache: "no-store" }, true);
@@ -94,7 +95,7 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
     } catch (cause) {
       if (version === loadVersion.current) setLoadMoreError(cause instanceof Error ? cause.message : "Could not load more activities.");
     } finally {
-      loadMoreInFlightRef.current = false;
+      if (loadMoreInFlightRef.current === version) loadMoreInFlightRef.current = null;
       if (version === loadVersion.current) setLoadingMore(false);
     }
   }, [activityEndpoint, nextCursor]);
