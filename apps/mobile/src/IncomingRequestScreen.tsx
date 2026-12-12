@@ -171,15 +171,26 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
     acceptedRef.current = false;
     setError("");
     void load(true);
-    const poll = setInterval(() => {
-      if (AppState.currentState === "active") void load(false, true);
-    }, 5000);
+    let poll: ReturnType<typeof setInterval> | null = null;
+    const startPolling = () => {
+      if (!poll) poll = setInterval(() => { void load(false, true); }, 5000);
+    };
+    const stopPolling = () => {
+      if (poll) clearInterval(poll);
+      poll = null;
+    };
+    if (AppState.currentState === "active") startPolling();
     const appStateSubscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void load(false, true);
+      if (state === "active") {
+        void load(false, true);
+        startPolling();
+      } else {
+        stopPolling();
+      }
     });
     return () => {
       active = false;
-      clearInterval(poll);
+      stopPolling();
       appStateSubscription.remove();
     };
   }, [requestId, refreshTrigger]);
