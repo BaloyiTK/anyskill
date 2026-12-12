@@ -2051,6 +2051,12 @@ test("onsite matching uses PostGIS radius and freshness filters before ranking",
   assert.ok(spatialQuery.values.includes(10_000));
   assert.equal(profileQuery.where.isAvailable, true);
   assert.deepEqual(profileQuery.where.userId, { in: ["provider-1"], not: "seeker-1" });
+  assert.deepEqual(profileQuery.where.user.is.providerSkills.some, {
+    category: "plumber", status: "APPROVED", isPaused: false,
+  });
+  assert.deepEqual(profileQuery.select.user.select.providerSkills.where, {
+    category: "plumber", status: "APPROVED", isPaused: false,
+  });
 });
 
 test("remote matching does not require a live GPS fix", async () => {
