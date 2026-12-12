@@ -846,7 +846,7 @@ export function ProviderJobScreen(p: Props) {
               provider: response.provider && updated.provider
                 ? {
                     ...response.provider,
-                    phone: updated.provider.phone !== undefined ? updated.provider.phone : response.provider.phone,
+                    ...(updated.provider.phone !== undefined ? { phone: updated.provider.phone } : {}),
                     providerProfile: response.provider.providerProfile
                       ? { ...response.provider.providerProfile, ...(updated.provider.providerProfile ?? {}) }
                       : null,
