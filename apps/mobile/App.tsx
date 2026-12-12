@@ -832,6 +832,7 @@ export default function App() {
   };
 
   const openMatchedRequest = async (requestId: string) => {
+    if (!account || logoutInProgress.current || accountDeletionInProgress.current) return;
     // All incoming-request entry points (FCM, native deep link and foreground
     // reconciliation) must converge here. Never stack or replace an already
     // presented request while its modal is active.
@@ -851,6 +852,9 @@ export default function App() {
           closeUnavailableIncomingRequest(requestId);
           return;
         }
+        // A request lookup may finish after sign-out begins. Do not let that
+        // stale async continuation reopen account UI after credentials clear.
+        if (logoutInProgress.current || accountDeletionInProgress.current || !(await hasStoredAuthSession())) return;
         // IncomingRequestScreen performs the authoritative full-detail lookup
         // before making its modal visible. Avoid fetching the same list twice.
       } catch {
@@ -912,10 +916,13 @@ export default function App() {
   const handleNotificationResponse = (response: Notifications.NotificationResponse) => {
     // A notification action can cold-start the app. Wait until SecureStore
     // session restoration finishes before making authenticated API requests.
-    if (startupChecking || !account) {
+    if (startupChecking) {
       pendingNotificationResponse.current = response;
       return;
     }
+    // Ignore late system actions after sign-out. A genuine cold-start response
+    // is deferred above while startupChecking is still true.
+    if (!account || logoutInProgress.current || accountDeletionInProgress.current) return;
     const data = response.notification.request.content.data as { type?: string; requestId?: string };
     const responseKey = response.notification.request.identifier + ":" + response.actionIdentifier;
     if (handledNotificationResponses.current.has(responseKey)) return;
@@ -1052,6 +1059,7 @@ export default function App() {
     if (Platform.OS === "web") return;
 
     const received = Notifications.addNotificationReceivedListener((notification) => {
+      if (!account || logoutInProgress.current || accountDeletionInProgress.current) return;
       const data = notification.request.content.data as { type?: string; requestId?: string };
       if (data.type === "PROVIDER_RESPONSE" && typeof data.requestId === "string") {
         openProviderOffer(data.requestId);
