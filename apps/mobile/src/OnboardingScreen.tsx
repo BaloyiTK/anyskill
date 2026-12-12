@@ -309,12 +309,21 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       } }
         : section === "skills" ? { skills: skills.filter((v) => v.category.trim()).map((v) => ({ ...v, category: v.category.trim(), licencesQualifications: v.licencesQualifications.filter((q) => q.name.trim()), portfolio: v.portfolio.filter((item) => item.title.trim() || (item.linkUrl ?? item.links[0] ?? "").trim() || item.imageUrls.length > 0).map(({ imagePreviews: _imagePreviews, ...item }) => item) })), portfolio: [] }
         : { portfolio: [] };
-      const result = await apiRequest<Payload>("/profile/onboarding", { method: "PATCH", body: JSON.stringify(body) }, true);
-      setData(result);
-      if (section === "profile" && (homeLatitude.trim() || homeLongitude.trim())) {
+      const hasHomeCoordinates = section === "profile" && (homeLatitude.trim() || homeLongitude.trim());
+      if (hasHomeCoordinates) {
         if (!homeLatitude.trim() || !homeLongitude.trim()) throw new Error("Choose both latitude and longitude for your Home Location.");
         if (!Number.isFinite(Number(homeLatitude)) || !Number.isFinite(Number(homeLongitude)) || Number(homeLatitude) < -90 || Number(homeLatitude) > 90 || Number(homeLongitude) < -180 || Number(homeLongitude) > 180) throw new Error("Enter valid Home Location coordinates.");
-        await apiRequest("/profile/location/home", { method: "PATCH", body: JSON.stringify({ label: [address, suburb, city, province, country].filter(Boolean).join(", ") || "Saved Home Location", latitude: Number(homeLatitude), longitude: Number(homeLongitude) }) }, true);
+      }
+      const result = await apiRequest<Payload>("/profile/onboarding", { method: "PATCH", body: JSON.stringify(body) }, true);
+      setData(result);
+      if (hasHomeCoordinates) {
+        try {
+          await apiRequest("/profile/location/home", { method: "PATCH", body: JSON.stringify({ label: [address, suburb, city, province, country].filter(Boolean).join(", ") || "Saved Home Location", latitude: Number(homeLatitude), longitude: Number(homeLongitude) }) }, true);
+        } catch (locationError) {
+          setMessage("Your profile details were saved, but your Home Location was not updated.");
+          setError(locationError instanceof Error ? locationError.message : "Could not save your Home Location. Please retry it.");
+          return false;
+        }
       }
       setMessage("Your changes have been saved as a draft.");
       return true;
