@@ -576,6 +576,14 @@ export default function App() {
     }
     cacheProviderJobs(jobs);
     cacheProviderRequests(incoming.items);
+    // Acceptance can originate from the full-screen modal or a system
+    // notification action. Close the modal in both paths once the accepted
+    // offer is ready, otherwise the global modal can remain above the job
+    // workspace and allow a second response attempt.
+    activeIncomingRequestIdRef.current = null;
+    setActiveIncomingRequestId(null);
+    setPendingAcceptRequestId(null);
+    setPendingIncomingPushId(null);
     setPendingProviderOfferRequestId(requestId);
     setMode("provider");
     setActiveTab("home");
