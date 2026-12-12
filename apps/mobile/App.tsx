@@ -2357,7 +2357,7 @@ const s = StyleSheet.create({
   profileSkeletonLine: { width: "100%", height: 12, borderRadius: 6, backgroundColor: "#EEF1F4" },
   profileSkeletonLineShort: { width: "72%", height: 12, borderRadius: 6, backgroundColor: "#EEF1F4" },
   profileSkeletonBlock: { width: "100%", height: 76, borderRadius: 14, backgroundColor: "#E8EDF2", marginTop: 8 },
-  loginForm: { marginTop: 5, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 22, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20, shadowColor: "#0F172A", shadowOpacity: 0.045, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  loginForm: { marginTop: 5, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20 },
   loginBrand: { alignItems: "center", marginBottom: 28 },
   loginLogo: { width: 58, height: 58, marginBottom: 15 },
   loginTitle: { color: "#172B45", fontSize: 25, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7, textAlign: "center" },
