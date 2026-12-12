@@ -2171,3 +2171,33 @@ test("activity detail queries are scoped to one request owned by the current acc
     response: { is: { providerId: "provider-1", status: "SELECTED" } },
   });
 });
+
+test("service chat loads the newest 200 messages and returns them oldest-to-newest", async () => {
+  let query;
+  const newestFirst = [
+    { id: "message-new", senderId: "provider-1", body: "Newest message", createdAt: new Date("2026-12-12T10:02:00.000Z") },
+    { id: "message-old", senderId: "seeker-1", body: "Older message", createdAt: new Date("2026-12-12T10:01:00.000Z") },
+  ];
+  const service = new MarketplaceService({
+    jobEngagement: {
+      findUnique: async () => ({ seekerId: "seeker-1", providerId: "provider-1" }),
+    },
+    serviceChatMessage: {
+      findMany: async (args) => { query = args; return newestFirst; },
+    },
+  }, {});
+
+  const result = await service.listServiceChatMessages("seeker-1", "request-1");
+
+  assert.deepEqual(query, {
+    where: { requestId: "request-1" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 200,
+    select: { id: true, senderId: true, body: true, createdAt: true },
+  });
+  assert.deepEqual(result.map((message) => ({ id: message.id, isMine: message.isMine })), [
+    { id: "message-old", isMine: true },
+    { id: "message-new", isMine: false },
+  ]);
+});
+
