@@ -1787,3 +1787,31 @@ test("incoming request status polling uses a minimal provider-scoped availabilit
     { available: false },
   );
 });
+
+test("background incoming request discovery returns only minimal eligible request IDs", async () => {
+  const calls = [];
+  const prisma = {
+    serviceRequest: {
+      findMany: async (args) => {
+        calls.push(args);
+        return [{ id: "request-1" }];
+      },
+    },
+  };
+  const service = new MarketplaceService(prisma, {});
+
+  assert.deepEqual(
+    await service.listAvailableIncomingRequestIds("provider-1"),
+    { items: [{ id: "request-1" }] },
+  );
+  assert.deepEqual(calls[0], {
+    where: {
+      status: "OPEN",
+      matches: { some: { providerId: "provider-1", status: { in: ["NOTIFIED", "RESPONDED"] } } },
+      providerResponses: { none: { providerId: "provider-1" } },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 20,
+    select: { id: true },
+  });
+});
