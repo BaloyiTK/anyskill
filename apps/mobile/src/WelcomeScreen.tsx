@@ -88,11 +88,6 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
   );
 
   return <View style={styles.welcomeLanding}>
-    <View style={styles.welcomeHero}>
-      <Text style={styles.welcomeHeroEyebrow}>SKILLS. SERVICE. SIMPLIFIED.</Text>
-      <Text style={styles.welcomeHeroTitle}>Find the right help.{"\n"}Right when you need it.</Text>
-      <Text style={styles.welcomeHeroSubtitle}>Discover skilled professionals for everyday jobs.</Text>
-    </View>
     <View style={styles.welcomeSearch}>
       <Text style={styles.welcomeSearchIcon}>⌕</Text>
       <TextInput accessibilityLabel="Search services" value={search} onChangeText={setSearch}
