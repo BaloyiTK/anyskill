@@ -242,6 +242,7 @@ export default function App() {
   const [loginPasswordVisible, setLoginPasswordVisible] = useState(false);
   const [loginEmailFocused, setLoginEmailFocused] = useState(false);
   const [loginPasswordFocused, setLoginPasswordFocused] = useState(false);
+  const [registerEmailFocused, setRegisterEmailFocused] = useState(false);
   const loginEmailInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const loginPasswordInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [newPassword, setNewPassword] = useState("");
@@ -341,6 +342,7 @@ export default function App() {
   }, []);
 
   const feedback = () => { setMessage(""); setError(""); };
+  const registrationEmailValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim());
   const hasDualActiveRoles =
     (roleSummary?.seekerStatus ?? account?.seekerRoleStatus) === "ACTIVE" &&
     (roleSummary?.providerStatus ?? account?.providerRoleStatus) === "ACTIVE";
@@ -1145,6 +1147,10 @@ export default function App() {
   };
 
   const register = async () => {
+    if (!registrationEmailValid) {
+      setError("Enter a valid email address to continue.");
+      return;
+    }
     feedback(); setBusy(true);
     try {
       const result = await apiRequest<{ message: string; resendAfterSeconds?: number }>("/auth/register", {
@@ -1630,7 +1636,7 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView style={s.flex} behavior={screen === "login" ? (Platform.OS === "ios" ? "padding" : "height") : Platform.OS === "ios" ? "padding" : undefined}>
         {platformHeader}
-        <ScrollView style={screen === "welcome" || screen === "login" ? s.flex : undefined} keyboardDismissMode={screen === "login" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "login" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
+        <ScrollView style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
           <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={screen === "welcome" || screen === "request-details" ? { flex: 1, minHeight: 0 } : { flexGrow: 1 }} onLayout={() => setNavigationPreparing(false)}>
           {screen === "profile-check" && <View style={s.form}>
             {error ? (
@@ -1679,24 +1685,59 @@ export default function App() {
             }}
           />}
 
-          {screen === "register" && <View style={s.form}>
-            <Text style={s.kicker}>GET STARTED</Text>
-            <Text style={s.formTitle}>Create your account</Text>
-            <Text style={s.subtitle}>One account gives you access to both operating modes.</Text>
-            <Field label="Email address" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" />
-            <Text style={s.helper}>First, enter only your email address. We will send a six-digit code before asking for any other details.</Text>
-            <Primary label="Send verification code" onPress={register} disabled={busy || !email.trim()} />
-            <View style={s.googleDivider}>
-              <View style={s.googleDividerLine} />
-              <Text style={s.googleDividerText}>OR</Text>
-              <View style={s.googleDividerLine} />
+          {screen === "register" && <View style={s.loginForm}>
+            <View style={s.loginBrand}>
+              <Text style={s.registerStep}>STEP 1 OF 2  ·  EMAIL VERIFICATION</Text>
+              <Text style={s.loginTitle}>Create your account</Text>
+              <Text style={s.loginSubtitle}>Start with your email. We’ll verify it before you set a password.</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Continue with Google" onPress={() => { void continueWithGoogle(); }} disabled={busy} style={[s.googleAuthButton, busy && s.disabled]}>
-              <Image source={require("./assets/branding/google-sign-in.png")} style={s.googleAuthIcon} resizeMode="contain" accessibilityLabel="Google" />
-              <Text style={s.googleAuthText}>Continue with Google</Text>
+            <View style={s.loginField}>
+              <Text style={s.loginFieldLabel}>Email address</Text>
+              <View style={[s.loginInputWrap, registerEmailFocused && s.loginInputWrapFocused]}>
+                <View accessible={false} style={s.loginEmailIcon}><View style={s.loginEmailFoldLeft} /><View style={s.loginEmailFoldRight} /></View>
+                <TextInput
+                  accessibilityLabel="Email address"
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="Enter your email address"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="email-address"
+                  textContentType="emailAddress"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="done"
+                  onFocus={() => setRegisterEmailFocused(true)}
+                  onBlur={() => setRegisterEmailFocused(false)}
+                  onSubmitEditing={() => { if (registrationEmailValid && !busy) void register(); }}
+                  style={s.loginInput}
+                />
+              </View>
+              {email.trim().length > 0 && !registrationEmailValid && <Text style={s.registerFieldHint}>Enter a valid email address.</Text>}
+            </View>
+            <Text style={s.registerHelper}>We’ll send a six-digit code to verify your email. No password or other personal details are needed yet.</Text>
+            <Pressable accessibilityRole="button" onPress={() => { void register(); }} disabled={busy || !registrationEmailValid} style={[s.loginPrimary, (busy || !registrationEmailValid) && s.disabled]}>
+              <Text style={s.loginPrimaryText}>{busy ? "Please wait..." : "Send verification code"}</Text>
+              <Text style={s.loginPrimaryArrow}>→</Text>
             </Pressable>
-            <Secondary label="I already have an account" onPress={() => goTo("login")} />
-            <TextButton label="Back" onPress={() => goTo("welcome")} />
+            <View style={s.loginDivider}>
+              <View style={s.loginDividerLine} />
+              <Text style={s.loginDividerText}>OR</Text>
+              <View style={s.loginDividerLine} />
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Continue with Google" onPress={() => { void continueWithGoogle(); }} disabled={busy} style={[s.loginGoogleButton, busy && s.disabled]}>
+              <Image source={require("./assets/branding/google-sign-in.png")} style={s.googleAuthIcon} resizeMode="contain" accessibilityLabel="Google" />
+              <Text style={s.loginGoogleText}>Continue with Google</Text>
+            </Pressable>
+            <View style={s.loginCreateRow}>
+              <Text style={s.loginMutedText}>Already have an account?</Text>
+              <Pressable accessibilityRole="button" onPress={() => goTo("login")} hitSlop={8}>
+                <Text style={s.loginCreateLink}>Sign in</Text>
+              </Pressable>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => goTo("welcome")} style={s.loginBack}>
+              <Text style={s.loginBackText}>← Back to welcome</Text>
+            </Pressable>
           </View>}
 
           {screen === "login" && <View style={s.loginForm}>
@@ -2367,6 +2408,9 @@ const s = StyleSheet.create({
   profileSkeletonBlock: { width: "100%", height: 76, borderRadius: 14, backgroundColor: "#E8EDF2", marginTop: 8 },
   loginForm: { width: "100%", flexGrow: 1, marginTop: 0, paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24 },
   loginBrand: { alignItems: "flex-start", marginBottom: 34 },
+  registerStep: { color: "#0866C6", fontSize: 10, fontWeight: "800", letterSpacing: 1.15, marginBottom: 13 },
+  registerFieldHint: { color: "#B42318", fontSize: 12, lineHeight: 18, marginTop: 7 },
+  registerHelper: { color: "#64748B", fontSize: 12, lineHeight: 19, marginTop: -8, marginBottom: 22 },
   loginLogo: { width: 58, height: 58, marginBottom: 15 },
   loginTitle: { color: "#172B45", fontSize: 27, lineHeight: 34, fontWeight: "900", letterSpacing: -0.8, textAlign: "left" },
   loginSubtitle: { color: "#64748B", fontSize: 14, lineHeight: 21, marginTop: 7, textAlign: "left" },
