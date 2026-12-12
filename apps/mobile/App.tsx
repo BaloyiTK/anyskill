@@ -220,12 +220,10 @@ class RenderErrorBoundary extends Component<RenderErrorBoundaryProps, RenderErro
 
 export default function App() {
   const [startupChecking, setStartupChecking] = useState(true);
-  const [navigationPreparing, setNavigationPreparing] = useState(true);
   const [navigationRevision, setNavigationRevision] = useState(0);
   const [screen, setScreenState] = useState<Screen>("welcome");
   const setScreen = useCallback((nextScreen: Screen, options?: { preserveCurrent?: boolean }) => {
     setScreenState(nextScreen);
-    if (!options?.preserveCurrent) setNavigationPreparing(true);
     setNavigationRevision((revision) => revision + 1);
   }, []);
   const [activeTab, setActiveTab] = useState<AppTab>("home");
@@ -1637,7 +1635,7 @@ export default function App() {
       <KeyboardAvoidingView style={s.flex} behavior={screen === "login" || screen === "register" ? (Platform.OS === "ios" ? "padding" : "height") : Platform.OS === "ios" ? "padding" : undefined}>
         {platformHeader}
         <ScrollView style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
-          <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={screen === "welcome" || screen === "request-details" ? { flex: 1, minHeight: 0 } : { flexGrow: 1 }} onLayout={() => setNavigationPreparing(false)}>
+          <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={screen === "welcome" || screen === "request-details" ? { flex: 1, minHeight: 0 } : { flexGrow: 1 }}>
           {screen === "profile-check" && <View style={s.form}>
             {error ? (
               <>
@@ -2257,7 +2255,7 @@ export default function App() {
           setMessage("Your offer has been sent and is awaiting the Customer's approval.");
         }}
       />
-      {(startupChecking || navigationPreparing) && <View pointerEvents="auto" style={s.startupOverlay}>
+      {startupChecking && <View pointerEvents="auto" style={s.startupOverlay}>
         <SafeAreaView style={s.startupScreen}>
           <StatusBar barStyle="dark-content" />
           <Image
