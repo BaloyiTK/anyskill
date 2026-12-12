@@ -531,6 +531,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       const reservation = await apiRequest<{ assetId: string; cloudName: string; apiKey: string; timestamp: number; signature: string; publicId: string; assetFolder: string; maxBytes: number }>("/identity-verification/uploads", {
         method: "POST", body: JSON.stringify({ fileName, contentType, sizeBytes: file.size, purpose }),
       }, true);
+      if (file.size > reservation.maxBytes) throw new Error("The selected image exceeds the secure upload limit.");
       if (!reservation.cloudName || !reservation.signature || !reservation.apiKey) throw new Error("Secure upload is not configured. Please contact support.");
       const upload = await file.upload(`https://api.cloudinary.com/v1_1/${reservation.cloudName}/image/upload`, {
         httpMethod: "POST", uploadType: UploadType.MULTIPART, fieldName: "file", mimeType: contentType,
