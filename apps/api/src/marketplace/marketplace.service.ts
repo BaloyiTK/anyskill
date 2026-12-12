@@ -872,6 +872,19 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
   }
 
+  async getIncomingRequestStatus(providerId: string, requestId: string) {
+    const available = await this.prisma.serviceRequest.findFirst({
+      where: {
+        id: requestId,
+        status: "OPEN",
+        matches: { some: { providerId, status: { in: ["NOTIFIED", "RESPONDED"] } } },
+        providerResponses: { none: { providerId } },
+      },
+      select: { id: true },
+    });
+    return { available: Boolean(available) };
+  }
+
   async listMyRequests(seekerId: string) {
     let failedStage = "load seeker requests and related records";
     try {
