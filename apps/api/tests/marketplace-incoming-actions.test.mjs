@@ -2074,3 +2074,31 @@ test("remote matching does not require a live GPS fix", async () => {
   assert.equal("liveLongitude" in query.where, false);
   assert.equal("liveLocationUpdatedAt" in query.where, false);
 });
+
+test("activity history queries return list fields without loading full job details", async () => {
+  let seekerQuery;
+  let providerQuery;
+  const service = new MarketplaceService({
+    serviceRequest: {
+      findMany: async (args) => { seekerQuery = args; return []; },
+    },
+    jobEngagement: {
+      findMany: async (args) => { providerQuery = args; return []; },
+    },
+  }, {});
+
+  assert.deepEqual(await service.listMyRequestActivities("seeker-1"), []);
+  assert.deepEqual(await service.listMyJobActivities("provider-1"), []);
+  assert.deepEqual(seekerQuery.where, { seekerId: "seeker-1" });
+  assert.equal(seekerQuery.select.jobEngagement.select.status, true);
+  assert.equal(seekerQuery.select.providerResponses, undefined);
+  assert.equal(seekerQuery.select.jobEngagement.select.disputes, undefined);
+  assert.deepEqual(providerQuery.where, {
+    providerId: "provider-1",
+    response: { is: { providerId: "provider-1", status: "SELECTED" } },
+  });
+  assert.equal(providerQuery.select.request.select.id, true);
+  assert.equal(providerQuery.select.adjustments, undefined);
+  assert.equal(providerQuery.select.disputes, undefined);
+  assert.equal(providerQuery.select.completionSubmissions, undefined);
+});
