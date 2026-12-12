@@ -45,6 +45,15 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   private lastLicenceEligibilitySweepAt = 0;
   private lastLicenceReminderSweepAt = 0;
   private readonly publicServiceAreaCache = new Map<string, Promise<string | null>>();
+  private requestActivityStatsCache: {
+    expiresAt: number;
+    overallRequestCount: number;
+    requestCountsBySkill: Array<{ skillCategory: string; _count: { _all: number } }>;
+  } | null = null;
+  private requestActivityStatsInFlight: Promise<{
+    overallRequestCount: number;
+    requestCountsBySkill: Array<{ skillCategory: string; _count: { _all: number } }>;
+  }> | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -709,8 +718,31 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     return lookup;
   }
 
+  private async getRequestActivityStats() {
+    const now = Date.now();
+    if (this.requestActivityStatsCache && this.requestActivityStatsCache.expiresAt > now) {
+      return {
+        overallRequestCount: this.requestActivityStatsCache.overallRequestCount,
+        requestCountsBySkill: this.requestActivityStatsCache.requestCountsBySkill,
+      };
+    }
+    if (this.requestActivityStatsInFlight) return this.requestActivityStatsInFlight;
+    const request = Promise.all([
+      this.prisma.serviceRequest.count(),
+      this.prisma.serviceRequest.groupBy({ by: ["skillCategory"], _count: { _all: true } }),
+    ]).then(([overallRequestCount, requestCountsBySkill]) => {
+      const result = { overallRequestCount, requestCountsBySkill };
+      this.requestActivityStatsCache = { ...result, expiresAt: Date.now() + 30_000 };
+      return result;
+    }).finally(() => {
+      if (this.requestActivityStatsInFlight === request) this.requestActivityStatsInFlight = null;
+    });
+    this.requestActivityStatsInFlight = request;
+    return request;
+  }
+
   async listIncomingRequests(providerId: string, cursor?: string) {
-    const [requests, providerProfile, overallRequestCount, requestCountsBySkill] = await Promise.all([
+    const [requests, providerProfile, requestActivityStats] = await Promise.all([
       this.prisma.serviceRequest.findMany({
         where: {
           OR: [
@@ -750,12 +782,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         where: { userId: providerId },
         select: { liveLatitude: true, liveLongitude: true, liveAccuracyM: true, liveLocationUpdatedAt: true },
       }),
-      this.prisma.serviceRequest.count(),
-      this.prisma.serviceRequest.groupBy({
-        by: ["skillCategory"],
-        _count: { _all: true },
-      }),
+      this.getRequestActivityStats(),
     ]);
+    const { overallRequestCount, requestCountsBySkill } = requestActivityStats;
     // Resolve the public suburb/city from the service-site coordinates, never
     // from the Seeker's device location. Cache lookups to avoid geocoding on each poll.
     const publicAreaByRequestId = new Map<string, string | null>();
