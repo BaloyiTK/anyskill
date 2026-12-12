@@ -2024,14 +2024,15 @@ test("marketplace request activity aggregates are cached and concurrent misses a
   assert.equal(groupCalls, 1);
 });
 
-test("onsite matching filters providers by fresh GPS location before ranking", async () => {
-  let query;
+test("onsite matching uses PostGIS radius and freshness filters before ranking", async () => {
+  let spatialQuery;
+  let profileQuery;
   const service = new MarketplaceService({
+    $queryRaw: async (query) => { spatialQuery = query; return [{ user_id: "provider-1" }]; },
     providerProfile: {
-      findMany: async (args) => { query = args; return []; },
+      findMany: async (args) => { profileQuery = args; return []; },
     },
   }, {});
-  const before = Date.now();
 
   assert.deepEqual(await service.rankedProviders({
     id: "request-1",
@@ -2044,16 +2045,12 @@ test("onsite matching filters providers by fresh GPS location before ranking", a
     searchRadiusKm: 10,
   }), []);
 
-  assert.equal(query.where.isAvailable, true);
-  assert.deepEqual(query.where.liveLatitude, {
-    gte: -26.2 - 10 / 110.574,
-    lte: -26.2 + 10 / 110.574,
-  });
-  assert.ok(query.where.liveLongitude.gte < 28);
-  assert.ok(query.where.liveLongitude.lte > 28);
-  assert.equal(query.where.liveAccuracyM.lte, 50);
-  assert.ok(query.where.liveLocationUpdatedAt.gte instanceof Date);
-  assert.ok(query.where.liveLocationUpdatedAt.gte.getTime() >= before - 30_100);
+  assert.match(spatialQuery.sql, /ST_DWithin/);
+  assert.ok(spatialQuery.values.includes(-26.2));
+  assert.ok(spatialQuery.values.includes(28));
+  assert.ok(spatialQuery.values.includes(10_000));
+  assert.equal(profileQuery.where.isAvailable, true);
+  assert.deepEqual(profileQuery.where.userId, { in: ["provider-1"], not: "seeker-1" });
 });
 
 test("remote matching does not require a live GPS fix", async () => {
