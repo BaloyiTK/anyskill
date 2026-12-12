@@ -945,10 +945,10 @@ export default function App() {
       try {
         const profile = await apiRequest<{ isAvailable: boolean }>("/marketplace/provider-profile/availability", {}, true);
         if (!active || !profile?.isAvailable) return;
-        const result = await apiRequest<{ items: Array<{ id: string; alreadyResponded: boolean }> }>("/marketplace/incoming-requests", {}, true);
+        const result = await apiRequest<{ items: Array<{ id: string }> }>("/marketplace/incoming-requests/available", {}, true);
         if (!active || AppState.currentState !== "active") return;
         const next = result.items.find((item) =>
-          !item.alreadyResponded && !dismissedIncomingRequestIds.current.has(item.id),
+          !dismissedIncomingRequestIds.current.has(item.id),
         );
         if (next) void openMatchedRequest(next.id);
       } catch {
