@@ -152,8 +152,11 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const loadVersionRef = useRef(0);
 
   const load = async () => {
+    const version = ++loadVersionRef.current;
+    const isCurrent = () => version === loadVersionRef.current;
     setBusy(true); setError("");
     try {
       const [result, home, verification] = await Promise.all([
@@ -161,6 +164,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         apiRequest<{homeLocationLabel:string|null;homeLatitude:number|null;homeLongitude:number|null}>("/profile/location/home", {}, true).catch(() => null),
         apiRequest<{status:string;latestCase:{status:string}|null;idDocumentUploaded:boolean;idType:"SMART_ID_CARD"|"GREEN_ID_BOOK"|null;idFrontUploaded:boolean;idBackUploaded:boolean;bookPage1Uploaded:boolean;bookPage2Uploaded:boolean;selfieUploaded:boolean;previewAssetIds?:Record<string,string|null>}>("/identity-verification/status", {}, true).catch(() => null),
       ]);
+      if (!isCurrent()) return;
       if (verification) {
         setIdentityStatus(verification.latestCase?.status ?? verification.status);
         if (verification.idType) setIdType(verification.idType);
@@ -169,6 +173,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           try { return [purpose, await authenticatedImageSource(`/identity-verification/media/${assetId}/content`)] as const; }
           catch { return null; }
         }));
+        if (!isCurrent()) return;
         const stablePreviewMap: Record<string, ImageSourcePropType> = {};
         for (const entry of stablePreviewEntries) {
           if (entry) stablePreviewMap[entry[0]] = entry[1];
@@ -226,10 +231,16 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             ? "Skills"
             : "Submit";
       setActive(resumeStep);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not load your saved profile."); }
-    finally { setBusy(false); }
+    } catch (e) {
+      if (isCurrent()) setError(e instanceof Error ? e.message : "Could not load your saved profile.");
+    } finally {
+      if (isCurrent()) setBusy(false);
+    }
   };
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+    return () => { loadVersionRef.current += 1; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
