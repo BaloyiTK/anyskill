@@ -417,6 +417,7 @@ export function ProviderJobScreen(p: Props) {
   const ratedProviderRequestIdsRef = useRef(new Set<string>());
   const ratedSeekerRequestIdsRef = useRef(new Set<string>());
   const [jobActionBusy, setJobActionBusy] = useState(false);
+  const jobActionInProgressRef = useRef(false);
   const [savedPaymentMethods, setSavedPaymentMethods] = useState<SavedPaymentMethod[]>([]);
   const [title, setTitle] = useState("");
   const [reviewingRequest, setReviewingRequest] = useState(false);
@@ -1184,6 +1185,8 @@ export function ProviderJobScreen(p: Props) {
   
   const withdrawProviderOffer = async () => {
     if (!providerOfferReview || providerOfferReview.status !== "OFFERED" || jobActionBusy) return;
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError("");
     try {
       await apiRequest(`/marketplace/requests/${providerOfferReview.requestId}/offers/${providerOfferReview.responseId}/withdraw`, { method: "POST" }, true);
@@ -1195,6 +1198,7 @@ export function ProviderJobScreen(p: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not withdraw this offer.");
     } finally {
+      jobActionInProgressRef.current = false;
       setJobActionBusy(false);
     }
   };
@@ -1275,6 +1279,8 @@ export function ProviderJobScreen(p: Props) {
   };
 
   const declineProviderOffer = async (requestId: string, responseId: string) => {
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       await apiRequest(`/marketplace/requests/${requestId}/offers/${responseId}/decline`, { method: "POST" }, true);
@@ -1286,17 +1292,23 @@ export function ProviderJobScreen(p: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not decline this offer.");
       await loadMyRequests();
-    } finally { setJobActionBusy(false); }
+    } finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const startWork = async (requestId: string) => {
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError("");
     try { await apiRequest(`/marketplace/requests/${requestId}/start-work`, { method: "POST" }, true); await loadMyJobs(); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not start work."); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const changeWorkBreak = async (requestId: string, paused: boolean) => {
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       await apiRequest(`/marketplace/requests/${requestId}/${paused ? "work-break" : "resume-work"}`, { method: "POST" }, true);
@@ -1305,17 +1317,21 @@ export function ProviderJobScreen(p: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update the work timer.");
       await loadMyJobs();
-    } finally { setJobActionBusy(false); }
+    } finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const requestExtraHours = async (requestId: string) => {
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError("");
     try {
       await apiRequest(`/marketplace/requests/${requestId}/additional-hours`, { method: "POST", body: JSON.stringify({ additionalHours: Number(extraHours), reason: extraReason.trim() }) }, true);
       setNotice("Additional-hours request sent. Do not perform the extra work until approved.");
       setExtraReason(""); await loadMyJobs();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not request additional hours."); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const decideEstimate = async (requestId: string, approved: boolean) => {
@@ -1324,6 +1340,8 @@ export function ProviderJobScreen(p: Props) {
       setError("Explain what needs to change (at least 10 characters) before requesting a revised estimate.");
       return;
     }
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       await apiRequest(`/marketplace/requests/${requestId}/estimate-decision`, { method: "POST", body: JSON.stringify({ approved, note: approved ? undefined : note }) }, true);
@@ -1331,17 +1349,21 @@ export function ProviderJobScreen(p: Props) {
       setNotice(approved ? "Estimate approved. The Service Provider may now start work." : "Revision requested. The Service Provider can see your feedback and submit an updated estimate.");
       await loadMyRequests();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your decision."); await loadMyRequests(); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const decideExtraHours = async (requestId: string, adjustmentId: string, approved: boolean) => {
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError("");
     try {
       await apiRequest(`/marketplace/requests/${requestId}/additional-hours/${adjustmentId}/decision`, { method: "POST", body: JSON.stringify({ approved, note: approved ? undefined : "Additional hours not approved." }) }, true);
       setNotice(approved ? "Additional hours approved." : "Additional hours rejected.");
       await loadMyRequests();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not decide additional hours."); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
 
@@ -1472,6 +1494,8 @@ export function ProviderJobScreen(p: Props) {
 
   const openJobDispute = async (requestId: string) => {
     if (disputeReasonDraft.trim().length < 20) { setError("Explain the dispute in at least 20 characters."); return; }
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       await apiRequest("/marketplace/requests/" + requestId + "/disputes", { method: "POST", body: JSON.stringify({ reason: disputeReasonDraft.trim(), evidenceAssetIds: disputeEvidenceAssets.map((asset) => asset.id) }) }, true);
@@ -1479,11 +1503,14 @@ export function ProviderJobScreen(p: Props) {
       setNotice("Dispute opened. The job is paused while AnySkill reviews both parties' responses.");
       await (p.mode === "provider" ? loadMyJobs() : loadMyRequests());
     } catch (e) { setError(e instanceof Error ? e.message : "Could not open the dispute."); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const replyToJobDispute = async (requestId: string, disputeId: string) => {
     if (disputeReplyDraft.trim().length < 10) { setError("Your dispute response must be at least 10 characters."); return; }
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       await apiRequest("/marketplace/requests/" + requestId + "/disputes/" + disputeId + "/messages", { method: "POST", body: JSON.stringify({ body: disputeReplyDraft.trim(), evidenceAssetIds: disputeEvidenceAssets.map((asset) => asset.id) }) }, true);
@@ -1491,10 +1518,13 @@ export function ProviderJobScreen(p: Props) {
       await (p.mode === "provider" ? loadMyJobs() : loadMyRequests());
       setNotice("Your response and evidence have been added to the dispute.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not send your dispute response."); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const submitCompletion = async (requestId: string) => {
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       await apiRequest("/marketplace/requests/" + requestId + "/completion", {
@@ -1503,10 +1533,13 @@ export function ProviderJobScreen(p: Props) {
       setNotice("Completion submitted. The Customer must review and approve it.");
       setCompletionNotes(""); setCompletionEvidenceAssets([]); await loadMyJobs();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit job completion."); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const reviewCompletion = async (requestId: string, submissionId: string, approved: boolean) => {
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       const result = await apiRequest<{
@@ -1532,17 +1565,21 @@ export function ProviderJobScreen(p: Props) {
       await loadMyRequests();
       // Keep the completed journey open so the Customer can rate the Driver too.
     } catch (e) { setError(e instanceof Error ? e.message : "Could not review job completion."); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const removeSavedCard = async (paymentMethodId: string) => {
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       await apiRequest("/marketplace/payment-methods/" + paymentMethodId, { method: "DELETE" }, true);
       await loadSavedPaymentMethods();
       setNotice("Saved card removed from AnySkill and its PayFast token cancellation was requested.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not remove the saved card."); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const refreshPaymentStatus = async () => {
@@ -1587,6 +1624,8 @@ export function ProviderJobScreen(p: Props) {
 
   const submitProviderRating = async (requestId: string) => {
     if (!ratingDraft || ratingDraft.requestId !== requestId) return;
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       const result = await apiRequest<{success:boolean;review:{id:string;skillRating:number;platformRating:number;comment:string|null}}>("/marketplace/requests/" + requestId + "/rating", {
@@ -1621,11 +1660,14 @@ export function ProviderJobScreen(p: Props) {
       }
       // Do not reload here: an overlapping poll may still contain the pre-rating snapshot.
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Service Provider rating."); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const submitSeekerRating = async (requestId: string) => {
     if (!seekerRatingDraft || seekerRatingDraft.requestId !== requestId) return;
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       const result = await apiRequest<{success:boolean;review:{id:string;rating:number;comment:string|null}}>("/marketplace/requests/" + requestId + "/seeker-rating", {
@@ -1643,7 +1685,8 @@ export function ProviderJobScreen(p: Props) {
       // Do not reload here: an overlapping poll may still contain the pre-rating snapshot.
       p.onBack();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your Customer rating."); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const continueToReview = () => {
@@ -1962,6 +2005,8 @@ export function ProviderJobScreen(p: Props) {
 
   const markProviderEnRoute = async (requestId: string): Promise<boolean> => {
     if (jobActionBusy) return false;
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     let locationTrackingStarted = false;
     try {
@@ -1999,12 +2044,15 @@ export function ProviderJobScreen(p: Props) {
       setError(e instanceof Error ? e.message : "Could not confirm that you are coming.");
       return false;
     } finally {
+      jobActionInProgressRef.current = false;
       setJobActionBusy(false);
     }
   };
 
   const markProviderArrived = async (requestId: string) => {
     if (jobActionBusy) return;
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       const result = await apiRequest<{success:boolean;requestId:string;providerArrivedAt:string}>(
@@ -2028,12 +2076,15 @@ export function ProviderJobScreen(p: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not confirm your arrival.");
     } finally {
+      jobActionInProgressRef.current = false;
       setJobActionBusy(false);
     }
   };
 
   const markDrivingDestinationArrived = async (requestId: string) => {
     if (jobActionBusy) return;
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       const result = await apiRequest<{success:boolean;requestId:string;providerDestinationArrivedAt:string}>(
@@ -2048,12 +2099,15 @@ export function ProviderJobScreen(p: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not confirm destination arrival.");
     } finally {
+      jobActionInProgressRef.current = false;
       setJobActionBusy(false);
     }
   };
 
   const startAssessment = async (requestId: string) => {
     if (jobActionBusy) return;
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       const result = await apiRequest<{success:boolean;requestId:string;assessmentStartedAt:string}>(
@@ -2074,12 +2128,15 @@ export function ProviderJobScreen(p: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start the assessment.");
     } finally {
+      jobActionInProgressRef.current = false;
       setJobActionBusy(false);
     }
   };
 
   const confirmProviderArrival = async (requestId: string) => {
     if (jobActionBusy) return;
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       const result = await apiRequest<{success:boolean;requestId:string;seekerArrivalConfirmedAt:string}>(
@@ -2100,6 +2157,7 @@ export function ProviderJobScreen(p: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not confirm Service Provider arrival.");
     } finally {
+      jobActionInProgressRef.current = false;
       setJobActionBusy(false);
     }
   };
@@ -2128,6 +2186,8 @@ export function ProviderJobScreen(p: Props) {
 
   const updateAssessmentStage = async (requestId: string, action: "start" | "complete", assessmentAlreadyCompleted = false) => {
     if (jobActionBusy) return;
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       if (action === "complete") {
@@ -2179,6 +2239,7 @@ export function ProviderJobScreen(p: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update the assessment.");
     } finally {
+      jobActionInProgressRef.current = false;
       setJobActionBusy(false);
     }
   };
@@ -2494,6 +2555,8 @@ export function ProviderJobScreen(p: Props) {
 
   const cancelLiveRequest = async () => {
     if (!matchingRequest || jobActionBusy) return;
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError("");
     try {
       await apiRequest(`/marketplace/requests/${matchingRequest.id}/cancel`, { method: "POST" }, true);
@@ -2501,7 +2564,8 @@ export function ProviderJobScreen(p: Props) {
       await loadMyRequests();
       setNotice("Your service request has been cancelled.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not cancel this request."); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const scheduleLiveRequest = async () => {
@@ -2510,6 +2574,8 @@ export function ProviderJobScreen(p: Props) {
     if (!scheduled || scheduled.getTime() < Date.now() + 15 * 60 * 1000) {
       setError("Choose a date and time at least 15 minutes from now."); return;
     }
+    if (jobActionInProgressRef.current) return;
+    jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError("");
     try {
       const result = await apiRequest<{ preferredStartAt: string; matching?: { notified?: number; wave?: number; exhausted?: boolean } }>(`/marketplace/requests/${matchingRequest.id}/schedule`, {
@@ -2519,7 +2585,8 @@ export function ProviderJobScreen(p: Props) {
       await loadMyRequests();
       setNotice("Your request has been scheduled and Service Provider matching has restarted for the scheduled work time.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not schedule this request."); }
-    finally { setJobActionBusy(false); }
+    finally { jobActionInProgressRef.current = false;
+      setJobActionBusy(false); }
   };
 
   const hasActiveSeekerRequest = myRequests.some((request) =>
