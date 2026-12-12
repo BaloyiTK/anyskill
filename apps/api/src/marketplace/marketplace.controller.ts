@@ -139,8 +139,11 @@ export class MarketplaceController {
 
   @Get("marketplace/my-requests")
   @RequireMarketplaceRole("SEEKER")
-  myRequests(@CurrentUser() user: AuthenticatedUser) {
-    return this.marketplace.listMyRequests(user.id);
+  myRequests(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query("requestId", new ParseUUIDPipe({ optional: true })) requestId?: string,
+  ) {
+    return this.marketplace.listMyRequests(user.id, requestId);
   }
 
   @Get("marketplace/my-requests/activities")
@@ -436,7 +439,12 @@ export class MarketplaceController {
 
   @Get("marketplace/my-jobs")
   @RequireMarketplaceRole("PROVIDER")
-  myJobs(@CurrentUser() user: AuthenticatedUser) { return this.marketplace.listMyJobs(user.id); }
+  myJobs(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query("requestId", new ParseUUIDPipe({ optional: true })) requestId?: string,
+  ) {
+    return this.marketplace.listMyJobs(user.id, requestId);
+  }
 
   @Get("marketplace/my-jobs/activities")
   @RequireMarketplaceRole("PROVIDER")
