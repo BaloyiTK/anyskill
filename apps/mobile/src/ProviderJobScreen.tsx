@@ -266,10 +266,27 @@ export function ProviderJobScreen(p: Props) {
       setPendingDotCount(1);
       return;
     }
-    const interval = setInterval(() => {
-      setPendingDotCount((current) => current >= 3 ? 1 : current + 1);
-    }, 450);
-    return () => clearInterval(interval);
+    let interval: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      setPendingDotCount(1);
+      if (!interval) interval = setInterval(() => {
+        setPendingDotCount((current) => current >= 3 ? 1 : current + 1);
+      }, 450);
+    };
+    const stop = () => {
+      if (interval) clearInterval(interval);
+      interval = null;
+      setPendingDotCount(1);
+    };
+    if (AppState.currentState === "active") start();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") start();
+      else stop();
+    });
+    return () => {
+      stop();
+      subscription.remove();
+    };
   }, [p.mode, providerOfferReview?.requestId, providerOfferReview?.status]);
   const providerOfferRequest = providerOfferReview
     ? requests.find((item) => item.id === providerOfferReview.requestId)
