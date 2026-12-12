@@ -141,7 +141,7 @@ type SeekerRequestUpdate = Omit<SeekerRequest, "jobEngagement" | "providerRespon
     } | null;
   }>;
 };
-type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;skillCategory:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;pickupLocation?:string|null;pickupLatitude?:number|null;pickupLongitude?:number|null;destinationLocation?:string|null;destinationLatitude?:number|null;destinationLongitude?:number|null;tripDistanceKm?:number|null;perKilometreRate?:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];vehicle?:{make:string|null;model:string|null;year:string|null;colour:string|null;registration:string|null;passengerCapacity:string|null}|null;phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;workStartedAt:string|null;workEndedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[]};
+type SeekerJourneyScreen = {requestId:string;responseId:string;title:string;skillCategory:string;isCancelled:boolean;location:string|null;latitude:number|null;longitude:number|null;pickupLocation?:string|null;pickupLatitude?:number|null;pickupLongitude?:number|null;destinationLocation?:string|null;destinationLatitude?:number|null;destinationLongitude?:number|null;tripDistanceKm?:number|null;perKilometreRate?:number|null;deliveryMode:string;assessmentRequired:boolean;providerName:string;providerSkills:string[];vehicle?:{make:string|null;model:string|null;year:string|null;colour:string|null;registration:string|null;passengerCapacity:string|null}|null;phone:string|null;liveLatitude:number|null;liveLongitude:number|null;liveLocationUpdatedAt:string|null;providerEnRouteAt:string|null;providerArrivedAt:string|null;seekerArrivalConfirmedAt:string|null;assessmentStartedAt:string|null;assessmentCompletedAt:string|null;workStartedAt:string|null;workEndedAt:string|null;engagementStatus:string;paymentStatus:string;finalAmountDue:number|null;review:{id:string;skillRating:number;platformRating:number;comment:string|null}|null;seekerReview:{id:string;rating:number;comment:string|null}|null;estimatedTotal:number|null;estimatedHours:number|null;estimateNotes:string|null;hourlyRate:number|null;assessmentFee:number|null;completionSubmissions:CompletionSubmission[];disputes?:JobDispute[]};
 function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null {
   if (!request?.jobEngagement) return null;
   const engagement = request.jobEngagement;
@@ -159,7 +159,7 @@ function buildSeekerJourney(request?: SeekerRequest): SeekerJourneyScreen | null
     providerEnRouteAt: engagement.providerEnRouteAt ?? null, providerArrivedAt: engagement.providerArrivedAt ?? null,
     seekerArrivalConfirmedAt: engagement.seekerArrivalConfirmedAt ?? null,
     assessmentStartedAt: engagement.assessmentStartedAt ?? null, assessmentCompletedAt: engagement.assessmentCompletedAt ?? null, workStartedAt: engagement.workStartedAt ?? null, workEndedAt: engagement.workEndedAt ?? null,
-    completionSubmissions: engagement.completionSubmissions ?? [], engagementStatus: engagement.status ?? "ASSESSMENT_PENDING", paymentStatus: engagement.paymentStatus ?? "UNPAID", finalAmountDue: engagement.finalAmountDue == null ? null : Number(engagement.finalAmountDue), review: engagement.review ?? null, seekerReview: engagement.seekerReview ?? null,
+    completionSubmissions: engagement.completionSubmissions ?? [], disputes: engagement.disputes ?? [], engagementStatus: engagement.status ?? "ASSESSMENT_PENDING", paymentStatus: engagement.paymentStatus ?? "UNPAID", finalAmountDue: engagement.finalAmountDue == null ? null : Number(engagement.finalAmountDue), review: engagement.review ?? null, seekerReview: engagement.seekerReview ?? null,
     estimatedTotal: engagement.estimatedTotal == null ? null : Number(engagement.estimatedTotal),
     tripDistanceKm: engagement.tripDistanceKm == null ? null : Number(engagement.tripDistanceKm),
     perKilometreRate: engagement.perKilometreRate == null ? (selectedOffer?.perKilometreRateAtOffer == null ? null : Number(selectedOffer.perKilometreRateAtOffer)) : Number(engagement.perKilometreRate),
@@ -363,6 +363,8 @@ export function ProviderJobScreen(p: Props) {
   const [completionReviewNote, setCompletionReviewNote] = useState("");
   const [disputeReasonDraft, setDisputeReasonDraft] = useState("");
   const [disputeReplyDraft, setDisputeReplyDraft] = useState("");
+  const [disputeFormOpen, setDisputeFormOpen] = useState(false);
+  const disputeDraftRequestIdRef = useRef<string | null>(null);
   const [disputeEvidenceAssets, setDisputeEvidenceAssets] = useState<Array<{id:string;name:string;uri:string;contentType:string;sizeBytes:number}>>([]);
   const [uploadingDisputeEvidence, setUploadingDisputeEvidence] = useState(false);
   const [ratingDraft, setRatingDraft] = useState<{requestId:string;skillRating:number;platformRating:number;comment:string}|null>(null);
@@ -907,6 +909,7 @@ export function ProviderJobScreen(p: Props) {
                 workStartedAt: engagement.workStartedAt ?? null,
                 workEndedAt: engagement.workEndedAt ?? null,
                 completionSubmissions: engagement.completionSubmissions ?? [],
+                disputes: engagement.disputes ?? [],
                 engagementStatus: engagement.status ?? "ASSESSMENT_PENDING",
                 paymentStatus: engagement.paymentStatus ?? "UNPAID",
                 finalAmountDue: engagement.finalAmountDue == null ? null : Number(engagement.finalAmountDue),
