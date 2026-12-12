@@ -435,10 +435,10 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
           <Text style={styles.welcomeCustomerArrow}>›</Text>
         </Pressable>
       </View>
-      <View style={styles.welcomeSignInRow}>
+      <Pressable accessibilityRole="button" onPress={onSignIn} style={styles.welcomeSignInRow}>
         <Text style={styles.welcomeSignInPrompt}>Already have an account?</Text>
-        <Text onPress={onSignIn} accessibilityRole="link" style={styles.welcomeSignInLink}>Sign in</Text>
-      </View>
+        <Text style={styles.welcomeSignInLink}>Sign in</Text>
+      </Pressable>
     </View>
   </View>;
 }
