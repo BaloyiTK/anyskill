@@ -128,6 +128,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         } else if (active) {
           setSeekerAvatarImageSource(null);
         }
+        if (!active || actionInProgressRef.current) return;
         setRequest(found);
         if (found.imageAssets?.length) {
           const sources = await Promise.all(found.imageAssets.map(async (asset) => {
@@ -142,10 +143,12 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
             }
             return source ? { assetId: asset.id, source } : null;
           }));
-          if (active) setRequestImageSources(sources.filter((item): item is { assetId: string; source: ImageSourcePropType } => item !== null));
+          if (!active || actionInProgressRef.current) return;
+          setRequestImageSources(sources.filter((item): item is { assetId: string; source: ImageSourcePropType } => item !== null));
         } else {
-          if (active) setRequestImageSources((found.imageUrls ?? []).map((uri, index) => ({ assetId: `legacy-${index}`, source: { uri } })));
+          setRequestImageSources((found.imageUrls ?? []).map((uri, index) => ({ assetId: `legacy-${index}`, source: { uri } })));
         }
+        if (!active || actionInProgressRef.current) return;
         setResolvedRequestId(requestId);
         setError("");
       } catch {
