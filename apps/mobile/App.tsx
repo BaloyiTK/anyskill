@@ -47,6 +47,28 @@ if (Platform.OS !== "web") {
 
 const PUSH_INSTALLATION_ID_KEY = "anyskill.push.installation-id";
 
+const PENDING_WELCOME_SKILL_KEY = "anyskill.auth.pending-welcome-skill";
+
+async function persistPendingWelcomeSkill(skill: string | null): Promise<void> {
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined") {
+      if (skill) window.sessionStorage.setItem(PENDING_WELCOME_SKILL_KEY, skill);
+      else window.sessionStorage.removeItem(PENDING_WELCOME_SKILL_KEY);
+    }
+    return;
+  }
+  if (skill) await SecureStore.setItemAsync(PENDING_WELCOME_SKILL_KEY, skill);
+  else await SecureStore.deleteItemAsync(PENDING_WELCOME_SKILL_KEY);
+}
+
+async function readPendingWelcomeSkill(): Promise<string | null> {
+  if (Platform.OS === "web") {
+    return typeof window !== "undefined" ? window.sessionStorage.getItem(PENDING_WELCOME_SKILL_KEY) : null;
+  }
+  return SecureStore.getItemAsync(PENDING_WELCOME_SKILL_KEY);
+}
+
+
 async function getPushInstallationId(): Promise<string> {
   let installationId = await SecureStore.getItemAsync(PUSH_INSTALLATION_ID_KEY);
   if (!installationId) {
@@ -446,6 +468,12 @@ export default function App() {
     isCurrent: () => boolean = () => true,
   ) => {
     if (!isCurrent()) return;
+    let selectedWelcomeSkill = pendingWelcomeSkill;
+    if (!selectedWelcomeSkill) {
+      selectedWelcomeSkill = await readPendingWelcomeSkill().catch(() => null);
+      if (selectedWelcomeSkill && isCurrent()) setPendingWelcomeSkill(selectedWelcomeSkill);
+    }
+    if (!isCurrent()) return;
     setScreen("profile-check");
     setError("");
     let onboardingEligible = false;
@@ -512,11 +540,15 @@ export default function App() {
         if (!isCurrent()) return;
         cacheSeekerRequests(requests);
         const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
-        const hasActiveRequest = requests.some((request) =>
+        const activeRequest = requests.find((request) =>
           request.status === "OPEN"
           || (request.jobEngagement != null && activeStatuses.includes(request.jobEngagement.status ?? "")),
         );
-        if (hasActiveRequest) {
+        if (activeRequest) {
+          // An existing request takes priority over a new Welcome selection.
+          setPendingWelcomeSkill(null);
+          void persistPendingWelcomeSkill(null).catch(() => undefined);
+          setPendingSeekerRequestId(activeRequest.id);
           setMode("seeker");
           setActiveTab("home");
           setScreen("seeker-request");
@@ -532,7 +564,7 @@ export default function App() {
       setScreen("service-check");
       return;
     }
-    if (pendingWelcomeSkill && (rolesSnapshot?.seekerStatus ?? roleSummary?.seekerStatus) === "ACTIVE") {
+    if (selectedWelcomeSkill && (rolesSnapshot?.seekerStatus ?? roleSummary?.seekerStatus) === "ACTIVE") {
       setMode("seeker");
       setActiveTab("home");
       setPendingSeekerRequestId(null);
@@ -1653,6 +1685,27 @@ export default function App() {
       const roles = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles/seeker/activate", { method: "POST" }, true);
       setRoleSummary(roles);
       if (roles.activeMode) setMode(roles.activeMode.toLowerCase() as UserMode);
+      if (pendingWelcomeSkill && roles.seekerStatus === "ACTIVE" && profileComplete && verified) {
+        const customerRoles = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles/active-mode", {
+          method: "PATCH", body: JSON.stringify({ mode: "SEEKER" }),
+        }, true);
+        setRoleSummary(customerRoles);
+        const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
+        cacheSeekerRequests(requests);
+        const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
+        const activeRequest = requests.find((request) => request.status === "OPEN"
+          || (request.jobEngagement != null && activeStatuses.includes(request.jobEngagement.status ?? "")));
+        if (activeRequest) {
+          setPendingWelcomeSkill(null);
+          void persistPendingWelcomeSkill(null).catch(() => undefined);
+          setPendingSeekerRequestId(activeRequest.id);
+        } else {
+          setPendingSeekerRequestId(null);
+        }
+        setMode("seeker");
+        setActiveTab("home");
+        setScreen("seeker-request");
+      }
       setMessage("Customer role activated.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not activate Customer mode.");
@@ -1770,6 +1823,8 @@ export default function App() {
       setPendingIncomingPushId(null);
       setPendingProviderJobId(null);
       setPendingSeekerRequestId(null);
+       setPendingWelcomeSkill(null);
+       void persistPendingWelcomeSkill(null).catch(() => undefined);
       setSelectedActivityRequestId(null);
       setPendingProviderOfferRequestId(null);
       setNotifications([]);
@@ -1928,6 +1983,9 @@ export default function App() {
             onGoogle={() => { void continueWithGoogle(); }}
             onSelectSkill={(skillCategory) => {
               setPendingWelcomeSkill(skillCategory);
+              void persistPendingWelcomeSkill(skillCategory).catch((storageError) => {
+                console.warn("[AnySkill welcome] Could not persist the selected skill.", storageError);
+              });
               setMode("seeker");
               goTo("login");
             }}
@@ -2279,14 +2337,21 @@ export default function App() {
               const switched = await switchMarketplaceMode("seeker", { deferLocalMode: true });
               if (!switched) return;
               try {
-                // A fresh "Request a skill" action must not reopen a request
-                // previously selected from Activities.
-                setPendingSeekerRequestId(null);
-                if (skillCategory) setPendingWelcomeSkill(skillCategory);
-                // Prepare the Customer workspace from one authoritative snapshot
-                // before switching away from Home. Optional form data loads after.
+                // Check the server snapshot before opening a fresh request form.
+                // The one-active-request rule always takes precedence over a new skill.
                 const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
                 cacheSeekerRequests(requests);
+                const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
+                const activeRequest = requests.find((request) => request.status === "OPEN"
+                  || (request.jobEngagement != null && activeStatuses.includes(request.jobEngagement.status ?? "")));
+                if (activeRequest) {
+                  setPendingWelcomeSkill(null);
+                  void persistPendingWelcomeSkill(null).catch(() => undefined);
+                  setPendingSeekerRequestId(activeRequest.id);
+                } else {
+                  setPendingSeekerRequestId(null);
+                  if (skillCategory) setPendingWelcomeSkill(skillCategory);
+                }
                 setMode("seeker");
                 setActiveTab("home");
                 setScreen("seeker-request", { preserveCurrent: true });
@@ -2301,27 +2366,7 @@ export default function App() {
         onSignIn={() => {}}
         onSignUp={() => {}}
         onGoogle={() => {}}
-        onSelectSkill={(skillCategory) => {
-          setPendingWelcomeSkill(skillCategory);
-          if (roleSummary?.seekerStatus !== "ACTIVE") {
-            setActiveTab("account");
-            setScreen("dashboard");
-            setMessage("Activate your Customer role to request services. Your selected skill will be ready when you return.");
-            return;
-          }
-          if (!profileComplete || !verified) { setScreen("onboarding"); return; }
-          void (async () => {
-            const switched = await switchMarketplaceMode("seeker", { deferLocalMode: true });
-            if (!switched) return;
-            try {
-              setPendingSeekerRequestId(null);
-              const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
-              cacheSeekerRequests(requests);
-              setMode("seeker"); setActiveTab("home");
-              setScreen("seeker-request", { preserveCurrent: true });
-            } catch (e) { setError(e instanceof Error ? e.message : "Could not prepare your Customer workspace. Please try again."); }
-          })();
-        }}
+
       />}
 
           {screen === "dashboard" && account && activeTab === "activities" && (
