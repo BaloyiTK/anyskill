@@ -1092,6 +1092,11 @@ test("Provider going online immediately retries recent open requests for an appr
   assert.deepEqual(requestQuery.where.OR, [
     { matchingExhaustedAt: { not: null } },
     { matchingNextAt: { lte: requestQuery.where.OR[1].matchingNextAt.lte } },
+    {
+      matchingNextAt: null,
+      providerResponses: { none: { status: "OFFERED" } },
+      matches: { none: { status: { in: ["NOTIFIED", "RESPONDED"] } } },
+    },
   ]);
   assert.deepEqual(calls.find(([name]) => name === "dispatch")[1], ["request-1", 1]);
 });
