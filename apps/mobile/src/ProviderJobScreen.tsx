@@ -195,6 +195,7 @@ type Props = {
   initialProviderRequests?: ProviderIncomingRequest[] | null;
   initialSeekerRequests?: SeekerRequest[] | null;
   initialSeekerRequestId?: string | null;
+  initialSkillCategory?: string | null;
   onSeekerRequestOpened?: () => void;
   onProviderJobsUpdated?: (jobs: ProviderJob[]) => void;
   onProviderRequestsUpdated?: (requests: ProviderIncomingRequest[]) => void;
@@ -525,6 +526,13 @@ export function ProviderJobScreen(p: Props) {
 
 
   const displaySkillName = skillDisplayNameForSeeker;
+  useEffect(() => {
+    const initialSkill = p.mode === "seeker" ? p.initialSkillCategory?.trim() : "";
+    if (!initialSkill || matchingRequest) return;
+    setCategory(initialSkill);
+    setSkillQuery(displaySkillName(initialSkill));
+    void searchSkills(initialSkill);
+  }, [p.initialSkillCategory, p.mode, matchingRequest?.id]);
   const canonicalSkillQuery = canonicalSkillCategoryForSeekerQuery;
   const searchSkills = useCallback(async (query: string) => {
     try {
