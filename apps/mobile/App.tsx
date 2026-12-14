@@ -1982,8 +1982,13 @@ export default function App() {
             onSignUp={() => goTo("register")}
             onGoogle={() => { void continueWithGoogle(); }}
             onSelectSkill={(skillCategory) => {
-              setPendingWelcomeSkill(skillCategory);
-              void persistPendingWelcomeSkill(skillCategory).catch((storageError) => {
+              // The Welcome card uses a customer-facing label; the marketplace
+              // category and all driving workflows use the canonical "Driving" value.
+              const requestSkillCategory = skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving (e-hailing)"
+                ? "Driving"
+                : skillCategory;
+              setPendingWelcomeSkill(requestSkillCategory);
+              void persistPendingWelcomeSkill(requestSkillCategory).catch((storageError) => {
                 console.warn("[AnySkill welcome] Could not persist the selected skill.", storageError);
               });
               setMode("seeker");
