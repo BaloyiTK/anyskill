@@ -1677,13 +1677,20 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (!request || request.seekerId !== seekerId || request.status !== "OPEN") {
         throw new NotFoundException("This open service request could not be found.");
       }
-      if (request.scheduledAt) throw new ConflictException("This request has already been scheduled.");
-      if (now.getTime() - request.matchingStartedAt.getTime() < NO_MATCH_SCHEDULING_DELAY_MS) {
+      if (request.providerResponses.length > 0) {
+        throw new ConflictException("A Service Provider has already accepted this request. Review the offer before changing its scheduled time.");
+      }
+      const isReschedule = request.scheduledAt !== null;
+      if (!isReschedule && now.getTime() - request.matchingStartedAt.getTime() < NO_MATCH_SCHEDULING_DELAY_MS) {
         throw new ConflictException("Give AnySkill five minutes to find a Service Provider before scheduling.");
       }
-      if (request._count.matches > 0 || request.providerResponses.length > 0) {
+      if (!isReschedule && request._count.matches > 0) {
         throw new ConflictException("A Service Provider has already been matched to this request. Review the current matching status instead.");
       }
+      const activeMatches = isReschedule ? await tx.requestMatch.findMany({
+        where: { requestId, status: "NOTIFIED" },
+        select: { providerId: true },
+      }) : [];
       const changed = await tx.serviceRequest.updateMany({
         where: { id: requestId, seekerId, status: "OPEN", scheduledAt: null, matchingStartedAt: request.matchingStartedAt },
         data: {
@@ -1692,13 +1699,38 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           matchingStartedAt: now,
           matchingWave: 0,
           matchingNextAt: null,
-          matchingExhaustedAt: null,
+          matchingExhaustedAt: now,
         },
       });
       if (changed.count !== 1) throw new ConflictException("The request changed. Refresh before scheduling it.");
+      if (activeMatches.length > 0) {
+        const providerIds = activeMatches.map((match) => match.providerId).filter((id): id is string => Boolean(id));
+        if (providerIds.length > 0) {
+          await tx.requestMatch.updateMany({
+            where: { requestId, providerId: { in: providerIds }, status: "NOTIFIED" },
+            data: { notifiedAt: now, wave: 1 },
+          });
+          const scheduledLabel = preferredStartAt.toLocaleString("en-ZA", {
+            day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+          });
+          await tx.appNotification.createMany({
+            data: providerIds.map((providerId) => ({
+              userId: providerId,
+              title: "Scheduled AnySkill request updated",
+              body: `The scheduled time for this ${requestId} service request has changed to ${scheduledLabel}. Open AnySkill to review it.`,
+              data: { type: "MATCHED_REQUEST", requestId, wave: 1, scheduled: true, preferredStartAt: preferredStartAt.toISOString() },
+            })),
+          });
+        }
+      }
       return now;
     });
     const matching = await this.dispatchNextWave(requestId, 1);
+    if (matching.notified > 0 || matching.scheduled) {
+      void this.dispatchPendingNotifications().catch((error) => {
+        this.logger.warn("Immediate scheduled-request push dispatch could not start.", error);
+      });
+    }
     return { success: true, requestId, preferredStartAt, scheduledAt, matching };
   }
 
@@ -3182,6 +3214,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         where: { status: "SENDING", updatedAt: { lt: staleBefore }, attempts: { gte: 5 } },
         data: { status: "FAILED", lastError: "Email worker stopped after the maximum number of attempts." },
       });
+      await this.expireScheduledInvitations();
       await this.expandExpiredWaves();
       await this.retryExhaustedRequests();
       if (Date.now() - this.lastLicenceReminderSweepAt >= 60 * 60_000) {
@@ -3675,6 +3708,57 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         }
         await this.dispatchNextWave(request.id, request.matchingWave + 1);
       }
+    }
+  }
+
+  private async expireScheduledInvitations() {
+    const now = new Date();
+    const due = await this.prisma.serviceRequest.findMany({
+      where: {
+        status: "OPEN",
+        scheduledAt: { not: null },
+        preferredStartAt: { lte: now },
+        providerResponses: { none: { status: "OFFERED" } },
+        matches: { some: { status: { in: ["NOTIFIED", "RESPONDED"] } } },
+      },
+      select: { id: true, seekerId: true, skillCategory: true, preferredStartAt: true },
+      take: 50,
+      orderBy: { preferredStartAt: "asc" },
+    });
+
+    for (const request of due) {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw(Prisma.sql`SELECT id FROM service_requests WHERE id = ${request.id}::uuid FOR UPDATE`);
+        const current = await tx.serviceRequest.findUnique({
+          where: { id: request.id },
+          select: {
+            id: true, seekerId: true, status: true, scheduledAt: true, preferredStartAt: true,
+            providerResponses: { where: { status: "OFFERED" }, select: { id: true }, take: 1 },
+          },
+        });
+        if (!current || current.status !== "OPEN" || !current.scheduledAt
+          || !current.preferredStartAt || current.preferredStartAt > now
+          || current.providerResponses.length > 0) return;
+
+        const expired = await tx.requestMatch.updateMany({
+          where: { requestId: current.id, status: { in: ["NOTIFIED", "RESPONDED"] } },
+          data: { status: "EXPIRED" },
+        });
+        if (expired.count > 0 && current.seekerId) {
+          await tx.appNotification.create({
+            data: {
+              userId: current.seekerId,
+              title: "Scheduled service time reached",
+              body: `No Service Provider accepted your ${request.skillCategory} request before the scheduled time. You can choose a new time or cancel the request.`,
+              data: { type: "SCHEDULED_REQUEST_NOT_ACCEPTED", requestId: current.id },
+            },
+          });
+        }
+        await tx.serviceRequest.updateMany({
+          where: { id: current.id, status: "OPEN", scheduledAt: current.scheduledAt },
+          data: { matchingNextAt: null, matchingExhaustedAt: null },
+        });
+      });
     }
   }
 
