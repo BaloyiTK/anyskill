@@ -33,7 +33,7 @@ const RESPONSE_WINDOW_MS = Math.max(60, Number(process.env.MATCH_RESPONSE_WINDOW
 // Offer one ranked Provider at a time. A decline or response timeout advances to the next
 // eligible Provider; if the ranked shortlist is exhausted, the matching worker retries later.
 const WAVE_SIZE = 1;
-const LIVE_MATCHING_WINDOW_MS = 30 * 60 * 1000;
+const NO_MATCH_SCHEDULING_DELAY_MS = 5 * 60 * 1000;
 const LIVE_LOCATION_MAX_AGE_MS = 30_000;
 const MAX_LIVE_LOCATION_ACCURACY_M = 50;
 
@@ -466,7 +466,6 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const requests = await this.prisma.serviceRequest.findMany({
       where: {
         status: "OPEN",
-        matchingStartedAt: { gt: new Date(now.getTime() - LIVE_MATCHING_WINDOW_MS) },
         skillCategory: { in: categories, mode: "insensitive" },
         OR: [
           { matchingExhaustedAt: { not: null } },
@@ -783,7 +782,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           id: true, seekerId: true, title: true, skillCategory: true, description: true,
           imageUrls: true, requestImages: { where: { status: "READY" }, select: { id: true, originalName: true, contentType: true, sizeBytes: true } }, location: true, latitude: true, longitude: true,
           pickupLocation: true, pickupLatitude: true, pickupLongitude: true, destinationLocation: true, destinationLatitude: true, destinationLongitude: true, tripDistanceKm: true,
-          deliveryMode: true, preferredStartAt: true, instructions: true,
+          deliveryMode: true, preferredStartAt: true, scheduledAt: true, instructions: true,
           status: true, createdAt: true,
           seeker: {
             select: {
@@ -913,12 +912,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         distanceKm,
         alreadyResponded: providerResponses.length > 0,
         myResponse: providerResponses[0] ?? null,
-        responseDeadlineAt: (() => {
-          const activeMatch = matches.find((match) => match.status === "NOTIFIED");
-          return activeMatch
-            ? new Date(activeMatch.notifiedAt.getTime() + RESPONSE_WINDOW_MS).toISOString()
-            : null;
-        })(),
+        responseDeadlineAt: request.scheduledAt && request.preferredStartAt
+          ? request.preferredStartAt.toISOString()
+          : (() => {
+              const activeMatch = matches.find((match) => match.status === "NOTIFIED");
+              return activeMatch
+                ? new Date(activeMatch.notifiedAt.getTime() + RESPONSE_WINDOW_MS).toISOString()
+                : null;
+            })(),
       };
     });
     return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
@@ -1659,22 +1660,46 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
   async scheduleRequest(seekerId: string, requestId: string, input: ScheduleServiceRequestDto) {
     const preferredStartAt = new Date(input.preferredStartAt);
-    if (!Number.isFinite(preferredStartAt.getTime()) || preferredStartAt.getTime() < Date.now() + 15 * 60 * 1000) {
+    const now = new Date();
+    if (!Number.isFinite(preferredStartAt.getTime()) || preferredStartAt.getTime() < now.getTime() + 15 * 60 * 1000) {
       throw new BadRequestException("Choose a scheduled start time at least 15 minutes from now.");
     }
-    const request = await this.prisma.serviceRequest.findFirst({
-      where: { id: requestId, seekerId, status: "OPEN" },
-      select: { id: true, matchingWave: true, matchingStartedAt: true },
+    const scheduledAt = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM service_requests WHERE id = ${requestId}::uuid FOR UPDATE`);
+      const request = await tx.serviceRequest.findUnique({
+        where: { id: requestId },
+        select: {
+          id: true, seekerId: true, status: true, matchingStartedAt: true, scheduledAt: true,
+          _count: { select: { matches: true } },
+          providerResponses: { where: { status: "OFFERED" }, select: { id: true }, take: 1 },
+        },
+      });
+      if (!request || request.seekerId !== seekerId || request.status !== "OPEN") {
+        throw new NotFoundException("This open service request could not be found.");
+      }
+      if (request.scheduledAt) throw new ConflictException("This request has already been scheduled.");
+      if (now.getTime() - request.matchingStartedAt.getTime() < NO_MATCH_SCHEDULING_DELAY_MS) {
+        throw new ConflictException("Give AnySkill five minutes to find a Service Provider before scheduling.");
+      }
+      if (request._count.matches > 0 || request.providerResponses.length > 0) {
+        throw new ConflictException("A Service Provider has already been matched to this request. Review the current matching status instead.");
+      }
+      const changed = await tx.serviceRequest.updateMany({
+        where: { id: requestId, seekerId, status: "OPEN", scheduledAt: null, matchingStartedAt: request.matchingStartedAt },
+        data: {
+          preferredStartAt,
+          scheduledAt: now,
+          matchingStartedAt: now,
+          matchingWave: 0,
+          matchingNextAt: null,
+          matchingExhaustedAt: null,
+        },
+      });
+      if (changed.count !== 1) throw new ConflictException("The request changed. Refresh before scheduling it.");
+      return now;
     });
-    if (!request) throw new NotFoundException("This open service request could not be found.");
-    if (Date.now() - request.matchingStartedAt.getTime() < LIVE_MATCHING_WINDOW_MS) throw new ConflictException("Live Provider search has not timed out yet. You can schedule this request after 30 minutes.");
-    const restarted = await this.prisma.serviceRequest.updateMany({
-      where: { id: requestId, seekerId, status: "OPEN", matchingStartedAt: request.matchingStartedAt },
-      data: { preferredStartAt, matchingStartedAt: new Date(), matchingWave: 0, matchingNextAt: null, matchingExhaustedAt: null },
-    });
-    if (restarted.count !== 1) throw new ConflictException("The request changed. Refresh before scheduling it.");
-    const matching = await this.dispatchNextWave(requestId, 1, true);
-    return { success: true, requestId, preferredStartAt, matching };
+    const matching = await this.dispatchNextWave(requestId, 1);
+    return { success: true, requestId, preferredStartAt, scheduledAt, matching };
   }
 
   async declineProviderOffer(seekerId: string, requestId: string, responseId: string) {
@@ -2969,7 +2994,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         await tx.$queryRaw(Prisma.sql`SELECT id FROM service_requests WHERE id = ${requestId}::uuid FOR UPDATE`);
         const request = await tx.serviceRequest.findUnique({
           where: { id: requestId },
-          select: { id: true, seekerId: true, skillCategory: true, drivingServiceType: true, status: true },
+          select: { id: true, seekerId: true, skillCategory: true, drivingServiceType: true, status: true, scheduledAt: true, preferredStartAt: true },
         });
         if (!request) throw new NotFoundException("This service request could not be found.");
         if (!request.seekerId) throw new ConflictException("This request is no longer available.");
@@ -2984,7 +3009,18 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         if (match.status !== "NOTIFIED") {
           throw new ConflictException("This incoming request is no longer awaiting your response.");
         }
-        if (Date.now() >= match.notifiedAt.getTime() + RESPONSE_WINDOW_MS) {
+        if (request.scheduledAt) {
+          if (!request.preferredStartAt || Date.now() >= request.preferredStartAt.getTime()) {
+            throw new ConflictException("The scheduled start time has passed. This invitation is no longer available.");
+          }
+          const existingScheduledOffer = await tx.providerResponse.findFirst({
+            where: { requestId, status: "OFFERED" },
+            select: { id: true },
+          });
+          if (existingScheduledOffer) {
+            throw new ConflictException("Another Service Provider has already accepted this scheduled request. The Customer is reviewing that offer.");
+          }
+        } else if (Date.now() >= match.notifiedAt.getTime() + RESPONSE_WINDOW_MS) {
           throw new ConflictException("The response window has expired. AnySkill is finding the next available Provider.");
         }
 
@@ -3406,18 +3442,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     }));
   }
 
-  private async dispatchNextWave(requestId: string, wave: number, force = false) {
+  private async dispatchNextWave(requestId: string, wave: number) {
     const requestSnapshot = await this.prisma.serviceRequest.findUnique({
       where: { id: requestId },
-      select: { id: true, seekerId: true, skillCategory: true, location: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true, searchRadiusKm: true, deliveryMode: true, drivingServiceType: true, status: true, matchingStartedAt: true, matchingWave: true },
+      select: { id: true, seekerId: true, skillCategory: true, location: true, latitude: true, longitude: true, pickupLatitude: true, pickupLongitude: true, searchRadiusKm: true, deliveryMode: true, drivingServiceType: true, status: true, matchingStartedAt: true, matchingWave: true, preferredStartAt: true, scheduledAt: true },
     });
     if (!requestSnapshot || requestSnapshot.status !== "OPEN") return { notified: 0, wave };
     if (requestSnapshot.matchingWave >= wave) {
       return { notified: 0, wave: requestSnapshot.matchingWave, alreadyDispatched: true };
-    }
-    if (!force && Date.now() - requestSnapshot.matchingStartedAt.getTime() >= LIVE_MATCHING_WINDOW_MS) {
-      await this.prisma.serviceRequest.updateMany({ where: { id: requestId, status: "OPEN" }, data: { matchingNextAt: null } });
-      return { notified: 0, wave, timedOut: true };
     }
     const seekerId = requestSnapshot.seekerId;
     if (!seekerId) return { notified: 0, wave };
@@ -3430,16 +3462,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       await tx.$queryRaw(Prisma.sql`SELECT id FROM service_requests WHERE id = ${requestId}::uuid FOR UPDATE`);
       const request = await tx.serviceRequest.findUnique({
         where: { id: requestId },
-        select: { id: true, seekerId: true, skillCategory: true, matchingWave: true, matchingStartedAt: true, status: true },
+        select: { id: true, seekerId: true, skillCategory: true, matchingWave: true, matchingStartedAt: true, status: true, preferredStartAt: true, scheduledAt: true },
       });
       if (!request || request.status !== "OPEN" || !request.seekerId) return { notified: 0, wave };
       // An immediate decline and the polling worker can race to advance the same
       // request. Only the first caller may commit a given wave.
       if (request.matchingWave >= wave) return { notified: 0, wave: request.matchingWave, alreadyDispatched: true };
-      if (!force && Date.now() - request.matchingStartedAt.getTime() >= LIVE_MATCHING_WINDOW_MS) {
-        await tx.serviceRequest.updateMany({ where: { id: requestId, status: "OPEN" }, data: { matchingNextAt: null } });
-        return { notified: 0, wave, timedOut: true };
-      }
 
       // Never dispatch another Provider while the Seeker has an offer awaiting
       // a decision. This is the server-side one-offer-at-a-time invariant.
@@ -3461,6 +3489,71 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       });
       const seen = new Set(alreadyMatched.map((match) => match.providerId).filter((id): id is string => Boolean(id)));
       const compact = (value: string) => normalise(value).replace(/[^\p{L}\p{N}]+/gu, "");
+
+      if (request.scheduledAt) {
+        if (!request.preferredStartAt || request.preferredStartAt.getTime() <= Date.now()) {
+          await tx.serviceRequest.updateMany({ where: { id: requestId, status: "OPEN" }, data: { matchingNextAt: null } });
+          return { notified: 0, wave, scheduled: true, expired: true };
+        }
+        let notified = 0;
+        const scheduledLabel = request.preferredStartAt.toLocaleString("en-ZA", {
+          day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+        });
+        for (const provider of ranked) {
+          if (seen.has(provider.userId)) continue;
+          await tx.$queryRaw(Prisma.sql`SELECT id FROM users WHERE id = ${provider.userId}::uuid FOR UPDATE`);
+          const [approvedSkills, activeMatch, pendingOffer, activeJob] = await Promise.all([
+            tx.providerSkill.findMany({
+              where: { userId: provider.userId, status: "APPROVED", isPaused: false },
+              select: { category: true, details: true },
+            }),
+            tx.requestMatch.findFirst({
+              where: { providerId: provider.userId, status: { in: ["NOTIFIED", "RESPONDED"] }, request: { status: "OPEN" } },
+              select: { id: true },
+            }),
+            tx.providerResponse.findFirst({
+              where: { providerId: provider.userId, status: "OFFERED", request: { status: "OPEN" } },
+              select: { id: true },
+            }),
+            tx.jobEngagement.findFirst({
+              where: {
+                providerId: provider.userId,
+                status: { in: ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"] },
+              },
+              select: { id: true },
+            }),
+          ]);
+          if (!approvedSkills.some((skill) => compact(skill.category) === compact(request.skillCategory)
+            && !hasExpiredRegulatoryEvidence(skill.category, skill.details)
+            && (!isPassengerEHailingSkill(skill.details) || isAnySkillEHailingEnabled()))) continue;
+          if (activeMatch || pendingOffer || activeJob) continue;
+
+          await tx.requestMatch.create({
+            data: { requestId, providerId: provider.userId, score: provider.score, wave, status: "NOTIFIED" },
+          });
+          await tx.appNotification.create({
+            data: {
+              userId: provider.userId,
+              title: "Scheduled AnySkill request",
+              body: `A ${request.skillCategory} request is scheduled for ${scheduledLabel}. Open AnySkill to review the service area and respond.`,
+              data: { type: "MATCHED_REQUEST", requestId, wave, scheduled: true, preferredStartAt: request.preferredStartAt.toISOString() },
+            },
+          });
+          notified += 1;
+        }
+        await tx.serviceRequest.update({
+          where: { id: requestId },
+          data: {
+            matchingWave: wave,
+            matchingNextAt: null,
+            // Retry in five minutes so newly eligible Providers who come online
+            // after the initial broadcast can still receive this open request.
+            matchingExhaustedAt: new Date(),
+          },
+        });
+        return { notified, wave, scheduled: true, exhausted: notified === 0 };
+      }
+
       for (const provider of ranked) {
         if (seen.has(provider.userId)) continue;
         // Serialize all matching decisions for this Provider across different
@@ -3531,7 +3624,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   private async expandExpiredWaves() {
     const now = new Date();
     const due = await this.prisma.serviceRequest.findMany({
-      where: { status: "OPEN", matchingStartedAt: { gt: new Date(now.getTime() - LIVE_MATCHING_WINDOW_MS) }, matchingNextAt: { lte: now }, matchingExhaustedAt: null },
+      where: { status: "OPEN", matchingNextAt: { lte: now }, matchingExhaustedAt: null },
       select: { id: true, matchingWave: true },
       take: 20,
       orderBy: { matchingNextAt: "asc" },
@@ -3593,7 +3686,6 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const exhausted = await this.prisma.serviceRequest.findMany({
       where: {
         status: "OPEN",
-        matchingStartedAt: { gt: new Date(Date.now() - LIVE_MATCHING_WINDOW_MS) },
         matchingNextAt: null,
         matchingExhaustedAt: { lte: retryBefore },
       },
@@ -3681,9 +3773,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           if (deliveryClaim.count === 0) continue;
 
           try {
-            const notificationData = notification.data as { type?: string; requestId?: string } | null;
+            const notificationData = notification.data as { type?: string; requestId?: string; scheduled?: boolean; preferredStartAt?: string } | null;
             const type = notificationData?.type;
             const requestId = notificationData?.requestId;
+            const scheduledStartMs = notificationData?.scheduled === true && typeof notificationData.preferredStartAt === "string"
+              ? Date.parse(notificationData.preferredStartAt) : Number.NaN;
+            const pushTtlSeconds = Number.isFinite(scheduledStartMs)
+              ? Math.max(1, Math.min(28 * 24 * 60 * 60, Math.ceil((scheduledStartMs - Date.now()) / 1000)))
+              : Math.ceil(RESPONSE_WINDOW_MS / 1000);
             const response = await fetch("https://exp.host/--/api/v2/push/send", {
               method: "POST",
               headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -3701,7 +3798,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
                 priority: "high",
                 channelId: type === "MATCHED_REQUEST" ? "incoming_requests" : "default",
                 ...(type === "MATCHED_REQUEST"
-                  ? { categoryId: "incoming_request", ttl: Math.ceil(RESPONSE_WINDOW_MS / 1000) }
+                  ? { categoryId: "incoming_request", ttl: pushTtlSeconds }
                   : {}),
                 ...(type === "MATCHED_REQUEST" && typeof requestId === "string"
                   ? {
