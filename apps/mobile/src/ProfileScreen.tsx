@@ -632,13 +632,13 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
       {mode === "provider" && provider ? <View style={styles.ratingsCard}>
         <Text style={styles.ratingsTitle}>Your AnySkill ratings</Text>
         <View style={styles.overallRating}>
-          <Text style={styles.overallValue}>{(provider.ratings?.overall ?? 5).toFixed(1)} ★</Text>
+          <Text style={styles.overallValue}>{provider.ratings?.overallIsRated ? `${provider.ratings.overall.toFixed(1)} ★` : "—"}</Text>
           <View style={styles.overallCopy}>
             <Text style={styles.ratingLabel}>Overall platform rating</Text>
             <Text style={styles.ratingHint}>
               {provider.ratings?.overallIsRated
                 ? `${provider.ratings.overallReviewCount} customer reviews`
-                : "5.0 starting display · Not yet rated"}
+                : "No customer reviews yet"}
             </Text>
           </View>
         </View>
@@ -646,7 +646,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
           category, rating: null, reviewCount: 0, displayRating: 5, isRated: false,
         }))).map((item) => <View key={item.category} style={styles.ratingSkillRow}>
           <Text style={styles.ratingSkillName}>{item.category}</Text>
-          <Text style={styles.ratingSkillValue}>{item.displayRating.toFixed(1)} ★</Text>
+          <Text style={styles.ratingSkillValue}>{item.isRated ? `${item.displayRating.toFixed(1)} ★` : "Not yet rated"}</Text>
           <Text style={styles.ratingHint}>{item.isRated ? `${item.reviewCount} reviews` : "Not yet rated"}</Text>
         </View>)}
       </View> : null}
@@ -660,7 +660,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
         >
           <View style={styles.rowCopy}>
             <Text style={styles.rowTitle}>Account settings</Text>
-            <Text style={styles.rowSummary}>Email, security, privacy and account controls</Text>
+            <Text style={styles.rowSummary}>Email, security and account controls</Text>
           </View>
           <Text style={styles.chevron}>{expanded === "account" ? "−" : "+"}</Text>
         </Pressable>
@@ -680,7 +680,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
           <View style={styles.accountSettingItem}>
             <Text style={styles.accountSettingTitle}>Marketplace roles</Text>
             <Text style={styles.accountSettingValue}>Customer: {statusLabel(seekerStatus)} · Service Provider: {statusLabel(providerStatus)}</Text>
-            <Text style={styles.accountSettingHint}>Switch between active roles using the toggle below.</Text>
+            <Text style={styles.accountSettingHint}>Swipe below to switch between your active roles.</Text>
           </View>
           <View style={styles.accountSettingDivider} />
           <View style={styles.accountSettingItem}>
