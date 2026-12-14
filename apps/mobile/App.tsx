@@ -2556,7 +2556,13 @@ export default function App() {
               mode={mode}
               providerStatus={roleSummary?.providerStatus ?? account.providerRoleStatus}
               seekerStatus={roleSummary?.seekerStatus ?? account.seekerRoleStatus}
-              onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
+              onModeChange={async (nextMode) => {
+                const switched = await switchMarketplaceMode(nextMode);
+                if (!switched) return;
+                setActiveTab("home");
+                setScreen("dashboard");
+                feedback();
+              }}
               onConnectGoogle={() => { void connectGoogle(); }}
               onSignOut={() => { void logout(); }}
               onBeginDeleteProfile={() => { setDeleteConfirmation(""); setShowDeleteConfirmation(true); setError(""); setMessage(""); }}
