@@ -80,7 +80,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [accountSettingsExpanded, setAccountSettingsExpanded] = useState(false);
   const [editingSkills, setEditingSkills] = useState(false);
   const [skillDrawerVisible, setSkillDrawerVisible] = useState(false);
   const [skillDrawerMode, setSkillDrawerMode] = useState<"view" | "edit" | "add">("view");
@@ -497,7 +496,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
       { id: "areas", title: "Service areas", summary: provider?.serviceAreas?.length ? provider.serviceAreas.join(", ") : location || "Not configured", detail: provider?.serviceAreas?.length ? provider.serviceAreas.join("\n") : "Your service locations will appear here when configured." },
     ] : [
       { id: "payments", title: "Payment methods", summary: paymentMethods.length ? `${paymentMethods.length} saved card${paymentMethods.length === 1 ? "" : "s"}` : "No saved cards", detail: "Manage the card PayFast can use when you approve completed service work." },
-      { id: "addresses", title: "Addresses & locations", summary: location || "No saved address", detail: location || "Your saved addresses and preferred service locations will appear here." },
     ]),
   ];
 
@@ -634,20 +632,20 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
       {!loading && !error && mode === "provider" && !provider && <Text style={styles.helper}>Your Service Provider profile has not been configured yet.</Text>}
       {!!error && <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text><Pressable onPress={() => void refresh()}><Text style={styles.retry}>Try again</Text></Pressable></View>}
 
-      <View style={styles.accountSettingsDropdown}>
+      <View style={styles.rowCard}>
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ expanded: accountSettingsExpanded }}
-          onPress={() => setAccountSettingsExpanded((value) => !value)}
-          style={styles.accountSettingsHeader}
+          accessibilityState={{ expanded: expanded === "account" }}
+          onPress={() => setExpanded(expanded === "account" ? null : "account")}
+          style={styles.rowButton}
         >
-          <View style={styles.accountSettingsHeaderCopy}>
-            <Text style={styles.settingsTitle}>Account settings</Text>
-            <Text style={styles.settingsCopy}>Email, security, privacy and account controls</Text>
+          <View style={styles.rowCopy}>
+            <Text style={styles.rowTitle}>Account settings</Text>
+            <Text style={styles.rowSummary}>Email, security, privacy and account controls</Text>
           </View>
-          <Text style={styles.accountSettingsChevron}>{accountSettingsExpanded ? "⌃" : "⌄"}</Text>
+          <Text style={styles.chevron}>{expanded === "account" ? "−" : "+"}</Text>
         </Pressable>
-        {accountSettingsExpanded ? <View style={styles.accountSettingsContent}>
+        {expanded === "account" ? <View style={styles.detail}>
           <View style={styles.accountSettingItem}>
             <Text style={styles.accountSettingTitle}>Email address</Text>
             <Text style={styles.accountSettingValue}>{email}</Text>
