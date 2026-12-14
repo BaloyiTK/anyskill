@@ -125,7 +125,7 @@ type ServiceChatMessage = { id: string; senderId: string; body: string; createdA
 export type SeekerRequest = {
   id: string; title: string; skillCategory: string; description: string;
   deliveryMode: "ONSITE" | "REMOTE" | "EITHER"; location: string | null; latitude: number | null; longitude: number | null; pickupLocation?: string | null; pickupLatitude?: number | null; pickupLongitude?: number | null; destinationLocation?: string | null; destinationLatitude?: number | null; destinationLongitude?: number | null; tripDistanceKm?: string | number | null;
-  status: string; createdAt: string; matchingStartedAt: string; preferredStartAt: string | null; matchingWave: number; matchingNextAt: string | null; matchingExhaustedAt: string | null; _count?: { matches: number }; jobEngagement: JobEngagement | null;
+  status: string; createdAt: string; matchingStartedAt: string; preferredStartAt: string | null; scheduledAt?: string | null; matchingWave: number; matchingNextAt: string | null; matchingExhaustedAt: string | null; _count?: { matches: number }; jobEngagement: JobEngagement | null;
   providerResponses: Array<{
     id: string; providerId: string; status: string; message: string | null; createdAt: string;
     hourlyRateAtOffer: string | number | null; perKilometreRateAtOffer?: string | number | null; assessmentFeeAtOffer: string | number | null; assessmentRequiredAtOffer?: boolean;
@@ -177,6 +177,7 @@ function buildMatchingRequest(request?: SeekerRequest) {
   if (request.jobEngagement || (selected && !offered)) return null;
   return { id: request.id, title: request.title, skillCategory: request.skillCategory, location: request.location,
     deliveryMode: request.deliveryMode, createdAt: request.matchingStartedAt,
+    preferredStartAt: request.preferredStartAt, scheduledAt: request.scheduledAt ?? null,
     notified: request._count?.matches ?? 0, wave: request.matchingWave ?? 1, exhausted: !!request.matchingExhaustedAt };
 }
 type Props = {
@@ -498,7 +499,7 @@ export function ProviderJobScreen(p: Props) {
   const [busy, setBusy] = useState(false);
   const requestSubmissionInProgressRef = useRef(false);
   const [seekerRequestsLoaded, setSeekerRequestsLoaded] = useState(p.initialSeekerRequests != null);
-  const [matchingRequest, setMatchingRequest] = useState<{id:string;title:string;skillCategory:string;location:string|null;deliveryMode:string;createdAt:string;notified:number;wave:number;exhausted:boolean}|null>(() => {
+  const [matchingRequest, setMatchingRequest] = useState<{id:string;title:string;skillCategory:string;location:string|null;deliveryMode:string;createdAt:string;preferredStartAt?:string|null;scheduledAt?:string|null;notified:number;wave:number;exhausted:boolean}|null>(() => {
     const selected = p.initialSeekerRequestId
       ? p.initialSeekerRequests?.find((request) => request.id === p.initialSeekerRequestId)
       : null;
@@ -510,6 +511,7 @@ export function ProviderJobScreen(p: Props) {
     if (p.initialSeekerRequestId) p.onSeekerRequestOpened?.();
   }, [p.initialSeekerRequestId, p.onSeekerRequestOpened]);
   const [scheduleDateTime, setScheduleDateTime] = useState(() => formatLocalDateTimeInput(new Date(Date.now() + 60 * 60 * 1000)));
+  const [schedulePromptDismissed, setSchedulePromptDismissed] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [verificationPrompt, setVerificationPrompt] = useState(false);
@@ -704,7 +706,8 @@ export function ProviderJobScreen(p: Props) {
       setMatchingRequest(active ? {
         id: active.id, title: active.title, skillCategory: active.skillCategory, location: active.location,
         deliveryMode: active.deliveryMode,
-        createdAt: active.matchingStartedAt, notified: active._count?.matches ?? 0, wave: active.matchingWave ?? 1, exhausted: !!active.matchingExhaustedAt,
+        createdAt: active.matchingStartedAt, preferredStartAt: active.preferredStartAt, scheduledAt: active.scheduledAt ?? null,
+        notified: active._count?.matches ?? 0, wave: active.matchingWave ?? 1, exhausted: !!active.matchingExhaustedAt,
       } : null);
     } catch (e) {
       if (loadVersion === seekerRequestsLoadVersionRef.current) setError(e instanceof Error ? e.message : "Could not load your requests.");
@@ -789,6 +792,8 @@ export function ProviderJobScreen(p: Props) {
       location: nextRequest.location,
       deliveryMode: nextRequest.deliveryMode,
       createdAt: nextRequest.matchingStartedAt,
+      preferredStartAt: nextRequest.preferredStartAt,
+      scheduledAt: nextRequest.scheduledAt ?? null,
       notified: nextRequest._count?.matches ?? 0,
       wave: nextRequest.matchingWave ?? 1,
       exhausted: !!nextRequest.matchingExhaustedAt,
@@ -967,7 +972,8 @@ export function ProviderJobScreen(p: Props) {
           setMatchingRequest(active ? {
             id: active.id, title: active.title, skillCategory: active.skillCategory, location: active.location,
             deliveryMode: active.deliveryMode,
-            createdAt: active.matchingStartedAt, notified: active._count?.matches ?? 0, wave: active.matchingWave ?? 1, exhausted: !!active.matchingExhaustedAt,
+            createdAt: active.matchingStartedAt, preferredStartAt: active.preferredStartAt, scheduledAt: active.scheduledAt ?? null,
+            notified: active._count?.matches ?? 0, wave: active.matchingWave ?? 1, exhausted: !!active.matchingExhaustedAt,
           } : null);
         }
       } catch {
@@ -2976,12 +2982,23 @@ export function ProviderJobScreen(p: Props) {
     jobActionInProgressRef.current = true;
     setJobActionBusy(true); setError("");
     try {
-      const result = await apiRequest<{ preferredStartAt: string; matching?: { notified?: number; wave?: number; exhausted?: boolean } }>(`/marketplace/requests/${matchingRequest.id}/schedule`, {
+      const result = await apiRequest<{ preferredStartAt: string; scheduledAt: string; matching?: { notified?: number; wave?: number; exhausted?: boolean; scheduled?: boolean } }>(`/marketplace/requests/${matchingRequest.id}/schedule`, {
         method: "POST", body: JSON.stringify({ preferredStartAt: scheduled.toISOString() }),
       }, true);
-      setMatchingRequest({ ...matchingRequest, createdAt: new Date().toISOString(), notified: result.matching?.notified ?? 0, wave: result.matching?.wave ?? 1, exhausted: result.matching?.exhausted ?? false });
+      setMatchingRequest({
+        ...matchingRequest,
+        createdAt: new Date().toISOString(),
+        preferredStartAt: result.preferredStartAt,
+        scheduledAt: result.scheduledAt,
+        notified: result.matching?.notified ?? 0,
+        wave: result.matching?.wave ?? 1,
+        exhausted: result.matching?.exhausted ?? false,
+      });
+      setSchedulePromptDismissed(false);
       await loadMyRequests();
-      setNotice("Your request has been scheduled and Service Provider matching has restarted for the scheduled work time.");
+      setNotice(result.matching?.notified
+        ? `Your request is scheduled. All ${result.matching.notified} qualifying Service Providers were notified immediately.`
+        : "Your request is scheduled. No qualifying Service Providers are available right now; AnySkill will notify them as they become available.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not schedule this request."); }
     finally { jobActionInProgressRef.current = false;
       setJobActionBusy(false); }
@@ -3216,16 +3233,20 @@ export function ProviderJobScreen(p: Props) {
       <View style={{ flex: 1, backgroundColor: "#F6F8FA", paddingHorizontal: 10, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}>
         {p.platformHeader}
         <View style={{ flexDirection: "row", justifyContent: "flex-end", alignItems: "center" }}>
-          <Text style={{ color: "#1B5E20", fontSize: 11, fontWeight: "900" }}>REQUEST SUBMITTED</Text>
+          <Text style={{ color: "#1B5E20", fontSize: 11, fontWeight: "900" }}>{matchingRequest?.scheduledAt ? "REQUEST SCHEDULED" : "REQUEST SUBMITTED"}</Text>
         </View>
         {matchingRequest ? (() => {
           const elapsedMs = Math.max(0, clockNow - Date.parse(matchingRequest.createdAt));
-          const timedOut = elapsedMs >= 30 * 60 * 1000;
-          const remainingMs = Math.max(0, 30 * 60 * 1000 - elapsedMs);
-          const offers = myRequests.find((item) => item.id === matchingRequest.id)?.providerResponses.filter((offer) => offer.status === "OFFERED" && !dismissedOfferIds.includes(offer.id)) ?? [];
+          const activeOfferRequest = myRequests.find((item) => item.id === matchingRequest.id);
+          const isScheduled = Boolean(activeOfferRequest?.scheduledAt ?? matchingRequest.scheduledAt);
+          const scheduledStartAt = activeOfferRequest?.preferredStartAt ?? matchingRequest.preferredStartAt;
+          const noProviderMatched = matchingRequest.notified === 0;
+          const timedOut = !isScheduled && noProviderMatched && elapsedMs >= 5 * 60 * 1000;
+          const showSchedulePrompt = timedOut && !schedulePromptDismissed;
+          const remainingMs = Math.max(0, 5 * 60 * 1000 - elapsedMs);
+          const offers = activeOfferRequest?.providerResponses.filter((offer) => offer.status === "OFFERED" && !dismissedOfferIds.includes(offer.id)) ?? [];
           const currentOffer = (activeOfferId ? offers.find((offer) => offer.id === activeOfferId) : null) ?? offers[0] ?? null;
           const activeOffer = currentOffer?.id === activeOfferId ? currentOffer : null;
-          const activeOfferRequest = myRequests.find((item) => item.id === matchingRequest.id);
           const isDrivingOffer = matchingRequest.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving";
           const tripDistanceKm = Number(activeOfferRequest?.tripDistanceKm ?? 0);
           const perKilometreRate = Number(activeOffer?.perKilometreRateAtOffer ?? 0);
@@ -3304,17 +3325,31 @@ export function ProviderJobScreen(p: Props) {
             </View>
           ) : (
           <>            <View style={{ alignItems: "center", marginTop: 35 }}>
-              {timedOut ? <Text style={{ color: "#9A5B00", fontSize: 12, fontWeight: "900" }}>LIVE SEARCH TIME LIMIT REACHED</Text> : <ActivityIndicator size="large" color="#0066CC" />}
-              <Text style={{ color: "#0B2545", fontSize: 26, lineHeight: 32, fontWeight: "900", textAlign: "center", marginTop: 20 }}>{timedOut ? "Let's schedule your request." : "Finding the best Service Provider for you."}</Text>
-              <Text style={{ color: "#66756D", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 10 }}>{timedOut ? "The 30-minute live search has ended. Your request details are saved. Choose when you need the work done and AnySkill will restart Service Provider matching." : "This screen stays open while AnySkill matches your request. You can cancel at any time."}</Text>
-              {!timedOut ? <Text style={{ color: "#0066CC", fontSize: 16, fontWeight: "900", marginTop: 12 }}>Time remaining: {Math.floor(remainingMs / 60000)}:{String(Math.floor((remainingMs % 60000) / 1000)).padStart(2, "0")}</Text> : null}
+              {isScheduled ? <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>SCHEDULED SERVICE</Text>
+                : showSchedulePrompt ? <Text style={{ color: "#9A5B00", fontSize: 12, fontWeight: "900" }}>NO PROVIDER MATCHED</Text>
+                : <ActivityIndicator size="large" color="#0066CC" />}
+              <Text style={{ color: "#0B2545", fontSize: 26, lineHeight: 32, fontWeight: "900", textAlign: "center", marginTop: 20 }}>
+                {isScheduled ? "Your request is scheduled." : showSchedulePrompt ? "No Service Provider has matched yet." : "Finding the best Service Provider for you."}
+              </Text>
+              <Text style={{ color: "#66756D", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 10 }}>
+                {isScheduled
+                  ? scheduledStartAt
+                    ? `Scheduled for ${new Date(scheduledStartAt).toLocaleString("en-ZA", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. ${matchingRequest.notified > 0 ? `All ${matchingRequest.notified} qualifying Service Providers were notified immediately.` : "No qualifying Service Providers are available right now. We will notify them as they become available."}`
+                    : "Your scheduled request has been sent to qualifying Service Providers."
+                  : showSchedulePrompt
+                    ? "Would you like to schedule this service instead? Your request details will be kept, and qualifying Service Providers will be notified as soon as you schedule it."
+                    : "This screen stays open while AnySkill matches your request. You can cancel at any time."}
+              </Text>
+              {!isScheduled && !timedOut && noProviderMatched
+                ? <Text style={{ color: "#0066CC", fontSize: 16, fontWeight: "900", marginTop: 12 }}>Time remaining: {Math.floor(remainingMs / 60000)}:{String(Math.floor((remainingMs % 60000) / 1000)).padStart(2, "0")}</Text>
+                : null}
             </View>
             <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E1E8E3", padding: 16, marginTop: 25 }}>
               <Text style={{ color: "#66756D", fontSize: 11, fontWeight: "800" }}>YOUR REQUEST</Text>
               <Text style={{ color: "#0B2545", fontSize: 17, fontWeight: "900", marginTop: 7 }}>{matchingRequest.title}</Text>
               <Text style={{ color: "#0066CC", fontSize: 13, fontWeight: "800", marginTop: 5 }}>{displaySkillName(matchingRequest.skillCategory)}</Text>
               {matchingRequest.location ? <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }}>📍 {matchingRequest.location}</Text> : null}
-              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 8 }}>Matching attempt {matchingRequest.wave} · AnySkill contacts one Service Provider at a time</Text>
+              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 8 }}>{isScheduled ? "Scheduled request · All qualifying Service Providers are notified immediately" : `Matching attempt ${matchingRequest.wave} · AnySkill contacts one Service Provider at a time`}</Text>
             </View>
             {currentOffer ? <Pressable onPress={() => { setAutoOpenedOfferIds((ids) => ids.includes(currentOffer.id) ? ids : [...ids, currentOffer.id]); setActiveOfferId(currentOffer.id); setShowProviderProfile(false); }} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#C8DCD1", padding: 15, marginTop: 12 }}>
               <Text style={{ color: "#15251E", fontWeight: "900", fontSize: 15 }}>{currentOffer?.provider?.providerProfile?.publicName || "Service Provider"}</Text>
@@ -3322,14 +3357,19 @@ export function ProviderJobScreen(p: Props) {
               <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }} numberOfLines={2}>{currentOffer.message || "This Service Provider is available for your request."}</Text>
               <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900", marginTop: 10 }}>Review current offer →</Text>
             </Pressable> : null}
-            {timedOut ? <>
-              <Text style={{ color: "#0B2545", fontSize: 13, fontWeight: "900", marginTop: 20 }}>When do you need the work?</Text>
+            {showSchedulePrompt ? <>
+              <Text style={{ color: "#0B2545", fontSize: 13, fontWeight: "900", marginTop: 20 }}>When would you like the service?</Text>
               <TextInput value={scheduleDateTime} onChangeText={setScheduleDateTime} placeholder="YYYY-MM-DDTHH:mm (local time)" style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D6E0EA", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, marginTop: 8, color: "#0B2545" }} />
-              <Text style={{ color: "#66756D", fontSize: 11, marginTop: 6 }}>Enter local date and time, for example 2026-11-18T09:00. Your existing request details will be reused.</Text>
+              <Text style={{ color: "#66756D", fontSize: 11, marginTop: 6 }}>Choose a date and time at least 15 minutes from now.</Text>
               <Pressable onPress={() => void scheduleLiveRequest()} disabled={jobActionBusy} style={{ backgroundColor: "#0066CC", borderRadius: 13, padding: 15, alignItems: "center", marginTop: 14, opacity: jobActionBusy ? 0.5 : 1 }}>
-                <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Scheduling..." : "Schedule and find Service Providers"}</Text>
+                <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Scheduling..." : "Yes, schedule this service"}</Text>
               </Pressable>
-            </> : null}
+              <Pressable onPress={() => setSchedulePromptDismissed(true)} disabled={jobActionBusy} style={{ borderWidth: 1, borderColor: "#D6E0EA", borderRadius: 13, padding: 14, alignItems: "center", marginTop: 9 }}>
+                <Text style={{ color: "#40536A", fontWeight: "800" }}>No, keep searching</Text>
+              </Pressable>
+            </> : timedOut ? <Pressable onPress={() => setSchedulePromptDismissed(false)} style={{ alignItems: "center", paddingVertical: 15, marginTop: 12 }}>
+              <Text style={{ color: "#0066CC", fontWeight: "900" }}>Schedule this service instead</Text>
+            </Pressable> : null}
             <Pressable onPress={() => void cancelLiveRequest()} disabled={jobActionBusy} style={{ borderWidth: 1, borderColor: "#D14A4A", borderRadius: 13, padding: 14, alignItems: "center", marginTop: 14, opacity: jobActionBusy ? 0.5 : 1 }}>
               <Text style={{ color: "#B42318", fontWeight: "900" }}>{jobActionBusy ? "Please wait..." : "Cancel service request"}</Text>
             </Pressable>
