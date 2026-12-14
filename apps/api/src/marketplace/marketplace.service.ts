@@ -341,25 +341,6 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   }
 
   async updateProviderProfile(userId: string, input: UpdateProviderProfileDto) {
-    if (input.isAvailable) {
-      const user = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { providerRoleStatus: true, identityVerification: true },
-      });
-      if (!user || user.providerRoleStatus !== "ACTIVE") {
-        throw new ForbiddenException({
-          code: "PROVIDER_APPROVAL_REQUIRED",
-          message: "Provider availability is only available after your Provider application is approved.",
-        });
-      }
-      if (user.identityVerification !== "VERIFIED") {
-        throw new ForbiddenException({
-          code: "IDENTITY_VERIFICATION_REQUIRED",
-          action: "PROVIDER_GO_ONLINE",
-          message: "Complete identity verification before going online.",
-        });
-      }
-    }
     const requestedSkillCategories = [...new Set(input.skillCategories.map(normalise).filter(Boolean))];
     const approvedSkillsForProfile = await this.prisma.providerSkill.findMany({
       where: { userId, status: "APPROVED", isPaused: false },
@@ -407,32 +388,56 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           liveLocationUpdatedAt: onlineAt!,
         }
       : { liveLatitude: null, liveLongitude: null, liveAccuracyM: null, liveLocationUpdatedAt: null };
-    const updated = await this.prisma.providerProfile.upsert({
-      where: { userId },
-      create: {
-        userId,
-        publicName: input.publicName.trim(),
-        hourlyRate: input.hourlyRate ?? null,
-        assessmentFee: 0,
-        skillCategories,
-        serviceAreas,
-        deliveryModes,
-        isAvailable: input.isAvailable,
-        ...(input.maxTravelDistanceKm != null ? { maxTravelDistanceKm: input.maxTravelDistanceKm } : {}),
-        ...liveLocationData,
-      },
-      update: {
-        publicName: input.publicName.trim(),
-        ...(input.hourlyRate != null ? { hourlyRate: input.hourlyRate } : {}),
-        assessmentFee: 0,
-        skillCategories,
-        serviceAreas,
-        deliveryModes,
-        isAvailable: input.isAvailable,
-        ...(input.maxTravelDistanceKm != null ? { maxTravelDistanceKm: input.maxTravelDistanceKm } : {}),
-        ...liveLocationData,
-      },
-      select: { publicName: true, hourlyRate: true, assessmentFee: true, skillCategories: true, serviceAreas: true, deliveryModes: true, isAvailable: true, maxTravelDistanceKm: true, liveLatitude: true, liveLongitude: true, liveAccuracyM: true, liveLocationUpdatedAt: true, updatedAt: true },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      if (input.isAvailable) {
+        // Serialize the online transition with identity/role decisions. The
+        // authoritative status read and availability write share this lock.
+        await tx.$queryRaw(Prisma.sql`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`);
+        const user = await tx.user.findUnique({
+          where: { id: userId },
+          select: { providerRoleStatus: true, identityVerification: true },
+        });
+        if (!user || user.providerRoleStatus !== "ACTIVE") {
+          throw new ForbiddenException({
+            code: "PROVIDER_APPROVAL_REQUIRED",
+            message: "Provider availability is only available after your Provider application is approved.",
+          });
+        }
+        if (user.identityVerification !== "VERIFIED") {
+          throw new ForbiddenException({
+            code: "IDENTITY_VERIFICATION_REQUIRED",
+            action: "PROVIDER_GO_ONLINE",
+            message: "Complete identity verification before going online.",
+          });
+        }
+      }
+      return tx.providerProfile.upsert({
+        where: { userId },
+        create: {
+          userId,
+          publicName: input.publicName.trim(),
+          hourlyRate: input.hourlyRate ?? null,
+          assessmentFee: 0,
+          skillCategories,
+          serviceAreas,
+          deliveryModes,
+          isAvailable: input.isAvailable,
+          ...(input.maxTravelDistanceKm != null ? { maxTravelDistanceKm: input.maxTravelDistanceKm } : {}),
+          ...liveLocationData,
+        },
+        update: {
+          publicName: input.publicName.trim(),
+          ...(input.hourlyRate != null ? { hourlyRate: input.hourlyRate } : {}),
+          assessmentFee: 0,
+          skillCategories,
+          serviceAreas,
+          deliveryModes,
+          isAvailable: input.isAvailable,
+          ...(input.maxTravelDistanceKm != null ? { maxTravelDistanceKm: input.maxTravelDistanceKm } : {}),
+          ...liveLocationData,
+        },
+        select: { publicName: true, hourlyRate: true, assessmentFee: true, skillCategories: true, serviceAreas: true, deliveryModes: true, isAvailable: true, maxTravelDistanceKm: true, liveLatitude: true, liveLongitude: true, liveAccuracyM: true, liveLocationUpdatedAt: true, updatedAt: true },
+      });
     });
     this.liveProviderMap.notifyChanged();
     if (input.isAvailable) {
