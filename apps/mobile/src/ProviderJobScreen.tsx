@@ -526,13 +526,6 @@ export function ProviderJobScreen(p: Props) {
 
 
   const displaySkillName = skillDisplayNameForSeeker;
-  useEffect(() => {
-    const initialSkill = p.mode === "seeker" ? p.initialSkillCategory?.trim() : "";
-    if (!initialSkill || matchingRequest) return;
-    setCategory(initialSkill);
-    setSkillQuery(displaySkillName(initialSkill));
-    void searchSkills(initialSkill);
-  }, [p.initialSkillCategory, p.mode, matchingRequest?.id]);
   const canonicalSkillQuery = canonicalSkillCategoryForSeekerQuery;
   const searchSkills = useCallback(async (query: string) => {
     try {
@@ -541,6 +534,14 @@ export function ProviderJobScreen(p: Props) {
       setSkillSuggestions(result.items);
     } catch { setSkillSuggestions([]); }
   }, []);
+
+  useEffect(() => {
+    const initialSkill = p.mode === "seeker" ? p.initialSkillCategory?.trim() : "";
+    if (!initialSkill || matchingRequest) return;
+    setCategory(initialSkill);
+    setSkillQuery(displaySkillName(initialSkill));
+    void searchSkills(initialSkill);
+  }, [p.initialSkillCategory, p.mode, matchingRequest?.id]);
 
   useEffect(() => {
     if (!isDrivingRequest || pickupCoordinates || pickupSearch.trim().length < 3) { setPickupSuggestions([]); return; }
