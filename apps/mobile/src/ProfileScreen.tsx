@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { File, UploadType } from "expo-file-system";
 import { ContentLoader } from "./ContentLoader";
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ImageSourcePropType } from "react-native";
+import { ActivityIndicator, Alert, Animated, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ImageSourcePropType } from "react-native";
 import { PayFastCheckout } from "./PayFastCheckout";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest, authenticatedImageSource } from "./api";
@@ -117,6 +117,19 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const serviceAreaMutationInProgressRef = useRef(false);
   const skillMutationInProgressRef = useRef(false);
   const paymentResultHandlingRef = useRef(false);
+  const modeSwipeX = useRef(new Animated.Value(0)).current;
+  const [modeSwipeWidth, setModeSwipeWidth] = useState(0);
+  const modeSwipeMax = Math.max(0, modeSwipeWidth - 48);
+  const modeSwipeResponder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => !busy && modeSwipeMax > 0,
+    onMoveShouldSetPanResponder: (_, gesture) => !busy && modeSwipeMax > 0 && Math.abs(gesture.dx) > 5 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+    onPanResponderMove: (_, gesture) => modeSwipeX.setValue(Math.max(0, Math.min(modeSwipeMax, gesture.dx))),
+    onPanResponderRelease: (_, gesture) => {
+      if (gesture.dx >= modeSwipeMax * 0.68) onModeChange(mode === "provider" ? "seeker" : "provider");
+      Animated.spring(modeSwipeX, { toValue: 0, useNativeDriver: true, bounciness: 5 }).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(modeSwipeX, { toValue: 0, useNativeDriver: true }).start(),
+  }), [busy, mode, modeSwipeMax, modeSwipeX, onModeChange]);
 
   const refresh = useCallback(async () => {
     const requestVersion = ++refreshVersionRef.current;
@@ -692,15 +705,21 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
       {((mode === "provider" && seekerStatus === "ACTIVE") || (mode === "seeker" && providerStatus === "ACTIVE")) ? <View style={styles.customerModeToggleRow}>
         <View style={styles.customerModeToggleCopy}>
           <Text style={styles.customerModeToggleTitle}>{mode === "provider" ? "Switch to Customer mode" : "Switch to Service Provider mode"}</Text>
-          <Text style={styles.customerModeToggleHint}>{mode === "provider" ? "Turn on to use AnySkill as a customer." : "Turn on to use AnySkill as a service provider."}</Text>
+          <Text style={styles.customerModeToggleHint}>Swipe to switch modes.</Text>
         </View>
-        <Switch
-          accessibilityLabel={mode === "provider" ? "Switch to Customer mode" : "Switch to Service Provider mode"}
-          value={false}
-          onValueChange={(enabled) => { if (enabled) onModeChange(mode === "provider" ? "seeker" : "provider"); }}
-          trackColor={{ false: "#C8D4D8", true: colors.primary }}
-          thumbColor="#FFFFFF"
-        />
+        <View
+          accessibilityRole="adjustable"
+          accessibilityLabel={mode === "provider" ? "Swipe to switch to Customer mode" : "Swipe to switch to Service Provider mode"}
+          accessibilityHint="Swipe the handle from left to right to change modes."
+          onLayout={(event) => setModeSwipeWidth(event.nativeEvent.layout.width)}
+          style={[styles.modeSwipeTrack, busy && styles.skillDisabled]}
+          {...modeSwipeResponder.panHandlers}
+        >
+          <Text pointerEvents="none" style={styles.modeSwipeTrackText}>SWIPE</Text>
+          <Animated.View style={[styles.modeSwipeThumb, { transform: [{ translateX: modeSwipeX }] }]}>
+            <Text style={styles.modeSwipeArrow}>››</Text>
+          </Animated.View>
+        </View>
       </View> : null}
     </ScrollView>
     <Modal visible={paymentFormVisible} transparent animationType="slide" onRequestClose={() => {
@@ -1102,6 +1121,10 @@ const styles = StyleSheet.create({
   errorText: { color: "#A12D2D", fontSize: 11 },
   retry: { color: colors.primary, fontWeight: "900", fontSize: 11 },
   customerModeToggleRow: { minHeight: 68, marginTop: 12, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 13, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  modeSwipeTrack: { width: 112, height: 42, borderRadius: 22, backgroundColor: "#E5EEF1", justifyContent: "center", padding: 3, overflow: "hidden" },
+  modeSwipeTrackText: { position: "absolute", alignSelf: "center", color: colors.muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
+  modeSwipeThumb: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", elevation: 2 },
+  modeSwipeArrow: { color: "#FFFFFF", fontSize: 20, lineHeight: 22, fontWeight: "900" },
   signOutButton: { minHeight: 48, marginTop: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 },
   signOutButtonText: { color: "#B33B3B", fontSize: 12, fontWeight: "800" },
   customerModeToggleCopy: { flex: 1, gap: 4 },
