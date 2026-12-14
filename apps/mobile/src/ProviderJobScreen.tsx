@@ -510,6 +510,9 @@ export function ProviderJobScreen(p: Props) {
   useEffect(() => {
     if (p.initialSeekerRequestId) p.onSeekerRequestOpened?.();
   }, [p.initialSeekerRequestId, p.onSeekerRequestOpened]);
+  useEffect(() => {
+    setSchedulePromptDismissed(false);
+  }, [matchingRequest?.id]);
   const [scheduleDateTime, setScheduleDateTime] = useState(() => formatLocalDateTimeInput(new Date(Date.now() + 60 * 60 * 1000)));
   const [schedulePromptDismissed, setSchedulePromptDismissed] = useState(false);
   const [notice, setNotice] = useState("");
@@ -3333,9 +3336,11 @@ export function ProviderJobScreen(p: Props) {
               </Text>
               <Text style={{ color: "#66756D", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 10 }}>
                 {isScheduled
-                  ? scheduledStartAt
-                    ? `Scheduled for ${new Date(scheduledStartAt).toLocaleString("en-ZA", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. ${matchingRequest.notified > 0 ? `All ${matchingRequest.notified} qualifying Service Providers were notified immediately.` : "No qualifying Service Providers are available right now. We will notify them as they become available."}`
-                    : "Your scheduled request has been sent to qualifying Service Providers."
+                  ? scheduledStartAt && Date.parse(scheduledStartAt) <= clockNow
+                    ? "The scheduled time has passed and no Service Provider accepted. Choose a new time and we will notify qualifying providers immediately."
+                    : scheduledStartAt
+                      ? `Scheduled for ${new Date(scheduledStartAt).toLocaleString("en-ZA", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. ${matchingRequest.notified > 0 ? `All ${matchingRequest.notified} qualifying Service Providers were notified immediately.` : "No qualifying Service Providers are available right now. We will notify them as they become available."}`
+                      : "Your scheduled request has been sent to qualifying Service Providers."
                   : showSchedulePrompt
                     ? "Would you like to schedule this service instead? Your request details will be kept, and qualifying Service Providers will be notified as soon as you schedule it."
                     : "This screen stays open while AnySkill matches your request. You can cancel at any time."}
@@ -3357,6 +3362,13 @@ export function ProviderJobScreen(p: Props) {
               <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }} numberOfLines={2}>{currentOffer.message || "This Service Provider is available for your request."}</Text>
               <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900", marginTop: 10 }}>Review current offer →</Text>
             </Pressable> : null}
+            {isScheduled && scheduledStartAt && Date.parse(scheduledStartAt) <= clockNow ? <>
+              <Text style={{ color: "#0B2545", fontSize: 13, fontWeight: "900", marginTop: 20 }}>Choose a new service time</Text>
+              <TextInput value={scheduleDateTime} onChangeText={setScheduleDateTime} placeholder="YYYY-MM-DDTHH:mm (local time)" style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D6E0EA", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, marginTop: 8, color: "#0B2545" }} />
+              <Pressable onPress={() => void scheduleLiveRequest()} disabled={jobActionBusy} style={{ backgroundColor: "#0066CC", borderRadius: 13, padding: 15, alignItems: "center", marginTop: 14, opacity: jobActionBusy ? 0.5 : 1 }}>
+                <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Updating..." : "Reschedule service"}</Text>
+              </Pressable>
+            </> : null}
             {showSchedulePrompt ? <>
               <Text style={{ color: "#0B2545", fontSize: 13, fontWeight: "900", marginTop: 20 }}>When would you like the service?</Text>
               <TextInput value={scheduleDateTime} onChangeText={setScheduleDateTime} placeholder="YYYY-MM-DDTHH:mm (local time)" style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D6E0EA", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, marginTop: 8, color: "#0B2545" }} />
