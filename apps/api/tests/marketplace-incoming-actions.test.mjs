@@ -2264,3 +2264,131 @@ test("service chat rejects a pagination cursor from another conversation", async
   );
   assert.equal(messagesQueried, false);
 });
+
+
+test("Customer can schedule a request after five minutes when no Provider has been matched", async () => {
+  const calls = [];
+  const now = new Date();
+  const tx = {
+    $queryRaw: async () => [],
+    serviceRequest: {
+      findUnique: async () => ({
+        id: "request-scheduled", seekerId: "seeker-1", title: "Repair a tap", status: "OPEN",
+        matchingStartedAt: new Date(now.getTime() - 6 * 60 * 1000), scheduledAt: null,
+        _count: { matches: 0 }, providerResponses: [],
+      }),
+      updateMany: async (args) => { calls.push(args); return { count: 1 }; },
+    },
+  };
+  const service = new MarketplaceService({ $transaction: async (callback) => callback(tx) }, {});
+  service.dispatchNextWave = async () => ({ notified: 2, wave: 1, scheduled: true });
+  service.dispatchPendingNotifications = async () => undefined;
+
+  const preferredStartAt = new Date(Date.now() + 60 * 60 * 1000);
+  const result = await service.scheduleRequest("seeker-1", "request-scheduled", {
+    preferredStartAt: preferredStartAt.toISOString(),
+  });
+
+  assert.equal(result.success, true);
+  assert.equal(result.matching.notified, 2);
+  assert.equal(calls[0].data.scheduledAt instanceof Date, true);
+  assert.equal(calls[0].data.preferredStartAt.toISOString(), preferredStartAt.toISOString());
+});
+
+test("Customer cannot schedule before five minutes or after a Provider has already been matched", async () => {
+  const buildService = ({ elapsedMs, matchCount }) => {
+    const tx = {
+      $queryRaw: async () => [],
+      serviceRequest: {
+        findUnique: async () => ({
+          id: "request-scheduled", seekerId: "seeker-1", status: "OPEN",
+          matchingStartedAt: new Date(Date.now() - elapsedMs), scheduledAt: null,
+          _count: { matches: matchCount }, providerResponses: [],
+        }),
+      },
+    };
+    return new MarketplaceService({ $transaction: async (callback) => callback(tx) }, {});
+  };
+  const preferredStartAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  await assert.rejects(
+    buildService({ elapsedMs: 4 * 60 * 1000, matchCount: 0 }).scheduleRequest("seeker-1", "request-scheduled", { preferredStartAt }),
+    (error) => error.getStatus?.() === 409,
+  );
+  await assert.rejects(
+    buildService({ elapsedMs: 6 * 60 * 1000, matchCount: 1 }).scheduleRequest("seeker-1", "request-scheduled", { preferredStartAt }),
+    (error) => error.getStatus?.() === 409,
+  );
+});
+
+test("Scheduled dispatch creates a match and push notification for every qualifying Provider", async () => {
+  const now = new Date();
+  const preferredStartAt = new Date(now.getTime() + 60 * 60 * 1000);
+  const calls = [];
+  const request = {
+    id: "request-broadcast", seekerId: "seeker-1", skillCategory: "Plumber", status: "OPEN",
+    matchingWave: 0, matchingStartedAt: now, scheduledAt: now, preferredStartAt,
+  };
+  const tx = {
+    $queryRaw: async () => [],
+    serviceRequest: {
+      findUnique: async () => request,
+      update: async (args) => { calls.push(["request-update", args]); },
+    },
+    providerResponse: { findFirst: async () => null },
+    requestMatch: {
+      findMany: async () => [],
+      findFirst: async () => null,
+      create: async (args) => { calls.push(["match", args]); },
+    },
+    providerSkill: {
+      findMany: async () => [{ category: "Plumber", details: { yearsOfExperience: 5 } }],
+    },
+    jobEngagement: { findFirst: async () => null },
+    appNotification: { create: async (args) => { calls.push(["notification", args]); } },
+  };
+  const prisma = {
+    serviceRequest: { findUnique: async () => ({
+      ...request, location: null, latitude: -26.2, longitude: 28, pickupLatitude: null,
+      pickupLongitude: null, searchRadiusKm: 10, deliveryMode: "REMOTE", drivingServiceType: null,
+    }) },
+    $transaction: async (callback) => callback(tx),
+  };
+  const service = new MarketplaceService(prisma, {});
+  service.rankedProviders = async () => [
+    { userId: "provider-a", score: 10000 },
+    { userId: "provider-b", score: 9999 },
+  ];
+
+  const result = await service.dispatchNextWave("request-broadcast", 1);
+
+  assert.equal(result.notified, 2);
+  assert.equal(calls.filter(([name]) => name === "match").length, 2);
+  const notifications = calls.filter(([name]) => name === "notification");
+  assert.equal(notifications.length, 2);
+  assert.ok(notifications.every(([, item]) => item.data.data.scheduled === true));
+  assert.ok(notifications.every(([, item]) => item.data.data.preferredStartAt === preferredStartAt.toISOString()));
+});
+
+test("Only the first Provider can accept a scheduled request while the Customer reviews the offer", async () => {
+  const tx = {
+    $queryRaw: async () => [],
+    serviceRequest: {
+      findUnique: async () => ({
+        id: "request-broadcast", seekerId: "seeker-1", skillCategory: "Plumber", status: "OPEN",
+        scheduledAt: new Date(), preferredStartAt: new Date(Date.now() + 60 * 60 * 1000),
+      }),
+    },
+    requestMatch: {
+      findUnique: async () => ({ id: "match-provider-b", status: "NOTIFIED", notifiedAt: new Date() }),
+    },
+    providerResponse: {
+      findFirst: async () => ({ id: "offer-provider-a" }),
+      create: async () => { throw new Error("A second offer must not be created."); },
+    },
+  };
+
+  await assert.rejects(
+    serviceWith(tx).respondToRequest("provider-b", "request-broadcast"),
+    (error) => error.getStatus?.() === 409 && /already accepted/.test(error.message),
+  );
+});
