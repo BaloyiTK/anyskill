@@ -774,7 +774,7 @@ const styles = StyleSheet.create({
   welcomeClearSearch: { color: "#607080", fontSize: 22, paddingHorizontal: 3 },
   welcomeMoreHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 },
   welcomeMoreTitle: { color: "#0B2545", fontSize: 13, fontWeight: "900" },
-  welcomeSkillsGrid: { justifyContent: "space-between", marginBottom: 6 },
+  welcomeSkillsGrid: { justifyContent: "space-between", marginHorizontal: "1%", marginBottom: 6 },
   skillCard: { width: "31.8%", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8F0", borderRadius: 0, padding: 5, overflow: "hidden" },
   skillScene: { height: 36, borderRadius: 0, position: "relative", overflow: "hidden", alignItems: "center", justifyContent: "center" },
   skillSceneShine: { position: "absolute", top: -28, right: -15, width: 92, height: 92, borderRadius: 0, backgroundColor: "rgba(255,255,255,0.48)" },
