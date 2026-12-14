@@ -137,6 +137,39 @@ type MarketplaceRoleSummary = {
   } | null;
 };
 
+type NotificationFilter = "all" | "unread";
+type NotificationCategory = "service" | "identity" | "account";
+
+function getNotificationCategory(notification: AppNotification): NotificationCategory {
+  const text = `${notification.title} ${notification.body}`.toLowerCase();
+  if (/identity|verification|selfie|document review/.test(text)) return "identity";
+  if (/request|service|provider|job|offer|booking|activity|matched/.test(text)) return "service";
+  return "account";
+}
+
+function getNotificationDateGroup(value: string): "Today" | "Yesterday" | "Earlier" {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Earlier";
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const days = Math.round((today - target) / 86400000);
+  return days <= 0 ? "Today" : days === 1 ? "Yesterday" : "Earlier";
+}
+
+function getNotificationTimeLabel(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const elapsed = Math.max(0, Date.now() - date.getTime());
+  const minutes = Math.floor(elapsed / 60000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hr`;
+  if (hours < 48) return "Yesterday";
+  return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
 const GOOGLE_DISCOVERY = {
   authorizationEndpoint: "https://accounts.google.com/o/oauth2/v2/auth",
   tokenEndpoint: "https://oauth2.googleapis.com/token",
@@ -330,7 +363,25 @@ export default function App() {
   const [avatarImageSource, setAvatarImageSource] = useState<ImageSourcePropType | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationFilter, setNotificationFilter] = useState<NotificationFilter>("all");
   const unreadNotificationCount = notifications.filter((notification) => !notification.readAt).length;
+  const visibleNotifications = useMemo(() => {
+    const filtered = notificationFilter === "unread" ? notifications.filter((item) => !item.readAt) : notifications;
+    return [...filtered].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [notifications, notificationFilter]);
+  const notificationGroups = useMemo(() => {
+    const groups: { title: "Today" | "Yesterday" | "Earlier"; items: AppNotification[] }[] = [];
+    for (const item of visibleNotifications) {
+      const title = getNotificationDateGroup(item.createdAt);
+      let group = groups.find((entry) => entry.title === title);
+      if (!group) {
+        group = { title, items: [] };
+        groups.push(group);
+      }
+      group.items.push(item);
+    }
+    return groups;
+  }, [visibleNotifications]);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [profileComplete, setProfileComplete] = useState(false);
@@ -2376,43 +2427,125 @@ export default function App() {
             }}
           />}
 
-          {screen === "dashboard" && account && activeTab === "notifications" && <View style={s.form}>
-            <Text style={s.kicker}>UPDATES</Text>
-            <Text style={s.formTitle}>Notifications</Text>
-            <Text style={s.subtitle}>Job updates, verification decisions and important account messages.</Text>
-            {notificationsLoading && <ContentLoader variant="compact" rows={3} />}
+          {screen === "dashboard" && account && activeTab === "notifications" && <View style={s.notificationScreen}>
+            <View style={s.notificationPageHeader}>
+              <Text style={s.kicker}>YOUR ACTIVITY</Text>
+              <View style={s.notificationPageTitleRow}>
+                <Text style={s.notificationPageTitle}>Notifications</Text>
+                {unreadNotificationCount > 0 && (
+                  <View style={s.notificationUnreadCount}>
+                    <Text style={s.notificationUnreadCountText}>{unreadNotificationCount} unread</Text>
+                  </View>
+                )}
+              </View>
+              <Text style={s.notificationPageSubtitle}>Important updates about your services and account.</Text>
+              <View style={s.notificationControls}>
+                <View style={s.notificationFilters}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: notificationFilter === "all" }}
+                    onPress={() => setNotificationFilter("all")}
+                    style={[s.notificationFilter, notificationFilter === "all" && s.notificationFilterActive]}
+                  >
+                    <Text style={[s.notificationFilterText, notificationFilter === "all" && s.notificationFilterTextActive]}>All</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: notificationFilter === "unread" }}
+                    onPress={() => setNotificationFilter("unread")}
+                    style={[s.notificationFilter, notificationFilter === "unread" && s.notificationFilterActive]}
+                  >
+                    <Text style={[s.notificationFilterText, notificationFilter === "unread" && s.notificationFilterTextActive]}>
+                      Unread{unreadNotificationCount > 0 ? ` · ${unreadNotificationCount}` : ""}
+                    </Text>
+                  </Pressable>
+                </View>
+                {unreadNotificationCount > 0 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Mark all notifications as read"
+                    onPress={() => {
+                      const unreadItems = notifications.filter((item) => !item.readAt);
+                      const readAt = new Date().toISOString();
+                      setNotifications((current) => current.map((item) => item.readAt ? item : { ...item, readAt }));
+                      void Promise.all(unreadItems.map((item) => markNotificationRead(item.id))).catch((e) => {
+                        setError(e instanceof Error ? e.message : "Could not update notifications.");
+                        void loadNotifications();
+                      });
+                    }}
+                    hitSlop={8}
+                  >
+                    <Text style={s.notificationMarkAll}>Mark all read</Text>
+                  </Pressable>
+                )}
+              </View>
+            </View>
+
+            {notificationsLoading && <View style={s.notificationLoading}><ContentLoader variant="compact" rows={3} /></View>}
+
             {!notificationsLoading && notifications.length === 0 && (
-              <View style={s.emptyState}>
-                <Text style={s.emptyStateIcon}>♧</Text>
-                <Text style={s.emptyStateTitle}>You're all caught up</Text>
-                <Text style={s.emptyStateText}>New updates will appear here.</Text>
+              <View style={s.notificationEmptyState}>
+                <View style={s.notificationEmptyIcon}><Text style={s.notificationEmptyGlyph}>♧</Text></View>
+                <Text style={s.notificationEmptyTitle}>You're all caught up</Text>
+                <Text style={s.notificationEmptyText}>New updates will appear here.</Text>
               </View>
             )}
-            {notifications.map((item) => (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                onPress={() => {
-                  if (item.readAt) return;
-                  // Update local state immediately so the navigation badge changes
-                  // as soon as the user opens the notification.
-                  setNotifications((current) => current.map((entry) => entry.id === item.id
-                    ? { ...entry, readAt: new Date().toISOString() }
-                    : entry));
-                  void markNotificationRead(item.id).catch((e) => {
-                    setError(e instanceof Error ? e.message : "Could not update notification.");
-                    void loadNotifications();
-                  });
-                }}
-                style={[s.notificationCard, !item.readAt && s.notificationUnread]}
-              >
-                <View style={s.notificationHeader}>
-                  <Text style={s.notificationTitle}>{item.title}</Text>
-                  {!item.readAt && <View style={s.unreadDot} />}
+
+            {!notificationsLoading && notifications.length > 0 && visibleNotifications.length === 0 && (
+              <View style={s.notificationEmptyState}>
+                <View style={s.notificationEmptyIcon}><Text style={s.notificationEmptyGlyph}>✓</Text></View>
+                <Text style={s.notificationEmptyTitle}>Nothing unread</Text>
+                <Text style={s.notificationEmptyText}>You've read all your notifications.</Text>
+              </View>
+            )}
+
+            {!notificationsLoading && notificationGroups.map((group) => (
+              <View key={group.title} style={s.notificationGroup}>
+                <View style={s.notificationGroupHeading}>
+                  <Text style={s.notificationGroupLabel}>{group.title}</Text>
+                  <View style={s.notificationGroupRule} />
                 </View>
-                <Text style={s.notificationBody}>{item.body}</Text>
-                <Text style={s.notificationDate}>{new Date(item.createdAt).toLocaleString()}</Text>
-              </Pressable>
+                {group.items.map((item) => {
+                  const category = getNotificationCategory(item);
+                  const icon = category === "identity" ? "✓" : category === "service" ? "↗" : "♧";
+                  return (
+                    <Pressable
+                      key={item.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${item.title}. ${item.body}`}
+                      onPress={() => {
+                        if (item.readAt) return;
+                        setNotifications((current) => current.map((entry) => entry.id === item.id
+                          ? { ...entry, readAt: new Date().toISOString() }
+                          : entry));
+                        void markNotificationRead(item.id).catch((e) => {
+                          setError(e instanceof Error ? e.message : "Could not update notification.");
+                          void loadNotifications();
+                        });
+                      }}
+                      style={[s.notificationItem, !item.readAt && s.notificationItemUnread]}
+                    >
+                      <View style={[
+                        s.notificationItemIcon,
+                        category === "identity" ? s.notificationIconIdentity : category === "service" ? s.notificationIconService : s.notificationIconAccount,
+                      ]}>
+                        <Text style={[
+                          s.notificationItemGlyph,
+                          category === "identity" ? s.notificationGlyphIdentity : category === "service" ? s.notificationGlyphService : s.notificationGlyphAccount,
+                        ]}>{icon}</Text>
+                      </View>
+                      <View style={s.notificationItemContent}>
+                        <View style={s.notificationItemHeading}>
+                          <Text style={s.notificationItemTitle}>{item.title}</Text>
+                          <Text style={s.notificationItemTime}>{getNotificationTimeLabel(item.createdAt)}</Text>
+                        </View>
+                        <Text style={s.notificationItemBody}>{item.body}</Text>
+                      </View>
+                      <View style={[s.notificationItemDot, item.readAt && s.notificationItemDotHidden]} />
+                    </Pressable>
+                  );
+                })}
+              </View>
             ))}
           </View>}
 
@@ -2778,6 +2911,47 @@ const s = StyleSheet.create({
   successTitle: { color: C.primary, fontSize: 13, fontWeight: "800", marginBottom: 5 }, successText: { color: C.ink, fontSize: 12, lineHeight: 18 },
   errorNotice: { backgroundColor: "#FCE9E9", borderRadius: 12, padding: 13, marginTop: 14 }, errorText: { color: C.danger, fontSize: 12, lineHeight: 18 },
   statusCard: { backgroundColor: C.surface, borderColor: C.border, borderWidth: 1, borderRadius: 16, padding: 17, marginBottom: 10 },
+  notificationScreen: { marginTop: 0, marginHorizontal: -20, paddingBottom: 18 },
+  notificationPageHeader: { backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.border, paddingHorizontal: 20, paddingTop: 17, paddingBottom: 17 },
+  notificationPageTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  notificationPageTitle: { color: C.ink, fontSize: 27, lineHeight: 32, fontWeight: "900", letterSpacing: -0.7 },
+  notificationUnreadCount: { backgroundColor: "#EDF8F1", borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6 },
+  notificationUnreadCountText: { color: C.primary, fontSize: 11, fontWeight: "800" },
+  notificationPageSubtitle: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 7 },
+  notificationControls: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 17 },
+  notificationFilters: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#F1F5F2", borderRadius: 12, padding: 4 },
+  notificationFilter: { borderRadius: 9, paddingHorizontal: 14, paddingVertical: 8 },
+  notificationFilterActive: { backgroundColor: C.surface, shadowColor: "#17231E", shadowOpacity: 0.07, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  notificationFilterText: { color: C.muted, fontSize: 11, fontWeight: "700" },
+  notificationFilterTextActive: { color: C.ink, fontWeight: "800" },
+  notificationMarkAll: { color: C.primary, fontSize: 11, fontWeight: "800" },
+  notificationLoading: { paddingHorizontal: 16, paddingTop: 14 },
+  notificationGroup: { paddingHorizontal: 16, paddingTop: 17 },
+  notificationGroupHeading: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 3, marginBottom: 10 },
+  notificationGroupLabel: { color: C.muted, fontSize: 10, fontWeight: "900", letterSpacing: 1.1, textTransform: "uppercase" },
+  notificationGroupRule: { flex: 1, height: 1, backgroundColor: C.border },
+  notificationItem: { flexDirection: "row", alignItems: "flex-start", gap: 11, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 15, padding: 12, marginBottom: 9, shadowColor: "#193426", shadowOpacity: 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  notificationItemUnread: { backgroundColor: "#FBFEFC", borderColor: "#CFE8D8" },
+  notificationItemIcon: { width: 39, height: 39, borderRadius: 12, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  notificationIconService: { backgroundColor: "#EDF8F1" },
+  notificationIconIdentity: { backgroundColor: "#EAF2FF" },
+  notificationIconAccount: { backgroundColor: "#FFF5E5" },
+  notificationItemGlyph: { fontSize: 18, fontWeight: "800" },
+  notificationGlyphService: { color: "#16834B" },
+  notificationGlyphIdentity: { color: "#3974C6" },
+  notificationGlyphAccount: { color: "#A86A16" },
+  notificationItemContent: { flex: 1, minWidth: 0 },
+  notificationItemHeading: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 7 },
+  notificationItemTitle: { color: C.ink, fontSize: 12, lineHeight: 17, fontWeight: "900", flex: 1 },
+  notificationItemTime: { color: "#89958E", fontSize: 9, marginTop: 2 },
+  notificationItemBody: { color: C.muted, fontSize: 11, lineHeight: 16, marginTop: 5 },
+  notificationItemDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#1B9A58", marginTop: 5, flexShrink: 0 },
+  notificationItemDotHidden: { opacity: 0 },
+  notificationEmptyState: { alignItems: "center", justifyContent: "center", backgroundColor: "#F8FAF8", borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 34, marginHorizontal: 16, marginTop: 18 },
+  notificationEmptyIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: "#EDF8F1", alignItems: "center", justifyContent: "center", marginBottom: 12 },
+  notificationEmptyGlyph: { color: C.primary, fontSize: 25, fontWeight: "800" },
+  notificationEmptyTitle: { color: C.ink, fontSize: 15, fontWeight: "900", marginBottom: 7 },
+  notificationEmptyText: { color: C.muted, fontSize: 12, lineHeight: 19, textAlign: "center" },
   notificationCard: { backgroundColor: C.surface, borderColor: C.border, borderWidth: 1, borderRadius: 16, padding: 16, marginBottom: 10 },
   deleteAccountSection: { marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: "#F0DADA" },
   deleteAccountTitle: { color: C.danger, fontSize: 15, fontWeight: "900", marginBottom: 7 },
