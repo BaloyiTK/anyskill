@@ -291,6 +291,7 @@ model ServiceRequest {
   searchRadiusKm      Int                   @default(10) @map("search_radius_km")
   deliveryMode       ServiceDeliveryMode   @map("delivery_mode")
   preferredStartAt   DateTime?             @map("preferred_start_at")
+  scheduledAt        DateTime?             @map("scheduled_at")
   instructions       String?               @db.VarChar(2000)
   status             ServiceRequestStatus  @default(OPEN)
   matchingStartedAt  DateTime              @default(now()) @map("matching_started_at")
