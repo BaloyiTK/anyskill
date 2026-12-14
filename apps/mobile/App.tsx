@@ -2596,7 +2596,7 @@ export default function App() {
         }}
       />
       {connectionIssue && !startupChecking && !activeIncomingRequestId && (
-        <View pointerEvents="auto" style={[StyleSheet.absoluteFillObject, { zIndex: 2000, elevation: 2000 }]}>
+        <View pointerEvents="auto" style={[StyleSheet.absoluteFill, { zIndex: 2000, elevation: 2000 }]}>
           <ErrorScreen
             variant={connectionIssue.kind === "offline" ? "offline" : "connection"}
             onRetry={retryApiConnection}
