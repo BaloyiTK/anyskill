@@ -2259,6 +2259,10 @@ export default function App() {
         initialSeekerRequests={initialSeekerRequests}
         initialSeekerRequestId={pendingSeekerRequestId}
         initialSkillCategory={pendingWelcomeSkill}
+        onInitialSkillCategoryApplied={() => {
+          setPendingWelcomeSkill(null);
+          void persistPendingWelcomeSkill(null).catch(() => undefined);
+        }}
         onSeekerRequestOpened={() => setPendingSeekerRequestId(null)}
         onSeekerRequestsUpdated={cacheSeekerRequests}
         onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
