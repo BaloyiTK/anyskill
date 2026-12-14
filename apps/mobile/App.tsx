@@ -335,7 +335,6 @@ export default function App() {
   }, []);
   const [activeTab, setActiveTab] = useState<AppTab>("home");
   const [activitiesRefreshKey, setActivitiesRefreshKey] = useState(0);
-  const [showAccountSettings, setShowAccountSettings] = useState(false);
   const [mode, setMode] = useState<UserMode>("seeker");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -1931,7 +1930,7 @@ export default function App() {
           accessibilityLabel="Open account"
           onPress={() => {
             setActiveTab("account");
-            setShowAccountSettings(false);
+            
             setScreen("dashboard", { preserveCurrent: true });
             feedback();
           }}
@@ -2330,7 +2329,7 @@ export default function App() {
 
       {screen === "dashboard" && account && activeTab === "home" && mode === "provider" && (
         verified && roleSummary?.providerStatus === "ACTIVE"
-          ? <ProviderHomeScreen verified={verified} onManageProfile={() => { setActiveTab("account"); setShowAccountSettings(false); setScreen("dashboard"); feedback(); }} />
+          ? <ProviderHomeScreen verified={verified} onManageProfile={() => { setActiveTab("account");  setScreen("dashboard"); feedback(); }} />
           : <View style={s.form}>
               <Text style={s.kicker}>SERVICE PROVIDER ACCESS</Text>
               <Text style={s.formTitle}>Your Service Provider workspace is not available yet</Text>
@@ -2550,84 +2549,7 @@ export default function App() {
             ))}
           </View>}
 
-          {screen === "dashboard" && account && activeTab === "account" && (showAccountSettings ? <View style={s.form}>
-            <Secondary label="Back to profile" onPress={() => setShowAccountSettings(false)} />
-            <Text style={s.kicker}>ACCOUNT SETTINGS</Text>
-            <Text style={s.formTitle}>Your account</Text>
-            <Text style={s.subtitle}>{account.email}</Text>
-            <View style={s.statusCard}>
-              <Text style={s.statusLabel}>EMAIL</Text>
-              <Text style={s.statusValue}>{account.emailVerified ? "Verified" : "Not verified"}</Text>
-              <View style={s.divider} />
-              <Text style={s.statusLabel}>IDENTITY VERIFICATION</Text>
-              <Text style={s.statusValue}>{formatStatus(identityStatus)}</Text>
-              {identity?.latestCase && <Text style={s.helper}>Request submitted {new Date(identity.latestCase.submittedAt).toLocaleString()}.</Text>}
-            </View>
-            {verified && <View style={s.successNotice}>
-              <Text style={s.successTitle}>Identity verified</Text>
-              <Text style={s.successText}>Your identity check is approved.</Text>
-            </View>}
-            {!verified && <View style={s.notice}>
-              <Text style={s.noticeTitle}>{identityAwaitingReview ? "Verification in progress" : "Identity verification required for key actions"}</Text>
-              <Text style={s.noticeText}>{identityAwaitingReview
-                ? "Your documents have been received and are awaiting review. No further action is needed from you unless our team requests more information. Customer must be verified before submitting a request; Service Provider must be verified before accepting one."
-                : "You can explore AnySkill before verifying. Customers must verify before submitting a request. Service Providers must verify before accepting one."}</Text>
-              {["not_started", "failed", "requires_information"].includes(identityStatus.toLowerCase()) && <Primary label="Start identity verification request" onPress={startIdentityVerification} disabled={busy} />}
-            </View>}
-            <Secondary label="Complete or update profile" onPress={() => goTo("onboarding")} />
-            <Secondary label="Refresh identity-verification status" onPress={refreshIdentityStatus} />
-            {!account.googleLinked && <Secondary label="Connect Google account" onPress={connectGoogle} />}
-            <Text style={s.sectionTitle}>Marketplace roles</Text>
-            <Text style={s.helper}>One account can have both roles. Switching modes never creates another account.</Text>
-            {roleSummary?.seekerStatus === "ACTIVE"
-              ? <ModeCard title="Customer" description="Request skills and compare Service Provider offers." selected={mode === "seeker"} onPress={() => { void switchMarketplaceMode("seeker"); }} />
-              : <Secondary label="Activate Customer role" onPress={() => { void activateSeekerRole(); }} />}
-            {roleSummary?.providerStatus === "ACTIVE"
-              ? <ModeCard title="Service Provider" description="Offer skills and respond to suitable requests." selected={mode === "provider"} onPress={() => { void switchMarketplaceMode("provider"); }} />
-              : <View style={s.notice}>
-                  <Text style={s.noticeTitle}>Service Provider access requires manual approval</Text>
-                  <Text style={s.noticeText}>
-                    {roleSummary?.providerStatus === "PENDING"
-                      ? "Your Service Provider application is awaiting review. Your current active role remains available."
-                      : roleSummary?.providerStatus === "REQUIRES_INFORMATION"
-                        ? "More information is required before your Service Provider application can be approved."
-                        : roleSummary?.providerStatus === "REJECTED"
-                          ? "Your previous application was not approved. You can update your details and submit again."
-                          : "Submit your skills, portfolio and relevant qualifications. An authorised AnySkill reviewer will assess your application."}
-                  </Text>
-                  {roleSummary?.providerApplication?.decisionReason
-                    ? <Text style={s.helper}>Reviewer feedback: {roleSummary.providerApplication.decisionReason}</Text>
-                    : null}
-                  {roleSummary?.providerStatus !== "PENDING" && roleSummary?.providerStatus !== "SUSPENDED" && <>
-                    <Field label="Public name" value={providerApplicationName} onChangeText={setProviderApplicationName} placeholder="Name shown to customers" />
-                    <Field label="Skills (comma-separated)" value={providerApplicationSkills} onChangeText={setProviderApplicationSkills} placeholder="Plumbing, electrical repairs, tutoring" />
-                    <Field label="Portfolio items (comma-separated)" value={providerApplicationPortfolio} onChangeText={setProviderApplicationPortfolio} placeholder="Describe completed work or add portfolio links" />
-                    <Field label="Qualifications or licences (optional)" value={providerApplicationQualifications} onChangeText={setProviderApplicationQualifications} placeholder="Trade certificate, licence, course" />
-                    <Primary label={roleSummary?.providerStatus === "REJECTED" || roleSummary?.providerStatus === "REQUIRES_INFORMATION" ? "Resubmit Service Provider application" : "Submit Service Provider application"} onPress={submitProviderApplication} disabled={busy} />
-                  </>}
-                </View>}
-            <Secondary label="Refresh marketplace role status" onPress={() => { void refreshMarketplaceRoles(); }} />
-            <Secondary label="Sign out" onPress={logout} />
-            <View style={s.deleteAccountSection}>
-              <Text style={s.deleteAccountTitle}>Delete profile</Text>
-              <Text style={s.deleteAccountText}>Permanently close your AnySkill account and remove your profile, identity-verification data, saved devices and notifications. Job and transaction records that must be retained for payment, legal or dispute purposes will be kept with your account details anonymised.</Text>
-              <Secondary label="Delete profile" onPress={() => { setDeleteConfirmation(""); setShowDeleteConfirmation(true); setError(""); setMessage(""); }} />
-              {showDeleteConfirmation && <View style={s.deleteConfirmPanel}>
-                <Text style={s.deleteAccountText}>To confirm, type DELETE below. This action cannot be undone.</Text>
-                <TextInput
-                  accessibilityLabel="Type DELETE to confirm account deletion"
-                  value={deleteConfirmation.trim() === "" ? "" : deleteConfirmation}
-                  onChangeText={setDeleteConfirmation}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  placeholder="Type DELETE"
-                  style={s.input}
-                />
-                <Primary label="Permanently delete my account" onPress={deleteProfile} disabled={busy || deleteConfirmation.trim() !== "DELETE"} />
-                <Secondary label="Cancel" onPress={() => { setDeleteConfirmation(""); setShowDeleteConfirmation(false); }} />
-              </View>}
-            </View>
-          </View> : <ProfileScreen
+          {screen === "dashboard" && account && activeTab === "account" && <ProfileScreen
               email={account.email}
               emailVerified={account.emailVerified}
               googleLinked={account.googleLinked}
@@ -2635,9 +2557,17 @@ export default function App() {
               providerStatus={roleSummary?.providerStatus ?? account.providerRoleStatus}
               seekerStatus={roleSummary?.seekerStatus ?? account.seekerRoleStatus}
               onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
-              onAccountSettings={() => setShowAccountSettings(true)}
+              onConnectGoogle={() => { void connectGoogle(); }}
+              onSignOut={() => { void logout(); }}
+              onBeginDeleteProfile={() => { setDeleteConfirmation(""); setShowDeleteConfirmation(true); setError(""); setMessage(""); }}
+              showDeleteConfirmation={showDeleteConfirmation}
+              deleteConfirmation={deleteConfirmation}
+              onDeleteConfirmationChange={setDeleteConfirmation}
+              onCancelDeleteProfile={() => { setDeleteConfirmation(""); setShowDeleteConfirmation(false); }}
+              onConfirmDeleteProfile={() => { void deleteProfile(); }}
+              busy={busy}
               onStartVerification={() => { void startIdentityVerification(); }}
-            />)}
+            />}
 
           {message ? <View style={s.successNotice}><Text style={s.successText}>{message}</Text></View> : null}
           {error ? <View style={s.errorNotice}><Text style={s.errorText}>{error}</Text></View> : null}
@@ -2649,7 +2579,7 @@ export default function App() {
         <BottomTab label="Home" icon="house" selected={activeTab === "home"} onPress={() => { void navigateHome(); }} />
         <BottomTab label="Activities" icon="clipboard-list" selected={activeTab === "activities"} onPress={() => { setActivitiesRefreshKey((key) => key + 1); setActiveTab("activities"); setScreen("dashboard", { preserveCurrent: true }); feedback(); }} />
         <BottomTab label="Notifications" icon="bell-ring" selected={activeTab === "notifications"} unreadCount={unreadNotificationCount} onPress={() => { setActiveTab("notifications"); setScreen("dashboard", { preserveCurrent: true }); feedback(); }} />
-        <BottomTab label="Profile" icon="user-round" selected={activeTab === "account"} onPress={() => { setActiveTab("account"); setShowAccountSettings(false); setScreen("dashboard", { preserveCurrent: true }); feedback(); }} />
+        <BottomTab label="Profile" icon="user-round" selected={activeTab === "account"} onPress={() => { setActiveTab("account");  setScreen("dashboard", { preserveCurrent: true }); feedback(); }} />
       </View>}
       <IncomingRequestScreen
         platformHeader={platformHeader}
