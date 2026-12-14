@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { File, UploadType } from "expo-file-system";
 import { ContentLoader } from "./ContentLoader";
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ImageSourcePropType } from "react-native";
 import { PayFastCheckout } from "./PayFastCheckout";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { apiRequest } from "./api";
+import { apiRequest, authenticatedImageSource } from "./api";
 import { getInitialProviderLocation } from "./provider-location";
 import { DatePickerField } from "./DatePickerField";
 import { PersonalInformationEditor } from "./PersonalInformationEditor";
@@ -27,7 +27,7 @@ type ProfileSkill = {
   isPaused?: boolean;
 };
 type SkillReviewStatus = { category: string; status: string; decisionReason?: string | null; submittedAt?: string | null; reviewedAt?: string | null };
-type Identity = { status?: string; latestCase?: { status?: string } | null };
+type Identity = { status?: string; latestCase?: { status?: string } | null; idType?: "SMART_ID_CARD" | "GREEN_ID_BOOK" | null; idDocumentUploaded?: boolean; idFrontUploaded?: boolean; idBackUploaded?: boolean; bookPage1Uploaded?: boolean; bookPage2Uploaded?: boolean; selfieUploaded?: boolean; previewAssetIds?: Record<string, string | null> };
 type SavedPaymentMethod = { id: string; provider: string; cardBrand?: string | null; lastFour?: string | null; status: string; isDefault: boolean; createdAt: string };
 type OnboardingProfile = {
   profile?: { [key: string]: unknown; firstName?: string; lastName?: string; phone?: string; phoneDialCode?: string; country?: string; countryCode?: string; province?: string; city?: string; suburb?: string; address?: string; houseNumber?: string; postalCode?: string; marketplaceRoles?: string[] };
@@ -73,6 +73,7 @@ const statusLabel = (value: string) => value.replace(/_/g, " ").replace(/\b\w/g,
 export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAccountSettings, onStartVerification }: Props) {
   const [profile, setProfile] = useState<OnboardingProfile | null>(null);
   const [identity, setIdentity] = useState<Identity | null>(null);
+  const [identityPreviews, setIdentityPreviews] = useState<Record<string, ImageSourcePropType>>({});
   const [provider, setProvider] = useState<ProviderProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -133,6 +134,15 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
       if (!isLatestRequest()) return;
       setProfile(onboarding);
       setIdentity(verification);
+      const previewEntries = await Promise.all(Object.entries(verification.previewAssetIds ?? {}).map(async ([purpose, assetId]) => {
+        if (!assetId) return null;
+        try { return [purpose, await authenticatedImageSource(`/identity-verification/media/${assetId}/content`)] as const; }
+        catch { return null; }
+      }));
+      if (!isLatestRequest()) return;
+      const previews: Record<string, ImageSourcePropType> = {};
+      for (const entry of previewEntries) if (entry) previews[entry[0]] = entry[1];
+      setIdentityPreviews(previews);
       setProvider(providerProfile);
       setPaymentMethods(savedMethods);
     } catch (e) {
@@ -482,7 +492,6 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
         return parts.join("\n");
       }).join("\n\n") + (portfolioSkills.length ? `\n\n${portfolioCount} portfolio entries` : "") : "No skills have been added yet. Add your skills and supporting details here." },
       { id: "areas", title: "Service areas", summary: provider?.serviceAreas?.length ? provider.serviceAreas.join(", ") : location || "Not configured", detail: provider?.serviceAreas?.length ? provider.serviceAreas.join("\n") : "Your service locations will appear here when configured." },
-      { id: "availability", title: "Availability", summary: provider?.isAvailable ? "Online" : "Offline", detail: provider?.isAvailable ? "You are currently available to receive matching service requests." : "You are currently offline and will not receive new matching requests." },
     ] : [
       { id: "payments", title: "Payment methods", summary: paymentMethods.length ? `${paymentMethods.length} saved card${paymentMethods.length === 1 ? "" : "s"}` : "No saved cards", detail: "Manage the card PayFast can use when you approve completed service work." },
       { id: "addresses", title: "Addresses & locations", summary: location || "No saved address", detail: location || "Your saved addresses and preferred service locations will appear here." },
@@ -545,7 +554,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
               <Text style={styles.chevron}>{isExpanded ? "−" : "+"}</Text>
             </Pressable>
             {isExpanded ? <View style={styles.detail}>
-              {!isSkills && !isPayments && item.id !== "areas" && item.id !== "personal" ? <Text style={styles.detailText}>{item.detail}</Text> : null}
+              {!isSkills && !isPayments && !isIdentity && item.id !== "areas" && item.id !== "personal" ? <Text style={styles.detailText}>{item.detail}</Text> : null}
               {item.id === "personal" ? <PersonalInformationEditor initial={profile?.profile ?? {}} onSaved={(saved) => setProfile((current) => current ? { ...current, profile: { ...(current.profile ?? {}), ...saved } } : { profile: saved })} /> : null}
               {item.id === "areas" ? <View style={styles.serviceAreaSettings}>
                 <Text style={styles.detailText}>Choose where you want to receive service requests. You can select one or both areas.</Text>
@@ -555,7 +564,21 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
                 </Pressable>
                 <Text style={styles.skillLimitHint}>Available areas for now: Johannesburg and Pretoria.</Text>
               </View> : null}
-              {isIdentity && !identityVerified ? <Pressable accessibilityRole="button" onPress={onStartVerification} style={styles.detailAction}><Text style={styles.detailActionText}>Open verification</Text></Pressable> : null}
+              {isIdentity ? <View style={styles.identityAttachments}>
+                <Text style={styles.identitySectionLabel}>Identity documents</Text>
+                {((identity?.idType ?? "SMART_ID_CARD") === "GREEN_ID_BOOK"
+                  ? [{ purpose: "ID_BOOK_PAGE_1", title: "Green ID book · Photo/details page", uploaded: identity?.bookPage1Uploaded }]
+                  : [{ purpose: "ID_DOCUMENT_FRONT", title: "Smart ID card · Front", uploaded: identity?.idFrontUploaded }, { purpose: "ID_DOCUMENT_BACK", title: "Smart ID card · Back", uploaded: identity?.idBackUploaded }])
+                  .map((item) => <View key={item.purpose} style={styles.identityAttachment}>
+                    <View style={styles.identityAttachmentHeader}><Text style={styles.identityAttachmentTitle}>{item.title}</Text><Text style={[styles.identityAttachmentStatus, identityVerified ? styles.goodText : item.uploaded ? styles.pendingText : styles.missingText]}>{identityVerified ? "Verified" : item.uploaded ? statusLabel(identityValue) : "Not uploaded"}</Text></View>
+                    {identityPreviews[item.purpose] ? <Image source={identityPreviews[item.purpose]} resizeMode="contain" style={styles.identityPreviewImage} /> : <Text style={styles.detailText}>{item.uploaded ? "Document uploaded. Preview unavailable." : "No document attached."}</Text>}
+                  </View>)}
+                <View style={styles.identityAttachment}>
+                  <View style={styles.identityAttachmentHeader}><Text style={styles.identityAttachmentTitle}>Live selfie</Text><Text style={[styles.identityAttachmentStatus, identityVerified ? styles.goodText : identity?.selfieUploaded ? styles.pendingText : styles.missingText]}>{identityVerified ? "Verified" : identity?.selfieUploaded ? statusLabel(identityValue) : "Not uploaded"}</Text></View>
+                  {identityPreviews.ID_SELFIE ? <Image source={identityPreviews.ID_SELFIE} resizeMode="contain" style={styles.identityPreviewImage} /> : <Text style={styles.detailText}>{identity?.selfieUploaded ? "Selfie uploaded. Preview unavailable." : "No selfie attached."}</Text>}
+                </View>
+                {!identityVerified ? <Pressable accessibilityRole="button" onPress={onStartVerification} style={styles.detailAction}><Text style={styles.detailActionText}>Open verification</Text></Pressable> : null}
+              </View> : null}
               {isPayments ? <View style={styles.paymentManager}>
                 <Text style={styles.detailText}>Cards are registered inside AnySkill using PayFast's secure embedded card form. AnySkill stores a protected token and masked card details, never your full card number or CVV.</Text>
                 {paymentMethods.length ? paymentMethods.map((method) => <View key={method.id} style={styles.paymentCard}>
@@ -881,6 +904,14 @@ const styles = StyleSheet.create({
   pendingText: { color: colors.amber },
   chevron: { color: colors.primary, fontSize: 20, fontWeight: "700", width: 18, textAlign: "center" },
   detail: { borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, gap: 10 },
+  identityAttachments: { gap: 11 },
+  identitySectionLabel: { color: colors.ink, fontSize: 11, fontWeight: "900" },
+  identityAttachment: { borderWidth: 1, borderColor: colors.border, borderRadius: 11, padding: 10, gap: 8, backgroundColor: "#FFFFFF" },
+  identityAttachmentHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  identityAttachmentTitle: { flex: 1, color: colors.ink, fontSize: 10, fontWeight: "800" },
+  identityAttachmentStatus: { fontSize: 9, fontWeight: "900" },
+  missingText: { color: colors.muted },
+  identityPreviewImage: { width: "100%", height: 170, backgroundColor: "#F4F8F9", borderRadius: 8 },
   detailText: { color: colors.muted, fontSize: 11, lineHeight: 18 },
   detailAction: { alignSelf: "flex-start", backgroundColor: colors.primary, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 9 },
   detailActionText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
