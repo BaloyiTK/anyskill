@@ -510,11 +510,11 @@ export function ProviderJobScreen(p: Props) {
   useEffect(() => {
     if (p.initialSeekerRequestId) p.onSeekerRequestOpened?.();
   }, [p.initialSeekerRequestId, p.onSeekerRequestOpened]);
+  const [scheduleDateTime, setScheduleDateTime] = useState(() => formatLocalDateTimeInput(new Date(Date.now() + 60 * 60 * 1000)));
+  const [schedulePromptDismissed, setSchedulePromptDismissed] = useState(false);
   useEffect(() => {
     setSchedulePromptDismissed(false);
   }, [matchingRequest?.id]);
-  const [scheduleDateTime, setScheduleDateTime] = useState(() => formatLocalDateTimeInput(new Date(Date.now() + 60 * 60 * 1000)));
-  const [schedulePromptDismissed, setSchedulePromptDismissed] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [verificationPrompt, setVerificationPrompt] = useState(false);
