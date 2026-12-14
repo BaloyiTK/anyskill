@@ -1692,7 +1692,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         select: { providerId: true },
       }) : [];
       const changed = await tx.serviceRequest.updateMany({
-        where: { id: requestId, seekerId, status: "OPEN", scheduledAt: null, matchingStartedAt: request.matchingStartedAt },
+        where: { id: requestId, seekerId, status: "OPEN", scheduledAt: request.scheduledAt, matchingStartedAt: request.matchingStartedAt },
         data: {
           preferredStartAt,
           scheduledAt: now,
@@ -1726,11 +1726,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       return now;
     });
     const matching = await this.dispatchNextWave(requestId, 1);
-    if (matching.notified > 0 || matching.scheduled) {
-      void this.dispatchPendingNotifications().catch((error) => {
-        this.logger.warn("Immediate scheduled-request push dispatch could not start.", error);
-      });
-    }
+    void this.dispatchPendingNotifications().catch((error) => {
+      this.logger.warn("Immediate scheduled-request push dispatch could not start.", error);
+    });
     return { success: true, requestId, preferredStartAt, scheduledAt, matching };
   }
 
@@ -3743,11 +3741,11 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           || !current.preferredStartAt || current.preferredStartAt > now
           || current.providerResponses.length > 0) return;
 
-        const expired = await tx.requestMatch.updateMany({
+        await tx.requestMatch.updateMany({
           where: { requestId: current.id, status: { in: ["NOTIFIED", "RESPONDED"] } },
           data: { status: "EXPIRED" },
         });
-        if (expired.count > 0 && current.seekerId) {
+        if (current.seekerId) {
           await tx.appNotification.create({
             data: {
               userId: current.seekerId,
