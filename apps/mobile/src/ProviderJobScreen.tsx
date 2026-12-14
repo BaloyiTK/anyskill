@@ -196,6 +196,7 @@ type Props = {
   initialSeekerRequests?: SeekerRequest[] | null;
   initialSeekerRequestId?: string | null;
   initialSkillCategory?: string | null;
+  onInitialSkillCategoryApplied?: () => void;
   onSeekerRequestOpened?: () => void;
   onProviderJobsUpdated?: (jobs: ProviderJob[]) => void;
   onProviderRequestsUpdated?: (requests: ProviderIncomingRequest[]) => void;
@@ -541,7 +542,8 @@ export function ProviderJobScreen(p: Props) {
     setCategory(initialSkill);
     setSkillQuery(displaySkillName(initialSkill));
     void searchSkills(initialSkill);
-  }, [p.initialSkillCategory, p.mode, matchingRequest?.id]);
+    p.onInitialSkillCategoryApplied?.();
+  }, [p.initialSkillCategory, p.mode, matchingRequest?.id, p.onInitialSkillCategoryApplied]);
 
   useEffect(() => {
     if (!isDrivingRequest || pickupCoordinates || pickupSearch.trim().length < 3) { setPickupSuggestions([]); return; }
