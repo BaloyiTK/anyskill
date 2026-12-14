@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { File, UploadType } from "expo-file-system";
 import { ContentLoader } from "./ContentLoader";
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ImageSourcePropType } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ImageSourcePropType } from "react-native";
 import { PayFastCheckout } from "./PayFastCheckout";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest, authenticatedImageSource } from "./api";
@@ -510,16 +510,6 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onMod
         </View>
         <View style={styles.approvedBadge}><Text style={styles.approvedText}>{statusLabel(roleStatus)}</Text></View>
       </View>
-      {mode === "provider" && seekerStatus === "ACTIVE" ? <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Switch to Customer mode"
-        onPress={() => onModeChange("seeker")}
-        style={styles.customerModeSwitch}
-      >
-        <Text style={styles.customerModeSwitchText}>Switch to Customer</Text>
-        <Text style={styles.customerModeSwitchArrow}>↗</Text>
-      </Pressable> : null}
-
       {mode === "provider" && provider ? <View style={styles.ratingsCard}>
         <Text style={styles.ratingsTitle}>Your AnySkill ratings</Text>
         <View style={styles.overallRating}>
@@ -646,6 +636,19 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onMod
         <Text style={styles.settingsCopy}>Email, marketplace roles, security and account controls</Text>
         <Text style={styles.settingsArrow}>›</Text>
       </Pressable>
+      {mode === "provider" && seekerStatus === "ACTIVE" ? <View style={styles.customerModeToggleRow}>
+        <View style={styles.customerModeToggleCopy}>
+          <Text style={styles.customerModeToggleTitle}>Switch to Customer</Text>
+          <Text style={styles.customerModeToggleHint}>Turn on to use AnySkill as a customer.</Text>
+        </View>
+        <Switch
+          accessibilityLabel="Switch to Customer"
+          value={false}
+          onValueChange={(enabled) => { if (enabled) onModeChange("seeker"); }}
+          trackColor={{ false: "#C8D4D8", true: colors.primary }}
+          thumbColor="#FFFFFF"
+        />
+      </View> : null}
     </ScrollView>
     <Modal visible={paymentFormVisible} transparent animationType="slide" onRequestClose={() => {
       if (!paymentBusy) {
@@ -1045,6 +1048,10 @@ const styles = StyleSheet.create({
   errorBox: { backgroundColor: "#FCEDEE", borderRadius: 12, padding: 13, gap: 7 },
   errorText: { color: "#A12D2D", fontSize: 11 },
   retry: { color: colors.primary, fontWeight: "900", fontSize: 11 },
+  customerModeToggleRow: { minHeight: 68, marginTop: 12, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 13, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  customerModeToggleCopy: { flex: 1, gap: 4 },
+  customerModeToggleTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
+  customerModeToggleHint: { color: colors.muted, fontSize: 10 },
   settingsButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 15, padding: 15, gap: 4, marginTop: 8 },
   settingsTitle: { color: colors.ink, fontSize: 13, fontWeight: "900" },
   settingsCopy: { color: colors.muted, fontSize: 10 },
