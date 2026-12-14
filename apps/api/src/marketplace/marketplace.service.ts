@@ -3093,7 +3093,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             select: { id: true },
           }),
           tx.requestMatch.findFirst({
-            where: { providerId, status: { in: ["NOTIFIED", "RESPONDED"] }, request: { status: "OPEN" }, requestId: { not: requestId } },
+            where: { providerId, status: { in: ["NOTIFIED", "RESPONDED"] }, request: { status: "OPEN", scheduledAt: null }, requestId: { not: requestId } },
             select: { id: true },
           }),
         ]);
@@ -3540,7 +3540,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
               select: { category: true, details: true },
             }),
             tx.requestMatch.findFirst({
-              where: { providerId: provider.userId, status: { in: ["NOTIFIED", "RESPONDED"] }, request: { status: "OPEN" } },
+              where: { providerId: provider.userId, status: { in: ["NOTIFIED", "RESPONDED"] }, request: { status: "OPEN", scheduledAt: null } },
               select: { id: true },
             }),
             tx.providerResponse.findFirst({
@@ -3598,7 +3598,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             select: { category: true, details: true },
           }),
           tx.requestMatch.findFirst({
-            where: { providerId: provider.userId, status: { in: ["NOTIFIED", "RESPONDED"] }, request: { status: "OPEN" } },
+            where: { providerId: provider.userId, status: { in: ["NOTIFIED", "RESPONDED"] }, request: { status: "OPEN", scheduledAt: null } },
             select: { id: true },
           }),
           tx.providerResponse.findFirst({
