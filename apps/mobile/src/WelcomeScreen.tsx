@@ -21,7 +21,8 @@ type Props = {
   onSignUp: () => void;
   onGoogle: () => void;
   showAuthActions?: boolean;
-  onRequestSkill?: () => void;
+  onRequestSkill?: (skillCategory?: string) => void;
+  onSelectSkill?: (skillCategory: string) => void;
   canRequestSkill?: boolean;
   profileComplete?: boolean;
   accountPendingReview?: boolean;
@@ -364,8 +365,8 @@ const WELCOME_SKILL_CATEGORIES: Record<string, string> = {
 const WELCOME_CATEGORY_OPTIONS = ["All", ...Array.from(new Set(Object.values(WELCOME_SKILL_CATEGORIES)))];
 
 
-function AnimatedSkillCard({ skill }: { skill: WelcomeSkill }) {
-  return <View style={styles.skillCard}>
+function AnimatedSkillCard({ skill, onPress }: { skill: WelcomeSkill; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={`Request ${skill.name}`} onPress={onPress} style={styles.skillCard}>
     <View style={[styles.skillScene, { backgroundColor: skill.tint }]}>
       <View style={styles.skillSceneShine} />
       <View style={styles.skillWorker}>
@@ -378,10 +379,11 @@ function AnimatedSkillCard({ skill }: { skill: WelcomeSkill }) {
     </View>
     <Text numberOfLines={1} style={styles.skillName}>{skill.name}</Text>
     <Text numberOfLines={1} style={styles.skillDescription}>{skill.description}</Text>
-  </View>;
+    <Text style={{ color: THEME.blue, fontSize: 10, fontWeight: "700", marginTop: 4 }}>TAP TO REQUEST ›</Text>
+  </Pressable>;
 }
 
-function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSignIn" | "onSignUp" | "onSelectRole">) {
+function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pick<Props, "onSignIn" | "onSignUp" | "onSelectRole" | "onSelectSkill">) {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const matchingSkills = WELCOME_SKILLS.filter((skill) =>
@@ -416,7 +418,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
       data={matchingSkills}
       numColumns={3}
       keyExtractor={(skill) => skill.name}
-      renderItem={({ item }) => <AnimatedSkillCard skill={item} />}
+      renderItem={({ item }) => <AnimatedSkillCard skill={item} onPress={() => onSelectSkill?.(item.name)} />}
       columnWrapperStyle={styles.welcomeSkillsGrid}
       initialNumToRender={15}
       maxToRenderPerBatch={15}
@@ -453,7 +455,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole }: Pick<Props, "onSig
   </View>;
 }
 
-export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRequestSkill, canRequestSkill = false, profileComplete = false, accountPendingReview = false, onSelectRole }: Props) {
+export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRequestSkill, canRequestSkill = false, profileComplete = false, accountPendingReview = false, onSelectRole, onSelectSkill }: Props) {
   const [coordinates, setCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [areaLabel, setAreaLabel] = useState("Detecting your location…");
   const [manualLocation, setManualLocation] = useState("");
