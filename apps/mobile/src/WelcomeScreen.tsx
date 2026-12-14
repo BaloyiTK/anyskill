@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, ImageBackground, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import WelcomeMap from "./WelcomeMap";
 import * as Location from "expo-location";
 import * as Crypto from "expo-crypto";
@@ -392,10 +392,18 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
 
   return <View style={styles.welcomeLanding}>
     <View style={styles.welcomeBrowseHeader}>
-    <View style={styles.welcomeIntro}>
-      <Text style={styles.welcomeIntroTitle}>Welcome to AnySkill</Text>
-      <Text style={styles.welcomeIntroSubtitle}>Where skills meet opportunity. Find the help you need or offer your skills to others.</Text>
-    </View>
+    <ImageBackground
+      accessibilityLabel="AnySkill service professionals"
+      source={require("../assets/images/Gemini_Generated_Image_hfulxhfulxhfulxh.jpeg")}
+      resizeMode="contain"
+      imageStyle={styles.welcomeIntroImage}
+      style={styles.welcomeIntro}
+    >
+      <View style={styles.welcomeIntroCopy}>
+        <Text style={styles.welcomeIntroTitle}>Welcome to AnySkill</Text>
+        <Text style={styles.welcomeIntroSubtitle}>Where skills meet opportunity. Find the help you need or offer your skills to others.</Text>
+      </View>
+    </ImageBackground>
     <View style={styles.welcomeSearch}>
       <Text style={styles.welcomeSearchIcon}>⌕</Text>
       <TextInput accessibilityLabel="Search services" value={search} onChangeText={setSearch}
@@ -749,9 +757,11 @@ const styles = StyleSheet.create({
   welcomeMiddle: { flex: 1, minHeight: 0 },
   welcomeMiddleContent: { gap: 12, paddingBottom: 12 },
   welcomeBrowseHeader: { gap: 10, paddingBottom: 8 },
-  welcomeIntro: { gap: 3, paddingTop: 2, paddingBottom: 1 },
-  welcomeIntroTitle: { color: "#0B2545", fontSize: 17, fontWeight: "900" },
-  welcomeIntroSubtitle: { color: "#607080", fontSize: 10, lineHeight: 14 },
+  welcomeIntro: { width: "100%", aspectRatio: 2048 / 448, justifyContent: "flex-start", overflow: "hidden" },
+  welcomeIntroImage: { borderRadius: 10 },
+  welcomeIntroCopy: { alignSelf: "flex-start", maxWidth: "72%", paddingHorizontal: 12, paddingTop: 7, gap: 2 },
+  welcomeIntroTitle: { color: "#0B2545", fontSize: 17, lineHeight: 20, fontWeight: "900", textShadowColor: "rgba(255,255,255,0.9)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  welcomeIntroSubtitle: { color: "#0B2545", fontSize: 10, lineHeight: 13, fontWeight: "600", textShadowColor: "rgba(255,255,255,0.9)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   welcomeCategoryScroll: { flexGrow: 0 },
   welcomeCategoryBar: { flexDirection: "row", flexWrap: "nowrap", gap: 6, paddingRight: 10 },
   welcomeCategoryChip: { minHeight: 30, justifyContent: "center", paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: "#D5DEE7", backgroundColor: "#FFFFFF" },
