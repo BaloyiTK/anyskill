@@ -180,9 +180,26 @@ jobs:
           path = pathlib.Path(sys.argv[1])
           content = path.read_text()
           marker = "pluginManagement {"
+          if marker not in content:
+              raise SystemExit("React Native Gradle settings has no pluginManagement block.")
+
+          # Use Google's read-through mirror for Maven Central first. This avoids
+          # a single Maven Central edge/rate-limit failure blocking native CI.
+          if "maven-central.storage-download.googleapis.com" not in content:
+              repositories_marker = "repositories {"
+              if repositories_marker not in content:
+                  raise SystemExit("React Native Gradle settings has no plugin repositories block.")
+              mirror = """repositories {
+                    maven {
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                    }
+          """
+              content = content.replace(repositories_marker, mirror, 1)
+
+          # Kotlin publishes a Gradle plugin marker as well as its implementation
+          # module. Resolve the implementation module directly from the mirrored
+          # Maven Central repository.
           if "org.jetbrains.kotlin.jvm" not in content:
-              if marker not in content:
-                  raise SystemExit("React Native Gradle settings has no pluginManagement block.")
               resolution = """pluginManagement {
                 resolutionStrategy {
                   eachPlugin {
@@ -193,7 +210,8 @@ jobs:
                 }
           """
               content = content.replace(marker, resolution, 1)
-              path.write_text(content)
+
+          path.write_text(content)
           PY
           echo "Kotlin Gradle plugin resolves directly from Maven Central; optional Foojay resolver disabled."
 
