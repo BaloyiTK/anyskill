@@ -3338,7 +3338,8 @@ export function ProviderJobScreen(p: Props) {
               </View>
             </View>
           ) : (
-          <>            <View style={{ alignItems: "center", marginTop: 35 }}>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+            <View style={{ alignItems: "center", marginTop: 35 }}>
               {isScheduled ? <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>SCHEDULED SERVICE</Text>
                 : showSchedulePrompt ? <Text style={{ color: "#9A5B00", fontSize: 12, fontWeight: "900" }}>NO PROVIDER MATCHED</Text>
                 : <ActivityIndicator size="large" color="#0066CC" />}
@@ -3393,10 +3394,12 @@ export function ProviderJobScreen(p: Props) {
             </> : timedOut ? <Pressable onPress={() => setSchedulePromptDismissed(false)} style={{ alignItems: "center", paddingVertical: 15, marginTop: 12 }}>
               <Text style={{ color: "#0066CC", fontWeight: "900" }}>Schedule this service instead</Text>
             </Pressable> : null}
-            <Pressable onPress={() => void cancelLiveRequest()} disabled={jobActionBusy} style={{ borderWidth: 1, borderColor: "#D14A4A", borderRadius: 13, padding: 14, alignItems: "center", marginTop: 14, opacity: jobActionBusy ? 0.5 : 1 }}>
-              <Text style={{ color: "#B42318", fontWeight: "900" }}>{jobActionBusy ? "Please wait..." : "Cancel service request"}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cancel service request" hitSlop={8} onPress={() => void cancelLiveRequest()} disabled={jobActionBusy} style={{ borderWidth: 1, borderColor: "#D14A4A", borderRadius: 13, padding: 14, alignItems: "center", marginTop: 14, opacity: jobActionBusy ? 0.5 : 1 }}>
+              <Text style={{ color: "#B42318", fontWeight: "900" }}>{jobActionBusy ? "Cancelling..." : "Cancel service request"}</Text>
             </Pressable>
-          </>);
+            {error ? <Text accessibilityRole="alert" style={{ color: "#B42318", fontSize: 12, lineHeight: 18, fontWeight: "700", textAlign: "center", marginTop: 10 }}>{error}</Text> : null}
+            {notice ? <Text style={{ color: "#176B55", fontSize: 12, lineHeight: 18, fontWeight: "700", textAlign: "center", marginTop: 10 }}>{notice}</Text> : null}
+          </ScrollView>);
         })() : null}
       </View>
     </Modal>
