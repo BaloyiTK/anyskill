@@ -1035,7 +1035,8 @@ test("matching ranks exact-skill Providers by completed jobs, experience, then d
 
 test("Provider going online immediately retries recent open requests for an approved skill", async () => {
   const calls = [];
-  const prisma = {
+  const transaction = {
+    $queryRaw: async () => [],
     user: {
       findUnique: async () => ({
         providerRoleStatus: "ACTIVE",
@@ -1045,6 +1046,11 @@ test("Provider going online immediately retries recent open requests for an appr
     providerProfile: {
       upsert: async () => ({ isAvailable: true }),
     },
+  };
+  const prisma = {
+    $transaction: async (callback) => callback(transaction),
+    user: transaction.user,
+    providerProfile: transaction.providerProfile,
     providerSkill: {
       findMany: async (args) => {
         calls.push(["approved-skills", args]);
@@ -1082,7 +1088,7 @@ test("Provider going online immediately retries recent open requests for an appr
   const requestQuery = calls.find(([name]) => name === "open-requests")[1];
   assert.equal(requestQuery.where.status, "OPEN");
   assert.deepEqual(requestQuery.where.skillCategory, { in: ["Plumber"], mode: "insensitive" });
-  assert.equal(requestQuery.where.matchingStartedAt.gt instanceof Date, true);
+  assert.equal(requestQuery.where.matchingStartedAt, undefined, "older open requests must remain eligible for later Providers");
   assert.deepEqual(requestQuery.where.OR, [
     { matchingExhaustedAt: { not: null } },
     { matchingNextAt: { lte: requestQuery.where.OR[1].matchingNextAt.lte } },
