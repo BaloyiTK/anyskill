@@ -54,6 +54,8 @@ type ProviderProfile = {
 
 type Props = {
   email: string;
+  emailVerified: boolean;
+  googleLinked: boolean;
   mode: Mode;
   providerStatus: string;
   seekerStatus: string;
@@ -70,7 +72,7 @@ const colors = {
 
 const statusLabel = (value: string) => value.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onModeChange, onAccountSettings, onStartVerification }: Props) {
+export function ProfileScreen({ email, emailVerified, googleLinked, mode, providerStatus, seekerStatus, onModeChange, onAccountSettings, onStartVerification }: Props) {
   const [profile, setProfile] = useState<OnboardingProfile | null>(null);
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [identityPreviews, setIdentityPreviews] = useState<Record<string, ImageSourcePropType>>({});
@@ -78,6 +80,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onMod
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [accountSettingsExpanded, setAccountSettingsExpanded] = useState(false);
   const [editingSkills, setEditingSkills] = useState(false);
   const [skillDrawerVisible, setSkillDrawerVisible] = useState(false);
   const [skillDrawerMode, setSkillDrawerMode] = useState<"view" | "edit" | "add">("view");
@@ -631,11 +634,57 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onMod
       {!loading && !error && mode === "provider" && !provider && <Text style={styles.helper}>Your Service Provider profile has not been configured yet.</Text>}
       {!!error && <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text><Pressable onPress={() => void refresh()}><Text style={styles.retry}>Try again</Text></Pressable></View>}
 
-      <Pressable accessibilityRole="button" onPress={onAccountSettings} style={styles.settingsButton}>
-        <Text style={styles.settingsTitle}>Account settings</Text>
-        <Text style={styles.settingsCopy}>Email, marketplace roles, security and account controls</Text>
-        <Text style={styles.settingsArrow}>›</Text>
-      </Pressable>
+      <View style={styles.accountSettingsDropdown}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: accountSettingsExpanded }}
+          onPress={() => setAccountSettingsExpanded((value) => !value)}
+          style={styles.accountSettingsHeader}
+        >
+          <View style={styles.accountSettingsHeaderCopy}>
+            <Text style={styles.settingsTitle}>Account settings</Text>
+            <Text style={styles.settingsCopy}>Email, security, privacy and account controls</Text>
+          </View>
+          <Text style={styles.accountSettingsChevron}>{accountSettingsExpanded ? "⌃" : "⌄"}</Text>
+        </Pressable>
+        {accountSettingsExpanded ? <View style={styles.accountSettingsContent}>
+          <View style={styles.accountSettingItem}>
+            <Text style={styles.accountSettingTitle}>Email address</Text>
+            <Text style={styles.accountSettingValue}>{email}</Text>
+            <Text style={[styles.accountSettingStatus, emailVerified ? styles.accountSettingStatusGood : styles.accountSettingStatusPending]}>{emailVerified ? "Verified" : "Not verified"}</Text>
+          </View>
+          <View style={styles.accountSettingDivider} />
+          <View style={styles.accountSettingItem}>
+            <Text style={styles.accountSettingTitle}>Security</Text>
+            <Text style={styles.accountSettingValue}>{googleLinked ? "Google sign-in connected" : "Email and password sign-in"}</Text>
+            <Pressable accessibilityRole="button" onPress={onAccountSettings}><Text style={styles.accountSettingAction}>{googleLinked ? "Manage sign-in methods" : "Manage security"}</Text></Pressable>
+          </View>
+          <View style={styles.accountSettingDivider} />
+          <View style={styles.accountSettingItem}>
+            <Text style={styles.accountSettingTitle}>Privacy</Text>
+            <Text style={styles.accountSettingValue}>Privacy and data controls</Text>
+            <Text style={styles.accountSettingUnavailable}>Settings not available yet</Text>
+          </View>
+          <View style={styles.accountSettingDivider} />
+          <View style={styles.accountSettingItem}>
+            <Text style={styles.accountSettingTitle}>Marketplace roles</Text>
+            <Text style={styles.accountSettingValue}>Customer: {statusLabel(seekerStatus)} · Service Provider: {statusLabel(providerStatus)}</Text>
+            <Text style={styles.accountSettingHint}>One account can have both roles. Your mode switch is below.</Text>
+          </View>
+          <View style={styles.accountSettingDivider} />
+          <View style={styles.accountSettingItem}>
+            <Text style={styles.accountSettingTitle}>Active sessions</Text>
+            <Text style={styles.accountSettingValue}>Devices signed into your account</Text>
+            <Text style={styles.accountSettingUnavailable}>Session management not available yet</Text>
+          </View>
+          <View style={styles.accountSettingDivider} />
+          <View style={styles.accountSettingItem}>
+            <Text style={styles.accountSettingTitle}>Deactivate or delete account</Text>
+            <Text style={styles.accountSettingValue}>Manage account closure and permanent deletion.</Text>
+            <Pressable accessibilityRole="button" onPress={onAccountSettings}><Text style={styles.accountSettingAction}>Manage account closure</Text></Pressable>
+          </View>
+        </View> : null}
+      </View>
       {((mode === "provider" && seekerStatus === "ACTIVE") || (mode === "seeker" && providerStatus === "ACTIVE")) ? <View style={styles.customerModeToggleRow}>
         <View style={styles.customerModeToggleCopy}>
           <Text style={styles.customerModeToggleTitle}>{mode === "provider" ? "Switch to Customer mode" : "Switch to Service Provider mode"}</Text>
@@ -1052,10 +1101,23 @@ const styles = StyleSheet.create({
   customerModeToggleCopy: { flex: 1, gap: 4 },
   customerModeToggleTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   customerModeToggleHint: { color: colors.muted, fontSize: 10 },
-  settingsButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 15, padding: 15, gap: 4, marginTop: 8 },
+  accountSettingsDropdown: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, marginTop: 8, overflow: "hidden" },
+  accountSettingsHeader: { minHeight: 64, paddingHorizontal: 15, paddingVertical: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  accountSettingsHeaderCopy: { flex: 1, gap: 4 },
   settingsTitle: { color: colors.ink, fontSize: 13, fontWeight: "900" },
   settingsCopy: { color: colors.muted, fontSize: 10 },
-  settingsArrow: { position: "absolute", right: 15, top: 15, color: colors.primary, fontSize: 24 },
+  accountSettingsChevron: { color: colors.primary, fontSize: 22, fontWeight: "800" },
+  accountSettingsContent: { borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 15 },
+  accountSettingItem: { paddingVertical: 12, gap: 4 },
+  accountSettingTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
+  accountSettingValue: { color: colors.muted, fontSize: 11 },
+  accountSettingStatus: { fontSize: 10, fontWeight: "800" },
+  accountSettingStatusGood: { color: colors.green },
+  accountSettingStatusPending: { color: colors.amber },
+  accountSettingAction: { color: colors.primary, fontSize: 11, fontWeight: "800", paddingTop: 3 },
+  accountSettingUnavailable: { color: colors.amber, fontSize: 10, fontWeight: "700" },
+  accountSettingHint: { color: colors.muted, fontSize: 10 },
+  accountSettingDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   serviceAreaSettings: { gap: 10 },
   serviceAreaDropdown: { minHeight: 46, borderWidth: 1, borderColor: colors.border, borderRadius: 11, backgroundColor: "#FFFFFF", paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   serviceAreaDropdownText: { color: colors.ink, fontSize: 12, fontWeight: "700", flex: 1 },
