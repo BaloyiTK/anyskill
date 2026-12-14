@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { apiRequest } from "./api";
 
@@ -155,7 +155,7 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
       </Pressable>
     </View>
   );
-  const optionPanel = (children: React.ReactNode) => <View style={{ borderWidth: 1, borderColor: border, borderRadius: 9, backgroundColor: "#FFFFFF", overflow: "hidden" }}>{children}</View>;
+  const optionPanel = (children: ReactNode) => <View style={{ borderWidth: 1, borderColor: border, borderRadius: 9, backgroundColor: "#FFFFFF", overflow: "hidden" }}>{children}</View>;
   const option = (label: string, onPress: () => void, key: string) => <Pressable key={key} onPress={onPress} style={{ minHeight: 40, paddingHorizontal: 11, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "#EDF1F2" }}><Text style={{ color: ink, fontSize: 11 }}>{label}</Text></Pressable>;
 
   return <View style={{ gap: 10 }}>
@@ -192,7 +192,7 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
       {!regionBusy && regions.length === 0 ? <Text style={{ color: muted, fontSize: 10, padding: 10 }}>No region list available. Enter the province manually below.</Text> : null}
     </>) : null}
     {field("Province / State (manual entry)", province, setProvince)}
-    {field("Postal code", postalCode, setPostalCode, "number-pad")}
+    {field("Postal code", postalCode, setPostalCode)}
     {dropdown("Country", country, "Select country", () => setShowCountries((value) => !value))}
     {showCountries ? optionPanel(<>
       <TextInput value={countrySearch} onChangeText={setCountrySearch} placeholder="Search country" style={searchStyle}/>
