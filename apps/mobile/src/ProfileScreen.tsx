@@ -510,15 +510,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   return (
     <>
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <View style={styles.hero}>
-        <View style={styles.avatar}><Text style={styles.avatarText}>{(personName || email || "U").split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</Text></View>
-        <View style={styles.heroCopy}>
-          <Text style={styles.eyebrow}>YOUR ACCOUNT</Text>
-          <Text style={styles.title}>My Profile</Text>
-          <Text style={styles.subtitle}>Manage your profile and account information</Text>
-        </View>
-        <View style={styles.approvedBadge}><Text style={styles.approvedText}>{statusLabel(roleStatus)}</Text></View>
-      </View>
       {mode === "provider" && provider ? <View style={styles.ratingsCard}>
         <Text style={styles.ratingsTitle}>Your AnySkill ratings</Text>
         <View style={styles.overallRating}>
