@@ -15,6 +15,48 @@ export function liveWebSocketUrl(path: string): string {
   const base = API_BASE_URL.replace(/^https:/, "wss:").replace(/^http:/, "ws:");
   return `${base}${path}`;
 }
+export type ApiConnectionIssue = { kind: "offline" | "unreachable" };
+
+type ApiConnectionListener = (issue: ApiConnectionIssue | null) => void;
+const apiConnectionListeners = new Set<ApiConnectionListener>();
+let currentApiConnectionIssue: ApiConnectionIssue | null = null;
+
+function publishApiConnectionIssue(issue: ApiConnectionIssue | null): void {
+  currentApiConnectionIssue = issue;
+  for (const listener of apiConnectionListeners) listener(issue);
+}
+
+export function subscribeApiConnection(listener: ApiConnectionListener): () => void {
+  apiConnectionListeners.add(listener);
+  listener(currentApiConnectionIssue);
+  return () => apiConnectionListeners.delete(listener);
+}
+
+export type ApiErrorKind =
+  | "connection"
+  | "timeout"
+  | "validation"
+  | "unauthorized"
+  | "forbidden"
+  | "not-found"
+  | "conflict"
+  | "rate-limit"
+  | "server"
+  | "unknown";
+
+export class ApiError extends Error {
+  readonly name = "ApiError";
+
+  constructor(
+    readonly kind: ApiErrorKind,
+    message: string,
+    readonly status?: number,
+    readonly requestId?: string,
+  ) {
+    super(message);
+  }
+}
+
 const ACCESS_TOKEN_KEY = "anyskill.access-token";
 const REFRESH_TOKEN_KEY = "anyskill.refresh-token";
 
@@ -66,10 +108,24 @@ async function fetchWithTimeout(url: string, options: RequestInit, timeoutMs: nu
   }
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    publishApiConnectionIssue(null);
+    return response;
   } catch (error) {
     if (controller.signal.aborted && !callerAborted) {
-      throw new Error("The request timed out. Check your connection and try again.");
+      throw new ApiError("timeout", "The request took too long. Please try again.");
+    }
+    if (!callerAborted && error instanceof TypeError) {
+      const isBrowserOffline = Platform.OS === "web"
+        && typeof navigator !== "undefined"
+        && navigator.onLine === false;
+      publishApiConnectionIssue({ kind: isBrowserOffline ? "offline" : "unreachable" });
+      throw new ApiError(
+        "connection",
+        isBrowserOffline
+          ? "Your internet connection is unavailable."
+          : "We couldn't connect to AnySkill. Check your connection and try again.",
+      );
     }
     throw error;
   } finally {
@@ -143,16 +199,51 @@ async function refreshSessionOnce(): Promise<TokenResponse | null> {
   }
 }
 
-async function readJson(response: Response) {
+async function readJson(response: Response, path: string) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message =
-      typeof payload.message === "string"
-        ? payload.message
-        : Array.isArray(payload.message)
-          ? payload.message.join(", ")
-          : "Something went wrong. Please try again.";
-    throw new Error(message);
+    const requestId = response.headers.get("x-request-id") ?? undefined;
+    const serverMessage = typeof payload.message === "string"
+      ? payload.message
+      : Array.isArray(payload.message)
+        ? payload.message.filter((item: unknown) => typeof item === "string").join(", ")
+        : "";
+    let kind: ApiErrorKind;
+    let message: string;
+
+    if (response.status === 400 || response.status === 422) {
+      kind = "validation";
+      message = serverMessage || "Please check the information and try again.";
+    } else if (response.status === 401) {
+      kind = "unauthorized";
+      message = "Your session has expired. Please sign in again.";
+    } else if (response.status === 403) {
+      kind = "forbidden";
+      message = "You don't have permission to complete this action.";
+    } else if (response.status === 404) {
+      kind = "not-found";
+      message = "This information is no longer available. Refresh and try again.";
+    } else if (response.status === 409) {
+      kind = "conflict";
+      message = serverMessage || "This information has changed. Refresh and try again.";
+    } else if (response.status === 429) {
+      kind = "rate-limit";
+      message = "Too many attempts. Please wait a moment and try again.";
+    } else if (response.status >= 500) {
+      kind = "server";
+      message = "AnySkill is temporarily unavailable. Please try again shortly.";
+    } else {
+      kind = "unknown";
+      message = "We couldn't complete that action. Please try again.";
+    }
+
+    console.error("[AnySkill API error]", {
+      path,
+      status: response.status,
+      requestId: requestId ?? null,
+      kind,
+    });
+    throw new ApiError(kind, message, response.status, requestId);
   }
   return payload;
 }
@@ -209,7 +300,7 @@ export async function apiRequest<T>(
     }
   }
 
-  return (await readJson(response)) as T;
+  return (await readJson(response, path)) as T;
 }
 
 export type AuthenticatedImageSource = {
