@@ -60,7 +60,15 @@ type Props = {
   providerStatus: string;
   seekerStatus: string;
   onModeChange: (mode: Mode) => void;
-  onAccountSettings: () => void;
+  onConnectGoogle: () => void;
+  onSignOut: () => void;
+  onBeginDeleteProfile: () => void;
+  showDeleteConfirmation: boolean;
+  deleteConfirmation: string;
+  onDeleteConfirmationChange: (value: string) => void;
+  onCancelDeleteProfile: () => void;
+  onConfirmDeleteProfile: () => void;
+  busy: boolean;
   onStartVerification: () => void;
 };
 
@@ -72,7 +80,7 @@ const colors = {
 
 const statusLabel = (value: string) => value.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-export function ProfileScreen({ email, emailVerified, googleLinked, mode, providerStatus, seekerStatus, onModeChange, onAccountSettings, onStartVerification }: Props) {
+export function ProfileScreen({ email, emailVerified, googleLinked, mode, providerStatus, seekerStatus, onModeChange, onConnectGoogle, onSignOut, onBeginDeleteProfile, showDeleteConfirmation, deleteConfirmation, onDeleteConfirmationChange, onCancelDeleteProfile, onConfirmDeleteProfile, busy, onStartVerification }: Props) {
   const [profile, setProfile] = useState<OnboardingProfile | null>(null);
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [identityPreviews, setIdentityPreviews] = useState<Record<string, ImageSourcePropType>>({});
@@ -654,32 +662,42 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
           <View style={styles.accountSettingDivider} />
           <View style={styles.accountSettingItem}>
             <Text style={styles.accountSettingTitle}>Security</Text>
-            <Text style={styles.accountSettingValue}>{googleLinked ? "Google sign-in connected" : "Email and password sign-in"}</Text>
-            <Pressable accessibilityRole="button" onPress={onAccountSettings}><Text style={styles.accountSettingAction}>{googleLinked ? "Manage sign-in methods" : "Manage security"}</Text></Pressable>
-          </View>
-          <View style={styles.accountSettingDivider} />
-          <View style={styles.accountSettingItem}>
-            <Text style={styles.accountSettingTitle}>Privacy</Text>
-            <Text style={styles.accountSettingValue}>Privacy and data controls</Text>
-            <Text style={styles.accountSettingUnavailable}>Settings not available yet</Text>
+            <Text style={styles.accountSettingValue}>{googleLinked ? "Google sign-in is connected." : "Email and password sign-in is active."}</Text>
+            {!googleLinked ? <Pressable accessibilityRole="button" disabled={busy} onPress={onConnectGoogle}><Text style={styles.accountSettingAction}>Connect Google account</Text></Pressable> : null}
           </View>
           <View style={styles.accountSettingDivider} />
           <View style={styles.accountSettingItem}>
             <Text style={styles.accountSettingTitle}>Marketplace roles</Text>
             <Text style={styles.accountSettingValue}>Customer: {statusLabel(seekerStatus)} · Service Provider: {statusLabel(providerStatus)}</Text>
-            <Text style={styles.accountSettingHint}>One account can have both roles. Your mode switch is below.</Text>
+            <Text style={styles.accountSettingHint}>Switch between active roles using the toggle below.</Text>
           </View>
           <View style={styles.accountSettingDivider} />
           <View style={styles.accountSettingItem}>
-            <Text style={styles.accountSettingTitle}>Active sessions</Text>
-            <Text style={styles.accountSettingValue}>Devices signed into your account</Text>
-            <Text style={styles.accountSettingUnavailable}>Session management not available yet</Text>
+            <Text style={styles.accountSettingTitle}>Sign out</Text>
+            <Text style={styles.accountSettingValue}>Sign out of this AnySkill account on this device.</Text>
+            <Pressable accessibilityRole="button" disabled={busy} onPress={onSignOut}><Text style={styles.accountSettingAction}>{busy ? "Please wait…" : "Sign out"}</Text></Pressable>
           </View>
           <View style={styles.accountSettingDivider} />
           <View style={styles.accountSettingItem}>
-            <Text style={styles.accountSettingTitle}>Deactivate or delete account</Text>
-            <Text style={styles.accountSettingValue}>Manage account closure and permanent deletion.</Text>
-            <Pressable accessibilityRole="button" onPress={onAccountSettings}><Text style={styles.accountSettingAction}>Manage account closure</Text></Pressable>
+            <Text style={styles.accountSettingTitle}>Delete profile</Text>
+            <Text style={styles.accountSettingValue}>Permanently close your AnySkill account and remove your profile, identity-verification data, saved devices and notifications. Job and transaction records that must be retained for payment, legal or dispute purposes will be kept with your account details anonymised.</Text>
+            <Pressable accessibilityRole="button" disabled={busy} onPress={onBeginDeleteProfile}><Text style={[styles.accountSettingAction, { color: "#B33B3B" }]}>Delete profile</Text></Pressable>
+            {showDeleteConfirmation ? <View style={styles.deleteConfirmPanel}>
+              <Text style={styles.detailText}>To confirm, type DELETE below. This action cannot be undone.</Text>
+              <TextInput
+                accessibilityLabel="Type DELETE to confirm account deletion"
+                value={deleteConfirmation}
+                onChangeText={onDeleteConfirmationChange}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                placeholder="Type DELETE"
+                style={styles.deleteConfirmationInput}
+              />
+              <Pressable accessibilityRole="button" disabled={busy || deleteConfirmation.trim() !== "DELETE"} onPress={onConfirmDeleteProfile} style={[styles.deleteConfirmButton, (busy || deleteConfirmation.trim() !== "DELETE") && styles.skillDisabled]}>
+                <Text style={styles.deleteConfirmButtonText}>{busy ? "Please wait…" : "Permanently delete my account"}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={busy} onPress={onCancelDeleteProfile} style={styles.deleteCancelButton}><Text style={styles.deleteCancelButtonText}>Cancel</Text></Pressable>
+            </View> : null}
           </View>
         </View> : null}
       </View>
@@ -1116,6 +1134,12 @@ const styles = StyleSheet.create({
   accountSettingUnavailable: { color: colors.amber, fontSize: 10, fontWeight: "700" },
   accountSettingHint: { color: colors.muted, fontSize: 10 },
   accountSettingDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  deleteConfirmPanel: { marginTop: 10, padding: 12, borderWidth: 1, borderColor: "#E8CACA", borderRadius: 11, backgroundColor: "#FFF8F8", gap: 8 },
+  deleteConfirmationInput: { minHeight: 44, borderWidth: 1, borderColor: "#E2CACA", borderRadius: 9, paddingHorizontal: 11, color: colors.ink, backgroundColor: "#FFFFFF", fontSize: 13 },
+  deleteConfirmButton: { minHeight: 44, borderRadius: 9, backgroundColor: "#B33B3B", alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  deleteConfirmButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
+  deleteCancelButton: { minHeight: 36, alignItems: "center", justifyContent: "center" },
+  deleteCancelButtonText: { color: colors.muted, fontSize: 11, fontWeight: "800" },
   serviceAreaSettings: { gap: 10 },
   serviceAreaDropdown: { minHeight: 46, borderWidth: 1, borderColor: colors.border, borderRadius: 11, backgroundColor: "#FFFFFF", paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   serviceAreaDropdownText: { color: colors.ink, fontSize: 12, fontWeight: "700", flex: 1 },
