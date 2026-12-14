@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest } from "./api";
 import { getInitialProviderLocation } from "./provider-location";
 import { DatePickerField } from "./DatePickerField";
+import { PersonalInformationEditor } from "./PersonalInformationEditor";
 
 type Mode = "seeker" | "provider";
 type ProfileSkill = {
@@ -29,7 +30,7 @@ type SkillReviewStatus = { category: string; status: string; decisionReason?: st
 type Identity = { status?: string; latestCase?: { status?: string } | null };
 type SavedPaymentMethod = { id: string; provider: string; cardBrand?: string | null; lastFour?: string | null; status: string; isDefault: boolean; createdAt: string };
 type OnboardingProfile = {
-  profile?: { firstName?: string; lastName?: string; phone?: string; suburb?: string; city?: string; province?: string; country?: string; marketplaceRoles?: string[] };
+  profile?: { firstName?: string; lastName?: string; phone?: string; phoneDialCode?: string; country?: string; countryCode?: string; province?: string; city?: string; suburb?: string; address?: string; houseNumber?: string; postalCode?: string; marketplaceRoles?: string[] };
   skills?: ProfileSkill[];
   skillReviewStatuses?: SkillReviewStatus[];
 };
@@ -462,7 +463,7 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
   };
 
   const personName = [profile?.profile?.firstName, profile?.profile?.lastName].filter(Boolean).join(" ");
-  const location = [profile?.profile?.suburb, profile?.profile?.city, profile?.profile?.province, profile?.profile?.country].filter(Boolean).join(", ");
+  const location = [profile?.profile?.houseNumber, profile?.profile?.address, profile?.profile?.suburb, profile?.profile?.city, profile?.profile?.province, profile?.profile?.postalCode, profile?.profile?.country].filter(Boolean).join(", ");
   const roleStatus = mode === "provider" ? providerStatus : seekerStatus;
 
   const rows = [
@@ -544,7 +545,8 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
               <Text style={styles.chevron}>{isExpanded ? "−" : "+"}</Text>
             </Pressable>
             {isExpanded ? <View style={styles.detail}>
-              {!isSkills && !isPayments && item.id !== "areas" ? <Text style={styles.detailText}>{item.detail}</Text> : null}
+              {!isSkills && !isPayments && item.id !== "areas" && item.id !== "personal" ? <Text style={styles.detailText}>{item.detail}</Text> : null}
+              {item.id === "personal" ? <PersonalInformationEditor initial={profile?.profile ?? {}} onSaved={(saved) => setProfile((current) => current ? { ...current, profile: { ...(current.profile ?? {}), ...saved } } : { profile: saved })} /> : null}
               {item.id === "areas" ? <View style={styles.serviceAreaSettings}>
                 <Text style={styles.detailText}>Choose where you want to receive service requests. You can select one or both areas.</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel="Choose service areas" onPress={openServiceAreaPicker} style={styles.serviceAreaDropdown}>
