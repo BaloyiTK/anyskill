@@ -413,10 +413,6 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
         <Text style={styles.welcomeClearSearch}>×</Text>
       </Pressable> : null}
     </View>
-    <View style={styles.welcomeSectionHeading}>
-      <Text style={styles.welcomeSectionTitle}>Explore services</Text>
-      <Text style={styles.welcomeSectionCount}>{matchingSkills.length} SKILLS</Text>
-    </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.welcomeCategoryScroll} contentContainerStyle={styles.welcomeCategoryBar} keyboardShouldPersistTaps="handled">
       {WELCOME_CATEGORY_OPTIONS.map((category) => <Pressable key={category} accessibilityRole="button" accessibilityState={{ selected: selectedCategory === category }} onPress={() => setSelectedCategory(category)} style={[styles.welcomeCategoryChip, selectedCategory === category && styles.welcomeCategoryChipSelected]}>
         <Text style={[styles.welcomeCategoryText, selectedCategory === category && styles.welcomeCategoryTextSelected]}>{category}</Text>
@@ -776,11 +772,8 @@ const styles = StyleSheet.create({
   welcomeSearchIcon: { color: "#1B5E20", fontSize: 23, lineHeight: 26 },
   welcomeSearchInput: { flex: 1, minHeight: 44, paddingVertical: 0, color: "#0B2545", fontSize: 13 },
   welcomeClearSearch: { color: "#607080", fontSize: 22, paddingHorizontal: 3 },
-  welcomeSectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 },
-  welcomeSectionTitle: { color: "#0B2545", fontSize: 16, fontWeight: "900" },
   welcomeMoreHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 },
   welcomeMoreTitle: { color: "#0B2545", fontSize: 13, fontWeight: "900" },
-  welcomeSectionCount: { color: "#607080", fontSize: 9, fontWeight: "900", letterSpacing: 0.9 },
   welcomeSkillsGrid: { justifyContent: "space-between", marginBottom: 6 },
   skillCard: { width: "31.8%", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8F0", borderRadius: 9, padding: 5, overflow: "hidden" },
   skillScene: { height: 36, borderRadius: 6, position: "relative", overflow: "hidden", alignItems: "center", justifyContent: "center" },
