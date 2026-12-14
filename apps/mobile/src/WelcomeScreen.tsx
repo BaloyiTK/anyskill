@@ -636,7 +636,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
     distanceKm: provider.distanceKm,
   })), [visibleProviders]);
 
-  if (showAuthActions) return <WelcomeLanding onSignIn={onSignIn} onSignUp={onSignUp} {...(onSelectRole ? { onSelectRole } : {})} />;
+  if (showAuthActions) return <WelcomeLanding onSignIn={onSignIn} onSignUp={onSignUp} onSelectSkill={onSelectSkill} {...(onSelectRole ? { onSelectRole } : {})} />;
 
   return <View style={[styles.container, !showAuthActions && styles.seekerHomeContainer]}>
     <Text style={styles.heading}>Find help nearby.</Text>
@@ -709,7 +709,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
 
     {!showAuthActions ? <>
-      {!profileComplete ? <Pressable accessibilityRole="button" onPress={onRequestSkill} style={[styles.requestSkillButton, styles.seekerRequestSkillButton]}>
+      {!profileComplete ? <Pressable accessibilityRole="button" onPress={() => onRequestSkill?.()} style={[styles.requestSkillButton, styles.seekerRequestSkillButton]}>
         <View style={styles.incompleteProfileDot} />
         <View style={styles.requestSkillCopy}>
           <Text style={styles.requestSkillTitle}>Complete your profile</Text>
@@ -719,7 +719,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
       </Pressable> : accountPendingReview ? <View accessibilityRole="text" style={styles.pendingReview}>
         <View style={styles.pendingReviewDot} />
         <Text style={styles.pendingReviewText}>Account Pending Review</Text>
-      </View> : canRequestSkill ? <Pressable accessibilityRole="button" onPress={onRequestSkill} style={styles.requestSkillButton}>
+      </View> : canRequestSkill ? <Pressable accessibilityRole="button" onPress={() => onRequestSkill?.()} style={styles.requestSkillButton}>
         <Text style={styles.requestSkillIcon}>＋</Text>
         <View style={styles.requestSkillCopy}>
           <Text style={styles.requestSkillTitle}>Request a skill provider</Text>
