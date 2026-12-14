@@ -2558,10 +2558,11 @@ export default function App() {
               seekerStatus={roleSummary?.seekerStatus ?? account.seekerRoleStatus}
               onModeChange={async (nextMode) => {
                 const switched = await switchMarketplaceMode(nextMode);
-                if (!switched) return;
+                if (!switched) return false;
                 setActiveTab("home");
                 setScreen("dashboard");
                 feedback();
+                return true;
               }}
               onConnectGoogle={() => { void connectGoogle(); }}
               onSignOut={() => { void logout(); }}
