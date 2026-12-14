@@ -636,15 +636,15 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onMod
         <Text style={styles.settingsCopy}>Email, marketplace roles, security and account controls</Text>
         <Text style={styles.settingsArrow}>›</Text>
       </Pressable>
-      {mode === "provider" && seekerStatus === "ACTIVE" ? <View style={styles.customerModeToggleRow}>
+      {((mode === "provider" && seekerStatus === "ACTIVE") || (mode === "seeker" && providerStatus === "ACTIVE")) ? <View style={styles.customerModeToggleRow}>
         <View style={styles.customerModeToggleCopy}>
-          <Text style={styles.customerModeToggleTitle}>Switch to Customer</Text>
-          <Text style={styles.customerModeToggleHint}>Turn on to use AnySkill as a customer.</Text>
+          <Text style={styles.customerModeToggleTitle}>{mode === "provider" ? "Switch to Customer" : "Switch to Service Provider mode"}</Text>
+          <Text style={styles.customerModeToggleHint}>{mode === "provider" ? "Turn on to use AnySkill as a customer." : "Turn on to use AnySkill as a service provider."}</Text>
         </View>
         <Switch
-          accessibilityLabel="Switch to Customer"
+          accessibilityLabel={mode === "provider" ? "Switch to Customer" : "Switch to Service Provider mode"}
           value={false}
-          onValueChange={(enabled) => { if (enabled) onModeChange("seeker"); }}
+          onValueChange={(enabled) => { if (enabled) onModeChange(mode === "provider" ? "seeker" : "provider"); }}
           trackColor={{ false: "#C8D4D8", true: colors.primary }}
           thumbColor="#FFFFFF"
         />
