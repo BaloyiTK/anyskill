@@ -59,7 +59,7 @@ type Props = {
   mode: Mode;
   providerStatus: string;
   seekerStatus: string;
-  onModeChange: (mode: Mode) => void;
+  onModeChange: (mode: Mode) => Promise<boolean>;
   onConnectGoogle: () => void;
   onSignOut: () => void;
   onBeginDeleteProfile: () => void;
@@ -119,16 +119,26 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const paymentResultHandlingRef = useRef(false);
   const modeSwipeX = useRef(new Animated.Value(0)).current;
   const [modeSwipeWidth, setModeSwipeWidth] = useState(0);
-  const modeSwipeMax = Math.max(0, modeSwipeWidth - 48);
+  const modeSwipeMax = Math.max(0, modeSwipeWidth - 42);
   const modeSwipeResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => !busy && modeSwipeMax > 0,
     onMoveShouldSetPanResponder: (_, gesture) => !busy && modeSwipeMax > 0 && Math.abs(gesture.dx) > 5 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
     onPanResponderMove: (_, gesture) => modeSwipeX.setValue(Math.max(0, Math.min(modeSwipeMax, gesture.dx))),
     onPanResponderRelease: (_, gesture) => {
-      if (gesture.dx >= modeSwipeMax * 0.68) onModeChange(mode === "provider" ? "seeker" : "provider");
-      Animated.spring(modeSwipeX, { toValue: 0, useNativeDriver: true, bounciness: 5 }).start();
+      const shouldSwitch = gesture.dx >= modeSwipeMax * 0.55 || gesture.vx >= 0.65;
+      if (!shouldSwitch) {
+        Animated.spring(modeSwipeX, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+        return;
+      }
+      Animated.timing(modeSwipeX, { toValue: modeSwipeMax, duration: 140, useNativeDriver: true }).start(async ({ finished }) => {
+        if (!finished) return;
+        const switched = await onModeChange(mode === "provider" ? "seeker" : "provider");
+        if (!switched) {
+          Animated.spring(modeSwipeX, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+        }
+      });
     },
-    onPanResponderTerminate: () => Animated.spring(modeSwipeX, { toValue: 0, useNativeDriver: true }).start(),
+    onPanResponderTerminate: () => Animated.spring(modeSwipeX, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(),
   }), [busy, mode, modeSwipeMax, modeSwipeX, onModeChange]);
 
   const refresh = useCallback(async () => {
