@@ -437,7 +437,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
     <View style={styles.welcomeAuthFooter}>
       <View style={styles.welcomeJoinSection}>
         <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.welcomeProviderButton}>
-          <View style={styles.welcomeProviderIcon}><WelcomeActionIcon name="wrench" /></View>
+          <View style={styles.welcomeProviderIcon}><WelcomeActionIcon name="briefcase" /></View>
           <View style={styles.welcomeRoleCopy}>
             <Text style={styles.welcomeProviderButtonText}>Join as a Service Provider</Text>
             <Text style={styles.welcomeProviderButtonHint}>Offer your skills and earn money.</Text>
@@ -462,12 +462,13 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
   </View>;
 }
 
-function WelcomeActionIcon({ name }: { name: "wrench" | "user-round" | "log-in" }) {
+function WelcomeActionIcon({ name }: { name: "briefcase" | "user-round" | "log-in" }) {
   const color = "#172C40";
-  if (name === "wrench") return <View style={styles.actionIconCanvas}>
-    <View style={[styles.wrenchHandle, { backgroundColor: color }]} />
-    <View style={[styles.wrenchJawTop, { borderColor: color }]} />
-    <View style={[styles.wrenchJawBottom, { borderColor: color }]} />
+  if (name === "briefcase") return <View style={styles.actionIconCanvas}>
+    <View style={[styles.briefcaseHandle, { borderColor: color }]} />
+    <View style={[styles.briefcaseBody, { borderColor: color }]}>
+      <View style={[styles.briefcaseLatch, { backgroundColor: color }]} />
+    </View>
   </View>;
   if (name === "user-round") return <View style={styles.actionIconCanvas}>
     <View style={[styles.userHead, { borderColor: color }]} />
@@ -817,9 +818,9 @@ const styles = StyleSheet.create({
   welcomeCustomerIcon: { width: 36, height: 36, borderRadius: 0, backgroundColor: "#F4F7FA", alignItems: "center", justifyContent: "center", marginRight: 12 },
   userHead: { position: "absolute", top: 1, width: 8, height: 8, borderWidth: 2, borderRadius: 4 },
   userShoulders: { position: "absolute", bottom: 1, width: 18, height: 9, borderWidth: 2, borderBottomWidth: 0, borderTopLeftRadius: 10, borderTopRightRadius: 10 },
-  wrenchHandle: { position: "absolute", width: 3, height: 17, borderRadius: 2, transform: [{ rotate: "42deg" }] },
-  wrenchJawTop: { position: "absolute", top: 1, right: 2, width: 8, height: 8, borderTopWidth: 2, borderRightWidth: 2, borderTopRightRadius: 5, transform: [{ rotate: "8deg" }] },
-  wrenchJawBottom: { position: "absolute", top: 1, right: 2, width: 8, height: 8, borderBottomWidth: 2, borderRightWidth: 2, borderBottomRightRadius: 5, transform: [{ rotate: "-8deg" }] },
+  briefcaseHandle: { position: "absolute", top: 1, width: 10, height: 7, borderWidth: 2, borderBottomWidth: 0, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  briefcaseBody: { position: "absolute", top: 7, width: 22, height: 15, borderWidth: 2, borderRadius: 2, alignItems: "center", justifyContent: "center" },
+  briefcaseLatch: { width: 4, height: 4, borderRadius: 1 },
   welcomeCustomerIconText: { color: "#172C40", fontSize: 20 },
   welcomeProviderButton: { alignSelf: "stretch", minWidth: 0, marginHorizontal: "1%", flexShrink: 1, minHeight: 58, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 0, paddingHorizontal: 14, paddingVertical: 9 },
   welcomeProviderButtonText: { color: "#172C40", fontSize: 12, fontWeight: "800" },
