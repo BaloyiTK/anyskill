@@ -43,6 +43,7 @@ test("activating Seeker selects Seeker only when Provider was not the selected a
 test("rejecting identity verification takes Provider offline and clears live location", async () => {
   const calls = [];
   const tx = {
+    $queryRaw: async () => [],
     identityVerificationCase: { updateMany: async () => ({ count: 1 }) },
     onboardingDraft: { findUnique: async () => ({ profile: { marketplaceRoles: ["PROVIDER"] } }) },
     providerSkill: { findMany: async () => [{ category: "Plumber", isPaused: false }] },
@@ -104,6 +105,7 @@ test("rejecting the last active skill takes Provider offline and clears live loc
 test("approving identity completes onboarding for a Seeker without submitting skills", async () => {
   let saved;
   const tx = {
+    $queryRaw: async () => [],
     identityVerificationCase: { updateMany: async () => ({ count: 1 }) },
     providerSkill: { findMany: async () => [] },
     onboardingDraft: { findUnique: async () => ({ profile: { marketplaceRoles: ["SEEKER"] } }) },
