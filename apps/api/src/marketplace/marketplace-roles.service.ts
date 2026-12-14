@@ -267,6 +267,9 @@ export class MarketplaceRolesService {
     }
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
+      // Match the lock used by provider go-online and marketplace actions so
+      // a concurrent approval/rejection cannot race the availability write.
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${verificationCase.userId}::uuid FOR UPDATE`;
       const changed = await tx.identityVerificationCase.updateMany({
         where: { id: caseId, status: { in: [VerificationCaseStatus.SUBMITTED, VerificationCaseStatus.UNDER_REVIEW] } },
         data: { status: decision === "APPROVED" ? VerificationCaseStatus.APPROVED : VerificationCaseStatus.REJECTED,
