@@ -1723,13 +1723,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           });
         }
       }
-      return now;
+      return { scheduledAt: now, reNotifiedCount: activeMatches.length };
     });
     const matching = await this.dispatchNextWave(requestId, 1);
+    const matchingSummary = { ...matching, notified: matching.notified + scheduledAt.reNotifiedCount };
     void this.dispatchPendingNotifications().catch((error) => {
       this.logger.warn("Immediate scheduled-request push dispatch could not start.", error);
     });
-    return { success: true, requestId, preferredStartAt, scheduledAt, matching };
+    return { success: true, requestId, preferredStartAt, scheduledAt: scheduledAt.scheduledAt, matching: matchingSummary };
   }
 
   async declineProviderOffer(seekerId: string, requestId: string, responseId: string) {
