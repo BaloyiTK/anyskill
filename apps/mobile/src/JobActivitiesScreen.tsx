@@ -39,10 +39,13 @@ const timeLabel = (value?: string | null) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "Time not scheduled" : date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 };
-const sortActivityItems = (items: RecordRow[]) => [...items].sort((a, b) =>
-  (Date.parse(b.preferredStartAt ?? b.request?.preferredStartAt ?? b.createdAt ?? b.request?.createdAt ?? "") || 0)
-  - (Date.parse(a.preferredStartAt ?? a.request?.preferredStartAt ?? a.createdAt ?? a.request?.createdAt ?? "") || 0),
-);
+// Keep the visible list in the same stable creation-time order used by the
+// cursor-paginated API. preferredStartAt remains a display field, not a paging key.
+const sortActivityItems = (items: RecordRow[]) => [...items].sort((a, b) => {
+  const createdAtA = Date.parse(a.createdAt ?? a.request?.createdAt ?? "") || 0;
+  const createdAtB = Date.parse(b.createdAt ?? b.request?.createdAt ?? "") || 0;
+  return createdAtB - createdAtA || b.id.localeCompare(a.id);
+});
 function ActivityMetaIcon({ name }: { name: "location" | "date" | "time" | "chevron" }) {
   const stroke = { borderColor: C.muted, borderWidth: 1.4 } as const;
   if (name === "location") return <View style={{ width: 18, height: 18, alignItems: "center", justifyContent: "center" }}><View style={{ width: 11, height: 11, borderRadius: 7, borderBottomRightRadius: 2, transform: [{ rotate: "45deg" }], ...stroke, alignItems: "center", justifyContent: "center" }}><View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: C.muted }} /></View></View>;

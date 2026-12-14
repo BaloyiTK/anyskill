@@ -3741,6 +3741,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
                 status: "ACCEPTED",
                 expoTicketId: payload.data.id,
                 acceptedAt: new Date(),
+                nextAttemptAt: new Date(Date.now() + 15 * 60_000),
                 lastError: null,
               },
             });
@@ -3801,9 +3802,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         expoTicketId: { not: null },
         acceptedAt: { lte: new Date(Date.now() - 15 * 60_000) },
         receiptCheckedAt: null,
+        nextAttemptAt: { lte: new Date() },
       },
       take: 100,
-      orderBy: { acceptedAt: "asc" },
+      orderBy: [{ nextAttemptAt: "asc" }, { acceptedAt: "asc" }],
       include: { pushDevice: { select: { id: true } } },
     });
     for (let offset = 0; offset < accepted.length; offset += 300) {
@@ -3819,7 +3821,18 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         const payload = await response.json() as { data?: Record<string, { status?: string; message?: string; details?: { error?: string } }> };
         for (const delivery of batch) {
           const receipt = payload.data?.[delivery.expoTicketId!];
-          if (!receipt) continue;
+          if (!receipt) {
+            // Expo may not have generated the receipt yet. Defer this ticket so it
+            // cannot occupy every poll batch and starve later accepted deliveries.
+            await this.prisma.notificationDeviceDelivery.update({
+              where: { id: delivery.id },
+              data: {
+                nextAttemptAt: new Date(Date.now() + 5 * 60_000),
+                lastError: "Expo receipt is not available yet; retry scheduled.",
+              },
+            });
+            continue;
+          }
           const errorCode = receipt.details?.error;
           if (receipt.status === "ok") {
             await this.prisma.notificationDeviceDelivery.update({
@@ -3847,7 +3860,17 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           }
         }
       } catch (error) {
-        // Leave receiptCheckedAt null so the next worker cycle safely retries receipt polling.
+        // Defer the whole still-unchecked batch after a transient Expo/network error.
+        // This preserves retryability without re-reading the same oldest 100 tickets
+        // on every 15-second worker cycle.
+        await this.prisma.notificationDeviceDelivery.updateMany({
+          where: {
+            id: { in: batch.map((item) => item.id) },
+            status: "ACCEPTED",
+            receiptCheckedAt: null,
+          },
+          data: { nextAttemptAt: new Date(Date.now() + 5 * 60_000) },
+        });
         this.logger.warn(`Expo push receipt polling failed: ${String(error)}`);
       }
     }

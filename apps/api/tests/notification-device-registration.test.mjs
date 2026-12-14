@@ -77,3 +77,99 @@ test("a new installation is active when its push token is first registered", asy
   assert.equal(upsertArgs.create.userId, "user-2");
   assert.equal(upsertArgs.update.isActive, true);
 });
+
+
+test("activity history APIs use stable creation-time ordering for cursor pagination", async () => {
+  let requestArgs;
+  let jobArgs;
+  const service = new MarketplaceService({
+    serviceRequest: {
+      findMany: async (args) => { requestArgs = args; return []; },
+    },
+    jobEngagement: {
+      findMany: async (args) => { jobArgs = args; return []; },
+    },
+  }, {});
+
+  await service.listMyRequestActivities("seeker-1", "request-cursor");
+  await service.listMyJobActivities("provider-1", "job-cursor");
+
+  const expectedOrder = [{ createdAt: "desc" }, { id: "desc" }];
+  assert.deepEqual(requestArgs.orderBy, expectedOrder);
+  assert.deepEqual(jobArgs.orderBy, expectedOrder);
+  assert.equal(requestArgs.take, 51);
+  assert.equal(jobArgs.take, 51);
+  assert.deepEqual(requestArgs.cursor, { id: "request-cursor" });
+  assert.deepEqual(jobArgs.cursor, { id: "job-cursor" });
+  assert.equal(requestArgs.skip, 1);
+  assert.equal(jobArgs.skip, 1);
+});
+
+test("missing Expo receipts are deferred so later accepted tickets can be polled", async () => {
+  const dueAt = new Date(Date.now() - 60_000);
+  let query;
+  const updates = [];
+  const service = new MarketplaceService({
+    notificationDeviceDelivery: {
+      findMany: async (args) => {
+        query = args;
+        return [{
+          id: "delivery-1",
+          notificationId: "notification-1",
+          pushDeviceId: "device-1",
+          expoTicketId: "ticket-1",
+          acceptedAt: dueAt,
+        }];
+      },
+      update: async (args) => { updates.push(args); return {}; },
+    },
+  }, {});
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({ data: {} }),
+  });
+  try {
+    await service.pollExpoPushReceipts();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  assert.equal(query.where.status, "ACCEPTED");
+  assert.equal(query.where.nextAttemptAt.lte instanceof Date, true);
+  assert.deepEqual(query.orderBy, [{ nextAttemptAt: "asc" }, { acceptedAt: "asc" }]);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].where.id, "delivery-1");
+  assert.equal(updates[0].data.lastError, "Expo receipt is not available yet; retry scheduled.");
+  assert.ok(updates[0].data.nextAttemptAt.getTime() > Date.now() + 4 * 60_000);
+});
+
+test("receipt polling network failures defer unchecked tickets instead of hot-looping", async () => {
+  let deferred;
+  const service = new MarketplaceService({
+    notificationDeviceDelivery: {
+      findMany: async () => [{
+        id: "delivery-2",
+        notificationId: "notification-2",
+        pushDeviceId: "device-2",
+        expoTicketId: "ticket-2",
+        acceptedAt: new Date(Date.now() - 60_000),
+      }],
+      updateMany: async (args) => { deferred = args; return { count: 1 }; },
+    },
+  }, {});
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("temporary network failure"); };
+  try {
+    await service.pollExpoPushReceipts();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  assert.deepEqual(deferred.where.id, { in: ["delivery-2"] });
+  assert.equal(deferred.where.status, "ACCEPTED");
+  assert.equal(deferred.where.receiptCheckedAt, null);
+  assert.ok(deferred.data.nextAttemptAt.getTime() > Date.now() + 4 * 60_000);
+});
