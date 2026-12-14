@@ -2629,6 +2629,8 @@ export default function App() {
             </View>
           </View> : <ProfileScreen
               email={account.email}
+              emailVerified={account.emailVerified}
+              googleLinked={account.googleLinked}
               mode={mode}
               providerStatus={roleSummary?.providerStatus ?? account.providerRoleStatus}
               seekerStatus={roleSummary?.seekerStatus ?? account.seekerRoleStatus}
