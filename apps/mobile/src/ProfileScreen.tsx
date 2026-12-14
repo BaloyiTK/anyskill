@@ -523,31 +523,13 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   return (
     <>
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      {mode === "provider" && provider ? <View style={styles.ratingsCard}>
-        <Text style={styles.ratingsTitle}>Your AnySkill ratings</Text>
-        <View style={styles.overallRating}>
-          <Text style={styles.overallValue}>{(provider.ratings?.overall ?? 5).toFixed(1)} ★</Text>
-          <View style={styles.overallCopy}>
-            <Text style={styles.ratingLabel}>Overall platform rating</Text>
-            <Text style={styles.ratingHint}>
-              {provider.ratings?.overallIsRated
-                ? `${provider.ratings.overallReviewCount} customer reviews`
-                : "5.0 starting display · Not yet rated"}
-            </Text>
-          </View>
-        </View>
-        {(provider.ratings?.skills ?? (provider.skillCategories ?? skillNames).map((category) => ({
-          category, rating: null, reviewCount: 0, displayRating: 5, isRated: false,
-        }))).map((item) => <View key={item.category} style={styles.ratingSkillRow}>
-          <Text style={styles.ratingSkillName}>{item.category}</Text>
-          <Text style={styles.ratingSkillValue}>{item.displayRating.toFixed(1)} ★</Text>
-          <Text style={styles.ratingHint}>{item.isRated ? `${item.reviewCount} reviews` : "Not yet rated"}</Text>
-        </View>)}
-      </View> : null}
-
+      <View style={styles.profileHeading}>
+        <Text style={styles.profileScreenTitle}>Profile</Text>
+        <Text style={styles.profileScreenSubtitle}>Manage your personal details and AnySkill account.</Text>
+      </View>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Profile information</Text>
-        <Text style={styles.sectionHint}>Select a section to view its details</Text>
+        <Text style={styles.sectionTitle}>Your information</Text>
+        <Text style={styles.sectionHint}>Tap a section to view or update it.</Text>
       </View>
 
       {loading ? <ContentLoader variant="section" rows={4} /> : rows.map((item) => {
@@ -558,6 +540,9 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
         return (
           <View key={item.id} style={styles.rowCard}>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: isExpanded }} onPress={() => setExpanded(isExpanded ? null : item.id)} style={styles.rowButton}>
+              <View style={styles.rowIconTile}>
+                <Text style={styles.rowIconGlyph}>{item.id === "personal" ? "◉" : item.id === "identity" ? "✓" : item.id === "skills" ? "✦" : item.id === "areas" ? "⌖" : "▣"}</Text>
+              </View>
               <View style={styles.rowCopy}>
                 <Text style={styles.rowTitle}>{item.title}</Text>
                 <Text style={styles.rowSummary} numberOfLines={1}>{item.summary}</Text>
@@ -643,6 +628,28 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
 
       {!loading && !error && mode === "provider" && !provider && <Text style={styles.helper}>Your Service Provider profile has not been configured yet.</Text>}
       {!!error && <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text><Pressable onPress={() => void refresh()}><Text style={styles.retry}>Try again</Text></Pressable></View>}
+
+      {mode === "provider" && provider ? <View style={styles.ratingsCard}>
+        <Text style={styles.ratingsTitle}>Your AnySkill ratings</Text>
+        <View style={styles.overallRating}>
+          <Text style={styles.overallValue}>{(provider.ratings?.overall ?? 5).toFixed(1)} ★</Text>
+          <View style={styles.overallCopy}>
+            <Text style={styles.ratingLabel}>Overall platform rating</Text>
+            <Text style={styles.ratingHint}>
+              {provider.ratings?.overallIsRated
+                ? `${provider.ratings.overallReviewCount} customer reviews`
+                : "5.0 starting display · Not yet rated"}
+            </Text>
+          </View>
+        </View>
+        {(provider.ratings?.skills ?? (provider.skillCategories ?? skillNames).map((category) => ({
+          category, rating: null, reviewCount: 0, displayRating: 5, isRated: false,
+        }))).map((item) => <View key={item.category} style={styles.ratingSkillRow}>
+          <Text style={styles.ratingSkillName}>{item.category}</Text>
+          <Text style={styles.ratingSkillValue}>{item.displayRating.toFixed(1)} ★</Text>
+          <Text style={styles.ratingHint}>{item.isRated ? `${item.reviewCount} reviews` : "Not yet rated"}</Text>
+        </View>)}
+      </View> : null}
 
       <View style={styles.rowCard}>
         <Pressable
@@ -965,7 +972,7 @@ const styles = StyleSheet.create({
   modeSelected: { backgroundColor: colors.surface, shadowColor: "#12313A", shadowOpacity: 0.08, shadowRadius: 5, elevation: 1 },
   modeText: { color: colors.muted, fontSize: 12, fontWeight: "800" },
   modeTextSelected: { color: colors.primary },
-  ratingsCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 15, gap: 3 },
+  ratingsCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 15, padding: 15, gap: 3, marginTop: 12 },
   ratingsTitle: { color: colors.ink, fontSize: 14, fontWeight: "900", marginBottom: 5 },
   overallRating: { flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.border },
   overallValue: { color: colors.primary, fontSize: 25, fontWeight: "900" },
@@ -975,11 +982,16 @@ const styles = StyleSheet.create({
   ratingSkillRow: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, borderBottomWidth: 1, borderBottomColor: "#EDF1EE" },
   ratingSkillName: { flex: 1, color: colors.ink, fontSize: 10, fontWeight: "600" },
   ratingSkillValue: { color: colors.primary, fontSize: 11, fontWeight: "800" },
+  profileHeading: { paddingTop: 3, paddingBottom: 5, gap: 4 },
+  profileScreenTitle: { color: colors.ink, fontSize: 25, fontWeight: "900", letterSpacing: -0.5 },
+  profileScreenSubtitle: { color: colors.muted, fontSize: 11, lineHeight: 17 },
   sectionHeader: { marginTop: 9, gap: 3 },
   sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: "900" },
   sectionHint: { color: colors.muted, fontSize: 11 },
   rowCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 15, overflow: "hidden" },
-  rowButton: { minHeight: 67, flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 11, gap: 10 },
+  rowButton: { minHeight: 76, flexDirection: "row", alignItems: "center", paddingHorizontal: 13, paddingVertical: 11, gap: 11 },
+  rowIconTile: { width: 38, height: 38, borderRadius: 11, backgroundColor: "#EAF3F8", alignItems: "center", justifyContent: "center" },
+  rowIconGlyph: { color: colors.primary, fontSize: 19, fontWeight: "800" },
   rowCopy: { flex: 1, gap: 4 },
   rowTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
   rowSummary: { color: colors.muted, fontSize: 10 },
