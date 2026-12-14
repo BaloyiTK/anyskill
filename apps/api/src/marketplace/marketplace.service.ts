@@ -1717,6 +1717,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           });
           const scheduledLabel = preferredStartAt.toLocaleString("en-ZA", {
             day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+            timeZone: "Africa/Johannesburg",
           });
           await tx.appNotification.createMany({
             data: providerIds.map((providerId) => ({
@@ -3535,6 +3536,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         let notified = 0;
         const scheduledLabel = request.preferredStartAt.toLocaleString("en-ZA", {
           day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+          timeZone: "Africa/Johannesburg",
         });
         for (const provider of ranked) {
           if (seen.has(provider.userId)) continue;
