@@ -379,7 +379,6 @@ function AnimatedSkillCard({ skill, onPress }: { skill: WelcomeSkill; onPress: (
     </View>
     <Text numberOfLines={1} style={styles.skillName}>{skill.name}</Text>
     <Text numberOfLines={1} style={styles.skillDescription}>{skill.description}</Text>
-    <Text style={{ color: THEME.blue, fontSize: 10, fontWeight: "700", marginTop: 4 }}>TAP TO REQUEST ›</Text>
   </Pressable>;
 }
 
