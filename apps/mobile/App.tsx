@@ -1,5 +1,6 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ContentLoader } from "./src/ContentLoader";
+import { ErrorScreen } from "./src/ErrorScreen";
 import type { ComponentRef, ErrorInfo, ReactNode } from "react";
 import { exchangeCodeAsync, ResponseType } from "expo-auth-session";
 import { useAuthRequest } from "expo-auth-session/providers/google";
@@ -14,7 +15,7 @@ import {
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import {
   AccountSummary, apiRequest, authenticatedImageSource, clearTokens, hasStoredAuthSession, IdentitySummary, saveTokens, signOut,
-  AppNotification, fetchNotifications, markNotificationRead,
+  AppNotification, fetchNotifications, markNotificationRead, subscribeApiConnection, type ApiConnectionIssue,
 } from "./src/api";
 import { ProviderJobScreen, type ProviderJob, type ProviderIncomingRequest, type SeekerRequest } from "./src/ProviderJobScreen";
 import { IncomingRequestScreen } from "./src/IncomingRequestScreen";
@@ -219,33 +220,13 @@ class RenderErrorBoundary extends Component<RenderErrorBoundaryProps, RenderErro
     }
   }
 
+  private retry = () => {
+    this.setState({ error: null, componentStack: "" });
+  };
+
   render() {
     if (!this.state.error) return this.props.children;
-    return (
-      <View style={{ flex: 1, backgroundColor: "#FFFFFF", padding: 24, justifyContent: "center" }}>
-        <Text style={{ color: "#A12D2D", fontSize: 20, fontWeight: "900", marginBottom: 12 }}>
-          AnySkill screen error
-        </Text>
-        <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "800", marginBottom: 8 }}>
-          Screen: {this.props.screen}
-        </Text>
-        <Text selectable style={{ color: "#15251E", fontSize: 13, lineHeight: 20 }}>
-          {this.state.error.message}
-        </Text>
-        {__DEV__ && (
-          <ScrollView style={{ maxHeight: 260, marginTop: 16 }}>
-            <Text selectable style={{ color: "#66756D", fontSize: 11, lineHeight: 16 }}>
-              {this.state.error.stack ?? "No JavaScript stack available."}
-              {"\n\nComponent trace:\n"}
-              {this.state.componentStack || "Component trace not available."}
-            </Text>
-          </ScrollView>
-        )}
-        <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 16 }}>
-          The rendering error was captured. Restart AnySkill after recording the screen and diagnostic details.
-        </Text>
-      </View>
-    );
+    return <ErrorScreen variant="unexpected" onRetry={this.retry} />;
   }
 }
 
@@ -285,6 +266,34 @@ function ScreenContentContainer({
 
 export default function App() {
   const [startupChecking, setStartupChecking] = useState(true);
+  const [connectionIssue, setConnectionIssue] = useState<ApiConnectionIssue | null>(null);
+  const [connectionRetrying, setConnectionRetrying] = useState(false);
+  const retryApiConnection = useCallback(async () => {
+    setConnectionRetrying(true);
+    try {
+      await apiRequest<{ status: string }>("/health");
+      setConnectionIssue(null);
+    } catch {
+      // The API connection listener keeps the full-screen recovery state active.
+    } finally {
+      setConnectionRetrying(false);
+    }
+  }, []);
+
+  useEffect(() => subscribeApiConnection(setConnectionIssue), []);
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const handleOffline = () => setConnectionIssue({ kind: "offline" });
+    const handleOnline = () => { void retryApiConnection(); };
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", handleOnline);
+    if (typeof navigator !== "undefined" && navigator.onLine === false) handleOffline();
+    return () => {
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [retryApiConnection]);
   const [navigationRevision, setNavigationRevision] = useState(0);
   const [screen, setScreenState] = useState<Screen>("welcome");
   const setScreen = useCallback((nextScreen: Screen, options?: { preserveCurrent?: boolean }) => {
@@ -2586,6 +2595,15 @@ export default function App() {
           setMessage("Your offer has been sent and is awaiting the Customer's approval.");
         }}
       />
+      {connectionIssue && !startupChecking && !activeIncomingRequestId && (
+        <View pointerEvents="auto" style={[StyleSheet.absoluteFillObject, { zIndex: 2000, elevation: 2000 }]}>
+          <ErrorScreen
+            variant={connectionIssue.kind === "offline" ? "offline" : "connection"}
+            onRetry={retryApiConnection}
+            retrying={connectionRetrying}
+          />
+        </View>
+      )}
       {startupChecking && <View pointerEvents="auto" style={s.startupOverlay}>
         <SafeAreaView style={s.startupScreen}>
           <StatusBar barStyle="dark-content" />
