@@ -30,7 +30,7 @@ type SkillReviewStatus = { category: string; status: string; decisionReason?: st
 type Identity = { status?: string; latestCase?: { status?: string } | null };
 type SavedPaymentMethod = { id: string; provider: string; cardBrand?: string | null; lastFour?: string | null; status: string; isDefault: boolean; createdAt: string };
 type OnboardingProfile = {
-  profile?: { firstName?: string; lastName?: string; phone?: string; phoneDialCode?: string; country?: string; countryCode?: string; province?: string; city?: string; suburb?: string; address?: string; houseNumber?: string; postalCode?: string; marketplaceRoles?: string[] };
+  profile?: { [key: string]: unknown; firstName?: string; lastName?: string; phone?: string; phoneDialCode?: string; country?: string; countryCode?: string; province?: string; city?: string; suburb?: string; address?: string; houseNumber?: string; postalCode?: string; marketplaceRoles?: string[] };
   skills?: ProfileSkill[];
   skillReviewStatuses?: SkillReviewStatus[];
 };
