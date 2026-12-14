@@ -70,7 +70,7 @@ const colors = {
 
 const statusLabel = (value: string) => value.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAccountSettings, onStartVerification }: Props) {
+export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onModeChange, onAccountSettings, onStartVerification }: Props) {
   const [profile, setProfile] = useState<OnboardingProfile | null>(null);
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [identityPreviews, setIdentityPreviews] = useState<Record<string, ImageSourcePropType>>({});
@@ -510,6 +510,15 @@ export function ProfileScreen({ email, mode, providerStatus, seekerStatus, onAcc
         </View>
         <View style={styles.approvedBadge}><Text style={styles.approvedText}>{statusLabel(roleStatus)}</Text></View>
       </View>
+      {mode === "provider" && seekerStatus === "ACTIVE" ? <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Switch to Customer mode"
+        onPress={() => onModeChange("seeker")}
+        style={styles.customerModeSwitch}
+      >
+        <Text style={styles.customerModeSwitchText}>Switch to Customer</Text>
+        <Text style={styles.customerModeSwitchArrow}>↗</Text>
+      </Pressable> : null}
 
       {mode === "provider" && provider ? <View style={styles.ratingsCard}>
         <Text style={styles.ratingsTitle}>Your AnySkill ratings</Text>
@@ -868,6 +877,9 @@ const styles = StyleSheet.create({
   avatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   avatarText: { color: colors.primary, fontSize: 17, fontWeight: "900" },
   heroCopy: { flex: 1 },
+  customerModeSwitch: { alignSelf: "flex-end", minHeight: 38, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 13, borderRadius: 10, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface },
+  customerModeSwitchText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
+  customerModeSwitchArrow: { color: colors.primary, fontSize: 14, fontWeight: "900" },
   eyebrow: { color: "#C7E7F0", fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
   title: { color: "#FFFFFF", fontSize: 23, fontWeight: "900", marginTop: 3 },
   subtitle: { color: "#E1F1F5", fontSize: 10, lineHeight: 15, marginTop: 3 },
