@@ -749,11 +749,11 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
 const styles = StyleSheet.create({
 
-  welcomeLanding: { flex: 1, width: "100%", minWidth: 0, minHeight: 0, paddingBottom: 0, position: "relative", overflow: "hidden" },
+  welcomeLanding: { flex: 1, alignSelf: "stretch", minWidth: 0, minHeight: 0, paddingBottom: 0, position: "relative", overflow: "hidden" },
   welcomeMiddle: { flex: 1, minHeight: 0 },
   welcomeMiddleContent: { gap: 12, paddingBottom: 12 },
-  welcomeBrowseHeader: { width: "100%", maxWidth: "100%", minWidth: 0, alignSelf: "stretch", gap: 10, paddingBottom: 8 },
-  welcomeIntro: { width: "100%", maxWidth: "100%", minWidth: 0, aspectRatio: 2048 / 448, justifyContent: "flex-start", overflow: "hidden" },
+  welcomeBrowseHeader: { alignSelf: "stretch", minWidth: 0, gap: 10, paddingBottom: 8 },
+  welcomeIntro: { alignSelf: "stretch", minWidth: 0, aspectRatio: 2048 / 448, justifyContent: "flex-start", overflow: "hidden" },
   welcomeIntroImage: { borderRadius: 0},
   welcomeIntroCopy: { alignSelf: "flex-start", maxWidth: "72%", paddingHorizontal: 12, paddingTop: 7, gap: 2 },
   welcomeIntroTitle: { color: "#FFFFFF", fontSize: 17, lineHeight: 20, fontWeight: "900", textShadowColor: "rgba(0,0,0,0.75)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
@@ -768,7 +768,7 @@ const styles = StyleSheet.create({
   welcomeHeroEyebrow: { color: "#A8D8BC", fontSize: 9, fontWeight: "900", letterSpacing: 1.45, marginBottom: 10 },
   welcomeHeroTitle: { color: "#FFFFFF", fontSize: 27, lineHeight: 32, fontWeight: "900", letterSpacing: -0.8 },
   welcomeHeroSubtitle: { color: "#D5E8DD", fontSize: 12, lineHeight: 18, marginTop: 8 },
-  welcomeSearch: { width: "100%", maxWidth: "100%", minWidth: 0, alignSelf: "stretch", flexShrink: 1, minHeight: 48, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: "#DCE4E9", borderRadius: 0, backgroundColor: "#FFFFFF", overflow: "hidden" },
+  welcomeSearch: { alignSelf: "stretch", minWidth: 0, flexGrow: 0, flexShrink: 1, minHeight: 48, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: "#DCE4E9", borderRadius: 0, backgroundColor: "#FFFFFF", overflow: "hidden" },
   welcomeSearchIcon: { color: "#1B5E20", fontSize: 23, lineHeight: 26 },
   welcomeSearchInput: { flex: 1, flexBasis: 0, minWidth: 0, minHeight: 44, paddingHorizontal: 0, paddingVertical: 0, color: "#0B2545", fontSize: 13 },
   welcomeClearSearch: { color: "#607080", fontSize: 22, paddingHorizontal: 3 },
