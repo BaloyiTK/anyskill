@@ -470,6 +470,11 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         OR: [
           { matchingExhaustedAt: { not: null } },
           { matchingNextAt: { lte: now } },
+          {
+            matchingNextAt: null,
+            providerResponses: { none: { status: "OFFERED" } },
+            matches: { none: { status: { in: ["NOTIFIED", "RESPONDED"] } } },
+          },
         ],
       },
       select: { id: true, matchingWave: true },
