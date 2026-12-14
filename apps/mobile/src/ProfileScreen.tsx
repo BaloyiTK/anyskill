@@ -673,12 +673,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
           </View>
           <View style={styles.accountSettingDivider} />
           <View style={styles.accountSettingItem}>
-            <Text style={styles.accountSettingTitle}>Sign out</Text>
-            <Text style={styles.accountSettingValue}>Sign out of this AnySkill account on this device.</Text>
-            <Pressable accessibilityRole="button" disabled={busy} onPress={onSignOut}><Text style={styles.accountSettingAction}>{busy ? "Please wait…" : "Sign out"}</Text></Pressable>
-          </View>
-          <View style={styles.accountSettingDivider} />
-          <View style={styles.accountSettingItem}>
             <Text style={styles.accountSettingTitle}>Delete profile</Text>
             <Text style={styles.accountSettingValue}>Permanently close your AnySkill account and remove your profile, identity-verification data, saved devices and notifications. Job and transaction records that must be retained for payment, legal or dispute purposes will be kept with your account details anonymised.</Text>
             <Pressable accessibilityRole="button" disabled={busy} onPress={onBeginDeleteProfile}><Text style={[styles.accountSettingAction, { color: "#B33B3B" }]}>Delete profile</Text></Pressable>
@@ -701,6 +695,9 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
           </View>
         </View> : null}
       </View>
+      <Pressable accessibilityRole="button" disabled={busy} onPress={onSignOut} style={[styles.signOutButton, busy && styles.skillDisabled]}>
+        <Text style={styles.signOutButtonText}>{busy ? "Please wait…" : "Sign out"}</Text>
+      </Pressable>
       {((mode === "provider" && seekerStatus === "ACTIVE") || (mode === "seeker" && providerStatus === "ACTIVE")) ? <View style={styles.customerModeToggleRow}>
         <View style={styles.customerModeToggleCopy}>
           <Text style={styles.customerModeToggleTitle}>{mode === "provider" ? "Switch to Customer mode" : "Switch to Service Provider mode"}</Text>
@@ -1114,6 +1111,8 @@ const styles = StyleSheet.create({
   errorText: { color: "#A12D2D", fontSize: 11 },
   retry: { color: colors.primary, fontWeight: "900", fontSize: 11 },
   customerModeToggleRow: { minHeight: 68, marginTop: 12, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 13, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  signOutButton: { minHeight: 48, marginTop: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 },
+  signOutButtonText: { color: "#B33B3B", fontSize: 12, fontWeight: "800" },
   customerModeToggleCopy: { flex: 1, gap: 4 },
   customerModeToggleTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   customerModeToggleHint: { color: colors.muted, fontSize: 10 },
