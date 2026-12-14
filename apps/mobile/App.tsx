@@ -2467,8 +2467,9 @@ export default function App() {
                     onPress={() => {
                       const unreadItems = notifications.filter((item) => !item.readAt);
                       const readAt = new Date().toISOString();
-                      setNotifications((current) => current.map((item) => item.readAt ? item : { ...item, readAt }));
-                      void Promise.all(unreadItems.map((item) => markNotificationRead(item.id))).catch((e) => {
+                      void Promise.all(unreadItems.map((item) => markNotificationRead(item.id))).then(() => {
+                        setNotifications((current) => current.map((item) => item.readAt ? item : { ...item, readAt }));
+                      }).catch((e) => {
                         setError(e instanceof Error ? e.message : "Could not update notifications.");
                         void loadNotifications();
                       });
