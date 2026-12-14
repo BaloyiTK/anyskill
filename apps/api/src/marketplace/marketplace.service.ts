@@ -1669,7 +1669,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const request = await tx.serviceRequest.findUnique({
         where: { id: requestId },
         select: {
-          id: true, seekerId: true, status: true, matchingStartedAt: true, scheduledAt: true,
+          id: true, seekerId: true, title: true, status: true, matchingStartedAt: true, scheduledAt: true,
           _count: { select: { matches: true } },
           providerResponses: { where: { status: "OFFERED" }, select: { id: true }, take: 1 },
         },
@@ -1717,7 +1717,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             data: providerIds.map((providerId) => ({
               userId: providerId,
               title: "Scheduled AnySkill request updated",
-              body: `The scheduled time for this ${requestId} service request has changed to ${scheduledLabel}. Open AnySkill to review it.`,
+              body: `The scheduled time for "${request.title}" has changed to ${scheduledLabel}. Open AnySkill to review it.`,
               data: { type: "MATCHED_REQUEST", requestId, wave: 1, scheduled: true, preferredStartAt: preferredStartAt.toISOString() },
             })),
           });
@@ -3525,7 +3525,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
       if (request.scheduledAt) {
         if (!request.preferredStartAt || request.preferredStartAt.getTime() <= Date.now()) {
-          await tx.serviceRequest.updateMany({ where: { id: requestId, status: "OPEN" }, data: { matchingNextAt: null } });
+          await tx.serviceRequest.updateMany({ where: { id: requestId, status: "OPEN" }, data: { matchingNextAt: null, matchingExhaustedAt: new Date() } });
           return { notified: 0, wave, scheduled: true, expired: true };
         }
         let notified = 0;
@@ -3719,9 +3719,12 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         scheduledAt: { not: null },
         preferredStartAt: { lte: now },
         providerResponses: { none: { status: "OFFERED" } },
-        matches: { some: { status: { in: ["NOTIFIED", "RESPONDED"] } } },
+        OR: [
+          { matches: { some: { status: { in: ["NOTIFIED", "RESPONDED"] } } } },
+          { matchingExhaustedAt: { not: null } },
+        ],
       },
-      select: { id: true, seekerId: true, skillCategory: true, preferredStartAt: true },
+      select: { id: true, seekerId: true, skillCategory: true, title: true, preferredStartAt: true },
       take: 50,
       orderBy: { preferredStartAt: "asc" },
     });
@@ -3749,7 +3752,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             data: {
               userId: current.seekerId,
               title: "Scheduled service time reached",
-              body: `No Service Provider accepted your ${request.skillCategory} request before the scheduled time. You can choose a new time or cancel the request.`,
+              body: `No Service Provider accepted "${request.title}" before the scheduled time. You can choose a new time or cancel the request.`,
               data: { type: "SCHEDULED_REQUEST_NOT_ACCEPTED", requestId: current.id },
             },
           });
