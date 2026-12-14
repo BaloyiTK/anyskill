@@ -312,6 +312,7 @@ export default function App() {
   const [nativeIncomingLinkRevision, setNativeIncomingLinkRevision] = useState(0);
   const [pendingProviderJobId, setPendingProviderJobId] = useState<string | null>(null);
   const [pendingSeekerRequestId, setPendingSeekerRequestId] = useState<string | null>(null);
+  const [pendingWelcomeSkill, setPendingWelcomeSkill] = useState<string | null>(null);
   const [selectedActivityRequestId, setSelectedActivityRequestId] = useState<string | null>(null);
   const [pendingProviderOfferRequestId, setPendingProviderOfferRequestId] = useState<string | null>(null);
   const [initialProviderJobs, setInitialProviderJobs] = useState<ProviderJob[] | null>(() => readMarketplaceCache("providerJobs"));
@@ -529,6 +530,13 @@ export default function App() {
       console.warn("[AnySkill marketplace] Could not restore active service on startup.", e);
       setError(e instanceof Error ? e.message : "We could not check your active service request. Please try again.");
       setScreen("service-check");
+      return;
+    }
+    if (pendingWelcomeSkill && (rolesSnapshot?.seekerStatus ?? roleSummary?.seekerStatus) === "ACTIVE") {
+      setMode("seeker");
+      setActiveTab("home");
+      setPendingSeekerRequestId(null);
+      setScreen("seeker-request");
       return;
     }
     setScreen("dashboard");
@@ -1918,6 +1926,11 @@ export default function App() {
             onSignIn={() => goTo("login")}
             onSignUp={() => goTo("register")}
             onGoogle={() => { void continueWithGoogle(); }}
+            onSelectSkill={(skillCategory) => {
+              setPendingWelcomeSkill(skillCategory);
+              setMode("seeker");
+              goTo("login");
+            }}
             onSelectRole={(selectedMode) => {
               setMode(selectedMode);
               goTo("register");
@@ -2187,6 +2200,7 @@ export default function App() {
         pendingRequestId={pendingAcceptRequestId}
         initialSeekerRequests={initialSeekerRequests}
         initialSeekerRequestId={pendingSeekerRequestId}
+        initialSkillCategory={pendingWelcomeSkill}
         onSeekerRequestOpened={() => setPendingSeekerRequestId(null)}
         onSeekerRequestsUpdated={cacheSeekerRequests}
         onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
@@ -2254,7 +2268,7 @@ export default function App() {
         profileComplete={profileComplete}
         canRequestSkill={canRequestSkill}
         accountPendingReview={identityAwaitingReview}
-        onRequestSkill={() => {
+        onRequestSkill={(skillCategory) => {
           feedback();
           if (roleSummary?.seekerStatus !== "ACTIVE") {
             setActiveTab("account");
@@ -2268,6 +2282,7 @@ export default function App() {
                 // A fresh "Request a skill" action must not reopen a request
                 // previously selected from Activities.
                 setPendingSeekerRequestId(null);
+                if (skillCategory) setPendingWelcomeSkill(skillCategory);
                 // Prepare the Customer workspace from one authoritative snapshot
                 // before switching away from Home. Optional form data loads after.
                 const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
@@ -2286,6 +2301,27 @@ export default function App() {
         onSignIn={() => {}}
         onSignUp={() => {}}
         onGoogle={() => {}}
+        onSelectSkill={(skillCategory) => {
+          setPendingWelcomeSkill(skillCategory);
+          if (roleSummary?.seekerStatus !== "ACTIVE") {
+            setActiveTab("account");
+            setScreen("dashboard");
+            setMessage("Activate your Customer role to request services. Your selected skill will be ready when you return.");
+            return;
+          }
+          if (!profileComplete || !verified) { setScreen("onboarding"); return; }
+          void (async () => {
+            const switched = await switchMarketplaceMode("seeker", { deferLocalMode: true });
+            if (!switched) return;
+            try {
+              setPendingSeekerRequestId(null);
+              const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
+              cacheSeekerRequests(requests);
+              setMode("seeker"); setActiveTab("home");
+              setScreen("seeker-request", { preserveCurrent: true });
+            } catch (e) { setError(e instanceof Error ? e.message : "Could not prepare your Customer workspace. Please try again."); }
+          })();
+        }}
       />}
 
           {screen === "dashboard" && account && activeTab === "activities" && (
