@@ -96,7 +96,7 @@ export function ErrorScreen({
 
   return (
     <View style={styles.root} accessibilityRole="alert">
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" />
       <View style={styles.content}>
         <View style={styles.brandMark}>
           <Text style={styles.brandMarkText}>A</Text>
