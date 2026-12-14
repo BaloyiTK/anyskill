@@ -472,7 +472,7 @@ export default function App() {
 
   const routeAfterAuthentication = async (
     initialMode?: string,
-    onboardingApprovedAt?: string | null,
+    _onboardingApprovedAt?: string | null,
     rolesSnapshot?: MarketplaceRoleSummary,
     isCurrent: () => boolean = () => true,
   ) => {
@@ -483,29 +483,19 @@ export default function App() {
       if (selectedWelcomeSkill && isCurrent()) setPendingWelcomeSkill(selectedWelcomeSkill);
     }
     if (!isCurrent()) return;
-    setScreen("profile-check");
+
+    // Show the normal Home immediately. Profile and identity status refresh in
+    // the background; pending identity review must not replace Home with a
+    // full-screen verification/onboarding interstitial.
     setError("");
-    let onboardingEligible = false;
-    try {
-      onboardingEligible = await refreshHomeEligibility(isCurrent);
-      if (!isCurrent()) return;
-    } catch (e) {
-      if (!isCurrent()) return;
-      // Use the authenticated account's persisted approval marker if the
-      // onboarding endpoint is temporarily unavailable; otherwise fail closed.
-      onboardingEligible = Boolean(onboardingApprovedAt);
-      setProfileComplete(onboardingEligible);
-      console.warn("[AnySkill onboarding] Could not refresh approval status.", e);
-    }
     setActiveTab("home");
-    if (!onboardingEligible) {
-      setScreen("onboarding");
-      return;
-    }
-    // Restore the active marketplace workspace before showing Home. An OPEN
-    // Customer request remains active while Service Providers are being matched and while
-    // offers await the Customer's decision; it does not need a JobEngagement yet.
-    setScreen("service-check");
+    setScreen("dashboard");
+    void refreshHomeEligibility(isCurrent).catch((e) => {
+      if (!isCurrent()) return;
+      console.warn("[AnySkill verification] Could not refresh profile/identity status in the background.", e);
+    });
+
+    // Restore persisted marketplace activity without blocking the Home screen.
     try {
       const roles = rolesSnapshot ?? await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
       if (!isCurrent()) return;
@@ -513,24 +503,17 @@ export default function App() {
       if (activeMode === "provider") {
         const jobs = await apiRequest<ProviderJob[] | null>("/marketplace/my-jobs/updates", {}, true);
         if (!isCurrent()) return;
-        if (!Array.isArray(jobs)) {
-          throw new Error("Your active services could not be loaded. Please retry.");
-        }
+        if (!Array.isArray(jobs)) throw new Error("Active services response was invalid.");
         cacheProviderJobs(jobs);
         const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
         const activeJob = jobs.find((job) => activeStatuses.includes(job.status));
         if (activeJob) {
-          // Preload the full persisted engagement before leaving the launch screen.
-          cacheProviderJobs(jobs);
           setPendingProviderJobId(activeJob.request.id);
           setMode("provider");
           setActiveTab("home");
           setScreen("provider-job");
           return;
         }
-        // A Service Provider may have a submitted offer awaiting the Customer's decision
-        // without having an active JobEngagement yet. Restore that persisted
-        // offer before showing Home so a cold launch/reload cannot lose its stage.
         const incoming = await apiRequest<{ items: ProviderIncomingRequest[] }>("/marketplace/incoming-requests", {}, true);
         if (!isCurrent()) return;
         cacheProviderRequests(incoming.items);
@@ -554,7 +537,6 @@ export default function App() {
           || (request.jobEngagement != null && activeStatuses.includes(request.jobEngagement.status ?? "")),
         );
         if (activeRequest) {
-          // An existing request takes priority over a new Welcome selection.
           setPendingWelcomeSkill(null);
           void persistPendingWelcomeSkill(null).catch(() => undefined);
           setPendingSeekerRequestId(activeRequest.id);
@@ -564,23 +546,18 @@ export default function App() {
           return;
         }
       }
+      if (selectedWelcomeSkill && (roles.seekerStatus ?? roleSummary?.seekerStatus) === "ACTIVE") {
+        setMode("seeker");
+        setActiveTab("home");
+        setPendingSeekerRequestId(null);
+        setScreen("seeker-request");
+      }
     } catch (e) {
       if (!isCurrent()) return;
-      // A failed lookup is not an empty request list. Keep the user on a
-      // dedicated retry screen so they cannot accidentally create a duplicate.
-      console.warn("[AnySkill marketplace] Could not restore active service on startup.", e);
-      setError(e instanceof Error ? e.message : "We could not check your active service request. Please try again.");
-      setScreen("service-check");
-      return;
+      // Keep Home visible if activity restoration is temporarily unavailable.
+      // A failed lookup is not treated as an empty list or a reason to block login.
+      console.warn("[AnySkill marketplace] Could not restore active service in the background.", e);
     }
-    if (selectedWelcomeSkill && (rolesSnapshot?.seekerStatus ?? roleSummary?.seekerStatus) === "ACTIVE") {
-      setMode("seeker");
-      setActiveTab("home");
-      setPendingSeekerRequestId(null);
-      setScreen("seeker-request");
-      return;
-    }
-    setScreen("dashboard");
   };
 
   const refreshOnboardingApproval = async () => {
@@ -594,22 +571,10 @@ export default function App() {
   const navigateHome = async () => {
     feedback();
     setActiveTab("home");
-    setScreen("profile-check");
-    try {
-      const eligible = await refreshHomeEligibility();
-      if (!eligible) {
-        setScreen("onboarding");
-        return;
-      }
-      setScreen("dashboard", { preserveCurrent: true });
-    } catch (e) {
-      // Never expose marketplace screens when profile or identity status
-      // cannot be confirmed. The user can retry from onboarding.
-      setProfileComplete(false);
-      setIdentity(null);
-      setError(e instanceof Error ? e.message : "Could not refresh profile status.");
-      setScreen("onboarding");
-    }
+    setScreen("dashboard", { preserveCurrent: true });
+    void refreshHomeEligibility().catch((e) => {
+      console.warn("[AnySkill verification] Could not refresh profile/identity status in the background.", e);
+    });
   };
 
   const prepareAcceptedProviderOffer = async (requestId: string) => {
@@ -1899,15 +1864,8 @@ export default function App() {
   const verified = isIdentityApproved(identity);
   const identityAwaitingReview = ["pending", "pending_review", "submitted", "in_review", "under_review"].includes(identityCaseStatus);
 
-  // Onboarding is a one-time approval gateway. Once the server has issued
-  // onboardingApprovedAt, later profile or verification changes stay in
-  // Profile Settings and never route the user back here.
-  useEffect(() => {
-    if (account && !account.onboardingApprovedAt && screen !== "onboarding") {
-      setActiveTab("home");
-      setScreen("onboarding");
-    }
-  }, [account?.id, account?.onboardingApprovedAt, screen, setScreen]);
+  // Home is available immediately; profile and identity eligibility are
+  // reflected in the background and continue to gate restricted marketplace actions.
 
   const canRequestSkill = profileComplete && verified && roleSummary?.seekerStatus === "ACTIVE";
   // One shared platform header is reused by the app shell and full-screen workflows.
