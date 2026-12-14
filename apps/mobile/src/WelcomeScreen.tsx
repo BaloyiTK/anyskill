@@ -437,7 +437,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
     <View style={styles.welcomeAuthFooter}>
       <View style={styles.welcomeJoinSection}>
         <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.welcomeProviderButton}>
-          <View style={styles.welcomeProviderIcon}><Text style={styles.welcomeProviderIconText}>⚒</Text></View>
+          <View style={styles.welcomeProviderIcon}><WelcomeActionIcon name="wrench" /></View>
           <View style={styles.welcomeRoleCopy}>
             <Text style={styles.welcomeProviderButtonText}>Join as a Service Provider</Text>
             <Text style={styles.welcomeProviderButtonHint}>Offer your skills and earn money.</Text>
@@ -445,7 +445,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
           <Text style={styles.welcomeProviderArrow}>›</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("seeker") : onSignUp()} style={styles.welcomeCustomerButton}>
-          <View style={styles.welcomeCustomerIcon}><Text style={styles.welcomeCustomerIconText}>♙</Text></View>
+          <View style={styles.welcomeCustomerIcon}><WelcomeActionIcon name="user-round" /></View>
           <View style={styles.welcomeRoleCopy}>
             <Text style={styles.welcomeCustomerButtonText}>Join as a Customer</Text>
             <Text style={styles.welcomeCustomerButtonHint}>Find trusted people for the job.</Text>
@@ -454,11 +454,30 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
         </Pressable>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Already have an account? Sign in" onPress={onSignIn} style={styles.welcomeSignInRow}>
-        <Text style={styles.welcomeSignInIcon}>↪</Text>
+        <WelcomeActionIcon name="log-in" />
         <Text style={styles.welcomeSignInPrompt}>Already have an account?</Text>
         <Text style={styles.welcomeSignInLink}>Sign in</Text>
       </Pressable>
     </View>
+  </View>;
+}
+
+function WelcomeActionIcon({ name }: { name: "wrench" | "user-round" | "log-in" }) {
+  const color = "#172C40";
+  if (name === "wrench") return <View style={styles.actionIconCanvas}>
+    <View style={[styles.wrenchHandle, { backgroundColor: color }]} />
+    <View style={[styles.wrenchJawTop, { borderColor: color }]} />
+    <View style={[styles.wrenchJawBottom, { borderColor: color }]} />
+  </View>;
+  if (name === "user-round") return <View style={styles.actionIconCanvas}>
+    <View style={[styles.userHead, { borderColor: color }]} />
+    <View style={[styles.userShoulders, { borderColor: color }]} />
+  </View>;
+  return <View style={styles.actionIconCanvas}>
+    <View style={[styles.loginDoor, { borderColor: color }]} />
+    <View style={[styles.loginArrowLine, { backgroundColor: color }]} />
+    <View style={[styles.loginArrowHeadTop, { borderColor: color }]} />
+    <View style={[styles.loginArrowHeadBottom, { borderColor: color }]} />
   </View>;
 }
 
@@ -793,8 +812,14 @@ const styles = StyleSheet.create({
   welcomeJoinSubtitle: { color: "#607080", fontSize: 10 },
   welcomeRoleCopy: { flex: 1, minWidth: 0, gap: 3 },
   welcomeProviderIcon: { width: 36, height: 36, borderRadius: 0, backgroundColor: "#F4F7FA", alignItems: "center", justifyContent: "center", marginRight: 12 },
+  actionIconCanvas: { width: 22, height: 22, position: "relative", alignItems: "center", justifyContent: "center" },
   welcomeProviderIconText: { color: "#172C40", fontSize: 20 },
   welcomeCustomerIcon: { width: 36, height: 36, borderRadius: 0, backgroundColor: "#F4F7FA", alignItems: "center", justifyContent: "center", marginRight: 12 },
+  userHead: { position: "absolute", top: 1, width: 8, height: 8, borderWidth: 2, borderRadius: 4 },
+  userShoulders: { position: "absolute", bottom: 1, width: 18, height: 9, borderWidth: 2, borderBottomWidth: 0, borderTopLeftRadius: 10, borderTopRightRadius: 10 },
+  wrenchHandle: { position: "absolute", width: 3, height: 17, borderRadius: 2, transform: [{ rotate: "42deg" }] },
+  wrenchJawTop: { position: "absolute", top: 1, right: 2, width: 8, height: 8, borderTopWidth: 2, borderRightWidth: 2, borderTopRightRadius: 5, transform: [{ rotate: "8deg" }] },
+  wrenchJawBottom: { position: "absolute", top: 1, right: 2, width: 8, height: 8, borderBottomWidth: 2, borderRightWidth: 2, borderBottomRightRadius: 5, transform: [{ rotate: "-8deg" }] },
   welcomeCustomerIconText: { color: "#172C40", fontSize: 20 },
   welcomeProviderButton: { alignSelf: "stretch", minWidth: 0, marginHorizontal: "1%", flexShrink: 1, minHeight: 58, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 0, paddingHorizontal: 14, paddingVertical: 9 },
   welcomeProviderButtonText: { color: "#172C40", fontSize: 12, fontWeight: "800" },
@@ -805,7 +830,10 @@ const styles = StyleSheet.create({
   welcomeCustomerButtonHint: { color: "#64748B", fontSize: 10 },
   welcomeCustomerArrow: { color: "#64748B", fontSize: 22, fontWeight: "400", marginLeft: 8 },
   welcomeSignInRow: { minHeight: 44, alignSelf: "stretch", minWidth: 0, marginHorizontal: "1%", flexShrink: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 8, backgroundColor: "#F4F7FA", borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 0, gap: 5 },
-  welcomeSignInIcon: { color: "#0066CC", fontSize: 19, fontWeight: "800", marginRight: 2 },
+  loginDoor: { position: "absolute", left: 2, top: 2, width: 10, height: 18, borderLeftWidth: 2, borderTopWidth: 2, borderBottomWidth: 2 },
+  loginArrowLine: { position: "absolute", left: 7, top: 10, width: 13, height: 2 },
+  loginArrowHeadTop: { position: "absolute", right: 1, top: 5, width: 8, height: 8, borderTopWidth: 2, borderRightWidth: 2, transform: [{ rotate: "45deg" }] },
+  loginArrowHeadBottom: { position: "absolute", right: 1, bottom: 5, width: 8, height: 8, borderBottomWidth: 2, borderRightWidth: 2, transform: [{ rotate: "-45deg" }] },
   welcomeSignInPrompt: { color: "#40536A", fontSize: 13, fontWeight: "600" },
   welcomeSignInLink: { color: "#0066CC", fontSize: 14, fontWeight: "900", textDecorationLine: "underline" },
   welcomeFooter: { color: "#607080", fontSize: 9, textAlign: "center", marginTop: 1, marginBottom: 4 },
