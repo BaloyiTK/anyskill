@@ -393,6 +393,10 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
 
   return <View style={styles.welcomeLanding}>
     <View style={styles.welcomeBrowseHeader}>
+    <View style={styles.welcomeIntro}>
+      <Text style={styles.welcomeIntroTitle}>Welcome to AnySkill</Text>
+      <Text style={styles.welcomeIntroSubtitle}>Where skills meet opportunity. Find the help you need or offer your skills to others.</Text>
+    </View>
     <View style={styles.welcomeSearch}>
       <Text style={styles.welcomeSearchIcon}>⌕</Text>
       <TextInput accessibilityLabel="Search services" value={search} onChangeText={setSearch}
@@ -746,6 +750,9 @@ const styles = StyleSheet.create({
   welcomeMiddle: { flex: 1, minHeight: 0 },
   welcomeMiddleContent: { gap: 12, paddingBottom: 12 },
   welcomeBrowseHeader: { gap: 10, paddingBottom: 8 },
+  welcomeIntro: { gap: 3, paddingTop: 2, paddingBottom: 1 },
+  welcomeIntroTitle: { color: "#0B2545", fontSize: 17, fontWeight: "900" },
+  welcomeIntroSubtitle: { color: "#607080", fontSize: 10, lineHeight: 14 },
   welcomeCategoryScroll: { flexGrow: 0 },
   welcomeCategoryBar: { flexDirection: "row", flexWrap: "nowrap", gap: 6, paddingRight: 10 },
   welcomeCategoryChip: { minHeight: 30, justifyContent: "center", paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: "#D5DEE7", backgroundColor: "#FFFFFF" },
