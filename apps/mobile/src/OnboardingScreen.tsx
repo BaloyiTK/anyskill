@@ -812,8 +812,9 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     ? [false, verificationPending, skillsPending, false]
     : [false, verificationPending, false];
   const reviewForSkill = (category: string) => data.skillReviewStatuses?.find((item) => item.category.trim().toLocaleLowerCase("en-ZA") === category.trim().toLocaleLowerCase("en-ZA"));
-  const completedSectionCount = [Boolean(data.sections?.profile), ...(isProvider ? [Boolean(data.sections?.skills)] : [])].filter(Boolean).length;
-  const completionPercentage = Math.round((completedSectionCount / (isProvider ? 2 : 1)) * 100);
+  // Progress must reflect every required onboarding milestone, not only the
+  // profile/skills draft sections. Verification and final submission count too.
+  const completionPercentage = Math.round((completionStates.filter(Boolean).length / completionStates.length) * 100);
   const status = (key: "profile" | "skills" | "portfolio") => data.sections?.[key] ? "Complete" : "Not complete";
   const Field = (label: string, value: string, change: (v: string) => void, multiline = false, required = false) => (
     <View style={st.field} key={label}><Text style={st.label}>{label}{required && <Text style={st.requiredStar}> *</Text>}</Text><TextInput value={value} onChangeText={change} multiline={multiline} placeholder={label} placeholderTextColor="#93A099" style={[st.input, multiline && st.multiline]} /></View>
