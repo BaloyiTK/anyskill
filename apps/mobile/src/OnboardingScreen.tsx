@@ -1014,7 +1014,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             <Text style={st.label}>{item.label} <Text style={st.requiredStar}>*</Text></Text>
             <Pressable style={st.identityImageFrame} onPress={() => openIdentityUploadOptions(item.purpose)} disabled={busy}>
               {identityPreviews[item.purpose] ? <Image source={identityPreviews[item.purpose]} style={st.identityImage} resizeMode="contain" /> : <View style={st.identityImagePlaceholder}><Text style={st.identityPlaceholderText}>Your document image will appear here</Text></View>}
-              {isUploading || isRejected || isVerified ? <View style={st.identityStatusBadge}><Text style={[st.identityStatusBadgeText, isRejected ? st.identityRejectedText : st.identityVerifiedText]}>{isUploading ? "Uploading" : isRejected ? "Rejected" : "Verified"}</Text></View> : null}
+              <View style={st.identityStatusBadge}><Text style={[st.identityStatusBadgeText, isRejected ? st.identityRejectedText : isVerified ? st.identityVerifiedText : st.identityPendingText]}>{isUploading ? "Uploading" : isRejected ? "Rejected" : isVerified ? "Verified" : identitySubmitted && item.ready ? "Pending review" : item.ready ? "Ready to submit" : "Required"}</Text></View>
               <View style={st.identityGlassControl}>
                 <View style={st.identityCameraCircle}><Text style={st.identityCameraIcon}>📷</Text></View>
                 <Text style={st.identityGlassText}>{item.ready ? "CHANGE DOCUMENT" : "UPLOAD DOCUMENT"}</Text>
@@ -1046,7 +1046,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           </View>
         </View> : <Pressable style={st.identityImageFrame} onPress={() => void openSelfieCamera()} disabled={busy}>
           {identityPreviews.ID_SELFIE ? <Image source={identityPreviews.ID_SELFIE} style={st.identityImage} resizeMode="contain" /> : <View style={st.identityImagePlaceholder}><Text style={st.identityPlaceholderText}>Your live selfie will appear here</Text></View>}
-          {uploadingIdentityPurpose === "ID_SELFIE" || identityStatus.toLowerCase().includes("reject") || ["verified", "approved", "identity_verified"].includes(identityStatus.toLowerCase()) ? <View style={st.identityStatusBadge}><Text style={[st.identityStatusBadgeText, identityStatus.toLowerCase().includes("reject") ? st.identityRejectedText : st.identityVerifiedText]}>{uploadingIdentityPurpose === "ID_SELFIE" ? "Uploading" : identityStatus.toLowerCase().includes("reject") ? "Rejected" : "Verified"}</Text></View> : null}
+          <View style={st.identityStatusBadge}><Text style={[st.identityStatusBadgeText, identityStatus.toLowerCase().includes("reject") ? st.identityRejectedText : ["verified", "approved", "identity_verified"].includes(identityStatus.toLowerCase()) ? st.identityVerifiedText : st.identityPendingText]}>{uploadingIdentityPurpose === "ID_SELFIE" ? "Uploading" : identityStatus.toLowerCase().includes("reject") ? "Rejected" : ["verified", "approved", "identity_verified"].includes(identityStatus.toLowerCase()) ? "Verified" : identitySubmitted && selfieReady ? "Pending review" : selfieReady ? "Ready to submit" : "Required"}</Text></View>
           <View style={st.identityGlassControl}>
             <View style={st.identityCameraCircle}><Text style={st.identityCameraIcon}>📷</Text></View>
             <Text style={st.identityGlassText}>{selfieReady ? "RETAKE SELFIE" : "TAKE LIVE SELFIE"}</Text>
