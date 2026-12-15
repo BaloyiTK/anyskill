@@ -855,7 +855,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   return <View style={st.container}>
     <View style={st.hero}>
       <View style={st.heroTop}>
-        <Text style={st.kicker}>ONBOARDING APPROVAL REQUIRED</Text>
+        <Text style={st.kicker}>ONBOARDING</Text>
       </View>
       <Text style={st.heroTitle}>Let's build your profile.</Text>
       <Text style={st.heroSubtitle}>Tell us a little about yourself so we can create the right AnySkill experience.</Text>
