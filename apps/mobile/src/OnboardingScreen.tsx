@@ -231,7 +231,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       // Service Provider completes the other required submission steps.
       const resumeProvider = p.initialMode === "PROVIDER" || savedRoles.includes("PROVIDER");
       const restoredIdentityStatus = (verification?.latestCase?.status ?? verification?.status ?? p.identityStatus).toUpperCase();
-      const identityAlreadySubmitted = ["PENDING", "PENDING_REVIEW", "SUBMITTED", "IN_REVIEW", "UNDER_REVIEW", "APPROVED", "VERIFIED", "COMPLETE", "COMPLETED"].includes(restoredIdentityStatus);
+      const identityAlreadySubmitted = ["PENDING", "PENDING_REVIEW", "SUBMITTED", "IN_REVIEW", "UNDER_REVIEW", "NEEDS_INFORMATION", "APPROVED", "VERIFIED", "COMPLETE", "COMPLETED"].includes(restoredIdentityStatus);
       const restoredSkillStatuses = result.skillReviewStatuses ?? [];
       const hasSubmittedSkill = restoredSkillStatuses.some((item) => item.status === "PENDING" || item.status === "APPROVED");
       const hasRejectedSkill = restoredSkillStatuses.some((item) => item.status === "REJECTED");
