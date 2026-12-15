@@ -176,7 +176,7 @@ test("Passenger e-hailing skill approval succeeds when all required evidence exi
         { name: "Professional Driving Permit (PrDP)", attachmentUrl: "prdp-asset" },
         { name: "Valid operating licence for this vehicle", attachmentUrl: "operating-asset" },
         { name: "Vehicle licence disc", attachmentUrl: "disc-asset" },
-        { name: "Medical Certificate", attachmentUrl: "" },
+        { name: "Medical Certificate", attachmentUrl: "", expiryDate: "2020-01-01" },
       ],
     },
     user: {
