@@ -1777,9 +1777,11 @@ export default function App() {
         console.error("[AnySkill location] Could not stop tracking during logout", stopError);
       }
 
-      // Mark an online Service Provider offline before revoking the session.
-      try {
-        const providerProfile = await apiRequest<{
+      // Only Service Provider mode can access the provider profile endpoint.
+      // Customer-mode logout must not make a provider-only request (403).
+      if (mode === "provider") {
+        try {
+          const providerProfile = await apiRequest<{
           publicName: string;
           hourlyRate: string | number | null;
           assessmentFee: string | number;
@@ -1804,8 +1806,9 @@ export default function App() {
             }),
           }, true);
         }
-      } catch {
-        // Continue signing out even if the API is unreachable or the session expired.
+        } catch {
+          // Continue signing out even if the API is unreachable or the session expired.
+        }
       }
 
       // Detach this installation from the account before revoking its session,
