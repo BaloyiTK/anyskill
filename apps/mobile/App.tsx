@@ -2589,7 +2589,7 @@ export default function App() {
           </View>
         </ScreenContentContainer>
       </KeyboardAvoidingView>
-      {account && <View style={s.bottomTabBar}>
+      {account && screen !== "onboarding" && <View style={s.bottomTabBar}>
         <BottomTab label="Home" icon="house" selected={activeTab === "home"} onPress={() => { void navigateHome(); }} />
         <BottomTab label="Activities" icon="clipboard-list" selected={activeTab === "activities"} onPress={() => { setActivitiesRefreshKey((key) => key + 1); setActiveTab("activities"); setScreen("dashboard", { preserveCurrent: true }); feedback(); }} />
         <BottomTab label="Notifications" icon="bell-ring" selected={activeTab === "notifications"} unreadCount={unreadNotificationCount} onPress={() => { setActiveTab("notifications"); setScreen("dashboard", { preserveCurrent: true }); feedback(); }} />
