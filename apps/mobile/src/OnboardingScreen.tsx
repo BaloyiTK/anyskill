@@ -34,6 +34,7 @@ type Payload = {
     reviewedAt?: string | null;
   }>;
   submittedAt?: string | null;
+  updatedAt?: string | null;
 };
 
 const empty: Payload = { profile: {}, skills: [], portfolio: [], percentage: 0, sections: { profile: false, skills: false, portfolio: false } };
@@ -77,6 +78,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     return () => cancelAnimationFrame(frame);
   }, [active]);
   const [onboardingSubmitted, setOnboardingSubmitted] = useState(false);
+  const [pendingResubmission, setPendingResubmission] = useState(false);
   const [data, setData] = useState<Payload>(empty);
   const [accountType, setAccountType] = useState<AccountType | "">("");
   const [firstName, setFirstName] = useState("");
@@ -202,6 +204,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       }
       setData(result);
       setOnboardingSubmitted(Boolean(result.submittedAt));
+      setPendingResubmission(Boolean(result.submittedAt && result.updatedAt && new Date(result.updatedAt).getTime() > new Date(result.submittedAt).getTime()));
       const profile = result.profile ?? {};
       setAccountType(profile.accountType === "INDIVIDUAL" || profile.accountType === "BUSINESS" ? profile.accountType : "");
       const savedRoles = Array.isArray(profile.marketplaceRoles)
@@ -340,6 +343,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       }
       if (section === "profile") setProfileDirty(false);
       if (section === "skills") setSkillsDirty(false);
+      if (onboardingSubmitted && (section === "profile" || section === "skills")) setPendingResubmission(true);
       setMessage("Your changes have been saved as a draft.");
       return true;
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save this section."); return false; }
@@ -813,6 +817,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
 
       const result = await apiRequest<{ message: string }>("/profile/onboarding/submit", { method: "POST", body: "{}" }, true);
       setOnboardingSubmitted(true);
+      setPendingResubmission(false);
       setMessage(result.message);
       setProfileDirty(false);
       setSkillsDirty(false);
@@ -1287,7 +1292,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       {!!error && <Text style={st.error}>{error}</Text>}
       <View style={st.saveButtons}>
         {active !== "Profile" ? <View style={st.saveButtonSlot}><Action label={active === "Skills" && skillFormOpen ? "Cancel" : "Back"} onPress={() => active === "Skills" && skillFormOpen ? (setSkillFormOpen(false), setSkillSearch(""), setError("")) : setActive(tabs[Math.max(0, tabs.indexOf(active) - 1)] ?? active)} disabled={busy} /></View> : null}
-        {(active !== "Verification" || (identityRequirementsComplete && (!identitySubmitted || identityChanged))) && !(active === "Submit" && onboardingSubmitted && !profileDirty && !skillsDirty) && !(active === "Skills" && skillFormOpen && !skillsDirty) && <View style={st.saveButtonSlot}><Action label={active === "Submit" ? onboardingSubmitted ? "Save Changes & Resubmit" : "Save and Submit" : active === "Skills" && skillFormOpen ? "Save skill" : active === "Profile" && !profileDirty ? "Continue" : active === "Skills" && !skillFormOpen && !skillsDirty ? "Continue" : "Save and Continue"} onPress={() => void continueCurrent()} disabled={busy} /></View>}
+        {(active !== "Verification" || (identityRequirementsComplete && (!identitySubmitted || identityChanged))) && !(active === "Submit" && onboardingSubmitted && !pendingResubmission && !profileDirty && !skillsDirty) && !(active === "Skills" && skillFormOpen && !skillsDirty) && <View style={st.saveButtonSlot}><Action label={active === "Submit" ? onboardingSubmitted ? "Save Changes & Resubmit" : "Save and Submit" : active === "Skills" && skillFormOpen ? "Save skill" : active === "Profile" && !profileDirty ? "Continue" : active === "Skills" && !skillFormOpen && !skillsDirty ? "Continue" : "Save and Continue"} onPress={() => void continueCurrent()} disabled={busy} /></View>}
       </View>
     </ScrollView>
   </View>;
