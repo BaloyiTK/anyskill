@@ -113,6 +113,7 @@ export class IdentityController {
         ID_BOOK_PAGE_2: bookPage2?.id ?? null,
         ID_SELFIE: selfie?.id ?? null,
       },
+      submittedIdType: latestCase?.providerReference?.startsWith("type:GREEN_ID_BOOK;") ? "GREEN_ID_BOOK" : latestCase?.providerReference?.startsWith("type:SMART_ID_CARD;") ? "SMART_ID_CARD" : null,
       submittedAssetIds: (() => {
         const reference = latestCase?.providerReference ?? "";
         const value = (key: string) => reference.split(";").find((part) => part.startsWith(`${key}:`))?.slice(key.length + 1) ?? null;
@@ -120,6 +121,7 @@ export class IdentityController {
           ID_DOCUMENT_FRONT: value("front"),
           ID_DOCUMENT_BACK: value("back"),
           ID_BOOK_PAGE_1: value("page1"),
+          ID_DOCUMENT_BACKUP: value("page2"),
           ID_SELFIE: value("selfie"),
         };
       })(),
