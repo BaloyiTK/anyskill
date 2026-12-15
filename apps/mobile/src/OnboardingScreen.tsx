@@ -854,7 +854,6 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     <ScrollView ref={scrollViewRef} style={st.body} contentContainerStyle={{ paddingBottom: 36 }} keyboardShouldPersistTaps="handled">
       {busy && <ActivityIndicator color={colors.primary} />}
       {active === "Profile" && <>
-        <Text style={st.help}>Your live selfie is securely stored for identity review. It will only appear as your account avatar after identity verification and onboarding are approved.</Text>
         <Text style={st.label}>Account type<Text style={st.requiredStar}> *</Text></Text>
         <View style={st.choiceRow}>
           <Choice label="Individual" description="A personal profile" selected={accountType === "INDIVIDUAL"} onPress={() => setAccountType("INDIVIDUAL")} />
@@ -917,7 +916,6 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             </Pressable>)}
         </View>}
         <Text style={st.sectionHeading}>Home Address</Text>
-        <Text style={st.help}>Search your home address and select the correct suggestion. The address details below will be populated automatically and can be edited if needed.</Text>
         <Text style={st.label}>Search home address<Text style={st.requiredStar}> *</Text></Text>
         <TextInput value={homeAddressSearchQuery} onChangeText={(value) => void searchHomeAddress(value)} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
         {addressSearchBusy && <ActivityIndicator color={colors.primary} />}
