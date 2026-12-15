@@ -457,7 +457,12 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
         {loading ? (
           <ContentLoader variant="section" rows={3} />
         ) : activeSkills.length ? (
-          <View style={styles.skillGrid} accessibilityLabel="Your active skills">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.skillListContent}
+            accessibilityLabel="Your active skills"
+          >
             {activeSkills.map((skill, index) => (
               <View key={skill + index} style={styles.skillItem}>
                 <Text style={styles.skillItemIcon}>{getSkillGlyph(skill)}</Text>
@@ -465,7 +470,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
                 <Text style={styles.skillItemStatus}>Active</Text>
               </View>
             ))}
-          </View>
+          </ScrollView>
         ) : (
           <View style={styles.emptySkills}>
             <Text style={styles.emptySkillsTitle}>{hasPausedSkills ? "Your skills are paused" : "No active skills yet"}</Text>
@@ -564,8 +569,8 @@ const styles = StyleSheet.create({
   manageButtonText: { color: C.primary, fontSize: 11, fontWeight: "800" },
   manageArrow: { color: C.primary, fontSize: 19, lineHeight: 21 },
   skillsLoader: { marginTop: 16 },
-  skillGrid: { width: "100%", flexDirection: "row", flexWrap: "nowrap", alignItems: "flex-start", justifyContent: "space-between" },
-  skillItem: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "flex-start", paddingHorizontal: 1, gap: 4 },
+  skillListContent: { flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-start", gap: 18, paddingRight: 8 },
+  skillItem: { width: 76, flexShrink: 0, alignItems: "center", justifyContent: "flex-start", paddingHorizontal: 1, gap: 4 },
   skillItemIcon: { color: C.primary, fontSize: 21, lineHeight: 25, fontWeight: "700", textAlign: "center" },
   skillItemName: { color: C.navy, fontSize: 9, lineHeight: 12, fontWeight: "800", textAlign: "center" },
   skillItemStatus: { color: C.online, fontSize: 8, lineHeight: 10, fontWeight: "800", textAlign: "center" },
