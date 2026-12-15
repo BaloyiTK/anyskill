@@ -17,7 +17,7 @@ const dateLabel = (value) => value ? new Intl.DateTimeFormat("en-ZA", { dateStyl
 const qualificationExpiry = (value) => {
   if (!value) return { label: "No expiry date", status: "No expiry date supplied", className: "no-expiry", daysRemaining: null };
   const raw = String(value).trim().slice(0, 10);
-  const isoParts = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(raw);
+  const isoParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
   const expiryDate = isoParts
     ? new Date(Date.UTC(Number(isoParts[1]), Number(isoParts[2]) - 1, Number(isoParts[3])))
     : new Date(value);
