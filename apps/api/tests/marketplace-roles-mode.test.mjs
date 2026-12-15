@@ -161,3 +161,92 @@ test("Provider registration remains the default mode after identity approval for
   assert.equal(saved.activeMarketplaceMode, "PROVIDER");
 });
 
+
+test("Passenger e-hailing skill approval succeeds when all required evidence exists and optional Medical Certificate is absent", async () => {
+  const evidenceChecks = [];
+  const skill = {
+    id: "skill-1",
+    userId: "provider-1",
+    category: "driving",
+    status: "PENDING",
+    details: {
+      drivingServiceType: "PASSENGER_E_HAILING",
+      licencesQualifications: [
+        { name: "Driver's Licence", attachmentUrl: "driver-asset" },
+        { name: "Professional Driving Permit (PrDP)", attachmentUrl: "prdp-asset" },
+        { name: "Valid operating licence for this vehicle", attachmentUrl: "operating-asset" },
+        { name: "Vehicle licence disc", attachmentUrl: "disc-asset" },
+        { name: "Medical Certificate", attachmentUrl: "" },
+      ],
+    },
+    user: {
+      identityVerification: "VERIFIED",
+      initialMode: "PROVIDER",
+      onboardingApprovedAt: null,
+      providerRoleStatus: "PENDING",
+      seekerRoleStatus: "NOT_REQUESTED",
+      activeMarketplaceMode: null,
+      onboardingDraft: { profile: { marketplaceRoles: ["PROVIDER"] } },
+    },
+  };
+  const tx = {
+    providerSkill: {
+      updateMany: async () => ({ count: 1 }),
+      findMany: async () => [{ category: "driving", isPaused: false }],
+    },
+    onboardingDraft: { findUnique: async () => ({ profile: { marketplaceRoles: ["PROVIDER"] } }) },
+    providerProfile: { upsert: async () => undefined, updateMany: async () => ({ count: 1 }) },
+    user: { update: async () => undefined },
+    staffAuditLog: { create: async () => undefined },
+    appNotification: { create: async () => undefined },
+  };
+  const prisma = {
+    providerSkill: { findUnique: async () => skill },
+    $transaction: async (callback) => callback(tx),
+  };
+  const media = {
+    getProviderEvidencePreviewUrl: async (_userId, assetId) => {
+      evidenceChecks.push(assetId);
+      return { url: `https://evidence.example/${assetId}` };
+    },
+  };
+  const service = new MarketplaceRolesService(prisma, media);
+  const result = await service.decideSkill("reviewer-1", "skill-1", "APPROVED", "", true);
+
+  assert.equal(result.status, "APPROVED");
+  assert.deepEqual(evidenceChecks.sort(), ["disc-asset", "driver-asset", "operating-asset", "prdp-asset"]);
+});
+
+test("Passenger e-hailing skill approval still rejects a missing required document", async () => {
+  const skill = {
+    id: "skill-2",
+    userId: "provider-2",
+    category: "driving",
+    status: "PENDING",
+    details: {
+      drivingServiceType: "PASSENGER_E_HAILING",
+      licencesQualifications: [
+        { name: "Driver's Licence", attachmentUrl: "driver-asset" },
+        { name: "Professional Driving Permit (PrDP)", attachmentUrl: "prdp-asset" },
+        { name: "Vehicle licence disc", attachmentUrl: "disc-asset" },
+        { name: "Medical Certificate", attachmentUrl: "" },
+      ],
+    },
+    user: {
+      identityVerification: "VERIFIED", initialMode: "PROVIDER", onboardingApprovedAt: null,
+      providerRoleStatus: "PENDING", seekerRoleStatus: "NOT_REQUESTED", activeMarketplaceMode: null,
+      onboardingDraft: { profile: { marketplaceRoles: ["PROVIDER"] } },
+    },
+  };
+  let transactionStarted = false;
+  const service = new MarketplaceRolesService({
+    providerSkill: { findUnique: async () => skill },
+    $transaction: async (callback) => { transactionStarted = true; return callback({}); },
+  }, { getProviderEvidencePreviewUrl: async () => ({ url: "https://evidence.example/file" }) });
+
+  await assert.rejects(
+    () => service.decideSkill("reviewer-1", "skill-2", "APPROVED", "", true),
+    /Vehicle operating licence/,
+  );
+  assert.equal(transactionStarted, false, "approval must not be committed when mandatory evidence is missing");
+});
