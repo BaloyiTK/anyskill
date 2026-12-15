@@ -2293,7 +2293,7 @@ export default function App() {
             onBack={() => { void navigateHome(); }}
             onStartVerification={() => { void startIdentityVerification(); }}
             onIdentityUpdated={refreshOnboardingApproval}
-            onComplete={async () => { await navigateHome(); }}
+            onComplete={async () => { await routeAfterAuthentication(account?.initialMode, account?.onboardingApprovedAt); }}
           />}
 
       {screen === "seeker-request" && account && mode === "seeker" && roleSummary?.seekerStatus === "ACTIVE" && <ProviderJobScreen
