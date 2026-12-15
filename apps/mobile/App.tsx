@@ -1782,30 +1782,30 @@ export default function App() {
       if (mode === "provider") {
         try {
           const providerProfile = await apiRequest<{
-          publicName: string;
-          hourlyRate: string | number | null;
-          assessmentFee: string | number;
-          skillCategories: string[];
-          serviceAreas: string[];
-          deliveryModes: string[];
-          isAvailable: boolean;
-          maxTravelDistanceKm: number;
-        } | null>("/marketplace/provider-profile", {}, true);
-        if (providerProfile?.isAvailable) {
-          await apiRequest("/marketplace/provider-profile", {
-            method: "POST",
-            body: JSON.stringify({
-              publicName: providerProfile.publicName,
-              ...(providerProfile.hourlyRate == null ? {} : { hourlyRate: Number(providerProfile.hourlyRate) }),
-              assessmentFee: Number(providerProfile.assessmentFee),
-              skillCategories: providerProfile.skillCategories,
-              serviceAreas: providerProfile.serviceAreas,
-              deliveryModes: providerProfile.deliveryModes,
-              isAvailable: false,
-              maxTravelDistanceKm: providerProfile.maxTravelDistanceKm,
-            }),
-          }, true);
-        }
+            publicName: string;
+            hourlyRate: string | number | null;
+            assessmentFee: string | number;
+            skillCategories: string[];
+            serviceAreas: string[];
+            deliveryModes: string[];
+            isAvailable: boolean;
+            maxTravelDistanceKm: number;
+          } | null>("/marketplace/provider-profile", {}, true);
+          if (providerProfile?.isAvailable) {
+            await apiRequest("/marketplace/provider-profile", {
+              method: "POST",
+              body: JSON.stringify({
+                publicName: providerProfile.publicName,
+                ...(providerProfile.hourlyRate == null ? {} : { hourlyRate: Number(providerProfile.hourlyRate) }),
+                assessmentFee: Number(providerProfile.assessmentFee),
+                skillCategories: providerProfile.skillCategories,
+                serviceAreas: providerProfile.serviceAreas,
+                deliveryModes: providerProfile.deliveryModes,
+                isAvailable: false,
+                maxTravelDistanceKm: providerProfile.maxTravelDistanceKm,
+              }),
+            }, true);
+          }
         } catch {
           // Continue signing out even if the API is unreachable or the session expired.
         }
