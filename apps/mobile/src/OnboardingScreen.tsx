@@ -1045,7 +1045,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             <Pressable style={st.identityImageFrame} onPress={() => openIdentityUploadOptions(item.purpose)} disabled={busy}>
               {identityPreviews[item.purpose] ? <Image source={identityPreviews[item.purpose]} style={st.identityImage} resizeMode="contain" /> : <View style={st.identityImagePlaceholder}><Text style={st.identityPlaceholderText}>Your document image will appear here</Text></View>}
               <View style={st.identityStatusBadge}><Text style={[st.identityStatusBadgeText, isRejected ? st.identityRejectedText : isVerified ? st.identityVerifiedText : st.identityPendingText]}>{isUploading ? "Uploading" : isRejected ? "Rejected" : isVerified ? "Verified" : identitySubmitted && item.ready ? "Pending review" : item.ready ? "Ready to submit" : "Required"}</Text></View>
-                <View style={st.identityGlassControl}>
+                  <View style={st.identityGlassControl}>
                 <View style={st.identityCameraCircle}><Text style={st.identityCameraIcon}>📷</Text></View>
                 <Text style={st.identityGlassText}>{item.ready ? "CHANGE DOCUMENT" : "UPLOAD DOCUMENT"}</Text>
               </View>
