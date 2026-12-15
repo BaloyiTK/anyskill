@@ -15,7 +15,7 @@ const DRIVING_EVIDENCE_GROUPS: Record<string, Array<{ label: string; aliases: st
 export function normalizeSkillEvidenceName(value: unknown): string {
   return String(value ?? "").toLocaleLowerCase("en-ZA")
     .replace(/['’]/g, "")
-    .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
 
@@ -40,7 +40,8 @@ export function getRequiredDrivingEvidence(qualifications: unknown, serviceType:
   const groups = DRIVING_EVIDENCE_GROUPS[String(serviceType ?? "")] ?? DRIVING_EVIDENCE_GROUPS.DEFAULT;
   return groups.map((group) => items.find((item) => {
     const name = normalizeSkillEvidenceName(item.name);
-    return group.aliases.some((alias) => name === normalizeSkillEvidenceName(alias)
+    const attachment = typeof item.attachmentUrl === "string" ? item.attachmentUrl.trim() : "";
+    return Boolean(attachment) && group.aliases.some((alias) => name === normalizeSkillEvidenceName(alias)
       || name.includes(normalizeSkillEvidenceName(alias)));
   })).filter((item): item is Record<string, unknown> => Boolean(item));
 }
