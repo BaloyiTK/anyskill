@@ -828,7 +828,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     </View>
     <View style={st.progressWrap}>
       <View style={st.progressMeta}>
-        <View><Text style={st.stepCount}>Step {tabs.indexOf(active) + 1} of {tabs.length}</Text><Text style={st.percent}>{isProvider ? "Profile, Identity & Skill Approval" : "Profile & Identity Approval"}</Text></View>
+        <View><Text style={st.stepCount}>Step {tabs.indexOf(active) + 1} of {tabs.length}</Text></View>
         <Text style={st.percentStrong}>{completionPercentage}% complete</Text>
       </View>
       <View style={st.track}><View style={[st.fill, { width: `${completionPercentage}%` }]} /></View>
