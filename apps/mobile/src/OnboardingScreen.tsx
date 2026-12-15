@@ -849,12 +849,21 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       // profile as complete.
       const latest = await apiRequest<Payload>("/profile/onboarding", {}, true);
       setData(latest);
-      const latestDrivingIndex = (latest.skills ?? []).findIndex((skill) => String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA") === "driving" && !["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(skill?.drivingServiceType ?? "")));
+      const latestDrivingIndex = (latest.skills ?? []).findIndex((skill) => String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA") === "driving" && (
+        !["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(skill?.drivingServiceType ?? "")) ||
+        ![skill?.vehicleMake, skill?.vehicleModel, skill?.vehicleYear, skill?.vehicleColour, skill?.vehicleRegistration].every((value) => typeof value === "string" && value.trim()) ||
+        (skill?.drivingServiceType === "PASSENGER_E_HAILING" && (!String(skill?.passengerCapacity ?? "").trim() || Number(skill?.passengerCapacity) < 1))
+      ));
       if (latestDrivingIndex >= 0) {
+        const driving = latest.skills?.[latestDrivingIndex];
         setActive("Skills");
         setSelectedSkillIndex(latestDrivingIndex);
         setSkillFormOpen(true);
-        setError("Choose Passenger / e-hailing, Delivery or Other driving in the Driving skill details before submitting.");
+        setError(!["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(driving?.drivingServiceType ?? ""))
+          ? "Choose Passenger / e-hailing, Delivery or Other driving in the Driving skill details."
+          : ![driving?.vehicleMake, driving?.vehicleModel, driving?.vehicleYear, driving?.vehicleColour, driving?.vehicleRegistration].every((value) => typeof value === "string" && value.trim())
+            ? "Complete the vehicle make, model, year, colour and registration for your Driving skill."
+            : "Enter the passenger capacity for your passenger / e-hailing vehicle.");
         return;
       }
       const missingSections = [
