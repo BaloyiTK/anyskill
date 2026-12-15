@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { IdentityVerificationStatus, MarketplaceRoleStatus, ProviderApplicationStatus, RegistrationMode, StaffRole, VerificationCaseStatus } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
-import { getSkillRegulatoryReview } from "./skill-regulatory-requirements";
+import { getMissingRequiredDrivingEvidence, getRequiredDrivingEvidence, getSkillRegulatoryReview } from "./skill-regulatory-requirements";
 import { MediaService } from "./media.service";
 
 export type StaffMemberUpdate = { role?: StaffRole; isActive?: boolean };
@@ -414,7 +414,11 @@ export class MarketplaceRolesService {
       : { reviewRequired: false, authority: "", scopeNote: "", evidenceToCheck: [] };
     const skillDetails = skill.details && typeof skill.details === "object" && !Array.isArray(skill.details) ? skill.details as Record<string, unknown> : {};
     const today = new Date().toISOString().slice(0, 10);
-    const hasExpiredEvidence = Array.isArray(skillDetails.licencesQualifications) && skillDetails.licencesQualifications.some((item) => item && typeof item === "object" && typeof (item as Record<string, unknown>).expiryDate === "string" && String((item as Record<string, unknown>).expiryDate) < today);
+    const hasExpiredEvidence = Array.isArray(skillDetails.licencesQualifications) && skillDetails.licencesQualifications.some((item) =>
+      item && typeof item === "object"
+      && String((item as Record<string, unknown>).name ?? "").trim().toLocaleLowerCase("en-ZA") !== "medical certificate"
+      && typeof (item as Record<string, unknown>).expiryDate === "string"
+      && String((item as Record<string, unknown>).expiryDate) < today);
     if (decision === "APPROVED" && regulatoryReview.reviewRequired && hasExpiredEvidence) {
       throw new ConflictException("This skill includes an expired licence or qualification. Request an updated document before approval.");
     }
@@ -425,13 +429,29 @@ export class MarketplaceRolesService {
       const qualifications = Array.isArray(skillDetails.licencesQualifications)
         ? skillDetails.licencesQualifications.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object" && !Array.isArray(item)))
         : [];
-      const attached = qualifications.filter((item) => typeof item.attachmentUrl === "string" && item.attachmentUrl.trim());
-      if (!attached.length || qualifications.some((item) => typeof item.name === "string" && item.name.trim() && !(typeof item.attachmentUrl === "string" && item.attachmentUrl.trim()))) {
+      const isDrivingSkill = String(skill.category).trim().toLocaleLowerCase("en-ZA") === "driving";
+      // Driving approval validates only the service's mandatory evidence. Optional
+      // documents (notably the Medical Certificate) may be absent without blocking approval.
+      const requiredDrivingEvidence = isDrivingSkill
+        ? getRequiredDrivingEvidence(qualifications, skillDetails.drivingServiceType)
+        : [];
+      if (isDrivingSkill) {
+        const missing = getMissingRequiredDrivingEvidence(qualifications, skillDetails.drivingServiceType);
+        if (missing.length) {
+          throw new ConflictException(`A valid uploaded ${missing[0]} document is required before approving this Driving skill.`);
+        }
+      }
+      const attached = isDrivingSkill
+        ? requiredDrivingEvidence
+        : qualifications.filter((item) => typeof item.attachmentUrl === "string" && item.attachmentUrl.trim());
+      if (!isDrivingSkill && (!attached.length || qualifications.some((item) =>
+        typeof item.name === "string" && item.name.trim()
+        && !(typeof item.attachmentUrl === "string" && item.attachmentUrl.trim()))) {
         throw new ConflictException("Attach supporting documents for every licence or qualification listed before approving this regulated skill.");
       }
       const validAssets = new Set<string>();
       for (const item of attached) {
-        const assetId = String(item.attachmentUrl);
+        const assetId = String(item.attachmentUrl ?? "").trim();
         try {
           const preview = await this.media.getProviderEvidencePreviewUrl(skill.userId, assetId);
           if (preview?.url) validAssets.add(assetId);
@@ -440,16 +460,7 @@ export class MarketplaceRolesService {
         }
       }
       if (validAssets.size !== attached.length) {
-        throw new ConflictException("One or more regulatory documents are unavailable or do not belong to this Provider. Request valid uploaded evidence.");
-      }
-      if (String(skill.category).trim().toLocaleLowerCase("en-ZA") === "driving") {
-        const requiredDocumentGroups = skillDetails.drivingServiceType === "PASSENGER_E_HAILING"
-          ? [["driving licence", "driver licence"], ["prdp"], ["operating licence"], ["vehicle licence disc"]]
-          : [["driving licence", "driver licence"]];
-        for (const terms of requiredDocumentGroups) {
-          const found = qualifications.some((item) => typeof item.name === "string" && terms.some((term) => String(item.name).toLocaleLowerCase("en-ZA").includes(term)) && typeof item.attachmentUrl === "string" && validAssets.has(item.attachmentUrl));
-          if (!found) throw new ConflictException(`A valid uploaded ${terms.join(" or ")} document is required before approving this Driving skill.`);
-        }
+        throw new ConflictException("One or more required regulatory documents are unavailable or do not belong to this Provider. Request valid uploaded evidence.");
       }
     }
     if (decision === "APPROVED" && skill.user.identityVerification !== IdentityVerificationStatus.VERIFIED) {
