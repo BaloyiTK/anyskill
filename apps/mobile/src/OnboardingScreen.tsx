@@ -1291,7 +1291,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       {!!message && <Text style={st.success}>{message}</Text>}
       {!!error && <Text style={st.error}>{error}</Text>}
       <View style={st.saveButtons}>
-        {active !== "Profile" ? <View style={st.saveButtonSlot}><Action label={active === "Skills" && skillFormOpen ? "Cancel" : "Back"} onPress={() => active === "Skills" && skillFormOpen ? (setSkillFormOpen(false), setSkillSearch(""), setError("")) : setActive(tabs[Math.max(0, tabs.indexOf(active) - 1)] ?? active)} disabled={busy} /></View> : null}
+        {active !== "Profile" && !(active === "Verification" && identitySubmitted && !identityChanged) ? <View style={st.saveButtonSlot}><Action label={active === "Skills" && skillFormOpen ? "Cancel" : "Back"} onPress={() => active === "Skills" && skillFormOpen ? (setSkillFormOpen(false), setSkillSearch(""), setError("")) : setActive(tabs[Math.max(0, tabs.indexOf(active) - 1)] ?? active)} disabled={busy} /></View> : null}
         {(active !== "Verification" || (identityRequirementsComplete && (!identitySubmitted || identityChanged))) && !(active === "Submit" && onboardingSubmitted && !pendingResubmission && !profileDirty && !skillsDirty) && !(active === "Skills" && skillFormOpen && !skillsDirty) && <View style={st.saveButtonSlot}><Action label={active === "Submit" ? onboardingSubmitted ? "Save Changes & Resubmit" : "Save and Submit" : active === "Skills" && skillFormOpen ? "Save skill" : active === "Profile" && !profileDirty ? "Continue" : active === "Skills" && !skillFormOpen && !skillsDirty ? "Continue" : "Save and Continue"} onPress={() => void continueCurrent()} disabled={busy} /></View>}
       </View>
     </ScrollView>
