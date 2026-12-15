@@ -20,7 +20,7 @@ test("licence expiry reminders do not apply to skills without regulatory review 
     licencesQualifications: [{ name: "Certificate", attachmentUrl: "asset-1", expiryDate: "2026-12-10" }],
   }, new Date("2026-12-09T10:00:00.000Z")), []);
 });
-function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMarketplaceMode = null, seekerRoleStatus = "NOT_REQUESTED", providerRoleStatus = "PENDING", skillExists = true, assessmentRequired = true, skillCategory = "electrician", initialMode = "PROVIDER", marketplaceRoles = ["PROVIDER"], hourlyRate = "250", staffMembers = [{ userId: "reviewer-1" }] } = {}) {
+function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMarketplaceMode = null, seekerRoleStatus = "NOT_REQUESTED", providerRoleStatus = "PENDING", skillExists = true, assessmentRequired = true, skillCategory = "electrician", initialMode = "PROVIDER", marketplaceRoles = ["PROVIDER"], hourlyRate = "250", includePrdp = true, staffMembers = [{ userId: "reviewer-1" }] } = {}) {
   const events = [];
   let savedRoleUpdate = null;
   const user = {
@@ -36,7 +36,7 @@ function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMar
       phoneDialCode: "+27",
       phone: "821234567",
     },
-    skills: [{ category: skillCategory, hourlyRate, assessmentRequired, ...(skillCategory === "Driving" ? { perKilometreRate: "9.50", drivingServiceType: "OTHER", vehicleMake: "Toyota", vehicleModel: "Corolla", vehicleYear: "2018", vehicleColour: "White", vehicleRegistration: "ABC123GP", licencesQualifications: [{ name: "Driving licence", attachmentUrl: "asset-id" }, { name: "PrDP", attachmentUrl: "prdp-asset" }] } : {}), portfolio: [{ title: "Completed installation" }] }],
+    skills: [{ category: skillCategory, hourlyRate, assessmentRequired, ...(skillCategory === "Driving" ? { perKilometreRate: "9.50", drivingServiceType: "OTHER", vehicleMake: "Toyota", vehicleModel: "Corolla", vehicleYear: "2018", vehicleColour: "White", vehicleRegistration: "ABC123GP", licencesQualifications: [{ name: "Driving licence", attachmentUrl: "asset-id" }, ...(includePrdp ? [{ name: "PrDP", attachmentUrl: "prdp-asset" }] : [])] } : {}), portfolio: [{ title: "Completed installation" }] }],
     portfolio: [],
     submittedAt: alreadySubmittedAt,
   };
@@ -289,6 +289,11 @@ test("providers can disable assessment for a specific non-Driving skill", async 
 });
 
 
+test("Driving skill submission requires a PrDP, while an optional medical certificate is not required", async () => {
+  const { service } = makeService({ skillExists: false, skillCategory: "Driving", includePrdp: false });
+  await assert.rejects(() => service.submit("user-1"), /Professional Driving Permit \(PrDP\)/);
+});
+
 test("Driving skills are configured without job assessment even if a client requests one", async () => {
   const { service, events } = makeService({ skillExists: false, assessmentRequired: true, skillCategory: "Driving" });
   await service.submit("user-1");
@@ -322,6 +327,7 @@ test("regulated skills expose scope-specific review requirements", () => {
 
 test("expired licence evidence is not eligible for skill matching", () => {
   assert.equal(hasExpiredSkillEvidence({ licencesQualifications: [{ name: "PrDP", expiryDate: "2026-12-01" }] }, new Date("2026-12-09T00:00:00.000Z")), true);
+  assert.equal(hasExpiredSkillEvidence({ licencesQualifications: [{ name: "Medical Certificate", expiryDate: "2026-12-01" }] }, new Date("2026-12-09T00:00:00.000Z")), false);
   assert.equal(hasExpiredSkillEvidence({ licencesQualifications: [{ name: "Trade certificate", expiryDate: "" }] }, new Date("2026-12-09T00:00:00.000Z")), false);
   assert.equal(hasExpiredSkillEvidence({ licencesQualifications: [{ name: "PrDP", expiryDate: "2027-12-01" }] }, new Date("2026-12-09T00:00:00.000Z")), false);
   assert.equal(hasExpiredRegulatoryEvidence("Electrical", { licencesQualifications: [{ name: "Registration", expiryDate: "2026-12-01" }] }, new Date("2026-12-09T00:00:00.000Z")), true);
