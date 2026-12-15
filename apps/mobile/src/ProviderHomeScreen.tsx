@@ -573,7 +573,7 @@ const styles = StyleSheet.create({
   manageArrow: { color: C.primary, fontSize: 19, lineHeight: 21 },
   skillsLoader: { marginTop: 16 },
   skillListContent: { flexGrow: 1, flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-start" },
-  skillItem: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "flex-start", paddingHorizontal: 2, gap: 4 },
+  skillItem: { width: "25%", flexShrink: 0, minWidth: 0, alignItems: "center", justifyContent: "flex-start", paddingHorizontal: 2, gap: 4 },
   skillItemIcon: { color: C.primary, fontSize: 21, lineHeight: 25, fontWeight: "700", textAlign: "center" },
   skillItemName: { color: C.navy, fontSize: 9, lineHeight: 12, fontWeight: "800", textAlign: "center" },
   skillItemStatus: { color: C.online, fontSize: 8, lineHeight: 10, fontWeight: "800", textAlign: "center" },
