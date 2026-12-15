@@ -77,7 +77,6 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [onboardingSubmitted, setOnboardingSubmitted] = useState(false);
   const [data, setData] = useState<Payload>(empty);
   const [accountType, setAccountType] = useState<AccountType | "">("");
-  const [alsoSeeker, setAlsoSeeker] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
@@ -195,7 +194,6 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       const savedRoles = Array.isArray(profile.marketplaceRoles)
         ? profile.marketplaceRoles.filter((role: unknown): role is MarketplaceRole => role === "SEEKER" || role === "PROVIDER")
         : profile.marketplaceRole === "SEEKER" || profile.marketplaceRole === "PROVIDER" ? [profile.marketplaceRole] : [p.initialMode];
-      setAlsoSeeker(p.initialMode === "PROVIDER" && (savedRoles.includes("SEEKER") || p.seekerRoleStatus.toUpperCase() === "ACTIVE"));
       setAlsoProvider(p.initialMode === "SEEKER" && savedRoles.includes("PROVIDER"));
       setFirstName(profile.firstName ?? ""); setLastName(profile.lastName ?? ""); setPhone(profile.phone ?? "");
       setPhoneDialCode(profile.phoneDialCode ?? "+27");
@@ -301,7 +299,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     try {
       const body = section === "profile" ? { profile: {
         accountType, marketplaceRoles: p.initialMode === "PROVIDER"
-          ? ["PROVIDER", ...(alsoSeeker ? ["SEEKER" as const] : [])]
+          ? ["PROVIDER", "SEEKER"]
           : ["SEEKER", ...(alsoProvider ? ["PROVIDER" as const] : [])],
         firstName, lastName, phone, phoneDialCode, country, countryCode, province, city, suburb, address, houseNumber, postalCode,
         businessName, businessRegistrationNumber, businessType, businessEmail, businessPhone, businessCountry, businessProvince, businessCity, businessAddress: [businessHouseNumber, businessAddress, businessSuburb, businessPostalCode].filter(Boolean).join(", "),
@@ -862,10 +860,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           <Choice label="Individual" description="A personal profile" selected={accountType === "INDIVIDUAL"} onPress={() => setAccountType("INDIVIDUAL")} />
           <Choice label="Business" description="A company or organisation" selected={accountType === "BUSINESS"} onPress={() => setAccountType("BUSINESS")} />
         </View>
-        {p.initialMode === "PROVIDER" ? <>
-          <Text style={st.label}>Additional marketplace role</Text>
-          <RoleChoice label="I also want to register as a Customer" description="Use the same account to request services from other providers." selected={alsoSeeker} onPress={() => setAlsoSeeker((current) => !current)} />
-        </> : <>
+        {p.initialMode === "SEEKER" ? <>
           <Text style={st.label}>Additional marketplace role</Text>
           <RoleChoice label="I also want to register as a Service Provider" description="Offer your skills and services to people using AnySkill. Add the details relevant to each skill." selected={alsoProvider} onPress={() => {
             const next = !alsoProvider;
