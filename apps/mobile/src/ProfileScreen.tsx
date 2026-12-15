@@ -901,6 +901,20 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 <Text style={styles.fieldLabel}>Skill description</Text>
                 {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.description || "Not provided"}</Text> : <TextInput value={skill.description ?? ""} onChangeText={(value) => updateSkill(selectedSkillIndex, { description: value })} placeholder="Describe the work you can do" placeholderTextColor="#82949A" style={[styles.skillSearchInput, styles.skillMultiline]} multiline/>}
                 {skill.category.trim().toLocaleLowerCase() === "driving" ? <>
+                  <Text style={styles.fieldLabel}>Driving service type (required)</Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+                    {([
+                      { value: "PASSENGER_E_HAILING", label: "Passenger / e-hailing" },
+                      { value: "DELIVERY", label: "Delivery" },
+                      { value: "OTHER", label: "Other driving" },
+                    ] as const).map((choice) => {
+                      const selected = skill.drivingServiceType === choice.value;
+                      return <Pressable key={choice.value} accessibilityRole="radio" accessibilityState={{ selected }} disabled={isReadOnly} onPress={() => updateSkill(selectedSkillIndex, { drivingServiceType: choice.value, licencesQualifications: withDrivingDocuments(skill.licencesQualifications ?? []) })} style={{ flexGrow: 1, flexBasis: "30%", minHeight: 42, paddingHorizontal: 8, borderWidth: 1, borderColor: selected ? "#075B78" : "#DCE5EF", backgroundColor: selected ? "#EAF3FF" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
+                        <Text style={{ color: selected ? "#075B78" : "#5D6D80", fontSize: 10, fontWeight: "800", textAlign: "center" }}>{choice.label}</Text>
+                      </Pressable>;
+                    })}
+                  </View>
+                  <Text style={styles.drawerReadMuted}>Choose the driving service you offer. This selection is required before the Driving skill can be submitted.</Text>
                   <Text style={styles.fieldLabel}>Rate per kilometre (ZAR)</Text>
                   {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.perKilometreRate != null && String(skill.perKilometreRate).trim() ? `R${skill.perKilometreRate} / km` : "Not configured"}</Text> : <TextInput value={String(skill.perKilometreRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { perKilometreRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 8.50" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
                   <Text style={styles.drawerReadMuted}>Your rate is multiplied by the Google Maps trip distance.</Text>
