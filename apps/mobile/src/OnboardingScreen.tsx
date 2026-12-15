@@ -823,6 +823,13 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         return;
       }
       if (!skills.some((v) => v.category.trim())) { setError("Add at least one skill before continuing."); return; }
+      const incompleteDrivingIndex = skills.findIndex((skill) => skill.category.trim().toLocaleLowerCase("en-ZA") === "driving" && !["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(skill.drivingServiceType ?? "")));
+      if (incompleteDrivingIndex >= 0) {
+        setSelectedSkillIndex(incompleteDrivingIndex);
+        setSkillFormOpen(true);
+        setError("Choose Passenger / e-hailing, Delivery or Other driving in the Driving skill details before continuing.");
+        return;
+      }
       if (!skillsDirty || await save("skills")) setActive("Submit");
       return;
     }
@@ -842,6 +849,14 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       // profile as complete.
       const latest = await apiRequest<Payload>("/profile/onboarding", {}, true);
       setData(latest);
+      const latestDrivingIndex = (latest.skills ?? []).findIndex((skill) => String(skill?.category ?? "").trim().toLocaleLowerCase("en-ZA") === "driving" && !["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(skill?.drivingServiceType ?? "")));
+      if (latestDrivingIndex >= 0) {
+        setActive("Skills");
+        setSelectedSkillIndex(latestDrivingIndex);
+        setSkillFormOpen(true);
+        setError("Choose Passenger / e-hailing, Delivery or Other driving in the Driving skill details before submitting.");
+        return;
+      }
       const missingSections = [
         ...(!latest.sections?.profile ? ["Profile"] : []),
         ...(!latest.sections?.skills ? ["Skills"] : []),
@@ -1155,7 +1170,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           return <>
             {isProvider && skill.category.trim().toLocaleLowerCase() === "driving" ? <View style={st.card}>
               <Text style={st.sectionHeading}>Driving service details</Text>
-              <Text style={st.label}>Service type</Text>
+              <Text style={st.label}>Service type (required)</Text>
               <Pressable style={st.selectInput} onPress={() => Alert.alert("Driving service type", "Select the type of driving service you provide.", [
                 { text: "Passenger / e-hailing", onPress: () => chooseDrivingServiceType("PASSENGER_E_HAILING") },
                 { text: "Delivery", onPress: () => chooseDrivingServiceType("DELIVERY") },
