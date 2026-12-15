@@ -939,12 +939,12 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           <View style={st.codeField}>
             <Pressable style={st.selectInput} onPress={() => setShowPhoneCountries((value) => !value)}><Text style={st.selectText}>{phoneDialCode} ▾</Text></Pressable>
           </View>
-          <View style={st.phoneField}><TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="Phone number" placeholderTextColor="#93A099" style={st.input} /></View>
+          <View style={st.phoneField}><TextInput value={phone} onChangeText={(value) => { setProfileDirty(true); setPhone(value); }} keyboardType="phone-pad" placeholder="Phone number" placeholderTextColor="#93A099" style={st.input} /></View>
         </View>
         {showPhoneCountries && <View style={st.optionPanel}>
           <TextInput value={phoneCountrySearch} onChangeText={setPhoneCountrySearch} placeholder="Search calling code or country" style={st.searchInput} />
           {countries.filter((item) => (item.name + " " + item.dialCode).toLowerCase().includes(phoneCountrySearch.toLowerCase())).slice(0, 12).map((item) =>
-            <Pressable key={item.code} style={st.option} onPress={() => { setPhoneDialCode(item.dialCode); setShowPhoneCountries(false); setPhoneCountrySearch(""); }}>
+            <Pressable key={item.code} style={st.option} onPress={() => { setProfileDirty(true); setPhoneDialCode(item.dialCode); setShowPhoneCountries(false); setPhoneCountrySearch(""); }}>
               <Text style={st.optionText}>{item.name} ({item.dialCode})</Text>
             </Pressable>)}
         </View>}
@@ -966,7 +966,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         {showRegions && <View style={st.optionPanel}>
           <TextInput value={regionSearch} onChangeText={setRegionSearch} placeholder="Search province / state" style={st.searchInput} />
           {regions.filter((item) => item.toLowerCase().includes(regionSearch.toLowerCase())).slice(0, 14).map((item) =>
-            <Pressable key={item} style={st.option} onPress={() => { setProvince(item); setShowRegions(false); setRegionSearch(""); }}>
+            <Pressable key={item} style={st.option} onPress={() => { setProfileDirty(true); setProvince(item); setShowRegions(false); setRegionSearch(""); }}>
               <Text style={st.optionText}>{item}</Text>
             </Pressable>)}
           {!regionsBusy && regions.length === 0 && <Text style={st.optionHint}>No region list available for this country. You can type it below.</Text>}
@@ -978,7 +978,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         {showCountries && <View style={st.optionPanel}>
           <TextInput value={countrySearch} onChangeText={setCountrySearch} placeholder="Search country" style={st.searchInput} />
           {countries.filter((item) => item.name.toLowerCase().includes(countrySearch.toLowerCase())).slice(0, 14).map((item) =>
-            <Pressable key={item.code} style={st.option} onPress={() => { setCountry(item.name); setCountryCode(item.code); setProvince(""); setShowCountries(false); setCountrySearch(""); }}>
+            <Pressable key={item.code} style={st.option} onPress={() => { setProfileDirty(true); setCountry(item.name); setCountryCode(item.code); setProvince(""); setShowCountries(false); setCountrySearch(""); }}>
               <Text style={st.optionText}>{item.name}</Text>
             </Pressable>)}
         </View>}
