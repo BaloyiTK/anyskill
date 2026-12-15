@@ -708,9 +708,6 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     if (active === "Skills") return save("skills");
     if (active === "Portfolio") return save("skills");
     if (active === "Verification") {
-      setMessage(identitySubmitted
-        ? "Your identity documents have already been submitted and are awaiting review. You do not need to submit them again."
-        : "Your ID images and live selfie are saved securely as you upload them. Tap Save & Continue when all required items are ready to submit them for review.");
       return true;
     }
     if (profileDirty && !await save("profile")) return false;
@@ -996,16 +993,13 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         <View style={st.card}>
           <Text style={st.label}>Current identity status</Text>
           <Text style={st.statusValue}>{identityStatus.toLowerCase().includes("pending") || ["submitted", "in_review", "under_review"].includes(identityStatus.toLowerCase()) ? "Pending review" : identityStatus.replace(/_/g, " ")}</Text>
-          {identitySubmitted
-            ? <Text style={st.status}>Your documents have been received and are awaiting review. You do not need to upload or submit them again unless our team requests more information.</Text>
-            : <Text style={st.status}>Upload the required ID images and live selfie, then submit them for review.</Text>}
+          {!identitySubmitted ? <Text style={st.status}>Upload the required ID images and live selfie, then submit them for review.</Text> : null}
         </View>
         <Text style={st.label}>1. Choose your South African ID type <Text style={st.requiredStar}>*</Text></Text>
         <View style={st.choiceRow}>
           <Choice label="Smart ID card" required description="Front and back of the card" selected={idType === "SMART_ID_CARD"} onPress={() => setIdType("SMART_ID_CARD")} />
           <Choice label="Green ID book" required description="Photo and details page" selected={idType === "GREEN_ID_BOOK"} onPress={() => setIdType("GREEN_ID_BOOK")} />
         </View>
-        <Text style={st.help}>For each ID image, choose whether to upload an existing picture or take a new picture with your camera. Images must be clear, readable and no larger than 10 MB.</Text>
         {(idType === "SMART_ID_CARD" ? [
           { purpose: "ID_DOCUMENT_FRONT" as const, label: "Front of Smart ID card", ready: idFrontReady },
           { purpose: "ID_DOCUMENT_BACK" as const, label: "Back of Smart ID card", ready: idBackReady },
@@ -1036,11 +1030,10 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
                 <View style={[st.identityProgressFill, { width: `${identityUploadPercent}%` }]} />
               </View>
             </View> : null}
-            <Text style={st.status}>{isRejected ? "Your document was not approved. Please upload it again." : item.ready ? (identitySubmitted ? "Submitted and awaiting review" : "Uploaded — ready to submit") : "Tap the image to upload a document."}</Text>
+            {!identitySubmitted && <Text style={st.status}>{isRejected ? "Your document was not approved. Please upload it again." : item.ready ? "Uploaded — ready to submit" : "Tap the image to upload a document."}</Text>}
           </View>;
         })}
         <Text style={st.label}>2. Live selfie <Text style={st.requiredStar}>*</Text></Text>
-        <Text style={st.help}>Take a fresh selfie with your front-facing camera. Gallery uploads are not allowed.</Text>
         {selfieCameraOpen ? <View style={st.cameraFrame}>
           <CameraView ref={selfieCameraRef} style={StyleSheet.absoluteFill} facing="front" />
           <View pointerEvents="none" style={st.cameraOverlay}>
@@ -1067,10 +1060,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           </View>
           <View style={st.identityProgressTrack}><View style={[st.identityProgressFill, { width: `${identityUploadPercent}%` }]} /></View>
         </View> : null}
-        <Text style={st.status}>{selfieReady ? (identitySubmitted ? "Selfie pending verification" : "Live selfie uploaded — awaiting submission") : "Live selfie required"}</Text>
-        <Text style={st.help}>{identitySubmitted
-          ? "Your images are stored securely. Your submission is awaiting administrator review; you do not need to submit these documents again."
-          : "Your images are stored securely and reviewed by an administrator. Uploading alone does not verify your identity; tap Save & Continue below to submit them for review."}</Text>
+        {!identitySubmitted ? <Text style={st.status}>{selfieReady ? "Live selfie uploaded — awaiting submission" : "Live selfie required"}</Text> : null}
       </>}
       {active === "Skills" && <>
         <Text style={st.heading}>Your skills & expertise</Text>
