@@ -86,6 +86,7 @@ export class IdentityController {
           submittedAt: true,
           reviewedAt: true,
           decisionReason: true,
+          providerReference: true,
         },
       }),
       this.prisma.mediaAsset.findFirst({ where: { userId: user.id, purpose: "ID_DOCUMENT_FRONT", status: "READY" }, orderBy: { uploadedAt: "desc" }, select: { id: true } }),
@@ -112,7 +113,16 @@ export class IdentityController {
         ID_BOOK_PAGE_2: bookPage2?.id ?? null,
         ID_SELFIE: selfie?.id ?? null,
       },
-
+      submittedAssetIds: (() => {
+        const reference = latestCase?.providerReference ?? "";
+        const value = (key: string) => reference.split(";").find((part) => part.startsWith(`${key}:`))?.slice(key.length + 1) ?? null;
+        return {
+          ID_DOCUMENT_FRONT: value("front"),
+          ID_DOCUMENT_BACK: value("back"),
+          ID_BOOK_PAGE_1: value("page1"),
+          ID_SELFIE: value("selfie"),
+        };
+      })(),
     };
   }
 
@@ -142,6 +152,10 @@ export class IdentityController {
     const validId = body.idType === "SMART_ID_CARD" ? Boolean(front && back) : body.idType === "GREEN_ID_BOOK" ? Boolean(page1) : false;
     if (!validId || !selfie) throw new BadRequestException(body.idType === "GREEN_ID_BOOK" ? "Upload the Green ID book photo/details page and take a live selfie before submitting verification." : "Upload both sides of your Smart ID card and take a live selfie before submitting verification.");
 
+    const submittedReference = (body.idType === "SMART_ID_CARD"
+      ? "type:SMART_ID_CARD;front:" + front!.id + ";back:" + back!.id
+      : "type:GREEN_ID_BOOK;page1:" + page1!.id) + ";selfie:" + selfie.id;
+
     const existingPending = await this.prisma.identityVerificationCase.findFirst({
       where: {
         userId: user.id,
@@ -151,16 +165,36 @@ export class IdentityController {
     });
 
     if (existingPending) {
+      if (existingPending.providerReference === submittedReference) {
+        return {
+          caseId: existingPending.id,
+          status: existingPending.status.toLowerCase(),
+          submittedAt: existingPending.submittedAt,
+          message: "Your identity documents are already submitted and awaiting review.",
+        };
+      }
+      const updated = await this.prisma.identityVerificationCase.update({
+        where: { id: existingPending.id },
+        data: {
+          status: "SUBMITTED",
+          providerReference: submittedReference,
+          submittedAt: new Date(),
+          reviewedAt: null,
+          decisionReason: null,
+        },
+        select: { id: true, status: true, submittedAt: true },
+      });
       return {
-        caseId: existingPending.id,
-        status: existingPending.status.toLowerCase(),
-        submittedAt: existingPending.submittedAt,
+        caseId: updated.id,
+        status: updated.status.toLowerCase(),
+        submittedAt: updated.submittedAt,
+        message: "Your updated identity documents have been submitted for administrator review.",
       };
     }
 
     const verificationCase = await this.prisma.$transaction(async (tx) => {
       const created = await tx.identityVerificationCase.create({
-        data: { userId: user.id, status: "SUBMITTED", provider: "MANUAL_REVIEW", providerReference: (body.idType === "SMART_ID_CARD" ? "type:SMART_ID_CARD;front:" + front!.id + ";back:" + back!.id : "type:GREEN_ID_BOOK;page1:" + page1!.id) + ";selfie:" + selfie.id },
+        data: { userId: user.id, status: "SUBMITTED", provider: "MANUAL_REVIEW", providerReference: submittedReference },
         select: { id: true, status: true, submittedAt: true },
       });
 
