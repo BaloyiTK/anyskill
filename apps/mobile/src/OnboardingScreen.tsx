@@ -131,6 +131,9 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [bookPage2Ready, setBookPage2Ready] = useState(false);
   const [selfieReady, setSelfieReady] = useState(false);
   const [identityPreviews, setIdentityPreviews] = useState<Record<string, ImageSourcePropType>>({});
+  const [identityAssetIds, setIdentityAssetIds] = useState<Record<string, string | null>>({});
+  const [submittedIdentityAssetIds, setSubmittedIdentityAssetIds] = useState<Record<string, string | null>>({});
+  const [submittedIdType, setSubmittedIdType] = useState<"SMART_ID_CARD" | "GREEN_ID_BOOK" | null>(null);
   const [uploadingIdentityPurpose, setUploadingIdentityPurpose] = useState<string | null>(null);
   const [identityUploadPercent, setIdentityUploadPercent] = useState(0);
   const [identityUploadPhase, setIdentityUploadPhase] = useState<"uploading" | "finalising">("uploading");
@@ -169,7 +172,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       const [result, home, verification] = await Promise.all([
         apiRequest<Payload>("/profile/onboarding", {}, true),
         apiRequest<{homeLocationLabel:string|null;homeLatitude:number|null;homeLongitude:number|null}>("/profile/location/home", {}, true).catch(() => null),
-        apiRequest<{status:string;latestCase:{status:string}|null;idDocumentUploaded:boolean;idType:"SMART_ID_CARD"|"GREEN_ID_BOOK"|null;idFrontUploaded:boolean;idBackUploaded:boolean;bookPage1Uploaded:boolean;bookPage2Uploaded:boolean;selfieUploaded:boolean;previewAssetIds?:Record<string,string|null>}>("/identity-verification/status", {}, true).catch(() => null),
+        apiRequest<{status:string;latestCase:{status:string}|null;idDocumentUploaded:boolean;idType:"SMART_ID_CARD"|"GREEN_ID_BOOK"|null;idFrontUploaded:boolean;idBackUploaded:boolean;bookPage1Uploaded:boolean;bookPage2Uploaded:boolean;selfieUploaded:boolean;previewAssetIds?:Record<string,string|null>;submittedAssetIds?:Record<string,string|null>;submittedIdType?:"SMART_ID_CARD"|"GREEN_ID_BOOK"|null}>("/identity-verification/status", {}, true).catch(() => null),
       ]);
       if (!isCurrent()) return;
       if (verification) {
@@ -186,6 +189,9 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           if (entry) stablePreviewMap[entry[0]] = entry[1];
         }
         setIdentityPreviews(stablePreviewMap);
+        setIdentityAssetIds(verification.previewAssetIds ?? {});
+        setSubmittedIdentityAssetIds(verification.submittedAssetIds ?? {});
+        setSubmittedIdType(verification.submittedIdType ?? null);
         setIdDocumentReady(verification.idDocumentUploaded); setIdFrontReady(verification.idFrontUploaded); setIdBackReady(verification.idBackUploaded); setBookPage1Ready(verification.bookPage1Uploaded); setBookPage2Ready(verification.bookPage2Uploaded); setSelfieReady(verification.selfieUploaded);
       }
       setData(result);
@@ -550,6 +556,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       stage = "confirm";
       await apiRequest("/identity-verification/uploads/confirm", { method: "POST", body: JSON.stringify({ assetId: reservation.assetId }) }, true);
       setIdentityPreviews((current) => ({ ...current, [purpose]: { uri } }));
+      setIdentityAssetIds((current) => ({ ...current, [purpose]: reservation.assetId }));
       if (purpose === "ID_DOCUMENT_FRONT") setIdFrontReady(true);
       if (purpose === "ID_DOCUMENT_BACK") setIdBackReady(true);
       if (purpose === "ID_BOOK_PAGE_1") setBookPage1Ready(true);
@@ -669,7 +676,10 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     setBusy(true); setError(""); setMessage("");
     try {
       const result = await apiRequest<{status:string;message?:string}>("/identity-verification/submit", { method: "POST", body: JSON.stringify({ idType }) }, true);
-      setIdentityStatus(result.status); setMessage(result.message ?? "Your identity documents were submitted for administrator review."); return true;
+      setIdentityStatus(result.status);
+      setSubmittedIdentityAssetIds({ ...identityAssetIds });
+      setSubmittedIdType(idType);
+      setMessage(result.message ?? "Your identity documents were submitted for administrator review."); return true;
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit identity verification."); return false; }
     finally {
       identitySubmissionInProgressRef.current = false;
@@ -738,7 +748,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       // service error must never trap the user in onboarding or be hidden.
       let identitySent = identitySubmitted;
       let identityAttemptFailed = false;
-      if (identityRequirementsComplete && !identitySubmitted) {
+      if (identityRequirementsComplete && (!identitySubmitted || identityChanged)) {
         identitySent = await submitIdentityVerification();
         identityAttemptFailed = !identitySent;
       }
@@ -804,6 +814,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const identityRequirementsComplete = idType === "SMART_ID_CARD"
     ? idFrontReady && idBackReady && selfieReady
     : bookPage1Ready && selfieReady;
+  const identityChanged = identitySubmitted && (submittedIdType !== idType || ["ID_DOCUMENT_FRONT", "ID_DOCUMENT_BACK", "ID_BOOK_PAGE_1", "ID_BOOK_PAGE_2", "ID_SELFIE"].some((key) => (identityAssetIds[key] ?? null) !== (submittedIdentityAssetIds[key] ?? null)));
   const identityApproved = ["VERIFIED", "APPROVED", "COMPLETE", "COMPLETED"].includes(identityStatus.toUpperCase());
   const verificationComplete = identityApproved && identityRequirementsComplete;
   const verificationPending = identitySubmitted && !identityApproved;
@@ -1260,7 +1271,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       {!!error && <Text style={st.error}>{error}</Text>}
       <View style={st.saveButtons}>
         {active !== "Profile" ? <View style={st.saveButtonSlot}><Action label={active === "Skills" && skillFormOpen ? "Cancel" : "Back"} onPress={() => active === "Skills" && skillFormOpen ? (setSkillFormOpen(false), setSkillSearch(""), setError("")) : setActive(tabs[Math.max(0, tabs.indexOf(active) - 1)] ?? active)} disabled={busy} /></View> : null}
-        <View style={st.saveButtonSlot}><Action label={active === "Submit" ? "Save and Submit" : active === "Skills" && skillFormOpen ? "Save skill" : "Save and Continue"} onPress={() => void continueCurrent()} disabled={busy} /></View>
+        {(active !== "Verification" || (identityRequirementsComplete && (!identitySubmitted || identityChanged))) && <View style={st.saveButtonSlot}><Action label={active === "Submit" ? "Save and Submit" : active === "Skills" && skillFormOpen ? "Save skill" : "Save and Continue"} onPress={() => void continueCurrent()} disabled={busy} /></View>}
       </View>
     </ScrollView>
   </View>;
