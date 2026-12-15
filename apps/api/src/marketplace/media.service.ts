@@ -362,6 +362,41 @@ export class MediaService {
     return this.downloadReadyAsset(asset);
   }
 
+  async deleteIdentityAsset(userId: string, assetId: string) {
+    this.ensureConfigured();
+    const asset = await this.prisma.mediaAsset.findFirst({
+      where: {
+        id: assetId,
+        userId,
+        status: "READY",
+        purpose: { in: ["ID_DOCUMENT_FRONT", "ID_DOCUMENT_BACK", "ID_BOOK_PAGE_1", "ID_BOOK_PAGE_2", "ID_SELFIE"] },
+      },
+      select: { id: true, objectKey: true, purpose: true },
+    });
+    if (!asset) throw new NotFoundException("Identity image not found.");
+    const folder = FOLDERS[asset.purpose];
+    if (!folder) throw new ServiceUnavailableException("The identity image cannot be securely removed.");
+    const publicId = await this.resolveStoredPublicId(asset.objectKey, folder);
+    let result: any;
+    try {
+      result = await cloudinary.uploader.destroy(publicId, {
+        resource_type: "image",
+        type: "authenticated",
+        invalidate: true,
+      });
+    } catch {
+      throw new ServiceUnavailableException("The identity image could not be removed. Please try again.");
+    }
+    if (result.result !== "ok" && result.result !== "not found") {
+      throw new ServiceUnavailableException("The identity image could not be removed. Please try again.");
+    }
+    await this.prisma.mediaAsset.updateMany({
+      where: { id: asset.id, userId, status: "READY" },
+      data: { status: "EXPIRED" },
+    });
+    return { removed: true, assetId: asset.id };
+  }
+
   async deleteUserAssets(userId: string) {
     const assets = await this.prisma.mediaAsset.findMany({
       where: { userId },
