@@ -329,9 +329,13 @@ export class OnboardingService {
         }
         const documents = Array.isArray(skill.licencesQualifications) ? skill.licencesQualifications as Array<Record<string, unknown>> : [];
         const hasAttachedDocument = (term: string) => documents.some((item) => typeof item.name === "string" && item.name.toLocaleLowerCase("en-ZA").includes(term) && typeof item.attachmentUrl === "string" && item.attachmentUrl.trim());
-        if (!hasAttachedDocument("driving licence") && !hasAttachedDocument("driver licence")) {
-          throw new BadRequestException("Attach a copy of the relevant driving licence under Licences & qualifications.");
+        if (!hasAttachedDocument("driving licence") && !hasAttachedDocument("driver licence") && !hasAttachedDocument("driver's licence")) {
+          throw new BadRequestException("Attach a copy of your Driver's Licence under Licences & qualifications.");
         }
+        if (!hasAttachedDocument("prdp") && !hasAttachedDocument("professional driving permit")) {
+          throw new BadRequestException("Attach your Professional Driving Permit (PrDP) under Licences & qualifications.");
+        }
+        // A medical certificate is optional and never blocks submission or approval.
         if (serviceType === "PASSENGER_E_HAILING") {
           for (const [term, label] of [["prdp", "PrDP"], ["operating licence", "vehicle operating licence"], ["vehicle licence disc", "vehicle licence disc"]] as const) {
             if (!hasAttachedDocument(term)) throw new BadRequestException(`Attach the ${label} under Licences & qualifications before submitting passenger / e-hailing Driving.`);
