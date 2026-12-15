@@ -24,7 +24,7 @@ export function getMissingRequiredDrivingEvidence(qualifications: unknown, servi
   const items = Array.isArray(qualifications)
     ? qualifications.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object" && !Array.isArray(item)))
     : [];
-  const groups = DRIVING_EVIDENCE_GROUPS[String(serviceType ?? "")] ?? DRIVING_EVIDENCE_GROUPS.DEFAULT;
+  const groups = DRIVING_EVIDENCE_GROUPS[String(serviceType ?? "")] ?? DRIVING_EVIDENCE_GROUPS.DEFAULT ?? [];
   return groups.filter((group) => !items.some((item) => {
     const name = normalizeSkillEvidenceName(item.name);
     const attachment = typeof item.attachmentUrl === "string" ? item.attachmentUrl.trim() : "";
