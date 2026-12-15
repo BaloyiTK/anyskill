@@ -1,3 +1,50 @@
+
+const DRIVING_EVIDENCE_GROUPS: Record<string, Array<{ label: string; aliases: string[] }>> = {
+  DEFAULT: [
+    { label: "Driver's Licence", aliases: ["drivers licence", "driving licence", "driver licence"] },
+    { label: "Professional Driving Permit (PrDP)", aliases: ["professional driving permit", "prdp"] },
+  ],
+  PASSENGER_E_HAILING: [
+    { label: "Driver's Licence", aliases: ["drivers licence", "driving licence", "driver licence"] },
+    { label: "Professional Driving Permit (PrDP)", aliases: ["professional driving permit", "prdp"] },
+    { label: "Vehicle operating licence", aliases: ["vehicle operating licence", "operating licence", "operating license"] },
+    { label: "Vehicle licence disc", aliases: ["vehicle licence disc", "vehicle license disc", "licence disc", "license disc"] },
+  ],
+};
+
+export function normalizeSkillEvidenceName(value: unknown): string {
+  return String(value ?? "").toLocaleLowerCase("en-ZA")
+    .replace(/['’]/g, "")
+    .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+    .trim();
+}
+
+/** Required Driving evidence is shared by admin/API validation; optional documents never appear here. */
+export function getMissingRequiredDrivingEvidence(qualifications: unknown, serviceType: unknown): string[] {
+  const items = Array.isArray(qualifications)
+    ? qualifications.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object" && !Array.isArray(item)))
+    : [];
+  const groups = DRIVING_EVIDENCE_GROUPS[String(serviceType ?? "")] ?? DRIVING_EVIDENCE_GROUPS.DEFAULT;
+  return groups.filter((group) => !items.some((item) => {
+    const name = normalizeSkillEvidenceName(item.name);
+    const attachment = typeof item.attachmentUrl === "string" ? item.attachmentUrl.trim() : "";
+    return Boolean(attachment) && group.aliases.some((alias) => name === normalizeSkillEvidenceName(alias)
+      || name.includes(normalizeSkillEvidenceName(alias)));
+  })).map((group) => group.label);
+}
+
+export function getRequiredDrivingEvidence(qualifications: unknown, serviceType: unknown): Array<Record<string, unknown>> {
+  const items = Array.isArray(qualifications)
+    ? qualifications.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object" && !Array.isArray(item)))
+    : [];
+  const groups = DRIVING_EVIDENCE_GROUPS[String(serviceType ?? "")] ?? DRIVING_EVIDENCE_GROUPS.DEFAULT;
+  return groups.map((group) => items.find((item) => {
+    const name = normalizeSkillEvidenceName(item.name);
+    return group.aliases.some((alias) => name === normalizeSkillEvidenceName(alias)
+      || name.includes(normalizeSkillEvidenceName(alias)));
+  })).filter((item): item is Record<string, unknown> => Boolean(item));
+}
+
 export type SkillRegulatoryReview = {
   reviewRequired: boolean;
   authority: string;
