@@ -14,6 +14,12 @@ type Mode = "seeker" | "provider";
 type ProfileSkill = {
   category: string;
   drivingServiceType?: "PASSENGER_E_HAILING" | "DELIVERY" | "OTHER";
+  vehicleMake?: string;
+  vehicleModel?: string;
+  vehicleYear?: string;
+  vehicleColour?: string;
+  vehicleRegistration?: string;
+  passengerCapacity?: string;
   description?: string;
   yearsOfExperience?: string | number;
   hourlyRate?: string | number | null;
@@ -411,6 +417,18 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
     try {
       for (const skill of skillDraft) {
         if (skill.category.trim().toLocaleLowerCase("en-ZA") === "driving") {
+          if (!["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(skill.drivingServiceType ?? ""))) {
+            throw new Error("Choose Passenger / e-hailing, Delivery or Other driving for your Driving skill.");
+          }
+          if (![skill.vehicleMake, skill.vehicleModel, skill.vehicleYear, skill.vehicleColour, skill.vehicleRegistration].every((value) => String(value ?? "").trim())) {
+            throw new Error("Complete the vehicle make, model, year, colour and registration for your Driving skill.");
+          }
+          if (!/^\\d{4}$/.test(String(skill.vehicleYear)) || Number(skill.vehicleYear) < 2010 || Number(skill.vehicleYear) > new Date().getFullYear()) {
+            throw new Error("Choose a vehicle model year from 2010 to the current year.");
+          }
+          if (skill.drivingServiceType === "PASSENGER_E_HAILING" && (!String(skill.passengerCapacity ?? "").trim() || Number(skill.passengerCapacity) < 1)) {
+            throw new Error("Enter the passenger capacity for your passenger / e-hailing vehicle.");
+          }
           const documents = skill.licencesQualifications ?? [];
           const attached = (names: string[]) => documents.some((document) => names.includes(document.name.trim().toLocaleLowerCase("en-ZA")) && Boolean(document.attachmentUrl.trim()));
           if (!attached(["driver licence", "driving licence", "driver's licence"])) throw new Error("Attach your Driver's Licence before submitting the Driving skill.");
@@ -914,7 +932,20 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                       </Pressable>;
                     })}
                   </View>
-                  <Text style={styles.drawerReadMuted}>Choose the driving service you offer. This selection is required before the Driving skill can be submitted.</Text>
+                  <Text style={styles.drawerReadMuted}>Choose the driving service you offer. These vehicle details are required only for the Driving skill.</Text>
+                  {([
+                    ["Vehicle make", "vehicleMake", "e.g. Toyota"],
+                    ["Vehicle model", "vehicleModel", "e.g. Corolla"],
+                    ["Vehicle year (2010 or newer)", "vehicleYear", "e.g. 2022"],
+                    ["Vehicle colour", "vehicleColour", "e.g. White"],
+                    ["Vehicle registration number", "vehicleRegistration", "e.g. ABC 123 GP"],
+                    ...(skill.drivingServiceType === "PASSENGER_E_HAILING" ? [["Passenger capacity (excluding driver)", "passengerCapacity", "e.g. 4"]] : []),
+                  ] as const).map(([label, key, placeholder]) => <View key={key} style={{ gap: 4 }}>
+                    <Text style={styles.fieldLabel}>{label}</Text>
+                    {isReadOnly
+                      ? <Text style={styles.drawerReadValue}>{String(skill[key] ?? "").trim() || "Not provided"}</Text>
+                      : <TextInput value={String(skill[key] ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { [key]: value } as Partial<ProfileSkill>)} placeholder={placeholder} placeholderTextColor="#82949A" keyboardType={key === "vehicleYear" || key === "passengerCapacity" ? "number-pad" : "default"} style={styles.skillSearchInput}/>}
+                  </View>)}
                   <Text style={styles.fieldLabel}>Rate per kilometre (ZAR)</Text>
                   {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.perKilometreRate != null && String(skill.perKilometreRate).trim() ? `R${skill.perKilometreRate} / km` : "Not configured"}</Text> : <TextInput value={String(skill.perKilometreRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { perKilometreRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 8.50" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
                   <Text style={styles.drawerReadMuted}>Your rate is multiplied by the Google Maps trip distance.</Text>
