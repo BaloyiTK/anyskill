@@ -1171,14 +1171,18 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             {isProvider && skill.category.trim().toLocaleLowerCase() === "driving" ? <View style={st.card}>
               <Text style={st.sectionHeading}>Driving service details</Text>
               <Text style={st.label}>Service type (required)</Text>
-              <Pressable style={st.selectInput} onPress={() => Alert.alert("Driving service type", "Select the type of driving service you provide.", [
-                { text: "Passenger / e-hailing", onPress: () => chooseDrivingServiceType("PASSENGER_E_HAILING") },
-                { text: "Delivery", onPress: () => chooseDrivingServiceType("DELIVERY") },
-                { text: "Other driving", onPress: () => chooseDrivingServiceType("OTHER") },
-                { text: "Cancel", style: "cancel" },
-              ])}>
-                <Text style={st.selectText}>{skill.drivingServiceType === "PASSENGER_E_HAILING" ? "Passenger / e-hailing" : skill.drivingServiceType === "DELIVERY" ? "Delivery" : skill.drivingServiceType === "OTHER" ? "Other driving" : "Choose service type"}</Text>
-              </Pressable>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {([
+                  { value: "PASSENGER_E_HAILING", label: "Passenger / e-hailing" },
+                  { value: "DELIVERY", label: "Delivery" },
+                  { value: "OTHER", label: "Other driving" },
+                ] as const).map((choice) => {
+                  const selected = skill.drivingServiceType === choice.value;
+                  return <Pressable key={choice.value} accessibilityRole="radio" accessibilityState={{ selected }} onPress={() => chooseDrivingServiceType(choice.value)} style={[st.selectInput, { flexGrow: 1, flexBasis: "30%", borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary : colors.surface, alignItems: "center", justifyContent: "center" }]}>
+                    <Text style={[st.selectText, { color: selected ? "#FFFFFF" : colors.ink, textAlign: "center" }]}>{choice.label}</Text>
+                  </Pressable>;
+                })}
+              </View>
               <Text style={st.label}>Vehicle make</Text>
               <Pressable style={st.selectInput} onPress={() => { setVehiclePicker(vehiclePicker === "make" ? null : "make"); setVehicleSearch(""); }}>
                 <Text style={st.selectText}>{skill.vehicleMake || "Select vehicle make"}</Text>
