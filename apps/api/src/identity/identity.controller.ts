@@ -161,7 +161,7 @@ export class IdentityController {
         userId: user.id,
         status: { in: ["SUBMITTED", "UNDER_REVIEW", "NEEDS_INFORMATION"] },
       },
-      select: { id: true, status: true, submittedAt: true },
+      select: { id: true, status: true, submittedAt: true, providerReference: true },
     });
 
     if (existingPending) {
