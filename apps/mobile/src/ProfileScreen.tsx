@@ -965,7 +965,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                     {isReadOnly
                       ? <Text style={styles.drawerReadValue}>{String(field.value ?? "").trim() || "Not provided"}</Text>
                       : <>
-                        <Pressable disabled={field.key === "model" && !skill.vehicleMake} onPress={() => { setDrivingVehiclePicker(drivingVehiclePicker === field.key ? null : field.key); setDrivingVehicleSearch(""); }} style={[styles.skillSearchInput, { minHeight: 44, justifyContent: "center", opacity: field.key === "model" && !skill.vehicleMake ? 0.55 : 1 }]}>
+                        <Pressable disabled={field.key === "model" && !skill.vehicleMake} onPress={() => { setDrivingVehiclePicker(drivingVehiclePicker === field.key ? null : field.key as "make" | "model" | "year" | "colour" | "capacity"); setDrivingVehicleSearch(""); }} style={[styles.skillSearchInput, { minHeight: 44, justifyContent: "center", opacity: field.key === "model" && !skill.vehicleMake ? 0.55 : 1 }]}>
                           <Text style={{ color: field.value ? "#18343B" : "#82949A", fontSize: 13 }}>{field.value || field.placeholder}</Text>
                         </Pressable>
                         {drivingVehiclePicker === field.key ? <View style={{ borderWidth: 1, borderColor: "#DCE5E8", backgroundColor: "#FFFFFF", maxHeight: 220 }}>
