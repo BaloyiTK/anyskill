@@ -292,6 +292,21 @@ export class MediaService {
     return { buffer: bytes, contentType: asset.contentType };
   }
 
+  async getProviderEvidenceContent(userId: string, assetId: string) {
+    this.ensureConfigured();
+    const asset = await this.prisma.mediaAsset.findFirst({
+      where: {
+        id: assetId,
+        userId,
+        status: "READY",
+        purpose: "PROVIDER_QUALIFICATION",
+      },
+      select: { objectKey: true, contentType: true, purpose: true },
+    });
+    if (!asset) throw new NotFoundException("Supporting document not found.");
+    return this.downloadReadyAsset(asset);
+  }
+
   async getIdentityImageContent(userId: string, assetId: string) {
     this.ensureConfigured();
     const asset = await this.prisma.mediaAsset.findFirst({
