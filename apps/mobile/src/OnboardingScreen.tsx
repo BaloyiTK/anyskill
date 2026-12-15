@@ -1045,7 +1045,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             <Pressable style={st.identityImageFrame} onPress={() => openIdentityUploadOptions(item.purpose)} disabled={busy}>
               {identityPreviews[item.purpose] ? <Image source={identityPreviews[item.purpose]} style={st.identityImage} resizeMode="contain" /> : <View style={st.identityImagePlaceholder}><Text style={st.identityPlaceholderText}>Your document image will appear here</Text></View>}
               <View style={st.identityStatusBadge}><Text style={[st.identityStatusBadgeText, isRejected ? st.identityRejectedText : isVerified ? st.identityVerifiedText : st.identityPendingText]}>{isUploading ? "Uploading" : isRejected ? "Rejected" : isVerified ? "Verified" : identitySubmitted && item.ready ? "Pending review" : item.ready ? "Ready to submit" : "Required"}</Text></View>
-              <View style={st.identityGlassControl}>
+                <View style={st.identityGlassControl}>
                 <View style={st.identityCameraCircle}><Text style={st.identityCameraIcon}>📷</Text></View>
                 <Text style={st.identityGlassText}>{item.ready ? "CHANGE DOCUMENT" : "UPLOAD DOCUMENT"}</Text>
               </View>
@@ -1078,12 +1078,12 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         </View> : <Pressable style={st.identityImageFrame} onPress={() => void openSelfieCamera()} disabled={busy}>
           {identityPreviews.ID_SELFIE ? <Image source={identityPreviews.ID_SELFIE} style={st.identityImage} resizeMode="contain" /> : <View style={st.identityImagePlaceholder}><Text style={st.identityPlaceholderText}>Your live selfie will appear here</Text></View>}
           <View style={st.identityStatusBadge}><Text style={[st.identityStatusBadgeText, identityStatus.toLowerCase().includes("reject") ? st.identityRejectedText : ["verified", "approved", "identity_verified"].includes(identityStatus.toLowerCase()) ? st.identityVerifiedText : st.identityPendingText]}>{uploadingIdentityPurpose === "ID_SELFIE" ? "Uploading" : identityStatus.toLowerCase().includes("reject") ? "Rejected" : ["verified", "approved", "identity_verified"].includes(identityStatus.toLowerCase()) ? "Verified" : identitySubmitted && selfieReady ? "Pending review" : selfieReady ? "Ready to submit" : "Required"}</Text></View>
+          {selfieReady && identityAssetIds.ID_SELFIE && canEditIdentityEvidence ? <Pressable accessibilityRole="button" accessibilityLabel="Remove selfie" style={st.identityDeleteButton} onPress={() => removeIdentityAsset("ID_SELFIE")} disabled={busy}><View style={st.identityBin}><View style={st.identityBinHandle} /><View style={st.identityBinLid} /><View style={st.identityBinBody}><View style={st.identityBinLine} /><View style={st.identityBinLine} /></View></View></Pressable> : null}
           <View style={st.identityGlassControl}>
             <View style={st.identityCameraCircle}><Text style={st.identityCameraIcon}>📷</Text></View>
             <Text style={st.identityGlassText}>{selfieReady ? "RETAKE SELFIE" : "TAKE LIVE SELFIE"}</Text>
           </View>
         </Pressable>}
-        {selfieReady && identityAssetIds.ID_SELFIE && canEditIdentityEvidence && !selfieCameraOpen ? <Pressable accessibilityRole="button" accessibilityLabel="Remove selfie" style={st.identityDeleteButton} onPress={() => removeIdentityAsset("ID_SELFIE")} disabled={busy}><View style={st.identityBin}><View style={st.identityBinHandle} /><View style={st.identityBinLid} /><View style={st.identityBinBody}><View style={st.identityBinLine} /><View style={st.identityBinLine} /></View></View></Pressable> : null}
         {uploadingIdentityPurpose === "ID_SELFIE" ? <View style={st.identityProgressWrap}>
           <View style={st.identityProgressHeader}>
             <View style={st.identityProgressCopy}><ActivityIndicator size="small" color={colors.primary} /><Text style={st.identityProgressLabel}>{identityUploadPhase === "finalising" ? "Finalising secure upload..." : "Uploading selfie securely..."}</Text></View>
@@ -1448,7 +1448,7 @@ const st = StyleSheet.create({
   identityImage: { width: "100%", height: "100%", backgroundColor: "#DCE6E9" },
   identityImagePlaceholder: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", padding: 20 },
   identityPlaceholderText: { color: "#71858A", fontSize: 12, fontWeight: "600", textAlign: "center" },
-  identityDeleteButton: { position: "absolute", top: 49, left: 22, zIndex: 5, width: 27, height: 27, borderRadius: 14, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3B7B7", alignItems: "center", justifyContent: "center", elevation: 3 },
+  identityDeleteButton: { position: "absolute", top: 9, left: 9, zIndex: 20, elevation: 8, width: 34, height: 34, borderRadius: 17, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B42318", alignItems: "center", justifyContent: "center" },
   identityBin: { width: 18, height: 20, alignItems: "center", justifyContent: "flex-end" },
   identityBinHandle: { position: "absolute", top: 1, width: 6, height: 2, borderRadius: 1, backgroundColor: "#B42318" },
   identityBinLid: { position: "absolute", top: 4, width: 15, height: 2, borderRadius: 1, backgroundColor: "#B42318" },
