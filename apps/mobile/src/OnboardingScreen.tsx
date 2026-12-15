@@ -63,6 +63,8 @@ const colors = { ink: "#0B2545", muted: "#5D6D80", primary: "#0066CC", green: "#
 
 export function OnboardingScreen(p: { identityStatus: string; initialMode: MarketplaceRole; seekerRoleStatus: string; onBack: () => void; onStartVerification: () => void; onIdentityUpdated?: () => void | Promise<unknown>; onComplete: () => void | Promise<void> }) {
   const [alsoProvider, setAlsoProvider] = useState(false);
+  const [profileDirty, setProfileDirty] = useState(false);
+  const [skillsDirty, setSkillsDirty] = useState(false);
   const isProvider = p.initialMode === "PROVIDER" || alsoProvider;
   // Only Service Provider registration requires a skill submission and skill approval.
   const tabs: Section[] = isProvider
@@ -153,7 +155,11 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const homeAddressSessionToken = useRef(Crypto.randomUUID().replaceAll("-", ""));
   const homeAddressSearchVersionRef = useRef(0);
   const homeAddressSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [skills, setSkills] = useState<SkillEntry[]>([emptySkill()]);
+  const [skills, setSkillsState] = useState<SkillEntry[]>([emptySkill()]);
+  const setSkills = (next: SkillEntry[] | ((current: SkillEntry[]) => SkillEntry[])) => {
+    setSkillsState(next);
+    if (active === "Skills") setSkillsDirty(true);
+  };
   const [vehiclePicker, setVehiclePicker] = useState<"make" | "model" | "year" | "colour" | null>(null);
   const [vehicleSearch, setVehicleSearch] = useState("");
   const [skillSearch, setSkillSearch] = useState("");
@@ -225,7 +231,9 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           restored.push({ ...emptySkill(), portfolio: legacyPortfolio });
         }
       }
-      setSkills(restored.length ? restored : [emptySkill()]);
+      setSkillsState(restored.length ? restored : [emptySkill()]);
+      setSkillsDirty(false);
+      setProfileDirty(false);
       // Resume at the first actionable onboarding stage using server-persisted
       // progress. Identity and skill reviews can remain pending while the
       // Service Provider completes the other required submission steps.
@@ -330,6 +338,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           return false;
         }
       }
+      if (section === "profile") setProfileDirty(false);
+      if (section === "skills") setSkillsDirty(false);
       setMessage("Your changes have been saved as a draft.");
       return true;
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save this section."); return false; }
@@ -801,6 +811,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       const result = await apiRequest<{ message: string }>("/profile/onboarding/submit", { method: "POST", body: "{}" }, true);
       setOnboardingSubmitted(true);
       setMessage(result.message);
+      setProfileDirty(false);
+      setSkillsDirty(false);
       await p.onComplete();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your profile."); }
     finally {
@@ -832,7 +844,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const completionPercentage = Math.round((completionStates.filter(Boolean).length / completionStates.length) * 100);
   const status = (key: "profile" | "skills" | "portfolio") => data.sections?.[key] ? "Complete" : "Not complete";
   const Field = (label: string, value: string, change: (v: string) => void, multiline = false, required = false) => (
-    <View style={st.field} key={label}><Text style={st.label}>{label}{required && <Text style={st.requiredStar}> *</Text>}</Text><TextInput value={value} onChangeText={change} multiline={multiline} placeholder={label} placeholderTextColor="#93A099" style={[st.input, multiline && st.multiline]} /></View>
+    <View style={st.field} key={label}><Text style={st.label}>{label}{required && <Text style={st.requiredStar}> *</Text>}</Text><TextInput value={value} onChangeText={(next) => { if (active === "Profile") setProfileDirty(true); else if (active === "Skills") setSkillsDirty(true); change(next); }} multiline={multiline} placeholder={label} placeholderTextColor="#93A099" style={[st.input, multiline && st.multiline]} /></View>
   );
 
   return <View style={st.container}>
@@ -873,13 +885,14 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       {active === "Profile" && <>
         <Text style={st.label}>Account type<Text style={st.requiredStar}> *</Text></Text>
         <View style={st.choiceRow}>
-          <Choice compact label="Individual" description="A personal profile" selected={accountType === "INDIVIDUAL"} onPress={() => setAccountType("INDIVIDUAL")} />
-          <Choice compact label="Business" description="A company or organisation" selected={accountType === "BUSINESS"} onPress={() => setAccountType("BUSINESS")} />
+          <Choice compact label="Individual" description="A personal profile" selected={accountType === "INDIVIDUAL"} onPress={() => { setProfileDirty(true); setAccountType("INDIVIDUAL"); }} />
+          <Choice compact label="Business" description="A company or organisation" selected={accountType === "BUSINESS"} onPress={() => { setProfileDirty(true); setAccountType("BUSINESS"); }} />
         </View>
         {p.initialMode === "SEEKER" && <>
           <Text style={st.label}>Additional marketplace role</Text>
           <RoleChoice label="I also want to register as a Service Provider" description="Offer your skills and services to people using AnySkill. Add the details relevant to each skill." selected={alsoProvider} onPress={() => {
             const next = !alsoProvider;
+            setProfileDirty(true);
             setAlsoProvider(next);
             // This checkbox is only rendered on the Profile step, so no step reset is needed.
           }} />
@@ -1271,7 +1284,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       {!!error && <Text style={st.error}>{error}</Text>}
       <View style={st.saveButtons}>
         {active !== "Profile" ? <View style={st.saveButtonSlot}><Action label={active === "Skills" && skillFormOpen ? "Cancel" : "Back"} onPress={() => active === "Skills" && skillFormOpen ? (setSkillFormOpen(false), setSkillSearch(""), setError("")) : setActive(tabs[Math.max(0, tabs.indexOf(active) - 1)] ?? active)} disabled={busy} /></View> : null}
-        {(active !== "Verification" || (identityRequirementsComplete && (!identitySubmitted || identityChanged))) && <View style={st.saveButtonSlot}><Action label={active === "Submit" ? "Save and Submit" : active === "Skills" && skillFormOpen ? "Save skill" : "Save and Continue"} onPress={() => void continueCurrent()} disabled={busy} /></View>}
+        {(active !== "Verification" || (identityRequirementsComplete && (!identitySubmitted || identityChanged))) && !(active === "Submit" && onboardingSubmitted && !profileDirty && !skillsDirty) && <View style={st.saveButtonSlot}><Action label={active === "Submit" ? onboardingSubmitted ? "Save Changes & Resubmit" : "Save and Submit" : active === "Skills" && skillFormOpen ? "Save skill" : active === "Profile" && !profileDirty ? "Continue" : active === "Skills" && !skillFormOpen && !skillsDirty ? "Continue" : "Save and Continue"} onPress={() => void continueCurrent()} disabled={busy} /></View>}
       </View>
     </ScrollView>
   </View>;
