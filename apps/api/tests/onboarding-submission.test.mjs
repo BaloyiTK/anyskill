@@ -36,7 +36,7 @@ function makeService({ mailFailure = false, alreadySubmittedAt = null, activeMar
       phoneDialCode: "+27",
       phone: "821234567",
     },
-    skills: [{ category: skillCategory, hourlyRate, assessmentRequired, ...(skillCategory === "Driving" ? { perKilometreRate: "9.50", drivingServiceType: "OTHER", vehicleMake: "Toyota", vehicleModel: "Corolla", vehicleYear: "2018", vehicleColour: "White", vehicleRegistration: "ABC123GP", licencesQualifications: [{ name: "Driving licence", attachmentUrl: "asset-id" }] } : {}), portfolio: [{ title: "Completed installation" }] }],
+    skills: [{ category: skillCategory, hourlyRate, assessmentRequired, ...(skillCategory === "Driving" ? { perKilometreRate: "9.50", drivingServiceType: "OTHER", vehicleMake: "Toyota", vehicleModel: "Corolla", vehicleYear: "2018", vehicleColour: "White", vehicleRegistration: "ABC123GP", licencesQualifications: [{ name: "Driving licence", attachmentUrl: "asset-id" }, { name: "PrDP", attachmentUrl: "prdp-asset" }] } : {}), portfolio: [{ title: "Completed installation" }] }],
     portfolio: [],
     submittedAt: alreadySubmittedAt,
   };
