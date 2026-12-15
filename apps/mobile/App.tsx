@@ -534,22 +534,42 @@ export default function App() {
     }
     if (!isCurrent()) return;
 
-    // Show the normal Home immediately. Profile and identity status refresh in
-    // the background; pending identity review must not replace Home with a
-    // full-screen verification/onboarding interstitial.
+    // Onboarding is the mandatory first destination for every account that
+    // has not received the server-issued onboarding approval marker. Do not
+    // expose either marketplace workspace while this gate is incomplete.
     setError("");
+    let onboardingApproved = false;
+    try {
+      onboardingApproved = await refreshHomeEligibility(isCurrent);
+    } catch (e) {
+      if (!isCurrent()) return;
+      setError(e instanceof Error ? e.message : "We could not verify your onboarding status. Please retry.");
+      setScreen("profile-check");
+      return;
+    }
+    if (!isCurrent()) return;
+    if (!onboardingApproved) {
+      setActiveTab("home");
+      setScreen("onboarding");
+      return;
+    }
+
     setActiveTab("home");
     setScreen("dashboard");
-    void refreshHomeEligibility(isCurrent).catch((e) => {
-      if (!isCurrent()) return;
-      console.warn("[AnySkill verification] Could not refresh profile/identity status in the background.", e);
-    });
 
-    // Restore persisted marketplace activity without blocking the Home screen.
+    // Restore persisted marketplace activity only after onboarding approval.
     try {
       const roles = rolesSnapshot ?? await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
       if (!isCurrent()) return;
       const activeMode = (roles.activeMode ?? initialMode ?? account?.initialMode ?? "SEEKER").toLowerCase();
+      if (activeMode === "provider" && roles.providerStatus !== "ACTIVE") {
+        // An applicant awaiting Service Provider approval belongs in Account,
+        // not in an unavailable provider workspace.
+        setMode("provider");
+        setActiveTab("account");
+        setScreen("dashboard");
+        return;
+      }
       if (activeMode === "provider") {
         const jobs = await apiRequest<ProviderJob[] | null>("/marketplace/my-jobs/updates", {}, true);
         if (!isCurrent()) return;
@@ -2330,24 +2350,8 @@ export default function App() {
         }}
       />}
 
-      {screen === "dashboard" && account && activeTab === "home" && mode === "provider" && (
-        verified && roleSummary?.providerStatus === "ACTIVE"
-          ? <ProviderHomeScreen verified={verified} onManageProfile={() => { setActiveTab("account");  setScreen("dashboard"); feedback(); }} />
-          : <View style={s.form}>
-              <Text style={s.kicker}>SERVICE PROVIDER ACCESS</Text>
-              <Text style={s.formTitle}>Your Service Provider workspace is not available yet</Text>
-              <Text style={s.subtitle}>You can complete your profile and check your application status, but going online is only enabled after both identity verification and Service Provider approval.</Text>
-              <View style={s.statusCard}>
-                <Text style={s.statusLabel}>IDENTITY VERIFICATION</Text>
-                <Text style={s.statusValue}>{verified ? "Verified" : formatStatus(identityStatus)}</Text>
-                <View style={s.divider} />
-                <Text style={s.statusLabel}>SERVICE PROVIDER APPROVAL</Text>
-                <Text style={s.statusValue}>{formatStatus(roleSummary?.providerStatus ?? "pending")}</Text>
-              </View>
-              {!profileComplete && <Primary label="Complete your profile" onPress={() => setScreen("onboarding")} />}
-              {!verified && <Primary label="Complete identity verification" onPress={() => { void startIdentityVerification(); }} />}
-              {roleSummary?.providerStatus !== "ACTIVE" && <Primary label="View Service Provider application" onPress={() => { setActiveTab("account"); setScreen("dashboard"); }} />}
-            </View>
+      {screen === "dashboard" && account && activeTab === "home" && mode === "provider" && verified && roleSummary?.providerStatus === "ACTIVE" && (
+        <ProviderHomeScreen verified={verified} onManageProfile={() => { setActiveTab("account"); setScreen("dashboard"); feedback(); }} />
       )}
 
       {screen === "dashboard" && account && activeTab === "home" && mode === "seeker" && <WelcomeScreen
