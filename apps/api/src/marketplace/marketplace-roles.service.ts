@@ -444,9 +444,11 @@ export class MarketplaceRolesService {
       const attached = isDrivingSkill
         ? requiredDrivingEvidence
         : qualifications.filter((item) => typeof item.attachmentUrl === "string" && item.attachmentUrl.trim());
-      if (!isDrivingSkill && (!attached.length || qualifications.some((item) =>
-        typeof item.name === "string" && item.name.trim()
-        && !(typeof item.attachmentUrl === "string" && item.attachmentUrl.trim()))) {
+      const hasUnattachedQualification = qualifications.some((item) =>
+        typeof item.name === "string"
+        && item.name.trim().length > 0
+        && !(typeof item.attachmentUrl === "string" && item.attachmentUrl.trim().length > 0));
+      if (!isDrivingSkill && (!attached.length || hasUnattachedQualification)) {
         throw new ConflictException("Attach supporting documents for every licence or qualification listed before approving this regulated skill.");
       }
       const validAssets = new Set<string>();
