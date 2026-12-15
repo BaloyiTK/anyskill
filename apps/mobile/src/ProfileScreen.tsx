@@ -102,6 +102,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const [selectedSkillIndex, setSelectedSkillIndex] = useState<number | null>(null);
   const [removedSkillName, setRemovedSkillName] = useState("");
   const [skillDraft, setSkillDraft] = useState<ProfileSkill[]>([]);
+  const [qualificationPreviews, setQualificationPreviews] = useState<Record<string, ImageSourcePropType>>({});
   const [skillSearch, setSkillSearch] = useState("");
   const [drivingVehiclePicker, setDrivingVehiclePicker] = useState<"make" | "model" | "year" | "colour" | "capacity" | null>(null);
   const [drivingVehicleSearch, setDrivingVehicleSearch] = useState("");
@@ -177,6 +178,15 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
       if (!isLatestRequest()) return;
       setProfile(onboarding);
       setIdentity(verification);
+      const qualificationAssetIds = (onboarding.skills ?? []).flatMap((skill) => (skill.licencesQualifications ?? []).map((item) => item.attachmentUrl).filter((id) => /^[0-9a-f-]{36}$/i.test(id)));
+      const qualificationPreviewEntries = await Promise.all([...new Set(qualificationAssetIds)].map(async (assetId) => {
+        try { return [assetId, await authenticatedImageSource(`/identity-verification/provider-evidence/${assetId}/content`)] as const; }
+        catch { return null; }
+      }));
+      if (!isLatestRequest()) return;
+      const restoredQualificationPreviews: Record<string, ImageSourcePropType> = {};
+      for (const entry of qualificationPreviewEntries) if (entry) restoredQualificationPreviews[entry[0]] = entry[1];
+      setQualificationPreviews(restoredQualificationPreviews);
       const previewEntries = await Promise.all(Object.entries(verification.previewAssetIds ?? {}).map(async ([purpose, assetId]) => {
         if (!assetId) return null;
         try { return [purpose, await authenticatedImageSource(`/identity-verification/media/${assetId}/content`)] as const; }
@@ -377,6 +387,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
       });
       if (upload.status < 200 || upload.status >= 300) throw new Error("The document upload was rejected. Please try again.");
       await apiRequest("/identity-verification/uploads/confirm", { method: "POST", body: JSON.stringify({ assetId: reservation.assetId }) }, true);
+      setQualificationPreviews((current) => ({ ...current, [reservation.assetId]: { uri: asset.uri } }));
       updateQualification(skillIndex, qualificationIndex, { attachmentUrl: reservation.assetId, attachmentName: fileName });
       setSkillMessage("Supporting document uploaded securely. Submit the updated skill for approval.");
     } catch (e) {
