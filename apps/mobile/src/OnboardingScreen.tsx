@@ -38,7 +38,7 @@ type Payload = {
 };
 
 const empty: Payload = { profile: {}, skills: [], portfolio: [], percentage: 0, sections: { profile: false, skills: false, portfolio: false } };
-const DRIVING_DOCUMENTS = ["Driver's Licence", "PrDP", "Medical Certificate"] as const;
+const DRIVING_DOCUMENTS = ["Driver's Licence", "PrDP"] as const;
 const withDrivingDocuments = (items: Qualification[] = []) => {
   const documents = [...items];
   for (const name of DRIVING_DOCUMENTS) {
