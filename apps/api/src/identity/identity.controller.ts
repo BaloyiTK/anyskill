@@ -53,23 +53,35 @@ export class IdentityController {
     @CurrentUser() user: AuthenticatedUser,
     @Param("assetId", new ParseUUIDPipe()) assetId: string,
   ) {
-    const [account, latestCase] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({
+    const latestCase = await this.prisma.identityVerificationCase.findFirst({
+      where: { userId: user.id },
+      orderBy: { submittedAt: "desc" },
+      select: { id: true, status: true },
+    });
+
+    // Withdraw any active or completed verification decision before deleting
+    // the evidence. A reviewer must never be able to approve a case using an
+    // image the account owner has removed.
+    await this.prisma.$transaction(async (tx) => {
+      if (latestCase) {
+        await tx.identityVerificationCase.update({
+          where: { id: latestCase.id },
+          data: {
+            status: "CANCELLED",
+            providerReference: null,
+            reviewedAt: null,
+            reviewerId: null,
+            decisionReason: "The account owner removed identity evidence. A new submission is required.",
+          },
+        });
+      }
+      await tx.user.update({
         where: { id: user.id },
-        select: { identityVerification: true },
-      }),
-      this.prisma.identityVerificationCase.findFirst({
-        where: { userId: user.id },
-        orderBy: { submittedAt: "desc" },
-        select: { status: true },
-      }),
-    ]);
-    if (account.identityVerification === "VERIFIED" || latestCase?.status === "APPROVED") {
-      throw new ForbiddenException("Approved identity evidence cannot be removed.");
-    }
-    if (latestCase && ["SUBMITTED", "UNDER_REVIEW"].includes(latestCase.status)) {
-      throw new ForbiddenException("Identity evidence cannot be changed while it is awaiting administrator review.");
-    }
+        data: { identityVerification: "NOT_STARTED", identityVerifiedAt: null },
+      });
+    });
+
+    // The case is already withdrawn if the remote deletion needs to be retried.
     return this.media.deleteIdentityAsset(user.id, assetId);
   }
 
