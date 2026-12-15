@@ -9,6 +9,7 @@ import { apiRequest, authenticatedImageSource } from "./api";
 import { getInitialProviderLocation } from "./provider-location";
 import { DatePickerField } from "./DatePickerField";
 import { PersonalInformationEditor } from "./PersonalInformationEditor";
+import { VEHICLE_CATALOGUE } from "./vehicle-catalogue";
 
 type Mode = "seeker" | "provider";
 type ProfileSkill = {
@@ -102,6 +103,8 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const [removedSkillName, setRemovedSkillName] = useState("");
   const [skillDraft, setSkillDraft] = useState<ProfileSkill[]>([]);
   const [skillSearch, setSkillSearch] = useState("");
+  const [drivingVehiclePicker, setDrivingVehiclePicker] = useState<"make" | "model" | "year" | "colour" | "capacity" | null>(null);
+  const [drivingVehicleSearch, setDrivingVehicleSearch] = useState("");
   const [savingSkills, setSavingSkills] = useState(false);
   const [skillError, setSkillError] = useState("");
   const [skillMessage, setSkillMessage] = useState("");
@@ -941,18 +944,53 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                   </View>
                   <Text style={styles.drawerReadMuted}>Choose the driving service you offer. These vehicle details are required only for the Driving skill.</Text>
                   {([
-                    ["Vehicle make", "vehicleMake", "e.g. Toyota"],
-                    ["Vehicle model", "vehicleModel", "e.g. Corolla"],
-                    ["Vehicle year (2010 or newer)", "vehicleYear", "e.g. 2022"],
-                    ["Vehicle colour", "vehicleColour", "e.g. White"],
-                    ["Vehicle registration number", "vehicleRegistration", "e.g. ABC 123 GP"],
-                    ...(skill.drivingServiceType === "PASSENGER_E_HAILING" ? [["Passenger capacity (excluding driver)", "passengerCapacity", "e.g. 4"]] : []),
-                  ] as const).map(([label, key, placeholder]) => <View key={key} style={{ gap: 4 }}>
-                    <Text style={styles.fieldLabel}>{label}</Text>
+                    { key: "make", label: "Vehicle make", value: skill.vehicleMake, placeholder: "Select vehicle make" },
+                    { key: "model", label: "Vehicle model", value: skill.vehicleModel, placeholder: skill.vehicleMake ? "Select vehicle model" : "Select a make first" },
+                    { key: "year", label: "Vehicle year (2010 or newer)", value: skill.vehicleYear, placeholder: "Select vehicle year" },
+                    { key: "colour", label: "Vehicle colour", value: skill.vehicleColour, placeholder: "Select vehicle colour" },
+                    ...(skill.drivingServiceType === "PASSENGER_E_HAILING" ? [{ key: "capacity", label: "Passenger capacity (excluding driver)", value: skill.passengerCapacity, placeholder: "Select passenger capacity" }] : []),
+                  ] as const).map((field) => <View key={field.key} style={{ gap: 5 }}>
+                    <Text style={styles.fieldLabel}>{field.label}</Text>
                     {isReadOnly
-                      ? <Text style={styles.drawerReadValue}>{String(skill[key] ?? "").trim() || "Not provided"}</Text>
-                      : <TextInput value={String(skill[key] ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { [key]: value } as Partial<ProfileSkill>)} placeholder={placeholder} placeholderTextColor="#82949A" keyboardType={key === "vehicleYear" || key === "passengerCapacity" ? "number-pad" : "default"} style={styles.skillSearchInput}/>}
+                      ? <Text style={styles.drawerReadValue}>{String(field.value ?? "").trim() || "Not provided"}</Text>
+                      : <>
+                        <Pressable disabled={field.key === "model" && !skill.vehicleMake} onPress={() => { setDrivingVehiclePicker(drivingVehiclePicker === field.key ? null : field.key); setDrivingVehicleSearch(""); }} style={[styles.skillSearchInput, { minHeight: 44, justifyContent: "center", opacity: field.key === "model" && !skill.vehicleMake ? 0.55 : 1 }]}>
+                          <Text style={{ color: field.value ? "#18343B" : "#82949A", fontSize: 13 }}>{field.value || field.placeholder}</Text>
+                        </Pressable>
+                        {drivingVehiclePicker === field.key ? <View style={{ borderWidth: 1, borderColor: "#DCE5E8", backgroundColor: "#FFFFFF", maxHeight: 220 }}>
+                          {field.key === "make" || field.key === "model" ? <TextInput value={drivingVehicleSearch} onChangeText={setDrivingVehicleSearch} placeholder={field.key === "make" ? "Search vehicle makes..." : "Search vehicle models..."} placeholderTextColor="#82949A" style={styles.skillSearchInput}/> : null}
+                          <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                            {(field.key === "make"
+                              ? VEHICLE_CATALOGUE.makes.filter((name) => name.toLowerCase().includes(drivingVehicleSearch.trim().toLowerCase())).slice(0, 100)
+                              : field.key === "model"
+                                ? (VEHICLE_CATALOGUE.modelsByMake[skill.vehicleMake as keyof typeof VEHICLE_CATALOGUE.modelsByMake] ?? []).filter((name) => name.toLowerCase().includes(drivingVehicleSearch.trim().toLowerCase())).slice(0, 100)
+                                : field.key === "year"
+                                  ? Array.from({ length: new Date().getFullYear() - 2009 }, (_, index) => String(new Date().getFullYear() - index))
+                                  : field.key === "colour"
+                                    ? ["White","Black","Silver","Grey","Red","Blue","Brown","Beige","Green","Yellow","Orange","Gold","Maroon","Purple","Other"]
+                                    : Array.from({ length: 8 }, (_, index) => String(index + 1))
+                            ).map((option) => <Pressable key={option} onPress={() => {
+                              const patch: Partial<ProfileSkill> = field.key === "make" ? { vehicleMake: option, vehicleModel: "" }
+                                : field.key === "model" ? { vehicleModel: option }
+                                : field.key === "year" ? { vehicleYear: option }
+                                : field.key === "colour" ? { vehicleColour: option }
+                                : { passengerCapacity: option };
+                              updateSkill(selectedSkillIndex, patch);
+                              setDrivingVehiclePicker(null);
+                              setDrivingVehicleSearch("");
+                            }} style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2F4" }}>
+                              <Text style={{ color: "#18343B", fontSize: 13 }}>{option}</Text>
+                            </Pressable>)}
+                          </ScrollView>
+                        </View> : null}
+                      </>}
                   </View>)}
+                  <View style={{ gap: 5 }}>
+                    <Text style={styles.fieldLabel}>Vehicle registration number</Text>
+                    {isReadOnly
+                      ? <Text style={styles.drawerReadValue}>{String(skill.vehicleRegistration ?? "").trim() || "Not provided"}</Text>
+                      : <TextInput value={String(skill.vehicleRegistration ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { vehicleRegistration: value })} placeholder="e.g. ABC 123 GP" placeholderTextColor="#82949A" autoCapitalize="characters" style={styles.skillSearchInput}/>}
+                  </View>
                   <Text style={styles.fieldLabel}>Rate per kilometre (ZAR)</Text>
                   {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.perKilometreRate != null && String(skill.perKilometreRate).trim() ? `R${skill.perKilometreRate} / km` : "Not configured"}</Text> : <TextInput value={String(skill.perKilometreRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { perKilometreRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 8.50" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
                   <Text style={styles.drawerReadMuted}>Your rate is multiplied by the Google Maps trip distance.</Text>
