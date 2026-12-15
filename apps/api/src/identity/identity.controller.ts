@@ -48,6 +48,31 @@ export class IdentityController {
     return this.media.confirmUpload(user.id, dto.assetId);
   }
 
+  @Post("uploads/:assetId/delete")
+  async deleteIdentityUpload(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("assetId", new ParseUUIDPipe()) assetId: string,
+  ) {
+    const [account, latestCase] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({
+        where: { id: user.id },
+        select: { identityVerification: true },
+      }),
+      this.prisma.identityVerificationCase.findFirst({
+        where: { userId: user.id },
+        orderBy: { submittedAt: "desc" },
+        select: { status: true },
+      }),
+    ]);
+    if (account.identityVerification === "VERIFIED" || latestCase?.status === "APPROVED") {
+      throw new ForbiddenException("Approved identity evidence cannot be removed.");
+    }
+    if (latestCase && ["SUBMITTED", "UNDER_REVIEW"].includes(latestCase.status)) {
+      throw new ForbiddenException("Identity evidence cannot be changed while it is awaiting administrator review.");
+    }
+    return this.media.deleteIdentityAsset(user.id, assetId);
+  }
+
   @Post("uploads/failure")
   reportUploadFailure(@CurrentUser() _user: AuthenticatedUser, @Body() dto: IdentityUploadFailureDto) {
     this.media.logIdentityUploadFailure(dto);
