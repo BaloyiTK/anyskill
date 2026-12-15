@@ -604,6 +604,36 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     }
   };
 
+  const removeIdentityAsset = (purpose: "ID_DOCUMENT_FRONT" | "ID_DOCUMENT_BACK" | "ID_BOOK_PAGE_1" | "ID_BOOK_PAGE_2" | "ID_SELFIE") => {
+    const assetId = identityAssetIds[purpose];
+    if (!assetId || busy) return;
+    Alert.alert("Remove uploaded image?", "This will permanently remove this image. You will need to upload it again before submitting identity verification.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: () => {
+        void (async () => {
+          setBusy(true); setError(""); setMessage("");
+          try {
+            await apiRequest<{ removed: boolean }>(`/identity-verification/uploads/${assetId}/delete`, { method: "POST" }, true);
+            setIdentityPreviews((current) => { const next = { ...current }; delete next[purpose]; return next; });
+            setIdentityAssetIds((current) => ({ ...current, [purpose]: null }));
+            if (purpose === "ID_DOCUMENT_FRONT") setIdFrontReady(false);
+            if (purpose === "ID_DOCUMENT_BACK") setIdBackReady(false);
+            if (purpose === "ID_BOOK_PAGE_1") setBookPage1Ready(false);
+            if (purpose === "ID_BOOK_PAGE_2") setBookPage2Ready(false);
+            if (purpose === "ID_SELFIE") setSelfieReady(false);
+            setIdDocumentReady(purpose === "ID_DOCUMENT_FRONT" ? false : purpose === "ID_DOCUMENT_BACK" ? idFrontReady : purpose === "ID_BOOK_PAGE_1" ? false : idType === "SMART_ID_CARD" ? idFrontReady && idBackReady : bookPage1Ready);
+            setMessage("Image removed. Upload a replacement when you're ready.");
+            await p.onIdentityUpdated?.();
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Could not remove the identity image.");
+          } finally { setBusy(false); }
+        })();
+      } },
+    ]);
+  };
+
+  const canEditIdentityEvidence = !identitySubmitted || ["NEEDS_INFORMATION", "REJECTED", "FAILED", "REQUIRES_INFORMATION"].includes(identityStatus.toUpperCase());
+
   const uploadSkillEvidence = async (purpose: "PROVIDER_QUALIFICATION" | "PROVIDER_PORTFOLIO_IMAGE", onUploaded: (assetId: string, fileName: string, uri: string) => void) => {
     if (assetUploadInProgressRef.current) return;
     assetUploadInProgressRef.current = true;
@@ -1020,6 +1050,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
                 <Text style={st.identityGlassText}>{item.ready ? "CHANGE DOCUMENT" : "UPLOAD DOCUMENT"}</Text>
               </View>
             </Pressable>
+            {item.ready && identityAssetIds[item.purpose] && canEditIdentityEvidence ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${item.label}`} style={st.identityDeleteButton} onPress={() => removeIdentityAsset(item.purpose)} disabled={busy}><Text style={st.identityDeleteText}>×</Text></Pressable> : null}
             {isUploading ? <View style={st.identityProgressWrap}>
               <View style={st.identityProgressHeader}>
                 <View style={st.identityProgressCopy}><ActivityIndicator size="small" color={colors.primary} /><Text style={st.identityProgressLabel}>{identityUploadPhase === "finalising" ? "Finalising secure upload..." : "Uploading document securely..."}</Text></View>
@@ -1052,6 +1083,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             <Text style={st.identityGlassText}>{selfieReady ? "RETAKE SELFIE" : "TAKE LIVE SELFIE"}</Text>
           </View>
         </Pressable>}
+        {selfieReady && identityAssetIds.ID_SELFIE && canEditIdentityEvidence && !selfieCameraOpen ? <Pressable accessibilityRole="button" accessibilityLabel="Remove selfie" style={st.identityDeleteButton} onPress={() => removeIdentityAsset("ID_SELFIE")} disabled={busy}><Text style={st.identityDeleteText}>×</Text></Pressable> : null}
         {uploadingIdentityPurpose === "ID_SELFIE" ? <View style={st.identityProgressWrap}>
           <View style={st.identityProgressHeader}>
             <View style={st.identityProgressCopy}><ActivityIndicator size="small" color={colors.primary} /><Text style={st.identityProgressLabel}>{identityUploadPhase === "finalising" ? "Finalising secure upload..." : "Uploading selfie securely..."}</Text></View>
@@ -1416,6 +1448,8 @@ const st = StyleSheet.create({
   identityImage: { width: "100%", height: "100%", backgroundColor: "#DCE6E9" },
   identityImagePlaceholder: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", padding: 20 },
   identityPlaceholderText: { color: "#71858A", fontSize: 12, fontWeight: "600", textAlign: "center" },
+  identityDeleteButton: { position: "absolute", top: 49, left: 22, zIndex: 5, width: 27, height: 27, borderRadius: 14, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3B7B7", alignItems: "center", justifyContent: "center", elevation: 3 },
+  identityDeleteText: { color: "#B42318", fontSize: 21, lineHeight: 23, fontWeight: "700" },
   identityStatusBadge: { position: "absolute", top: 9, right: 9, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.94)" },
   identityStatusBadgeText: { fontSize: 10, fontWeight: "800" },
   identityPendingText: { color: "#91651C" },
