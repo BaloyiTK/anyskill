@@ -30,14 +30,14 @@ function exactVersion(name, version, actual) {
 
 console.log("AnySkill protected project configuration check");
 
-for (const path of ["AGENTS.md", "ENGINEERING_STANDARDS.md", "PROJECT_RULES.md"]) {
+for (const path of ["AGENTS.md", "ENGINEERING_STANDARDS.md", "PROJECT_RULES.md", "docs/architecture"]) {
   requireFile(path);
 }
 
 const agents = existsSync(resolve(root, "AGENTS.md"))
   ? readFileSync(resolve(root, "AGENTS.md"), "utf8")
   : "";
-for (const requiredReference of ["ENGINEERING_STANDARDS.md", "PROJECT_RULES.md"]) {
+for (const requiredReference of ["ENGINEERING_STANDARDS.md", "PROJECT_RULES.md", "docs/architecture"]) {
   if (!agents.includes(requiredReference)) fail(`AGENTS.md must require contributors to read ${requiredReference}.`);
 }
 
@@ -154,7 +154,7 @@ if (errors.length) {
   for (const error of errors) console.error(`- ${error}`);
   process.exitCode = 1;
 } else {
-  console.log("✓ Required contributor and engineering standards documents exist.");
+  console.log("✓ Required standards and architecture documents exist.");
   console.log("✓ AI agent instructions reference the mandatory project standards.");
   console.log("✓ Mobile direct dependencies use exact versions and the approved baseline is intact.");
   console.log("✓ Expo owner, slug, Android application ID, and EAS project ID are protected.");
