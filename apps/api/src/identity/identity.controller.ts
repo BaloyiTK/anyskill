@@ -1,6 +1,7 @@
 import {
   Controller,
   ForbiddenException,
+  NotFoundException,
   Get,
   Post,
   UseGuards,
@@ -53,6 +54,17 @@ export class IdentityController {
     @CurrentUser() user: AuthenticatedUser,
     @Param("assetId", new ParseUUIDPipe()) assetId: string,
   ) {
+    const asset = await this.prisma.mediaAsset.findFirst({
+      where: {
+        id: assetId,
+        userId: user.id,
+        status: "READY",
+        purpose: { in: ["ID_DOCUMENT_FRONT", "ID_DOCUMENT_BACK", "ID_BOOK_PAGE_1", "ID_BOOK_PAGE_2", "ID_SELFIE"] },
+      },
+      select: { id: true },
+    });
+    if (!asset) throw new NotFoundException("Identity image not found.");
+
     const latestCase = await this.prisma.identityVerificationCase.findFirst({
       where: { userId: user.id },
       orderBy: { submittedAt: "desc" },
