@@ -270,7 +270,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const pendingSkillCount = (profile?.skillReviewStatuses ?? []).filter((item) => item.status === "PENDING" || item.status === "UNDER_REVIEW").length;
   const rejectedSkillCount = (profile?.skillReviewStatuses ?? []).filter((item) => item.status === "REJECTED").length;
   const skillCatalogue = ["Accounting", "Automotive Repair", "Beauty Therapy", "Carpentry", "Cleaning", "Driving", "Electrical", "Graphic Design", "Hairdressing", "Landscaping", "Painting", "Photography", "Plumbing", "Software Development", "Tutoring", "Web Development"];
-  const drivingDocumentNames = ["Driver's Licence", "PrDP", "Medical Certificate"];
+  const drivingDocumentNames = ["Driver's Licence", "PrDP"];
   const withDrivingDocuments = (items: NonNullable<ProfileSkill["licencesQualifications"]> = [], serviceType?: ProfileSkill["drivingServiceType"]) => {
     const documents = items.map((item) => ({ ...item }));
     const requiredNames = serviceType === "PASSENGER_E_HAILING"
