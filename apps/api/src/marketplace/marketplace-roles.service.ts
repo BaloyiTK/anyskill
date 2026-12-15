@@ -335,7 +335,7 @@ export class MarketplaceRolesService {
           : wantsProvider ? (providerActive ? MarketplaceRoleStatus.ACTIVE : MarketplaceRoleStatus.PENDING) : MarketplaceRoleStatus.NOT_REQUESTED,
         activeMarketplaceMode: user.activeMarketplaceMode === RegistrationMode.PROVIDER && !providerActive
           ? (user.seekerRoleStatus === MarketplaceRoleStatus.ACTIVE ? RegistrationMode.SEEKER : null)
-          : providerActive && user.activeMarketplaceMode === null && !wantsSeeker
+          : providerActive && user.activeMarketplaceMode === null && (user.initialMode === RegistrationMode.PROVIDER || !wantsSeeker)
             ? RegistrationMode.PROVIDER
             : onboardingEligible && wantsSeeker && user.activeMarketplaceMode === null ? RegistrationMode.SEEKER : user.activeMarketplaceMode,
       } });
@@ -516,7 +516,7 @@ export class MarketplaceRolesService {
           : wantsProvider ? (providerActive ? MarketplaceRoleStatus.ACTIVE : MarketplaceRoleStatus.PENDING) : MarketplaceRoleStatus.NOT_REQUESTED,
         activeMarketplaceMode: skill.user.activeMarketplaceMode === RegistrationMode.PROVIDER && !providerActive
           ? (skill.user.seekerRoleStatus === MarketplaceRoleStatus.ACTIVE ? RegistrationMode.SEEKER : null)
-          : providerActive && skill.user.activeMarketplaceMode === null && !wantsSeeker
+          : providerActive && skill.user.activeMarketplaceMode === null && (skill.user.initialMode === RegistrationMode.PROVIDER || !wantsSeeker)
             ? RegistrationMode.PROVIDER
             : onboardingEligible && wantsSeeker && skill.user.activeMarketplaceMode === null ? RegistrationMode.SEEKER : skill.user.activeMarketplaceMode,
       } });
