@@ -155,6 +155,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const [vehicleSearch, setVehicleSearch] = useState("");
   const [skillSearch, setSkillSearch] = useState("");
   const [selectedSkillIndex, setSelectedSkillIndex] = useState(0);
+  const [skillFormOpen, setSkillFormOpen] = useState(false);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -751,6 +752,11 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       return;
     }
     if (active === "Skills") {
+      if (skillFormOpen) {
+        if (!skills[selectedSkillIndex]?.category.trim()) { setError("Choose or enter a skill before saving."); return; }
+        if (await save("skills")) { setSkillFormOpen(false); setSkillSearch(""); setMessage("Skill saved. You can add another skill or continue."); }
+        return;
+      }
       if (!skills.some((v) => v.category.trim())) { setError("Add at least one skill before continuing."); return; }
       if (await save("skills")) setActive("Submit");
       return;
@@ -1036,13 +1042,33 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       </>}
       {active === "Skills" && <>
         <Text style={st.heading}>Your skills & expertise</Text>
-        <Text style={st.help}>Service Providers add the pricing and supporting details relevant to each skill. Customers only need to complete their own profile details.</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.skillTabs}>
-          {skills.map((skill, index) => <Pressable key={`skill-tab-${index}`} onPress={() => { setSelectedSkillIndex(index); setSkillSearch(""); }} style={[st.skillTab, selectedSkillIndex === index && st.skillTabActive]}>
-            <Text numberOfLines={1} style={[st.skillTabText, selectedSkillIndex === index && st.skillTabTextActive]}>{skill.category.trim() || `Skill ${index + 1}`}</Text>
-          </Pressable>)}
-          <Pressable onPress={() => { setSkills((all) => [...all, emptySkill()]); setSelectedSkillIndex(skills.length); setSkillSearch(""); }} style={st.addSkillTab}><Text style={st.addSkillTabText}>＋ Add skill</Text></Pressable>
-        </ScrollView>
+        {!skillFormOpen ? <>
+          <Text style={st.help}>Review the skills you have added and their approval status. Add another skill whenever you need to.</Text>
+          {skills.filter((skill) => skill.category.trim()).length ? skills.map((skill, index) => {
+            if (!skill.category.trim()) return null;
+            const review = reviewForSkill(skill.category);
+            const reviewLabel = review?.status === "APPROVED" ? "Approved" : review?.status === "REJECTED" ? "Changes required" : review?.status === "PENDING" ? "Pending review" : "Not submitted";
+            const experience = skill.yearsOfExperience.trim() || "Experience not added";
+            const rate = skill.category.trim().toLocaleLowerCase() === "driving"
+              ? (skill.perKilometreRate.trim() ? `R${skill.perKilometreRate}/km` : "Rate not added")
+              : (skill.hourlyRate.trim() ? `R${skill.hourlyRate}/hour` : "Rate not added");
+            return <View key={`submitted-skill-${index}`} style={st.submittedSkillCard}>
+              <View style={st.submittedSkillTop}>
+                <Text style={st.submittedSkillName}>{skill.category}</Text>
+                <Text style={[st.submittedSkillStatus, review?.status === "APPROVED" ? st.submittedSkillApproved : review?.status === "REJECTED" ? st.submittedSkillRejected : st.submittedSkillPending]}>{reviewLabel}</Text>
+              </View>
+              <Text style={st.submittedSkillMeta}>{experience}  ·  {rate}</Text>
+              {review?.decisionReason ? <Text style={st.skillReviewReason}>{review.decisionReason}</Text> : null}
+              <Pressable style={st.submittedSkillEdit} onPress={() => { setSelectedSkillIndex(index); setSkillSearch(""); setSkillFormOpen(true); }}>
+                <Text style={st.submittedSkillEditText}>View / Edit skill</Text>
+              </Pressable>
+            </View>;
+          }) : <View style={st.emptySkillsState}><Text style={st.emptySkillsTitle}>No skills added yet</Text><Text style={st.help}>Add your first skill to continue with Service Provider onboarding.</Text></View>}
+          <Action label="＋ Add skill" onPress={() => { const existingEmpty = skills.findIndex((skill) => !skill.category.trim()); const index = existingEmpty >= 0 ? existingEmpty : skills.length; if (existingEmpty < 0) setSkills((all) => [...all, emptySkill()]); setSelectedSkillIndex(index); setSkillSearch(""); setSkillFormOpen(true); setError(""); setMessage(""); }} disabled={busy}/>
+          <Text style={st.status}>Section: {status("skills")}</Text>
+        </> : <>
+          <Pressable onPress={() => { setSkillFormOpen(false); setSkillSearch(""); setError(""); }} style={st.skillFormBack}><Text style={st.skillFormBackText}>‹ Back to submitted skills</Text></Pressable>
+          <Text style={st.help}>Enter the details for this skill. Your existing skills remain saved separately.</Text>
         {skills[selectedSkillIndex] ? (() => {
           const skill = skills[selectedSkillIndex];
           const skillReview = reviewForSkill(skill.category);
@@ -1217,7 +1243,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             </View> : null}
           </>;
         })() : null}
-        <Text style={st.status}>Section: {status("skills")}</Text>
+        </>}
       </>}
       {active === "Submit" && <>
         <Text style={st.heading}>Review and submit</Text><Text style={st.help}>Submit your profile and identity documents for administrator review. Customer marketplace access is unlocked once identity verification is approved.</Text>
@@ -1233,8 +1259,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       {!!message && <Text style={st.success}>{message}</Text>}
       {!!error && <Text style={st.error}>{error}</Text>}
       <View style={st.saveButtons}>
-        {active !== "Profile" ? <View style={st.saveButtonSlot}><Action label="Back" onPress={() => setActive(tabs[Math.max(0, tabs.indexOf(active) - 1)] ?? active)} disabled={busy} /></View> : null}
-        <View style={st.saveButtonSlot}><Action label={active === "Submit" ? "Save and Submit" : "Save and Continue"} onPress={() => void continueCurrent()} disabled={busy} /></View>
+        {active !== "Profile" ? <View style={st.saveButtonSlot}><Action label={active === "Skills" && skillFormOpen ? "Cancel" : "Back"} onPress={() => active === "Skills" && skillFormOpen ? (setSkillFormOpen(false), setSkillSearch(""), setError("")) : setActive(tabs[Math.max(0, tabs.indexOf(active) - 1)] ?? active)} disabled={busy} /></View> : null}
+        <View style={st.saveButtonSlot}><Action label={active === "Submit" ? "Save and Submit" : active === "Skills" && skillFormOpen ? "Save skill" : "Save and Continue"} onPress={() => void continueCurrent()} disabled={busy} /></View>
       </View>
     </ScrollView>
   </View>;
@@ -1352,6 +1378,18 @@ const st = StyleSheet.create({
   skillReviewTitle: { color: colors.ink, fontSize: 12, fontWeight: "900" },
   skillReviewReason: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 5 },
   skillReviewMeta: { color: colors.muted, fontSize: 10, marginTop: 5 },
+  submittedSkillCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: "#E1E8F0", borderRadius: 13, padding: 13, marginBottom: 10 },
+  submittedSkillTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  submittedSkillName: { color: colors.ink, fontSize: 15, fontWeight: "900", flex: 1 },
+  submittedSkillStatus: { fontSize: 10, fontWeight: "900" },
+  submittedSkillApproved: { color: "#26744B" }, submittedSkillRejected: { color: "#A33D35" }, submittedSkillPending: { color: "#91651C" },
+  submittedSkillMeta: { color: colors.muted, fontSize: 11, marginTop: 8 },
+  submittedSkillEdit: { alignSelf: "flex-start", marginTop: 10, paddingVertical: 5 },
+  submittedSkillEditText: { color: colors.primary, fontSize: 12, fontWeight: "900" },
+  emptySkillsState: { borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 14, backgroundColor: "#FFFFFF", marginBottom: 12 },
+  emptySkillsTitle: { color: colors.ink, fontSize: 14, fontWeight: "900", marginBottom: 5 },
+  skillFormBack: { alignSelf: "flex-start", paddingVertical: 8, marginBottom: 5 },
+  skillFormBackText: { color: colors.primary, fontSize: 12, fontWeight: "900" },
   imagePreview: { width: "100%", height: 190, backgroundColor: "#EEF2F6", borderRadius: 14, marginTop: 11 },
   identityImageFrame: { height: 190, borderRadius: 14, overflow: "hidden", backgroundColor: "#DCE6E9", position: "relative", justifyContent: "center", alignItems: "center", marginTop: 10 },
   identityImage: { width: "100%", height: "100%", backgroundColor: "#DCE6E9" },
