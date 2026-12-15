@@ -989,7 +989,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       </>}
       {active === "Verification" && <>
         <Text style={st.heading}>Identity verification</Text>
-        <Text style={st.help}>{isProvider ? "Service Provider accounts remain in onboarding until identity verification and at least one Service Provider skill are approved. After onboarding approval, future changes are managed in Profile Settings." : "Customer accounts remain in onboarding until identity verification is approved. Customers do not submit skills. After onboarding approval, future profile changes are managed in Profile Settings."}</Text>
+        <Text style={st.help}>{isProvider ? "Service Provider accounts remain in onboarding until identity verification and at least one Service Provider skill are approved." : "Customer accounts remain in onboarding until identity verification is approved. Customers do not submit skills."}</Text>
         <View style={st.card}>
           <Text style={st.label}>Current identity status</Text>
           <Text style={st.statusValue}>{identityStatus.toLowerCase().includes("pending") || ["submitted", "in_review", "under_review"].includes(identityStatus.toLowerCase()) ? "Pending review" : identityStatus.replace(/_/g, " ")}</Text>
@@ -1272,7 +1272,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           <Text style={st.status}>Profile: {status("profile")}</Text>
           <Text style={st.status}>Identity: {identityApproved ? "Verified" : verificationPending ? "Pending review — onboarding remains locked until approval" : identityStatus.replace(/_/g, " ") + " — onboarding remains locked until approval"}</Text>
           {isProvider ? <Text style={st.status}>Skill approval: {hasApprovedSkill ? "At least one submitted Service Provider skill has been approved" : (skillsPending ? "One or more skills pending review" : data.skillReviewStatuses?.some((skill) => skill.status === "REJECTED") ? "Changes requested on one or more skills" : status("skills")) + " — at least one Service Provider skill must be approved before onboarding can be completed"}</Text> : <Text style={st.help}>No skill submission or approval is required for Customers.</Text>}
-          <Text style={st.help}>{isProvider ? "You can enter AnySkill only after identity verification and at least one Service Provider skill are approved." : "You can enter AnySkill once identity verification is approved."} After onboarding approval, future changes happen under Profile Settings.</Text>
+          <Text style={st.help}>{isProvider ? "You can enter AnySkill only after identity verification and at least one Service Provider skill are approved." : "You can enter AnySkill once identity verification is approved."}</Text>
           <Action label="Refresh approval status" onPress={async () => { await load(); await p.onIdentityUpdated?.(); }} disabled={busy} />
         </View>
 
