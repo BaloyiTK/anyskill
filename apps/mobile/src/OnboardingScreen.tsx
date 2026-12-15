@@ -413,6 +413,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   };
 
   const selectAddress = async (item: AddressSuggestion) => {
+    setProfileDirty(true);
     const version = ++homeAddressSearchVersionRef.current;
     if (homeAddressSearchTimerRef.current) clearTimeout(homeAddressSearchTimerRef.current);
     setAddressSearchBusy(true);
@@ -444,6 +445,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   };
 
   const selectBusinessAddress = async (item: AddressSuggestion) => {
+    setProfileDirty(true);
     const version = ++businessAddressSearchVersionRef.current;
     if (businessAddressSearchTimerRef.current) clearTimeout(businessAddressSearchTimerRef.current);
     setBusinessAddressSearchBusy(true);
@@ -707,8 +709,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         : "Your ID images and live selfie are saved securely as you upload them. Tap Save & Continue when all required items are ready to submit them for review.");
       return true;
     }
-    if (!await save("profile")) return false;
-    return isProvider ? save("skills") : true;
+    if (profileDirty && !await save("profile")) return false;
+    return isProvider && skillsDirty ? save("skills") : true;
   };
 
   const validateProfileBeforeContinue = (): boolean => {
@@ -750,7 +752,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const continueCurrent = async () => {
     if (active === "Profile") {
       if (!validateProfileBeforeContinue()) return;
-      if (await save("profile")) setActive("Verification");
+      if (!profileDirty || await save("profile")) setActive("Verification");
       return;
     }
     if (active === "Verification") {
@@ -773,12 +775,13 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     }
     if (active === "Skills") {
       if (skillFormOpen) {
+        if (!skillsDirty) { setSkillFormOpen(false); setSkillSearch(""); return; }
         if (!skills[selectedSkillIndex]?.category.trim()) { setError("Choose or enter a skill before saving."); return; }
         if (await save("skills")) { setSkillFormOpen(false); setSkillSearch(""); setMessage("Skill saved. You can add another skill or continue."); }
         return;
       }
       if (!skills.some((v) => v.category.trim())) { setError("Add at least one skill before continuing."); return; }
-      if (await save("skills")) setActive("Submit");
+      if (!skillsDirty || await save("skills")) setActive("Submit");
       return;
     }
     if (isProvider && !skills.some((v) => v.category.trim())) {
@@ -1284,7 +1287,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       {!!error && <Text style={st.error}>{error}</Text>}
       <View style={st.saveButtons}>
         {active !== "Profile" ? <View style={st.saveButtonSlot}><Action label={active === "Skills" && skillFormOpen ? "Cancel" : "Back"} onPress={() => active === "Skills" && skillFormOpen ? (setSkillFormOpen(false), setSkillSearch(""), setError("")) : setActive(tabs[Math.max(0, tabs.indexOf(active) - 1)] ?? active)} disabled={busy} /></View> : null}
-        {(active !== "Verification" || (identityRequirementsComplete && (!identitySubmitted || identityChanged))) && !(active === "Submit" && onboardingSubmitted && !profileDirty && !skillsDirty) && <View style={st.saveButtonSlot}><Action label={active === "Submit" ? onboardingSubmitted ? "Save Changes & Resubmit" : "Save and Submit" : active === "Skills" && skillFormOpen ? "Save skill" : active === "Profile" && !profileDirty ? "Continue" : active === "Skills" && !skillFormOpen && !skillsDirty ? "Continue" : "Save and Continue"} onPress={() => void continueCurrent()} disabled={busy} /></View>}
+        {(active !== "Verification" || (identityRequirementsComplete && (!identitySubmitted || identityChanged))) && !(active === "Submit" && onboardingSubmitted && !profileDirty && !skillsDirty) && !(active === "Skills" && skillFormOpen && !skillsDirty) && <View style={st.saveButtonSlot}><Action label={active === "Submit" ? onboardingSubmitted ? "Save Changes & Resubmit" : "Save and Submit" : active === "Skills" && skillFormOpen ? "Save skill" : active === "Profile" && !profileDirty ? "Continue" : active === "Skills" && !skillFormOpen && !skillsDirty ? "Continue" : "Save and Continue"} onPress={() => void continueCurrent()} disabled={busy} /></View>}
       </View>
     </ScrollView>
   </View>;
