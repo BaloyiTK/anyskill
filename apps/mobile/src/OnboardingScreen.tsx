@@ -856,8 +856,8 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       {active === "Profile" && <>
         <Text style={st.label}>Account type<Text style={st.requiredStar}> *</Text></Text>
         <View style={st.choiceRow}>
-          <Choice label="Individual" description="A personal profile" selected={accountType === "INDIVIDUAL"} onPress={() => setAccountType("INDIVIDUAL")} />
-          <Choice label="Business" description="A company or organisation" selected={accountType === "BUSINESS"} onPress={() => setAccountType("BUSINESS")} />
+          <Choice compact label="Individual" description="A personal profile" selected={accountType === "INDIVIDUAL"} onPress={() => setAccountType("INDIVIDUAL")} />
+          <Choice compact label="Business" description="A company or organisation" selected={accountType === "BUSINESS"} onPress={() => setAccountType("BUSINESS")} />
         </View>
         {p.initialMode === "SEEKER" && <>
           <Text style={st.label}>Additional marketplace role</Text>
@@ -1243,13 +1243,13 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
 function Action(p: { label: string; onPress: () => void; disabled?: boolean }) {
   return <Pressable onPress={p.onPress} disabled={p.disabled} style={[st.action, p.disabled && { opacity: 0.45 }]}><Text style={st.actionText}>{p.label}</Text></Pressable>;
 }
-function Choice(p: { label: string; description: string; selected: boolean; onPress: () => void; required?: boolean }) {
-  return <Pressable accessibilityRole="radio" accessibilityState={{ selected: p.selected }} onPress={p.onPress} style={[st.choice, p.selected && st.choiceSelected]}>
+function Choice(p: { label: string; description: string; selected: boolean; onPress: () => void; required?: boolean; compact?: boolean }) {
+  return <Pressable accessibilityRole="radio" accessibilityState={{ selected: p.selected }} onPress={p.onPress} style={[st.choice, p.selected && st.choiceSelected, p.compact && st.choiceCompact]}>
     <View style={st.choiceTop}>
       <Text style={st.choiceTitle}>{p.label}{p.required ? <Text style={st.requiredStar}> *</Text> : null}</Text>
       <View style={[st.choiceRadio, p.selected && st.choiceRadioSelected]} />
     </View>
-    <Text style={st.choiceDescription}>{p.description}</Text>
+    <Text style={[st.choiceDescription, p.compact && st.choiceDescriptionCompact]}>{p.description}</Text>
   </Pressable>;
 }
 function RoleChoice(p: { label: string; description: string; selected: boolean; onPress: () => void }) {
@@ -1307,9 +1307,11 @@ const st = StyleSheet.create({
   choiceRow: { flexDirection: "row", gap: 9, marginBottom: 15 },
   choice: { flex: 1, minHeight: 98, borderWidth: 1.3, borderColor: "#E1E8F0", borderRadius: 16, backgroundColor: colors.surface, padding: 13, shadowColor: "#0B2545", shadowOpacity: 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   choiceSelected: { borderColor: colors.primary, borderWidth: 1.8, backgroundColor: "#F1F7FF", padding: 13.7 },
+  choiceCompact: { minHeight: 76, padding: 10 },
   choiceTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 },
   choiceTitle: { color: colors.ink, fontSize: 13, fontWeight: "800", flexShrink: 1 },
   choiceDescription: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 9 },
+  choiceDescriptionCompact: { marginTop: 5, lineHeight: 14 },
   choiceRadio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: "#B9C6D4" },
   choiceRadioSelected: { borderWidth: 5, borderColor: colors.primary },
   roleChoice: { minHeight: 108 },
