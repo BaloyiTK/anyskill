@@ -860,7 +860,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           <Choice label="Individual" description="A personal profile" selected={accountType === "INDIVIDUAL"} onPress={() => setAccountType("INDIVIDUAL")} />
           <Choice label="Business" description="A company or organisation" selected={accountType === "BUSINESS"} onPress={() => setAccountType("BUSINESS")} />
         </View>
-        {p.initialMode === "SEEKER" ? <>
+        {p.initialMode === "SEEKER" && <>
           <Text style={st.label}>Additional marketplace role</Text>
           <RoleChoice label="I also want to register as a Service Provider" description="Offer your skills and services to people using AnySkill. Add the details relevant to each skill." selected={alsoProvider} onPress={() => {
             const next = !alsoProvider;
