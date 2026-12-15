@@ -119,6 +119,22 @@ export class IdentityController {
     });
   }
 
+  @Get("provider-evidence/:assetId/content")
+  @Header("Cache-Control", "private, max-age=3600")
+  @Header("X-Content-Type-Options", "nosniff")
+  @Header("Vary", "Origin, Authorization")
+  async getProviderEvidence(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("assetId", new ParseUUIDPipe()) assetId: string,
+  ) {
+    const image = await this.media.getProviderEvidenceContent(user.id, assetId);
+    return new StreamableFile(image.buffer, {
+      type: image.contentType,
+      disposition: "inline",
+      length: image.buffer.length,
+    });
+  }
+
   @Get("status")
   async status(@CurrentUser() user: AuthenticatedUser) {
     const [account, latestCase, idFront, idBack, bookPage1, bookPage2, legacyId, selfie] = await Promise.all([
