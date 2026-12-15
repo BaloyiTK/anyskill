@@ -13,6 +13,7 @@ import { PersonalInformationEditor } from "./PersonalInformationEditor";
 type Mode = "seeker" | "provider";
 type ProfileSkill = {
   category: string;
+  drivingServiceType?: "PASSENGER_E_HAILING" | "DELIVERY" | "OTHER";
   description?: string;
   yearsOfExperience?: string | number;
   hourlyRate?: string | number | null;
@@ -250,7 +251,16 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const pendingSkillCount = (profile?.skillReviewStatuses ?? []).filter((item) => item.status === "PENDING" || item.status === "UNDER_REVIEW").length;
   const rejectedSkillCount = (profile?.skillReviewStatuses ?? []).filter((item) => item.status === "REJECTED").length;
   const skillCatalogue = ["Accounting", "Automotive Repair", "Beauty Therapy", "Carpentry", "Cleaning", "Driving", "Electrical", "Graphic Design", "Hairdressing", "Landscaping", "Painting", "Photography", "Plumbing", "Software Development", "Tutoring", "Web Development"];
-  const cloneSkills = () => skills.map((skill) => ({ ...skill, serviceModes: skill.serviceModes?.length ? [...skill.serviceModes] : (provider?.deliveryModes?.length ? [...provider.deliveryModes] : ["ONSITE"]), maxTravelDistanceKm: skill.maxTravelDistanceKm ?? provider?.maxTravelDistanceKm ?? 25, licencesQualifications: (skill.licencesQualifications ?? []).map((item) => ({ ...item })), portfolio: skill.category.trim().toLocaleLowerCase() === "driving" ? [] : (skill.portfolio ?? []).map((item) => ({ ...item, links: [...(item.links ?? [])], imageUrls: [...(item.imageUrls ?? [])] })) }));
+  const drivingDocumentNames = ["Driver's Licence", "PrDP", "Medical Certificate"];
+  const withDrivingDocuments = (items: NonNullable<ProfileSkill["licencesQualifications"]> = []) => {
+    const documents = items.map((item) => ({ ...item }));
+    for (const name of drivingDocumentNames) {
+      const aliases = name === "Driver's Licence" ? ["driver licence", "driving licence", "driver's licence"] : name === "PrDP" ? ["prdp", "professional driving permit"] : ["medical certificate"];
+      if (!documents.some((item) => aliases.includes(item.name.trim().toLocaleLowerCase("en-ZA")))) documents.push({ name, attachmentUrl: "" });
+    }
+    return documents;
+  };
+  const cloneSkills = () => skills.map((skill) => ({ ...skill, serviceModes: skill.serviceModes?.length ? [...skill.serviceModes] : (provider?.deliveryModes?.length ? [...provider.deliveryModes] : ["ONSITE"]), maxTravelDistanceKm: skill.maxTravelDistanceKm ?? provider?.maxTravelDistanceKm ?? 25, licencesQualifications: skill.category.trim().toLocaleLowerCase() === "driving" ? withDrivingDocuments(skill.licencesQualifications ?? []) : (skill.licencesQualifications ?? []).map((item) => ({ ...item })), portfolio: skill.category.trim().toLocaleLowerCase() === "driving" ? [] : (skill.portfolio ?? []).map((item) => ({ ...item, links: [...(item.links ?? [])], imageUrls: [...(item.imageUrls ?? [])] })) }));
   const openSkillDrawer = (index: number, drawerMode: "view" | "edit") => {
     setSkillDraft(cloneSkills()); setSelectedSkillIndex(index); setRemovedSkillName(""); setSkillDrawerMode(drawerMode);
     setSkillSearch(""); setSkillError(""); setSkillMessage(""); setEditingSkills(drawerMode === "edit"); setSkillDrawerVisible(true);
@@ -365,7 +375,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const addSkill = (category: string) => {
     const normalized = category.trim();
     if (!normalized || skillDraft.length >= 5 || skillDraft.some((skill) => skill.category?.trim().toLowerCase() === normalized.toLowerCase())) return;
-    setSkillDraft((current) => [...current, { category: normalized, description: "", yearsOfExperience: "", hourlyRate: "", perKilometreRate: "", assessmentRequired: true, assessmentFee: "0", serviceModes: provider?.deliveryModes?.length ? [...provider.deliveryModes] : ["ONSITE"], maxTravelDistanceKm: provider?.maxTravelDistanceKm ?? 25, licencesQualifications: [], portfolio: [] }]);
+    setSkillDraft((current) => [...current, { category: normalized, description: "", yearsOfExperience: "", hourlyRate: "", perKilometreRate: "", assessmentRequired: normalized.toLocaleLowerCase() === "driving" ? false : true, assessmentFee: "0", serviceModes: provider?.deliveryModes?.length ? [...provider.deliveryModes] : ["ONSITE"], maxTravelDistanceKm: provider?.maxTravelDistanceKm ?? 25, licencesQualifications: normalized.toLocaleLowerCase() === "driving" ? withDrivingDocuments() : [], portfolio: [] }]);
     setSkillSearch(""); setSkillError("");
   };
   const cleanedSkillDraft = () => skillDraft.map((skill) => ({
@@ -400,6 +410,12 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
     setSavingSkills(true); setSkillError(""); setSkillMessage("");
     try {
       for (const skill of skillDraft) {
+        if (skill.category.trim().toLocaleLowerCase("en-ZA") === "driving") {
+          const documents = skill.licencesQualifications ?? [];
+          const attached = (names: string[]) => documents.some((document) => names.includes(document.name.trim().toLocaleLowerCase("en-ZA")) && Boolean(document.attachmentUrl.trim()));
+          if (!attached(["driver licence", "driving licence", "driver's licence"])) throw new Error("Attach your Driver's Licence before submitting the Driving skill.");
+          if (!attached(["prdp", "professional driving permit"])) throw new Error("Attach your PrDP before submitting the Driving skill.");
+        }
         for (const document of skill.licencesQualifications ?? []) {
           const hasExpiryDate = document.hasExpiryDate ?? Boolean(document.expiryDate);
           if (hasExpiryDate && !/^\d{4}-\d{2}-\d{2}$/.test(document.expiryDate ?? "")) {
@@ -920,7 +936,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 <View style={styles.subsectionHeader}><Text style={styles.subsectionTitle}>Qualifications & licences</Text>{!isReadOnly ? <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: [...(skill.licencesQualifications ?? []), { name: "", attachmentUrl: "", expiryDate: "" }] })}><Text style={styles.inlineAdd}>＋ Add</Text></Pressable> : null}</View>
                 {(skill.licencesQualifications ?? []).length ? (skill.licencesQualifications ?? []).map((qualification, qIndex) => <View key={qIndex} style={styles.nestedEditor}>
                   {isReadOnly ? <><Text style={styles.drawerReadValue}>{qualification.name || "Qualification"}</Text><Text style={styles.drawerReadMuted}>{qualification.attachmentName || qualification.attachmentUrl || "No document attached"}</Text>{qualification.expiryDate ? <Text style={styles.drawerReadMuted}>Expires: {qualification.expiryDate}</Text> : null}{qualificationExpiryMessage(qualification.expiryDate) ? <Text style={[styles.drawerReadMuted, { color: "#B33B3B" }]}>{qualificationExpiryMessage(qualification.expiryDate)}</Text> : null}</> : <>
-                    <TextInput value={qualification.name} onChangeText={(value) => updateQualification(selectedSkillIndex, qIndex, { name: value })} placeholder="Qualification or licence name" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>
+                    {skill.category.trim().toLocaleLowerCase() === "driving" ? <Text style={styles.drawerReadValue}>{qualification.name}{qualification.name.toLocaleLowerCase() === "medical certificate" ? " (optional)" : " (required)"}</Text> : <TextInput value={qualification.name} onChangeText={(value) => updateQualification(selectedSkillIndex, qIndex, { name: value })} placeholder="Qualification or licence name" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>} 
                     <Pressable disabled={savingSkills} onPress={() => void uploadQualification(selectedSkillIndex, qIndex)} style={[styles.detailAction, savingSkills && styles.skillDisabled]}><Text style={styles.detailActionText}>{qualification.attachmentUrl ? "Replace supporting document" : "Attach supporting document"}</Text></Pressable>
                     <Text style={styles.drawerReadMuted}>{qualification.attachmentName ?? (qualification.attachmentUrl ? "Uploaded securely" : "No document attached")}</Text>
                      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: qualification.hasExpiryDate ?? Boolean(qualification.expiryDate) }} onPress={() => { const hasExpiryDate = !(qualification.hasExpiryDate ?? Boolean(qualification.expiryDate)); updateQualification(selectedSkillIndex, qIndex, { hasExpiryDate, ...(hasExpiryDate ? {} : { expiryDate: "" }) }); }} style={styles.detailAction}>
@@ -931,7 +947,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                       <DatePickerField value={qualification.expiryDate ?? ""} onChange={(value) => updateQualification(selectedSkillIndex, qIndex, { expiryDate: value })} />
                       {qualificationExpiryMessage(qualification.expiryDate) ? <Text style={[styles.drawerReadMuted, { color: "#B33B3B" }]}>{qualificationExpiryMessage(qualification.expiryDate)}</Text> : null}
                     </> : <Text style={styles.drawerReadMuted}>No expiry date declared. The administrator will verify this against the uploaded document.</Text>}
-                    <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: (skill.licencesQualifications ?? []).filter((_, itemIndex) => itemIndex !== qIndex) })}><Text style={styles.skillRemove}>Remove qualification</Text></Pressable>
+                    {skill.category.trim().toLocaleLowerCase() !== "driving" || !["driver licence", "driving licence", "driver's licence", "prdp", "professional driving permit"].includes(qualification.name.trim().toLocaleLowerCase("en-ZA")) ? <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: (skill.licencesQualifications ?? []).filter((_, itemIndex) => itemIndex !== qIndex) })}><Text style={styles.skillRemove}>Remove qualification</Text></Pressable> : null}
                   </>}
                 </View>) : <Text style={styles.drawerReadMuted}>No qualifications or licences added.</Text>}
                 {skill.category.trim().toLocaleLowerCase() !== "driving" ? <>
