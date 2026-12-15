@@ -258,15 +258,18 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const rejectedSkillCount = (profile?.skillReviewStatuses ?? []).filter((item) => item.status === "REJECTED").length;
   const skillCatalogue = ["Accounting", "Automotive Repair", "Beauty Therapy", "Carpentry", "Cleaning", "Driving", "Electrical", "Graphic Design", "Hairdressing", "Landscaping", "Painting", "Photography", "Plumbing", "Software Development", "Tutoring", "Web Development"];
   const drivingDocumentNames = ["Driver's Licence", "PrDP", "Medical Certificate"];
-  const withDrivingDocuments = (items: NonNullable<ProfileSkill["licencesQualifications"]> = []) => {
+  const withDrivingDocuments = (items: NonNullable<ProfileSkill["licencesQualifications"]> = [], serviceType?: ProfileSkill["drivingServiceType"]) => {
     const documents = items.map((item) => ({ ...item }));
-    for (const name of drivingDocumentNames) {
-      const aliases = name === "Driver's Licence" ? ["driver licence", "driving licence", "driver's licence"] : name === "PrDP" ? ["prdp", "professional driving permit"] : ["medical certificate"];
+    const requiredNames = serviceType === "PASSENGER_E_HAILING"
+      ? [...drivingDocumentNames, "Vehicle operating licence", "Vehicle licence disc"]
+      : [...drivingDocumentNames];
+    for (const name of requiredNames) {
+      const aliases = name === "Driver's Licence" ? ["driver licence", "driving licence", "driver's licence"] : name === "PrDP" ? ["prdp", "professional driving permit"] : name === "Medical Certificate" ? ["medical certificate"] : name === "Vehicle operating licence" ? ["vehicle operating licence", "operating licence"] : ["vehicle licence disc"];
       if (!documents.some((item) => aliases.includes(item.name.trim().toLocaleLowerCase("en-ZA")))) documents.push({ name, attachmentUrl: "" });
     }
     return documents;
   };
-  const cloneSkills = () => skills.map((skill) => ({ ...skill, serviceModes: skill.serviceModes?.length ? [...skill.serviceModes] : (provider?.deliveryModes?.length ? [...provider.deliveryModes] : ["ONSITE"]), maxTravelDistanceKm: skill.maxTravelDistanceKm ?? provider?.maxTravelDistanceKm ?? 25, licencesQualifications: skill.category.trim().toLocaleLowerCase() === "driving" ? withDrivingDocuments(skill.licencesQualifications ?? []) : (skill.licencesQualifications ?? []).map((item) => ({ ...item })), portfolio: skill.category.trim().toLocaleLowerCase() === "driving" ? [] : (skill.portfolio ?? []).map((item) => ({ ...item, links: [...(item.links ?? [])], imageUrls: [...(item.imageUrls ?? [])] })) }));
+  const cloneSkills = () => skills.map((skill) => ({ ...skill, serviceModes: skill.serviceModes?.length ? [...skill.serviceModes] : (provider?.deliveryModes?.length ? [...provider.deliveryModes] : ["ONSITE"]), maxTravelDistanceKm: skill.maxTravelDistanceKm ?? provider?.maxTravelDistanceKm ?? 25, licencesQualifications: skill.category.trim().toLocaleLowerCase() === "driving" ? withDrivingDocuments(skill.licencesQualifications ?? [], skill.drivingServiceType) : (skill.licencesQualifications ?? []).map((item) => ({ ...item })), portfolio: skill.category.trim().toLocaleLowerCase() === "driving" ? [] : (skill.portfolio ?? []).map((item) => ({ ...item, links: [...(item.links ?? [])], imageUrls: [...(item.imageUrls ?? [])] })) }));
   const openSkillDrawer = (index: number, drawerMode: "view" | "edit") => {
     setSkillDraft(cloneSkills()); setSelectedSkillIndex(index); setRemovedSkillName(""); setSkillDrawerMode(drawerMode);
     setSkillSearch(""); setSkillError(""); setSkillMessage(""); setEditingSkills(drawerMode === "edit"); setSkillDrawerVisible(true);
@@ -433,6 +436,10 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
           const attached = (names: string[]) => documents.some((document) => names.includes(document.name.trim().toLocaleLowerCase("en-ZA")) && Boolean(document.attachmentUrl.trim()));
           if (!attached(["driver licence", "driving licence", "driver's licence"])) throw new Error("Attach your Driver's Licence before submitting the Driving skill.");
           if (!attached(["prdp", "professional driving permit"])) throw new Error("Attach your PrDP before submitting the Driving skill.");
+          if (skill.drivingServiceType === "PASSENGER_E_HAILING") {
+            if (!attached(["vehicle operating licence", "operating licence"])) throw new Error("Attach your vehicle operating licence before submitting passenger / e-hailing Driving.");
+            if (!attached(["vehicle licence disc"])) throw new Error("Attach your vehicle licence disc before submitting passenger / e-hailing Driving.");
+          }
         }
         for (const document of skill.licencesQualifications ?? []) {
           const hasExpiryDate = document.hasExpiryDate ?? Boolean(document.expiryDate);
@@ -927,7 +934,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                       { value: "OTHER", label: "Other driving" },
                     ] as const).map((choice) => {
                       const selected = skill.drivingServiceType === choice.value;
-                      return <Pressable key={choice.value} accessibilityRole="radio" accessibilityState={{ selected }} disabled={isReadOnly} onPress={() => updateSkill(selectedSkillIndex, { drivingServiceType: choice.value, licencesQualifications: withDrivingDocuments(skill.licencesQualifications ?? []) })} style={{ flexGrow: 1, flexBasis: "30%", minHeight: 42, paddingHorizontal: 8, borderWidth: 1, borderColor: selected ? "#075B78" : "#DCE5EF", backgroundColor: selected ? "#EAF3FF" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
+                      return <Pressable key={choice.value} accessibilityRole="radio" accessibilityState={{ selected }} disabled={isReadOnly} onPress={() => updateSkill(selectedSkillIndex, { drivingServiceType: choice.value, licencesQualifications: withDrivingDocuments(skill.licencesQualifications ?? [], choice.value) })} style={{ flexGrow: 1, flexBasis: "30%", minHeight: 42, paddingHorizontal: 8, borderWidth: 1, borderColor: selected ? "#075B78" : "#DCE5EF", backgroundColor: selected ? "#EAF3FF" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
                         <Text style={{ color: selected ? "#075B78" : "#5D6D80", fontSize: 10, fontWeight: "800", textAlign: "center" }}>{choice.label}</Text>
                       </Pressable>;
                     })}
