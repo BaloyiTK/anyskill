@@ -366,14 +366,14 @@ function openSeparateReview(type,id){
   if(isPassengerEhailling){
    const expectedDocuments=[
     {name:"Driver's Licence",aliases:["drivers licence","driving licence","driver licence"],required:true},
-    {name:"Professional Driving Permit (PrDP)",aliases:["professional driving permit","prdp"],required:true},
+    {name:"Professional Driving Permit (PrDP)",aliases:["professional driving permit","professional driving permit prdp","prdp"],required:true},
     {name:"Medical Certificate",aliases:["medical certificate"],required:false},
     {name:"Vehicle operating licence",aliases:["vehicle operating licence","operating licence","operating license","vehicle operating license"],required:true},
     {name:"Vehicle licence disc",aliases:["vehicle licence disc","vehicle license disc","licence disc","license disc"],required:true}
    ];
-   const normalizeEvidenceName=value=>String(value||"").toLocaleLowerCase("en-ZA").replace(/[^a-z0-9]+/g," ").trim();
+   const normalizeEvidenceName=value=>String(value||"").toLocaleLowerCase("en-ZA").replace(/['’]/g,"").replace(/[^a-z0-9]+/g," ").trim();
    expectedDocuments.forEach(expected=>{
-    const match=reviewQualifications.find(x=>expected.aliases.includes(normalizeEvidenceName(x.name)));
+    const match=reviewQualifications.find(x=>{const normalized=normalizeEvidenceName(x.name);return expected.aliases.some(alias=>normalized===alias||normalized.includes(alias));});
     if(match){match.requiredEvidence=expected.required;match.optionalEvidence=!expected.required;}
     else reviewQualifications.push({name:expected.name,attachmentUrl:"",hasExpiryDate:false,requiredEvidence:expected.required,optionalEvidence:!expected.required});
    });
