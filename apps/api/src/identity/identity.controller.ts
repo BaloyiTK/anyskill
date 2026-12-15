@@ -121,7 +121,7 @@ export class IdentityController {
           ID_DOCUMENT_FRONT: value("front"),
           ID_DOCUMENT_BACK: value("back"),
           ID_BOOK_PAGE_1: value("page1"),
-          ID_DOCUMENT_BACKUP: value("page2"),
+          ID_BOOK_PAGE_2: value("page2"),
           ID_SELFIE: value("selfie"),
         };
       })(),
