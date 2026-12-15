@@ -440,7 +440,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
           if (![skill.vehicleMake, skill.vehicleModel, skill.vehicleYear, skill.vehicleColour, skill.vehicleRegistration].every((value) => String(value ?? "").trim())) {
             throw new Error("Complete the vehicle make, model, year, colour and registration for your Driving skill.");
           }
-          if (!/^\\d{4}$/.test(String(skill.vehicleYear)) || Number(skill.vehicleYear) < 2010 || Number(skill.vehicleYear) > new Date().getFullYear()) {
+          if (!/^\d{4}$/.test(String(skill.vehicleYear)) || Number(skill.vehicleYear) < 2010 || Number(skill.vehicleYear) > new Date().getFullYear()) {
             throw new Error("Choose a vehicle model year from 2010 to the current year.");
           }
           if (skill.drivingServiceType === "PASSENGER_E_HAILING" && (!String(skill.passengerCapacity ?? "").trim() || Number(skill.passengerCapacity) < 1)) {
