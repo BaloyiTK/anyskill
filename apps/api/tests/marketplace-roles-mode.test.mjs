@@ -131,3 +131,33 @@ test("approving identity completes onboarding for a Seeker without submitting sk
   assert.equal(saved.providerRoleStatus, "NOT_REQUESTED");
   assert.equal(saved.seekerRoleStatus, "ACTIVE");
 });
+
+test("Provider registration remains the default mode after identity approval for a dual-role account", async () => {
+  let saved;
+  const tx = {
+    $queryRaw: async () => [],
+    identityVerificationCase: { updateMany: async () => ({ count: 1 }) },
+    providerSkill: { findMany: async () => [{ category: "Plumber", isPaused: false }] },
+    onboardingDraft: { findUnique: async () => ({ profile: { marketplaceRoles: ["PROVIDER", "SEEKER"] } }) },
+    user: {
+      findUniqueOrThrow: async () => ({
+        initialMode: "PROVIDER", onboardingApprovedAt: null,
+        providerRoleStatus: "PENDING", seekerRoleStatus: "ACTIVE", activeMarketplaceMode: null,
+      }),
+      update: async ({ data }) => { saved = data; },
+    },
+    providerProfile: { upsert: async () => undefined, updateMany: async () => ({ count: 0 }) },
+    staffAuditLog: { create: async () => undefined },
+    appNotification: { create: async () => undefined },
+  };
+  const prisma = {
+    identityVerificationCase: { findUnique: async () => ({ id: "case-provider", userId: "provider-1", status: "SUBMITTED" }) },
+    $transaction: async (callback) => callback(tx),
+  };
+  const service = new MarketplaceRolesService(prisma, {});
+  await service.decideIdentityVerification("reviewer-1", "case-provider", "APPROVED", "");
+  assert.equal(saved.providerRoleStatus, "ACTIVE");
+  assert.equal(saved.seekerRoleStatus, "ACTIVE");
+  assert.equal(saved.activeMarketplaceMode, "PROVIDER");
+});
+
