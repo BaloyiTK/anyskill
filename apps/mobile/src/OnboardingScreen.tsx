@@ -616,6 +616,9 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             await apiRequest<{ removed: boolean }>(`/identity-verification/uploads/${assetId}/delete`, { method: "POST" }, true);
             setIdentityPreviews((current) => { const next = { ...current }; delete next[purpose]; return next; });
             setIdentityAssetIds((current) => ({ ...current, [purpose]: null }));
+            setSubmittedIdentityAssetIds({});
+            setSubmittedIdType(null);
+            setIdentityStatus("NOT_STARTED");
             if (purpose === "ID_DOCUMENT_FRONT") setIdFrontReady(false);
             if (purpose === "ID_DOCUMENT_BACK") setIdBackReady(false);
             if (purpose === "ID_BOOK_PAGE_1") setBookPage1Ready(false);
@@ -857,7 +860,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
 
   const submittedIdentityStatuses = ["PENDING", "PENDING_REVIEW", "SUBMITTED", "IN_REVIEW", "UNDER_REVIEW", "NEEDS_INFORMATION", "APPROVED", "VERIFIED", "COMPLETE", "COMPLETED"];
   const identitySubmitted = submittedIdentityStatuses.includes(identityStatus.toUpperCase());
-  const canEditIdentityEvidence = !identitySubmitted || ["NEEDS_INFORMATION", "REJECTED", "FAILED", "REQUIRES_INFORMATION"].includes(identityStatus.toUpperCase());
+  const canEditIdentityEvidence = true;
   const identityRequirementsComplete = idType === "SMART_ID_CARD"
     ? idFrontReady && idBackReady && selfieReady
     : bookPage1Ready && selfieReady;
