@@ -8,8 +8,7 @@ Before investigating, planning, editing, reviewing, or proposing implementation 
 
 1. Read [AnySkill Engineering Standards](ENGINEERING_STANDARDS.md) in full.
 2. Read [AnySkill Project Rules](PROJECT_RULES.md) in full.
-3. Read the relevant specifications and decisions under [docs/architecture](docs/architecture/).
-4. Inspect the current implementation and its tests. Documentation does not replace code inspection.
+3. Inspect the relevant source files, API contracts, recorded decisions, and tests. Documentation does not replace code inspection.
 
 Do not claim that a document, test, command, or configuration was checked unless it was actually inspected or executed in the current task. If a required document cannot be accessed, say so and do not pretend it was consulted.
 
@@ -21,7 +20,7 @@ Follow applicable law, platform requirements, and current official documentation
 
 For every non-trivial change:
 
-1. Inspect the current branch, working tree, relevant files, architecture documents, API contracts, and official version-specific documentation.
+1. Inspect the current branch, working tree, relevant files, API contracts, recorded decisions, and official version-specific documentation.
 2. Identify the root cause and map affected modules, data, API, security, and platform boundaries.
 3. Choose the smallest robust compatible implementation.
 4. Add or update tests and documentation with the implementation.
