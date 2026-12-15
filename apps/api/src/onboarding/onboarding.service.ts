@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { MarketplaceRoleStatus, Prisma, ProviderApplicationStatus, RegistrationMode } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
 import { MailService } from "../mail/mail.service";
-import { getSkillRegulatoryReview, isJobAssessmentRequired } from "../marketplace/skill-regulatory-requirements";
+import { getMissingRequiredDrivingEvidence, getSkillRegulatoryReview, isJobAssessmentRequired } from "../marketplace/skill-regulatory-requirements";
 
 type SectionInput = { profile?: Record<string, unknown>; skills?: unknown[]; portfolio?: unknown[] };
 
@@ -327,20 +327,12 @@ export class OnboardingService {
         if (serviceType === "PASSENGER_E_HAILING" && (!String(skill.passengerCapacity ?? "").trim() || Number(skill.passengerCapacity) < 1)) {
           throw new BadRequestException("Enter the passenger capacity for your passenger / e-hailing vehicle.");
         }
-        const documents = Array.isArray(skill.licencesQualifications) ? skill.licencesQualifications as Array<Record<string, unknown>> : [];
-        const hasAttachedDocument = (term: string) => documents.some((item) => typeof item.name === "string" && item.name.toLocaleLowerCase("en-ZA").includes(term) && typeof item.attachmentUrl === "string" && item.attachmentUrl.trim());
-        if (!hasAttachedDocument("driving licence") && !hasAttachedDocument("driver licence") && !hasAttachedDocument("driver's licence")) {
-          throw new BadRequestException("Attach a copy of your Driver's Licence under Licences & qualifications.");
+        const documents = Array.isArray(skill.licencesQualifications) ? skill.licencesQualifications : [];
+        const missingDrivingEvidence = getMissingRequiredDrivingEvidence(documents, serviceType);
+        if (missingDrivingEvidence.length) {
+          throw new BadRequestException(`Attach the ${missingDrivingEvidence[0]} under Licences & qualifications before submitting this Driving skill.`);
         }
-        if (!hasAttachedDocument("prdp") && !hasAttachedDocument("professional driving permit")) {
-          throw new BadRequestException("Attach your Professional Driving Permit (PrDP) under Licences & qualifications.");
-        }
-        // A medical certificate is optional and never blocks submission or approval.
-        if (serviceType === "PASSENGER_E_HAILING") {
-          for (const [term, label] of [["prdp", "PrDP"], ["operating licence", "vehicle operating licence"], ["vehicle licence disc", "vehicle licence disc"]] as const) {
-            if (!hasAttachedDocument(term)) throw new BadRequestException(`Attach the ${label} under Licences & qualifications before submitting passenger / e-hailing Driving.`);
-          }
-        }
+        // Medical Certificate is optional and is deliberately excluded from the shared required-evidence rules.
       }
     }
     if (wantsProvider && skillDetails.some((skill) => {
