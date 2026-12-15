@@ -116,6 +116,7 @@ export function hasExpiredSkillEvidence(details: unknown, now = new Date()): boo
   if (!Array.isArray(qualifications)) return false;
   const today = southAfricanCalendarDate(now);
   return qualifications.some((item) => item && typeof item === "object" && !Array.isArray(item)
+    && String((item as Record<string, unknown>).name ?? "").trim().toLocaleLowerCase("en-ZA") !== "medical certificate"
     && validExpiryDate((item as Record<string, unknown>).expiryDate)
     && String((item as Record<string, unknown>).expiryDate) < today);
 }
@@ -140,6 +141,7 @@ export function getLicenceExpiryReminders(category: string, details: unknown, no
     if (!item || typeof item !== "object" || Array.isArray(item)) return;
     const qualification = item as Record<string, unknown>;
     const expiryDate = qualification.expiryDate;
+    if (String(qualification.name ?? "").trim().toLocaleLowerCase("en-ZA") === "medical certificate") return;
     if (!validExpiryDate(expiryDate)) return;
     const daysUntilExpiry = Math.round((Date.parse(`${expiryDate}T00:00:00.000Z`) - todayUtc) / 86_400_000);
     const daysBeforeExpiry = daysUntilExpiry < 0 ? -1
