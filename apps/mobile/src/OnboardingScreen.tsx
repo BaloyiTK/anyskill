@@ -632,7 +632,6 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
     ]);
   };
 
-  const canEditIdentityEvidence = !identitySubmitted || ["NEEDS_INFORMATION", "REJECTED", "FAILED", "REQUIRES_INFORMATION"].includes(identityStatus.toUpperCase());
 
   const uploadSkillEvidence = async (purpose: "PROVIDER_QUALIFICATION" | "PROVIDER_PORTFOLIO_IMAGE", onUploaded: (assetId: string, fileName: string, uri: string) => void) => {
     if (assetUploadInProgressRef.current) return;
@@ -858,6 +857,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
 
   const submittedIdentityStatuses = ["PENDING", "PENDING_REVIEW", "SUBMITTED", "IN_REVIEW", "UNDER_REVIEW", "NEEDS_INFORMATION", "APPROVED", "VERIFIED", "COMPLETE", "COMPLETED"];
   const identitySubmitted = submittedIdentityStatuses.includes(identityStatus.toUpperCase());
+  const canEditIdentityEvidence = !identitySubmitted || ["NEEDS_INFORMATION", "REJECTED", "FAILED", "REQUIRES_INFORMATION"].includes(identityStatus.toUpperCase());
   const identityRequirementsComplete = idType === "SMART_ID_CARD"
     ? idFrontReady && idBackReady && selfieReady
     : bookPage1Ready && selfieReady;
@@ -1050,7 +1050,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
                 <Text style={st.identityGlassText}>{item.ready ? "CHANGE DOCUMENT" : "UPLOAD DOCUMENT"}</Text>
               </View>
             </Pressable>
-            {item.ready && identityAssetIds[item.purpose] && canEditIdentityEvidence ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${item.label}`} style={st.identityDeleteButton} onPress={() => removeIdentityAsset(item.purpose)} disabled={busy}><Text style={st.identityDeleteText}>×</Text></Pressable> : null}
+            {item.ready && identityAssetIds[item.purpose] && canEditIdentityEvidence ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${item.label}`} style={st.identityDeleteButton} onPress={() => removeIdentityAsset(item.purpose)} disabled={busy}><View style={st.identityBin}><View style={st.identityBinHandle} /><View style={st.identityBinLid} /><View style={st.identityBinBody}><View style={st.identityBinLine} /><View style={st.identityBinLine} /></View></View></Pressable> : null}
             {isUploading ? <View style={st.identityProgressWrap}>
               <View style={st.identityProgressHeader}>
                 <View style={st.identityProgressCopy}><ActivityIndicator size="small" color={colors.primary} /><Text style={st.identityProgressLabel}>{identityUploadPhase === "finalising" ? "Finalising secure upload..." : "Uploading document securely..."}</Text></View>
@@ -1083,7 +1083,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             <Text style={st.identityGlassText}>{selfieReady ? "RETAKE SELFIE" : "TAKE LIVE SELFIE"}</Text>
           </View>
         </Pressable>}
-        {selfieReady && identityAssetIds.ID_SELFIE && canEditIdentityEvidence && !selfieCameraOpen ? <Pressable accessibilityRole="button" accessibilityLabel="Remove selfie" style={st.identityDeleteButton} onPress={() => removeIdentityAsset("ID_SELFIE")} disabled={busy}><Text style={st.identityDeleteText}>×</Text></Pressable> : null}
+        {selfieReady && identityAssetIds.ID_SELFIE && canEditIdentityEvidence && !selfieCameraOpen ? <Pressable accessibilityRole="button" accessibilityLabel="Remove selfie" style={st.identityDeleteButton} onPress={() => removeIdentityAsset("ID_SELFIE")} disabled={busy}><View style={st.identityBin}><View style={st.identityBinHandle} /><View style={st.identityBinLid} /><View style={st.identityBinBody}><View style={st.identityBinLine} /><View style={st.identityBinLine} /></View></View></Pressable> : null}
         {uploadingIdentityPurpose === "ID_SELFIE" ? <View style={st.identityProgressWrap}>
           <View style={st.identityProgressHeader}>
             <View style={st.identityProgressCopy}><ActivityIndicator size="small" color={colors.primary} /><Text style={st.identityProgressLabel}>{identityUploadPhase === "finalising" ? "Finalising secure upload..." : "Uploading selfie securely..."}</Text></View>
@@ -1449,7 +1449,11 @@ const st = StyleSheet.create({
   identityImagePlaceholder: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", padding: 20 },
   identityPlaceholderText: { color: "#71858A", fontSize: 12, fontWeight: "600", textAlign: "center" },
   identityDeleteButton: { position: "absolute", top: 49, left: 22, zIndex: 5, width: 27, height: 27, borderRadius: 14, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3B7B7", alignItems: "center", justifyContent: "center", elevation: 3 },
-  identityDeleteText: { color: "#B42318", fontSize: 21, lineHeight: 23, fontWeight: "700" },
+  identityBin: { width: 18, height: 20, alignItems: "center", justifyContent: "flex-end" },
+  identityBinHandle: { position: "absolute", top: 1, width: 6, height: 2, borderRadius: 1, backgroundColor: "#B42318" },
+  identityBinLid: { position: "absolute", top: 4, width: 15, height: 2, borderRadius: 1, backgroundColor: "#B42318" },
+  identityBinBody: { width: 11, height: 13, borderWidth: 1.5, borderTopWidth: 0, borderColor: "#B42318", borderBottomLeftRadius: 2, borderBottomRightRadius: 2, flexDirection: "row", justifyContent: "space-evenly", paddingTop: 2 },
+  identityBinLine: { width: 1, height: 7, borderRadius: 1, backgroundColor: "#B42318" },
   identityStatusBadge: { position: "absolute", top: 9, right: 9, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.94)" },
   identityStatusBadgeText: { fontSize: 10, fontWeight: "800" },
   identityPendingText: { color: "#91651C" },
