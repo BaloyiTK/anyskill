@@ -621,7 +621,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
             if (purpose === "ID_BOOK_PAGE_1") setBookPage1Ready(false);
             if (purpose === "ID_BOOK_PAGE_2") setBookPage2Ready(false);
             if (purpose === "ID_SELFIE") setSelfieReady(false);
-            setIdDocumentReady(purpose === "ID_DOCUMENT_FRONT" ? false : purpose === "ID_DOCUMENT_BACK" ? idFrontReady : purpose === "ID_BOOK_PAGE_1" ? false : idType === "SMART_ID_CARD" ? idFrontReady && idBackReady : bookPage1Ready);
+            if (purpose !== "ID_SELFIE") setIdDocumentReady(false);
             setMessage("Image removed. Upload a replacement when you're ready.");
             await p.onIdentityUpdated?.();
           } catch (e) {
