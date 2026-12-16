@@ -100,10 +100,10 @@ export class PaystackService {
     return data;
   }
 
-  private async createOrRecoverRefund(reference: string, transactionReference: string) {
+  private async createOrRecoverRefund(reference: string, transactionReference: string, amountCents: number, currency: string) {
     try {
       return await this.request<{ id: number; status?: string; reference?: string }>("/refund", {
-        transaction: transactionReference, amount: 100, currency: "ZAR", reference,
+        transaction: transactionReference, amount: amountCents, currency, reference,
         customer_note: "AnySkill saved-card verification refund",
         merchant_note: "Automatic refund of the R1.00 AnySkill card verification charge",
       });
@@ -434,39 +434,61 @@ export class PaystackService {
   private async completeCardSetup(setup: {
     id: string; userId: string; reference: string; status: string; consentAt: Date;
   }, transaction: PaystackTransaction) {
-    if (setup.status === "COMPLETE" || setup.status === "REFUND_PENDING") return;
-    if (transaction.status !== "success" || transaction.amount !== 100 || transaction.currency !== "ZAR") {
+    if (setup.status !== "PENDING") return;
+    if (transaction.status !== "success" || !Number.isInteger(transaction.amount) || transaction.amount <= 0 || !transaction.currency) {
       await this.prisma.paystackCardSetup.updateMany({
         where: { id: setup.id, status: "PENDING" },
-        data: { status: "FAILED", failedAt: new Date(), failureReason: "Paystack card verification was not a successful R1.00 ZAR charge." },
+        data: { status: "FAILED", failedAt: new Date(), failureReason: "Paystack did not confirm a successful card verification charge." },
       });
       return;
     }
+
+    // Refund every successful verification charge, even if Paystack does not
+    // return a reusable authorization or the amount/currency is unexpected.
+    const refundReference = `AS_REFUND_${setup.reference.slice(-32)}`;
+    const refund = await this.createOrRecoverRefund(refundReference, setup.reference, transaction.amount, transaction.currency);
+
     const authorization = transaction.authorization;
     const authorizationCode = authorization?.authorization_code;
     const signature = authorization?.signature;
     const customerEmail = transaction.customer?.email?.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { id: setup.userId }, select: { email: true } });
-    if (!authorizationCode || authorization?.reusable !== true || !signature || !customerEmail
-      || customerEmail !== user?.email.toLowerCase()) {
+    const expectedCharge = transaction.amount === 100 && transaction.currency === "ZAR";
+    const reusableAuthorization = Boolean(
+      expectedCharge && authorizationCode && authorization?.reusable === true
+      && signature && customerEmail && customerEmail === user?.email.toLowerCase(),
+    );
+
+    if (!reusableAuthorization) {
       await this.prisma.paystackCardSetup.updateMany({
         where: { id: setup.id, status: "PENDING" },
-        data: { status: "FAILED", failedAt: new Date(), failureReason: "Paystack did not return a reusable card authorization for the account email." },
+        data: {
+          status: "REFUND_PENDING",
+          externalPaymentId: String(transaction.id),
+          completedAt: new Date(),
+          refundReference,
+          refundStatus: (refund.status ?? "pending").toUpperCase(),
+          failureReason: expectedCharge
+            ? "The R1.00 charge is being refunded, but Paystack did not return a reusable authorization for this account. No card was saved."
+            : "The verification charge amount or currency was unexpected. The full charge is being refunded and no card was saved.",
+        },
       });
       return;
     }
 
-    const refundReference = `AS_REFUND_${setup.reference.slice(-32)}`;
-    const refund = await this.createOrRecoverRefund(refundReference, setup.reference);
-    const encrypted = this.encryptToken(authorizationCode);
-    const tokenHash = createHash("sha256").update(signature, "utf8").digest("hex");
+    const encrypted = this.encryptToken(authorizationCode!);
+    const tokenHash = createHash("sha256").update(signature!, "utf8").digest("hex");
     await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.paystackCardSetup.updateMany({
         where: { id: setup.id, status: "PENDING" },
         data: {
-          status: "REFUND_PENDING", externalPaymentId: String(transaction.id), completedAt: new Date(),
-          refundReference, refundStatus: (refund.status ?? "pending").toUpperCase(), cardBrand: authorization.brand ?? authorization.card_type ?? null,
-          lastFour: authorization.last4 && /^\d{4}$/.test(authorization.last4) ? authorization.last4 : null,
+          status: "REFUND_PENDING",
+          externalPaymentId: String(transaction.id),
+          completedAt: new Date(),
+          refundReference,
+          refundStatus: (refund.status ?? "pending").toUpperCase(),
+          cardBrand: authorization!.brand ?? authorization!.card_type ?? null,
+          lastFour: authorization!.last4 && /^\\d{4}$/.test(authorization!.last4) ? authorization!.last4 : null,
         },
       });
       if (!claimed.count) return;
@@ -476,20 +498,25 @@ export class PaystackService {
       if (existing) {
         await tx.savedPaymentMethod.update({
           where: { id: existing.id },
-          data: { ...encrypted, provider: "PAYSTACK", customerEmail, status: "ACTIVE", isDefault: existing.isDefault || hasDefault === 0,
-            cardBrand: authorization.brand ?? authorization.card_type ?? existing.cardBrand,
-            lastFour: authorization.last4 ?? existing.lastFour, consentAt: setup.consentAt, consentVersion: "ANY_SKILL_CARD_ON_FILE_V2" },
+          data: {
+            ...encrypted, provider: "PAYSTACK", customerEmail, status: "ACTIVE",
+            isDefault: existing.isDefault || hasDefault === 0,
+            cardBrand: authorization!.brand ?? authorization!.card_type ?? existing.cardBrand,
+            lastFour: authorization!.last4 ?? existing.lastFour,
+            consentAt: setup.consentAt, consentVersion: "ANY_SKILL_CARD_ON_FILE_V2",
+          },
         });
       } else {
         await tx.savedPaymentMethod.create({
-          data: { userId: setup.userId, provider: "PAYSTACK", tokenHash, ...encrypted, customerEmail,
-            cardBrand: authorization.brand ?? authorization.card_type ?? null,
-            lastFour: authorization.last4 && /^\d{4}$/.test(authorization.last4) ? authorization.last4 : null,
-            isDefault: hasDefault === 0, consentAt: setup.consentAt, consentVersion: "ANY_SKILL_CARD_ON_FILE_V2" },
+          data: {
+            userId: setup.userId, provider: "PAYSTACK", tokenHash, ...encrypted, customerEmail,
+            cardBrand: authorization!.brand ?? authorization!.card_type ?? null,
+            lastFour: authorization!.last4 && /^\\d{4}$/.test(authorization!.last4) ? authorization!.last4 : null,
+            isDefault: hasDefault === 0, consentAt: setup.consentAt, consentVersion: "ANY_SKILL_CARD_ON_FILE_V2",
+          },
         });
       }
     });
-    void refund;
   }
 
   async handleWebhook(rawBody: Buffer | undefined, signature: string | undefined, event: {
