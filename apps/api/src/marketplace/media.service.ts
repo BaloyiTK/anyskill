@@ -469,7 +469,14 @@ export class MediaService {
             },
           },
         },
-        serviceRequest: { include: { providerResponses: { select: { providerId: true } }, matches: { select: { providerId: true } } } },
+        serviceRequest: {
+          select: {
+            seekerId: true,
+            status: true,
+            providerResponses: { select: { providerId: true, status: true } },
+            matches: { select: { providerId: true, status: true } },
+          },
+        },
       },
     });
     if (!asset) throw new NotFoundException("Evidence image not found.");
@@ -481,8 +488,16 @@ export class MediaService {
     const isJobParticipant = Boolean(job && (job.seekerId === userId || job.providerId === userId));
     const isRequestParticipant = Boolean(request && (
       request.seekerId === userId
-      || request.providerResponses.some((response) => response.providerId === userId)
-      || request.matches.some((match) => match.providerId === userId)
+      || request.providerResponses.some(
+        (response) => response.providerId === userId && response.status === "SELECTED",
+      )
+      || (request.status === "OPEN" && request.providerResponses.some(
+        (response) => response.providerId === userId && response.status === "OFFERED",
+      ))
+      || (request.status === "OPEN" && request.matches.some(
+        (match) => match.providerId === userId
+          && (match.status === "NOTIFIED" || match.status === "RESPONDED"),
+      ))
     ));
     if (!isJobParticipant && !isRequestParticipant && !canReviewEvidence) {
       throw new ForbiddenException("You are not allowed to view this evidence.");
