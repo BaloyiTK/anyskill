@@ -117,6 +117,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const [paymentNotice, setPaymentNotice] = useState("");
   const [paymentFormVisible, setPaymentFormVisible] = useState(false);
   const [paymentCheckoutUrl, setPaymentCheckoutUrl] = useState<string | null>(null);
+  const [paymentSetupReference, setPaymentSetupReference] = useState<string | null>(null);
   const [serviceAreaPickerVisible, setServiceAreaPickerVisible] = useState(false);
   const [serviceAreaDraft, setServiceAreaDraft] = useState<string[]>([]);
   const [workingRadiusDraft, setWorkingRadiusDraft] = useState("25");
@@ -490,12 +491,13 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
     paymentMutationInProgressRef.current = true;
     setPaymentBusy(true); setPaymentError(""); setPaymentNotice("");
     try {
-      const result = await apiRequest<{ checkoutUrl: string }>("/marketplace/payment-methods/paystack/setup", {
+      const result = await apiRequest<{ checkoutUrl: string; reference: string }>("/marketplace/payment-methods/paystack/setup", {
         method: "POST", body: JSON.stringify({ accepted: true }),
       }, true);
-      if (!result.checkoutUrl || !/^https:\/\//i.test(result.checkoutUrl)) {
+      if (!result.checkoutUrl || !/^https:\/\//i.test(result.checkoutUrl) || !result.reference) {
         throw new Error("Paystack did not return a secure card-registration session.");
       }
+      setPaymentSetupReference(result.reference);
       setPaymentCheckoutUrl(result.checkoutUrl);
     } catch (e) { setPaymentError(e instanceof Error ? e.message : "Could not start secure card registration."); }
     finally { paymentMutationInProgressRef.current = false; setPaymentBusy(false); }
@@ -504,17 +506,24 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
     let payload: { type?: string; reference?: string };
     try { payload = JSON.parse(rawMessage); } catch { return; }
     if (payload.type !== "PAYSTACK_CHECKOUT_RETURN" || paymentResultHandlingRef.current) return;
+    const reference = payload.reference ?? paymentSetupReference;
     paymentResultHandlingRef.current = true;
     const requestVersion = ++paymentRefreshVersionRef.current;
     const isLatestRequest = () => requestVersion === paymentRefreshVersionRef.current;
     try {
       setPaymentCheckoutUrl(null);
+    setPaymentSetupReference(null);
     setPaymentFormVisible(false);
-    if (!payload.reference) {
+    if (!reference) {
       setPaymentNotice("Paystack did not return a payment reference. Refresh your saved cards before trying again.");
       return;
     }
-    setPaymentNotice("Paystack returned to AnySkill. Waiting for the verified card authorization and automatic R1.00 refund request…");
+    setPaymentNotice("Paystack returned to AnySkill. Verifying the transaction and initiating the automatic R1.00 refund…");
+    await apiRequest(
+      `/marketplace/payment-methods/verification/${encodeURIComponent(reference)}/verify`,
+      { method: "POST" },
+      true,
+    ).catch(() => null);
     for (let attempt = 0; attempt < 6; attempt += 1) {
       if (!isLatestRequest()) return;
       if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 1800));
@@ -822,7 +831,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 }} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
               </View>
               <View style={styles.paymentCheckoutWebView}>
-                <PaystackCheckout url={paymentCheckoutUrl} onResult={(message) => { void handlePaystackCardSetupResult(message); }} />
+                <PaystackCheckout url={paymentCheckoutUrl} reference={paymentSetupReference ?? ""} onResult={(message) => { void handlePaystackCardSetupResult(message); }} />
               </View>
             </SafeAreaView>
           ) : (
