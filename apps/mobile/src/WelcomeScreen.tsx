@@ -463,7 +463,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
 }
 
 function WelcomeActionIcon({ name }: { name: "briefcase" | "user-round" | "user-circle" }) {
-  const color = "#172C40";
+  const color = name === "user-round" ? "#1B5E20" : "#0066CC";
   if (name === "briefcase") return <View style={styles.actionIconCanvas}>
     <View style={[styles.briefcaseHandle, { borderColor: color }]} />
     <View style={[styles.briefcaseBody, { borderColor: color }]}>
@@ -814,19 +814,19 @@ const styles = StyleSheet.create({
   welcomeJoinTitle: { color: "#0B2545", fontSize: 17, fontWeight: "900" },
   welcomeJoinSubtitle: { color: "#607080", fontSize: 10 },
   welcomeRoleCopy: { flex: 1, minWidth: 0, gap: 3 },
-  welcomeProviderIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: "#EAF0F5", alignItems: "center", justifyContent: "center", marginRight: 14 },
+  welcomeProviderIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: "#EAF3FF", alignItems: "center", justifyContent: "center", marginRight: 14 },
   actionIconCanvas: { width: 22, height: 22, position: "relative", alignItems: "center", justifyContent: "center" },
-  actionIconPlusBadge: { position: "absolute", right: -5, bottom: -4, width: 12, height: 12, borderRadius: 6, backgroundColor: "#F4F7FA", borderWidth: 1, borderColor: "#F4F7FA", alignItems: "center", justifyContent: "center" },
-  actionIconPlus: { color: "#172C40", fontSize: 11, lineHeight: 11, fontWeight: "900", textAlign: "center" },
+  actionIconPlusBadge: { position: "absolute", right: -5, bottom: -4, width: 12, height: 12, borderRadius: 6, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  actionIconPlus: { color: "#0066CC", fontSize: 11, lineHeight: 11, fontWeight: "900", textAlign: "center" },
   welcomeProviderIconText: { color: "#172C40", fontSize: 20 },
-  welcomeCustomerIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: "#EAF0F5", alignItems: "center", justifyContent: "center", marginRight: 14 },
+  welcomeCustomerIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: "#EAF6EC", alignItems: "center", justifyContent: "center", marginRight: 14 },
   userHead: { position: "absolute", top: 1, width: 8, height: 8, borderWidth: 2, borderRadius: 4 },
   userShoulders: { position: "absolute", bottom: 1, width: 18, height: 9, borderWidth: 2, borderBottomWidth: 0, borderTopLeftRadius: 10, borderTopRightRadius: 10 },
   briefcaseHandle: { position: "absolute", top: 1, width: 10, height: 7, borderWidth: 2, borderBottomWidth: 0, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
   briefcaseBody: { position: "absolute", top: 7, width: 22, height: 15, borderWidth: 2, borderRadius: 2, alignItems: "center", justifyContent: "center" },
   briefcaseLatch: { width: 4, height: 4, borderRadius: 1 },
   signInIconCanvas: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
-  signInIconCircle: { width: 28, height: 28, borderWidth: 2, borderColor: "#172C40", borderRadius: 14, alignItems: "center", justifyContent: "center", position: "relative" },
+  signInIconCircle: { width: 28, height: 28, borderWidth: 2, borderColor: "#0066CC", borderRadius: 14, alignItems: "center", justifyContent: "center", position: "relative" },
   signInIconHead: { position: "absolute", top: 4, width: 8, height: 8, borderWidth: 2, borderRadius: 4 },
   signInIconShoulders: { position: "absolute", bottom: 3, width: 16, height: 8, borderWidth: 2, borderBottomWidth: 0, borderTopLeftRadius: 9, borderTopRightRadius: 9 },
   loginDoor: { position: "absolute", left: 1, top: 2, width: 12, height: 18, borderWidth: 2, borderRightWidth: 1, borderRadius: 2 },
