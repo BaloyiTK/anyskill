@@ -358,8 +358,9 @@ export class MediaService {
         where: { id: asset.serviceRequestId },
         select: {
           seekerId: true,
-          providerResponses: { select: { providerId: true } },
-          matches: { select: { providerId: true } },
+          status: true,
+          providerResponses: { select: { providerId: true, status: true } },
+          matches: { select: { providerId: true, status: true } },
         },
       });
       if (!request) throw new NotFoundException("Service request not found.");
@@ -368,9 +369,22 @@ export class MediaService {
         select: { role: true, isActive: true },
       });
       const canReview = Boolean(staff?.isActive && ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"].includes(staff.role));
+      // Keep access for the request owner and the Provider who was selected
+      // for the resulting job. Other Provider access is limited to active
+      // responses/matches while the request is still open.
+      const isSelectedProvider = request.providerResponses.some(
+        (response) => response.providerId === userId && response.status === "SELECTED",
+      );
+      const hasActiveOffer = request.status === "OPEN" && request.providerResponses.some(
+        (response) => response.providerId === userId && response.status === "OFFERED",
+      );
+      const hasActiveMatch = request.status === "OPEN" && request.matches.some(
+        (match) => match.providerId === userId && ["NOTIFIED", "RESPONDED"].includes(match.status),
+      );
       const isParticipant = request.seekerId === userId
-        || request.providerResponses.some((response) => response.providerId === userId)
-        || request.matches.some((match) => match.providerId === userId);
+        || isSelectedProvider
+        || hasActiveOffer
+        || hasActiveMatch;
       if (!isParticipant && !canReview) throw new ForbiddenException("You are not allowed to view this request image.");
     }
 
