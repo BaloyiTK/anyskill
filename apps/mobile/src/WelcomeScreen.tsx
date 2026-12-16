@@ -455,14 +455,14 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
       </View>
       <Text style={styles.welcomeSignInLabel}>Already have an account?</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="Sign in" onPress={onSignIn} style={styles.welcomeSignInRow}>
-        <WelcomeActionIcon name="log-in" />
+        <WelcomeActionIcon name="user-circle" />
         <Text style={styles.welcomeSignInButtonText}>Sign in</Text>
       </Pressable>
     </View>
   </View>;
 }
 
-function WelcomeActionIcon({ name }: { name: "briefcase" | "user-round" | "log-in" }) {
+function WelcomeActionIcon({ name }: { name: "briefcase" | "user-round" | "user-circle" }) {
   const color = "#172C40";
   if (name === "briefcase") return <View style={styles.actionIconCanvas}>
     <View style={[styles.briefcaseHandle, { borderColor: color }]} />
@@ -476,11 +476,11 @@ function WelcomeActionIcon({ name }: { name: "briefcase" | "user-round" | "log-i
     <View style={[styles.userShoulders, { borderColor: color }]} />
     <View style={styles.actionIconPlusBadge}><Text style={styles.actionIconPlus}>+</Text></View>
   </View>;
-  return <View style={styles.actionIconCanvas}>
-    <View style={[styles.loginDoor, { borderColor: color }]} />
-    <View style={[styles.loginArrowLine, { backgroundColor: color }]} />
-    <View style={[styles.loginArrowHeadTop, { borderColor: color }]} />
-    <View style={[styles.loginArrowHeadBottom, { borderColor: color }]} />
+  return <View style={styles.signInIconCanvas}>
+    <View style={styles.signInIconCircle}>
+      <View style={[styles.signInIconHead, { borderColor: color }]} />
+      <View style={[styles.signInIconShoulders, { borderColor: color }]} />
+    </View>
   </View>;
 }
 
@@ -825,6 +825,10 @@ const styles = StyleSheet.create({
   briefcaseHandle: { position: "absolute", top: 1, width: 10, height: 7, borderWidth: 2, borderBottomWidth: 0, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
   briefcaseBody: { position: "absolute", top: 7, width: 22, height: 15, borderWidth: 2, borderRadius: 2, alignItems: "center", justifyContent: "center" },
   briefcaseLatch: { width: 4, height: 4, borderRadius: 1 },
+  signInIconCanvas: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
+  signInIconCircle: { width: 28, height: 28, borderWidth: 2, borderColor: "#172C40", borderRadius: 14, alignItems: "center", justifyContent: "center", position: "relative" },
+  signInIconHead: { position: "absolute", top: 4, width: 8, height: 8, borderWidth: 2, borderRadius: 4 },
+  signInIconShoulders: { position: "absolute", bottom: 3, width: 16, height: 8, borderWidth: 2, borderBottomWidth: 0, borderTopLeftRadius: 9, borderTopRightRadius: 9 },
   loginDoor: { position: "absolute", left: 1, top: 2, width: 12, height: 18, borderWidth: 2, borderRightWidth: 1, borderRadius: 2 },
   loginArrowLine: { position: "absolute", left: 8, top: 10, width: 13, height: 2, borderRadius: 1 },
   loginArrowHeadTop: { position: "absolute", right: 0, top: 5, width: 8, height: 8, borderTopWidth: 2, borderRightWidth: 2, transform: [{ rotate: "45deg" }] },
