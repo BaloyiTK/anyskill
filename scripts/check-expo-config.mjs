@@ -12,7 +12,7 @@ const options = (name) => { const entry = plugin(name); return Array.isArray(ent
 
 check(config.android?.package === "com.anyskill.mobile", "Android package must be com.anyskill.mobile.");
 check(config.ios?.bundleIdentifier === "com.anyskill.mobile", "iOS bundle identifier must be com.anyskill.mobile.");
-check(config.extra?.eas?.projectId === "e23992c5-708d-42fa-90c2-fcde9017e38e", "EAS project ID changed or is missing.");
+check(config.extra?.eas?.projectId === "2927d4f0-8523-4d2c-9c19-7172f7d16d26", "EAS project ID changed or is missing.");
 check(Array.isArray(config.scheme) && config.scheme.includes("anyskill") && config.scheme.includes("com.anyskill.mobile"), "Both AnySkill deep-link schemes must be registered.");
 
 const location = options("expo-location");
