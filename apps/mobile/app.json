@@ -71,7 +71,7 @@
     "android": {
       "package": "com.anyskill.mobile",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/branding/anyskill-logo.png",
+        "foregroundImage": "./assets/branding/anyskill-icon-1024.png",
         "backgroundColor": "#FFFFFF"
       }
     },
@@ -81,10 +81,10 @@
       }
     },
     "splash": {
-      "image": "./assets/branding/anyskill-logo.png",
+      "image": "./assets/branding/anyskill-splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#FFFFFF"
     },
-    "icon": "./assets/branding/anyskill-logo.png"
+    "icon": "./assets/branding/anyskill-icon-1024.png"
   }
 }
