@@ -7,14 +7,6 @@ type Props = {
 };
 
 export function PaystackCheckout({ url, onResult }: Props) {
-  const apiOrigin = (() => {
-    try {
-      const parsed = new URL(url);
-      return parsed.protocol === "https:" ? parsed.origin : null;
-    } catch {
-      return null;
-    }
-  })();
   return (
     <WebView
       source={{ uri: url }}
@@ -28,11 +20,9 @@ export function PaystackCheckout({ url, onResult }: Props) {
       onShouldStartLoadWithRequest={(request) => {
         try {
           const target = new URL(request.url);
-          return target.protocol === "https:" && (
-            target.hostname === "checkout.paystack.com"
-            || target.origin === apiOrigin
-            || target.hostname.endsWith(".paystack.com")
-          );
+          // Paystack can redirect to an issuer's 3-D Secure page during
+          // authentication. Keep the entire embedded payment journey HTTPS-only.
+          return target.protocol === "https:" && !target.username && !target.password;
         } catch {
           return request.url === "about:blank";
         }
