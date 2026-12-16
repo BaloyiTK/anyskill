@@ -13,6 +13,14 @@
     "newArchEnabled": true,
     "plugins": [
       "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false
+          }
+        }
+      ],
       "expo-camera",
       [
         "expo-notifications",
