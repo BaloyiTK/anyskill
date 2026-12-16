@@ -184,13 +184,17 @@ export class PaystackService {
       where: { userId, status: { in: ["PENDING", "REFUND_PENDING"] } },
       orderBy: { createdAt: "desc" },
     });
+    if (existing?.authorizationUrl) {
+      return { checkoutUrl: existing.authorizationUrl, reference: existing.reference, amount: "1.00", mode: "PAYSTACK_TEST", refund: "AUTOMATIC" };
+    }
     if (existing) {
-      const checkout = await this.request<{ authorization_url: string; access_code: string; reference: string }>(`/transaction/initialize`, {
-        email: user.email, amount: 100, currency: "ZAR", reference: existing.reference,
-        callback_url: `${config.publicApiUrl}/api/v1/marketplace/payments/paystack/callback`,
+      const initialized = await this.initializeTransaction({
+        email: user.email, amountCents: 100, reference: existing.reference,
+        callbackUrl: `${config.publicApiUrl}/api/v1/marketplace/payments/paystack/callback`,
         metadata: { purpose: "CARD_VERIFICATION", cardSetupId: existing.id, userId },
       });
-      return { checkoutUrl: checkout.authorization_url, reference: existing.reference, amount: "1.00", mode: "PAYSTACK_TEST" };
+      await this.prisma.paystackCardSetup.update({ where: { id: existing.id }, data: { authorizationUrl: initialized.authorization_url } });
+      return { checkoutUrl: initialized.authorization_url, reference: existing.reference, amount: "1.00", mode: "PAYSTACK_TEST", refund: "AUTOMATIC" };
     }
     const reference = this.newReference("CARD");
     const setup = await this.prisma.paystackCardSetup.create({
@@ -202,6 +206,7 @@ export class PaystackService {
         callbackUrl: `${config.publicApiUrl}/api/v1/marketplace/payments/paystack/callback`,
         metadata: { purpose: "CARD_VERIFICATION", cardSetupId: setup.id, userId },
       });
+      await this.prisma.paystackCardSetup.update({ where: { id: setup.id }, data: { authorizationUrl: initialized.authorization_url } });
       return { checkoutUrl: initialized.authorization_url, reference, amount: "1.00", mode: "PAYSTACK_TEST", refund: "AUTOMATIC" };
     } catch (error) {
       await this.prisma.paystackCardSetup.update({ where: { id: setup.id }, data: { status: "FAILED", failureReason: "Could not initialize Paystack card verification." } });
@@ -396,7 +401,7 @@ export class PaystackService {
       const claimed = await tx.paystackCardSetup.updateMany({
         where: { id: setup.id, status: "PENDING" },
         data: {
-          status: "REFUND_PENDING", externalPaymentId: String(transaction.id),
+          status: "REFUND_PENDING", externalPaymentId: String(transaction.id), completedAt: new Date(),
           refundReference, refundStatus: "PENDING", cardBrand: authorization.brand ?? authorization.card_type ?? null,
           lastFour: authorization.last4 && /^\d{4}$/.test(authorization.last4) ? authorization.last4 : null,
         },
