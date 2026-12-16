@@ -3,7 +3,7 @@ import * as ImagePicker from "expo-image-picker";
 import { File, UploadType } from "expo-file-system";
 import { ContentLoader } from "./ContentLoader";
 import { ActivityIndicator, Alert, Animated, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ImageSourcePropType } from "react-native";
-import { PayFastCheckout } from "./PayFastCheckout";
+import { PaystackCheckout } from "./PaystackCheckout";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest, authenticatedImageSource } from "./api";
 import { getInitialProviderLocation } from "./provider-location";
@@ -490,20 +490,20 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
     paymentMutationInProgressRef.current = true;
     setPaymentBusy(true); setPaymentError(""); setPaymentNotice("");
     try {
-      const result = await apiRequest<{ checkoutUrl: string }>("/marketplace/payment-methods/payfast/setup", {
+      const result = await apiRequest<{ checkoutUrl: string }>("/marketplace/payment-methods/paystack/setup", {
         method: "POST", body: JSON.stringify({ accepted: true }),
       }, true);
       if (!result.checkoutUrl || !/^https:\/\//i.test(result.checkoutUrl)) {
-        throw new Error("PayFast did not return a secure card-registration session.");
+        throw new Error("Paystack did not return a secure card-registration session.");
       }
       setPaymentCheckoutUrl(result.checkoutUrl);
     } catch (e) { setPaymentError(e instanceof Error ? e.message : "Could not start secure card registration."); }
     finally { paymentMutationInProgressRef.current = false; setPaymentBusy(false); }
   };
-  const handlePayFastCardSetupResult = async (rawMessage: string) => {
-    let payload: { type?: string; result?: string };
+  const handlePaystackCardSetupResult = async (rawMessage: string) => {
+    let payload: { type?: string; reference?: string };
     try { payload = JSON.parse(rawMessage); } catch { return; }
-    if (payload.type !== "PAYFAST_ONSITE_RESULT" || paymentResultHandlingRef.current) return;
+    if (payload.type !== "PAYSTACK_CHECKOUT_RETURN" || paymentResultHandlingRef.current) return;
     paymentResultHandlingRef.current = true;
     const requestVersion = ++paymentRefreshVersionRef.current;
     const isLatestRequest = () => requestVersion === paymentRefreshVersionRef.current;
@@ -511,10 +511,10 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
       setPaymentCheckoutUrl(null);
     setPaymentFormVisible(false);
     if (payload.result !== "COMPLETED_IN_GATEWAY") {
-      setPaymentNotice("Card registration was closed before PayFast confirmed completion. No card has been added.");
+      setPaymentNotice("Card registration was closed before Paystack returned to AnySkill. No card has been added yet.");
       return;
     }
-    setPaymentNotice("PayFast submitted your card registration. Waiting for secure confirmation…");
+    setPaymentNotice("Paystack returned to AnySkill. Waiting for the verified card authorization and automatic R1.00 refund request…");
     for (let attempt = 0; attempt < 6; attempt += 1) {
       if (!isLatestRequest()) return;
       if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 1800));
@@ -522,9 +522,9 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
         const methods = await apiRequest<SavedPaymentMethod[]>("/marketplace/payment-methods", {}, true);
         if (!isLatestRequest()) return;
         setPaymentMethods(methods);
-        const active = methods.some((method) => method.provider === "PAYFAST" && method.status === "ACTIVE");
+        const active = methods.some((method) => method.provider === "PAYSTACK" && method.status === "ACTIVE");
         if (active) {
-          setPaymentNotice("Your PayFast card is saved securely and ready for approved completed jobs.");
+          setPaymentNotice("Your Paystack card is saved securely and ready for approved completed jobs. The R1.00 verification refund has been initiated.");
           setPaymentConsent(false);
           return;
         }
@@ -532,7 +532,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
         // ITN delivery and card registration can complete asynchronously.
       }
     }
-      setPaymentNotice("PayFast has submitted the registration, but confirmation is still pending. Refresh your saved cards shortly.");
+      setPaymentNotice("Paystack verification or the automatic refund request is still processing. Refresh your saved cards shortly.");
     } finally {
       paymentResultHandlingRef.current = false;
     }
@@ -642,7 +642,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 {!identityVerified ? <Pressable accessibilityRole="button" onPress={onStartVerification} style={styles.detailAction}><Text style={styles.detailActionText}>Open verification</Text></Pressable> : null}
               </View> : null}
               {isPayments ? <View style={styles.paymentManager}>
-                <Text style={styles.detailText}>Cards are registered inside AnySkill using PayFast's secure embedded card form. AnySkill stores a protected token and masked card details, never your full card number or CVV.</Text>
+                <Text style={styles.detailText}>Cards are registered through Paystack's secure embedded checkout. AnySkill stores an encrypted reusable authorization and masked card details, never your full card number or CVV.</Text>
                 {paymentMethods.length ? paymentMethods.map((method) => <View key={method.id} style={styles.paymentCard}>
                   <View style={styles.paymentCardCopy}>
                     <Text style={styles.paymentCardTitle}>{method.cardBrand || "Bank card"}{method.lastFour ? ` ending ••${method.lastFour}` : ""}</Text>
@@ -657,7 +657,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 <Pressable accessibilityRole="button" disabled={paymentLoading} onPress={() => void refreshPaymentMethods()} style={styles.paymentRefresh}>
                   <Text style={styles.paymentRefreshText}>{paymentLoading ? "Refreshing…" : "I've completed setup — refresh cards"}</Text>
                 </Pressable>
-                <Text style={styles.skillLimitHint}>Card registration uses PayFast tokenization with a R0.00 initial amount. Some banks may show a temporary R1–R5 authorisation that is returned by the bank.</Text>
+                <Text style={styles.skillLimitHint}>A R1.00 card verification charge is automatically refunded after Paystack confirms a reusable card authorization. Your bank may take up to 10 business days to display the refund.</Text>
                 {!!paymentNotice && <Text style={styles.skillSuccess}>{paymentNotice}</Text>}
                 {!!paymentError && <Text style={styles.skillError}>{paymentError}</Text>}
               </View> : null}
@@ -807,16 +807,16 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
               <View style={styles.paymentCheckoutHeader}>
                 <View style={styles.paymentModalCopy}>
                   <Text style={styles.paymentModalTitle}>Secure card registration</Text>
-                  <Text style={styles.paymentModalSubtitle}>PayFast · Your card details stay with PayFast</Text>
+                  <Text style={styles.paymentModalSubtitle}>Paystack · Your card details stay with Paystack</Text>
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel="Close secure card registration" onPress={() => {
                   setPaymentCheckoutUrl(null);
                   setPaymentFormVisible(false);
-                  setPaymentNotice("Card registration window closed. A card will appear once PayFast confirms it; refresh your saved cards shortly.");
+                  setPaymentNotice("Card registration window closed. A card will appear after Paystack verifies it and the automatic refund request is accepted.");
                 }} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
               </View>
               <View style={styles.paymentCheckoutWebView}>
-                <PayFastCheckout url={paymentCheckoutUrl} onResult={(message) => { void handlePayFastCardSetupResult(message); }} />
+                <PaystackCheckout url={paymentCheckoutUrl} onResult={(message) => { void handlePaystackCardSetupResult(message); }} />
               </View>
             </SafeAreaView>
           ) : (
@@ -825,7 +825,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 <View style={styles.paymentModalCopy}>
                   <Text style={styles.paymentModalEyebrow}>SECURE PAYMENT METHOD</Text>
                   <Text style={styles.paymentModalTitle}>Add a payment card</Text>
-                  <Text style={styles.paymentModalSubtitle}>Register a card securely with PayFast for future approved service payments.</Text>
+                  <Text style={styles.paymentModalSubtitle}>Register a card securely with Paystack for future approved service payments.</Text>
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel="Close add card form" disabled={paymentBusy} onPress={() => setPaymentFormVisible(false)} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
               </View>
@@ -838,12 +838,12 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                   </View>
                 </View>
                 <View style={styles.paymentSecureNote}>
-                  <Text style={styles.paymentSecureTitle}>Your card details stay with PayFast</Text>
-                  <Text style={styles.paymentSecureText}>When you continue, PayFast securely displays the card-entry form inside AnySkill. AnySkill never receives or stores your full card number or CVV. Only a protected payment token and masked card details are saved after PayFast confirms registration.</Text>
+                  <Text style={styles.paymentSecureTitle}>Your card details stay with Paystack</Text>
+                  <Text style={styles.paymentSecureText}>When you continue, Paystack securely displays the card-entry form inside AnySkill. AnySkill never receives or stores your full card number or CVV. Only an encrypted reusable authorization and masked card details are saved after Paystack confirms registration.</Text>
                 </View>
                 <Pressable accessibilityRole="button" disabled={paymentBusy || paymentLoading} onPress={() => setPaymentConsent((value) => !value)} style={styles.paymentConsentRow}>
                   <View style={[styles.paymentConsentBox, paymentConsent && styles.paymentConsentChecked]}><Text style={styles.paymentConsentTick}>{paymentConsent ? "✓" : ""}</Text></View>
-                  <Text style={styles.paymentConsentText}>I authorise AnySkill to securely save my PayFast card token for future service payments. I understand that my card will only be charged after I approve the Service Provider's completed work.</Text>
+                  <Text style={styles.paymentConsentText}>I authorise AnySkill to securely save my Paystack card authorization for future service payments. I understand that my card will only be charged after I approve the Service Provider's completed work.</Text>
                 </Pressable>
                 {!!paymentError && <Text style={styles.skillError}>{paymentError}</Text>}
                 <Pressable accessibilityRole="button" disabled={!paymentConsent || paymentBusy} onPress={() => void addPaymentCard()} style={[styles.paymentContinueButton, (!paymentConsent || paymentBusy) && styles.skillDisabled]}>
