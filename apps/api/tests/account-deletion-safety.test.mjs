@@ -9,8 +9,9 @@ const blockerCases = [
   ["an unsettled Provider payout", "jobEngagement"],
   ["an outstanding Provider offer", "providerResponse"],
   ["an incoming Provider match", "requestMatch"],
-  ["an active saved PayFast card", "savedPaymentMethod"],
+  ["an active saved payment card", "savedPaymentMethod"],
   ["a pending PayFast card registration", "payFastCardSetup"],
+  ["a pending Paystack card verification or refund", "paystackCardSetup"],
 ];
 
 for (const [description, delegateName] of blockerCases) {
@@ -24,6 +25,7 @@ for (const [description, delegateName] of blockerCases) {
       requestMatch: { findFirst: async () => delegateName === "requestMatch" ? { id: "match-1" } : null },
       savedPaymentMethod: { findFirst: async () => delegateName === "savedPaymentMethod" ? { id: "card-1" } : null },
       payFastCardSetup: { findFirst: async () => delegateName === "payFastCardSetup" ? { id: "setup-1" } : null },
+      paystackCardSetup: { findFirst: async () => delegateName === "paystackCardSetup" ? { id: "setup-2" } : null },
     };
     const prisma = {
       user: { findUnique: async () => ({ id: "user-1", email: "user@example.invalid", deletedAt: null }) },
