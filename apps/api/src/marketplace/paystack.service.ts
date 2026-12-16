@@ -321,10 +321,20 @@ export class PaystackService {
       return created;
     });
     try {
-      await this.request<PaystackTransaction>("/transaction/charge_authorization", {
+      const charge = await this.request<PaystackTransaction>("/transaction/charge_authorization", {
         authorization_code: authorizationCode, email, amount: Math.round(Number(amount) * 100), currency: "ZAR", reference,
         metadata: { purpose: "JOB_PAYMENT", engagementId: job.id, seekerId, savedPaymentMethodId: method.id },
       });
+      if (charge.reference !== reference) throw new ForbiddenException("Paystack returned a different reference for the saved-card charge.");
+      if (charge.status === "success") {
+        const verified = await this.verifyTransaction(reference);
+        await this.completeJobPayment(checkout, verified);
+        return { success: true, status: "COMPLETE", reference, amount: amount.toFixed(2), mode: "PAYSTACK_TEST" };
+      }
+      if (charge.status === "failed" || charge.status === "abandoned") {
+        await this.releaseFailedCheckout(checkout.id, job.id, "Paystack declined the saved-card charge.");
+        throw new BadGatewayException("Paystack declined the saved-card payment. No successful payment has been recorded.");
+      }
     } catch (error) {
       // An ambiguous transport response must remain pending to avoid duplicate charges.
       if (error instanceof ServiceUnavailableException || error instanceof BadGatewayException) {
