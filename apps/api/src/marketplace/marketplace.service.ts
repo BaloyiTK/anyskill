@@ -2424,9 +2424,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         // Record the job financial obligations, but do not mark a debit or payout successful.
         await tx.jobFinancialTransaction.createMany({
           data: [
-            { engagementId: job.id, transactionType: "SEEKER_PAYMENT", mode: "PAYFAST_SANDBOX", status: "PENDING", amount: finalAmountDue!, currency: "ZAR", externalProvider: "PAYFAST", idempotencyKey: `${job.id}:SEEKER_PAYMENT`, initiatedAt: reviewTime },
-            { engagementId: job.id, transactionType: "PROVIDER_PAYOUT", mode: "PAYFAST_SANDBOX", status: "PENDING", amount: providerPayoutAmount!, currency: "ZAR", externalProvider: "PAYFAST", idempotencyKey: `${job.id}:PROVIDER_PAYOUT`, initiatedAt: reviewTime },
-            { engagementId: job.id, transactionType: "PLATFORM_COMMISSION", mode: "PAYFAST_SANDBOX", status: "PENDING", amount: platformCommissionAmount!, currency: "ZAR", externalProvider: "PAYFAST", idempotencyKey: `${job.id}:PLATFORM_COMMISSION`, initiatedAt: reviewTime },
+            { engagementId: job.id, transactionType: "SEEKER_PAYMENT", mode: "PAYSTACK_TEST", status: "PENDING", amount: finalAmountDue!, currency: "ZAR", externalProvider: "PAYSTACK", idempotencyKey: `${job.id}:SEEKER_PAYMENT`, initiatedAt: reviewTime },
+            { engagementId: job.id, transactionType: "PROVIDER_PAYOUT", mode: "PAYSTACK_TEST", status: "PENDING", amount: providerPayoutAmount!, currency: "ZAR", externalProvider: "PAYSTACK", idempotencyKey: `${job.id}:PROVIDER_PAYOUT`, initiatedAt: reviewTime },
+            { engagementId: job.id, transactionType: "PLATFORM_COMMISSION", mode: "PAYSTACK_TEST", status: "PENDING", amount: platformCommissionAmount!, currency: "ZAR", externalProvider: "PAYSTACK", idempotencyKey: `${job.id}:PLATFORM_COMMISSION`, initiatedAt: reviewTime },
           ],
         });
         await tx.serviceRequest.updateMany({
@@ -2469,7 +2469,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         providerPayoutStatus: "NOT_SENT",
         providerPayoutAmount: providerPayoutAmount?.toFixed(2) ?? null,
         platformCommissionAmount: platformCommissionAmount?.toFixed(2) ?? null,
-        paymentMode: input.approved ? "PAYFAST_SANDBOX" : null,
+        paymentMode: input.approved ? "PAYSTACK_TEST" : null,
         nextStep: input.approved ? "RATINGS" : "CORRECTIONS",
       };
     });
@@ -2591,9 +2591,9 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         // obligations as pending, without claiming that a debit or payout succeeded.
         await tx.jobFinancialTransaction.createMany({
           data: [
-            { engagementId: dispute.engagementId, transactionType: "SEEKER_PAYMENT", mode: "PAYFAST_SANDBOX", status: "PENDING", amount: finalAmountDue!, currency: "ZAR", externalProvider: "PAYFAST", idempotencyKey: `${dispute.engagementId}:SEEKER_PAYMENT`, initiatedAt: resolvedAt },
-            { engagementId: dispute.engagementId, transactionType: "PROVIDER_PAYOUT", mode: "PAYFAST_SANDBOX", status: "PENDING", amount: providerPayoutAmount!, currency: "ZAR", externalProvider: "PAYFAST", idempotencyKey: `${dispute.engagementId}:PROVIDER_PAYOUT`, initiatedAt: resolvedAt },
-            { engagementId: dispute.engagementId, transactionType: "PLATFORM_COMMISSION", mode: "PAYFAST_SANDBOX", status: "PENDING", amount: platformCommissionAmount!, currency: "ZAR", externalProvider: "PAYFAST", idempotencyKey: `${dispute.engagementId}:PLATFORM_COMMISSION`, initiatedAt: resolvedAt },
+            { engagementId: dispute.engagementId, transactionType: "SEEKER_PAYMENT", mode: "PAYSTACK_TEST", status: "PENDING", amount: finalAmountDue!, currency: "ZAR", externalProvider: "PAYSTACK", idempotencyKey: `${dispute.engagementId}:SEEKER_PAYMENT`, initiatedAt: resolvedAt },
+            { engagementId: dispute.engagementId, transactionType: "PROVIDER_PAYOUT", mode: "PAYSTACK_TEST", status: "PENDING", amount: providerPayoutAmount!, currency: "ZAR", externalProvider: "PAYSTACK", idempotencyKey: `${dispute.engagementId}:PROVIDER_PAYOUT`, initiatedAt: resolvedAt },
+            { engagementId: dispute.engagementId, transactionType: "PLATFORM_COMMISSION", mode: "PAYSTACK_TEST", status: "PENDING", amount: platformCommissionAmount!, currency: "ZAR", externalProvider: "PAYSTACK", idempotencyKey: `${dispute.engagementId}:PLATFORM_COMMISSION`, initiatedAt: resolvedAt },
           ],
         });
       }
