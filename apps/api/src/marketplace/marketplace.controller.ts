@@ -301,6 +301,12 @@ export class MarketplaceController {
     return this.paystack.getCardVerificationStatus(user.id);
   }
 
+  @Post("marketplace/payment-methods/verification/:reference/verify")
+  @RequireMarketplaceRole("SEEKER")
+  verifyCardSetup(@CurrentUser() user: AuthenticatedUser, @Param("reference") reference: string) {
+    return this.paystack.verifyCardSetup(user.id, reference);
+  }
+
   @Post("marketplace/payment-methods/paystack/setup")
   @RequireMarketplaceRole("SEEKER")
   startSavedCardSetup(@CurrentUser() user: AuthenticatedUser, @Body() dto: StartPaystackCardSetupDto) {
