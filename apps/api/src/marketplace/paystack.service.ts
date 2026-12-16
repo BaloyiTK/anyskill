@@ -499,7 +499,7 @@ export class PaystackService {
         await tx.savedPaymentMethod.update({
           where: { id: existing.id },
           data: {
-            ...encrypted, provider: "PAYSTACK", customerEmail, status: "ACTIVE",
+            ...encrypted, provider: "PAYSTACK", customerEmail: customerEmail!, status: "ACTIVE",
             isDefault: existing.isDefault || hasDefault === 0,
             cardBrand: authorization!.brand ?? authorization!.card_type ?? existing.cardBrand,
             lastFour: authorization!.last4 ?? existing.lastFour,
@@ -509,7 +509,7 @@ export class PaystackService {
       } else {
         await tx.savedPaymentMethod.create({
           data: {
-            userId: setup.userId, provider: "PAYSTACK", tokenHash, ...encrypted, customerEmail,
+            userId: setup.userId, provider: "PAYSTACK", tokenHash, ...encrypted, customerEmail: customerEmail!,
             cardBrand: authorization!.brand ?? authorization!.card_type ?? null,
             lastFour: authorization!.last4 && /^\d{4}$/.test(authorization!.last4) ? authorization!.last4 : null,
             isDefault: hasDefault === 0, consentAt: setup.consentAt, consentVersion: "ANY_SKILL_CARD_ON_FILE_V2",
