@@ -18,16 +18,16 @@ import { StaffAccessGuard, RequireStaffRole } from "./staff-access.guard";
 import { StaffRole } from "@prisma/client";
 import { MediaService } from "./media.service";
 import { GooglePlacesService } from "./google-places.service";
-import { PayFastService } from "./payfast.service";
+import { PaystackService } from "./paystack.service";
 import { IsInt, IsNumber, IsString, Max, MaxLength, Min } from "class-validator";
 
-class StartPayFastCheckoutDto {
+class StartPaystackCheckoutDto {
   @IsOptional() @IsBoolean() saveCard?: boolean;
 }
 class ChargeSavedCardDto {
   @IsString() @MaxLength(64) paymentMethodId!: string;
 }
-class StartPayFastCardSetupDto {
+class StartPaystackCardSetupDto {
   @IsBoolean() accepted!: boolean;
 }
 
@@ -56,7 +56,7 @@ class CursorQuery {
 @Controller()
 @UseGuards(JwtAuthGuard, MarketplaceRoleGuard)
 export class MarketplaceController {
-  constructor(private readonly marketplace: MarketplaceService, private readonly media: MediaService, private readonly payfast: PayFastService) {}
+  constructor(private readonly marketplace: MarketplaceService, private readonly media: MediaService, private readonly paystack: PaystackService) {}
 
   @Get("profile/location/home")
   getHomeLocation(@CurrentUser() user: AuthenticatedUser) { return this.marketplace.getHomeLocation(user.id); }
@@ -269,37 +269,37 @@ export class MarketplaceController {
     return this.marketplace.submitJobCompletion(user.id, requestId, dto);
   }
 
-  @Post("marketplace/requests/:requestId/payment/payfast")
+  @Post("marketplace/requests/:requestId/payment/paystack")
   @RequireMarketplaceRole("SEEKER")
-  startPayFastCheckout(
+  startPaystackCheckout(
     @CurrentUser() user: AuthenticatedUser,
     @Param("requestId", new ParseUUIDPipe()) requestId: string,
-    @Body() dto: StartPayFastCheckoutDto,
+    @Body() dto: StartPaystackCheckoutDto,
   ) {
-    return this.payfast.createJobCheckout(user.id, requestId, dto.saveCard === true);
+    return this.paystack.createJobCheckout(user.id, requestId, dto.saveCard === true);
   }
 
-  @Post("marketplace/requests/:requestId/payment/payfast/saved-card")
+  @Post("marketplace/requests/:requestId/payment/paystack/saved-card")
   @RequireMarketplaceRole("SEEKER")
-  chargeSavedPayFastCard(
+  chargeSavedPaystackCard(
     @CurrentUser() user: AuthenticatedUser,
     @Param("requestId", new ParseUUIDPipe()) requestId: string,
     @Body() dto: ChargeSavedCardDto,
   ) {
-    return this.payfast.chargeSavedCard(user.id, requestId, dto.paymentMethodId);
+    return this.paystack.chargeSavedCard(user.id, requestId, dto.paymentMethodId);
   }
 
   @Get("marketplace/payment-methods")
   @RequireMarketplaceRole("SEEKER")
   listSavedPaymentMethods(@CurrentUser() user: AuthenticatedUser) {
-    return this.payfast.listSavedPaymentMethods(user.id);
+    return this.paystack.listSavedPaymentMethods(user.id);
   }
 
-  @Post("marketplace/payment-methods/payfast/setup")
+  @Post("marketplace/payment-methods/paystack/setup")
   @RequireMarketplaceRole("SEEKER")
-  startSavedCardSetup(@CurrentUser() user: AuthenticatedUser, @Body() dto: StartPayFastCardSetupDto) {
+  startSavedCardSetup(@CurrentUser() user: AuthenticatedUser, @Body() dto: StartPaystackCardSetupDto) {
     if (dto.accepted !== true) throw new BadRequestException("You must consent to securely saving this card for future AnySkill payments.");
-    return this.payfast.createSavedCardSetup(user.id);
+    return this.paystack.createSavedCardSetup(user.id);
   }
 
   @Post("marketplace/payment-methods/:paymentMethodId/default")
@@ -308,7 +308,7 @@ export class MarketplaceController {
     @CurrentUser() user: AuthenticatedUser,
     @Param("paymentMethodId", new ParseUUIDPipe()) paymentMethodId: string,
   ) {
-    return this.payfast.setDefaultSavedPaymentMethod(user.id, paymentMethodId);
+    return this.paystack.setDefaultSavedPaymentMethod(user.id, paymentMethodId);
   }
 
   @Delete("marketplace/payment-methods/:paymentMethodId")
@@ -317,7 +317,7 @@ export class MarketplaceController {
     @CurrentUser() user: AuthenticatedUser,
     @Param("paymentMethodId", new ParseUUIDPipe()) paymentMethodId: string,
   ) {
-    return this.payfast.removeSavedPaymentMethod(user.id, paymentMethodId);
+    return this.paystack.removeSavedPaymentMethod(user.id, paymentMethodId);
   }
 
   @Post("marketplace/requests/:requestId/payment/simulate")
@@ -337,7 +337,7 @@ export class MarketplaceController {
     // The Seeker is charged only after approving the Provider's completed work.
     // Keep completion/earnings committed even if the saved-card debit needs attention.
     try {
-      const paymentInitiation = await this.payfast.chargeDefaultSavedCard(user.id, requestId);
+      const paymentInitiation = await this.paystack.chargeDefaultSavedCard(user.id, requestId);
       return { ...completion, paymentInitiation };
     } catch (error) {
       return {
