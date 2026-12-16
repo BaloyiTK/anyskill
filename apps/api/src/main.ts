@@ -107,7 +107,7 @@ async function bootstrap(): Promise<void> {
   const logger = new Logger("HTTP");
   mkdirSync(LOG_DIRECTORY, { recursive: true });
   appendFileSync(ERROR_LOG_FILE, "", { encoding: "utf8", mode: 0o600 });
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   const expressApp = app.getHttpAdapter().getInstance();
   // Express does not need to disclose its implementation to API clients.
   expressApp.disable("x-powered-by");
