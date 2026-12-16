@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { MarketplaceService } from "../dist/marketplace/marketplace.service.js";
-import { PayFastService } from "../dist/marketplace/payfast.service.js";
+import { PaystackService } from "../dist/marketplace/paystack.service.js";
 import { Prisma } from "@prisma/client";
 
 function serviceWith(transaction) {
@@ -1272,206 +1273,53 @@ test("daily Provider earnings round each 90% job share before summing", async ()
   assert.ok(query.where.finalApprovedAt.lt instanceof Date);
 });
 
-test("PayFast ITN claims a checkout once and duplicate callbacks do not write a second ledger", async () => {
-  const calls = [];
-  const checkout = {
-    id: "checkout-1", userId: "seeker-1", engagementId: "job-1",
-    merchantPaymentId: "AS-test", amount: new Prisma.Decimal("100.00"),
-    status: "PENDING", saveCard: false, createdAt: new Date(),
-    engagement: { providerId: "provider-1", requestId: "request-1" },
+test("Paystack integration refuses live credentials", () => {
+  const previous = {
+    mode: process.env.PAYSTACK_MODE,
+    secret: process.env.PAYSTACK_SECRET_KEY,
+    url: process.env.PAYSTACK_PUBLIC_API_URL,
   };
-  const prisma = {
-    payFastCardSetup: { findUnique: async () => null },
-    payFastCheckout: { findUnique: async () => checkout },
-    $transaction: async (callback) => callback({
-      payFastCheckout: { updateMany: async (args) => { calls.push(["claim", args]); return { count: 0 }; } },
-      jobEngagement: { findUnique: async () => { throw new Error("duplicate ITN must not read or mutate job"); } },
-      jobFinancialTransaction: { upsert: async () => { throw new Error("duplicate ITN must not write ledger"); } },
-    }),
-  };
-  const service = new PayFastService(prisma);
-  service.config = () => ({ merchantId: "12345678", passphrase: "test", sandboxHost: "https://sandbox.payfast.co.za" });
-  service.isAllowedPayFastIp = () => true;
-  service.formSignature = () => "valid";
-  service.safeEqual = () => true;
-  service.validateItnWithPayFast = async () => true;
-  const result = await service.handleItn({
-    signature: "valid", merchant_id: "12345678", m_payment_id: "AS-test",
-    amount_gross: "100.00", payment_status: "COMPLETE", pf_payment_id: "pf-1",
-  }, "197.97.145.144");
-  assert.deepEqual(result, { success: true, duplicate: true });
-  assert.deepEqual(calls[0][1].where, { id: "checkout-1", status: "PENDING" });
-});
-
-test("PayFast ITN commits payment ledger only after atomically claiming checkout and job", async () => {
-  const calls = [];
-  const amount = new Prisma.Decimal("100.00");
-  const checkout = {
-    id: "checkout-1", userId: "seeker-1", engagementId: "job-1",
-    merchantPaymentId: "AS-test", amount, status: "PENDING", saveCard: false, createdAt: new Date(),
-    engagement: { providerId: "provider-1", requestId: "request-1" },
-  };
-  const currentJob = {
-    id: "job-1", seekerId: "seeker-1", providerId: "provider-1", status: "COMPLETED",
-    paymentStatus: "PAYFAST_PENDING", finalAmountDue: amount,
-  };
-  const tx = {
-    payFastCheckout: { updateMany: async (args) => { calls.push(["claim", args]); return { count: 1 }; } },
-    jobEngagement: {
-      findUnique: async () => currentJob,
-      updateMany: async (args) => { calls.push(["job-paid", args]); return { count: 1 }; },
-    },
-    jobFinancialTransaction: { upsert: async (args) => { calls.push(["ledger", args]); } },
-    appNotification: { create: async (args) => { calls.push(["notification", args]); } },
-  };
-  const prisma = {
-    payFastCardSetup: { findUnique: async () => null },
-    payFastCheckout: { findUnique: async () => checkout },
-    $transaction: async (callback) => callback(tx),
-  };
-  const service = new PayFastService(prisma);
-  service.config = () => ({ merchantId: "12345678", passphrase: "test", sandboxHost: "https://sandbox.payfast.co.za" });
-  service.isAllowedPayFastIp = () => true;
-  service.formSignature = () => "valid";
-  service.safeEqual = () => true;
-  service.validateItnWithPayFast = async () => true;
-  const result = await service.handleItn({
-    signature: "valid", merchant_id: "12345678", m_payment_id: "AS-test",
-    amount_gross: "100.00", payment_status: "COMPLETE", pf_payment_id: "pf-1",
-  }, "197.97.145.144");
-  assert.deepEqual(result, { success: true, paymentStatus: "PAYFAST_PAID", providerPayoutStatus: "PENDING" });
-  assert.equal(calls.filter(([name]) => name === "ledger").length, 3);
-  assert.equal(calls.find(([name]) => name === "claim")[1].where.status, "PENDING");
-  assert.deepEqual(calls.find(([name]) => name === "job-paid")[1].where.paymentStatus, { in: ["PAYFAST_PENDING", "UNPAID"] });
-});
-
-
-test("PayFast PENDING ITN leaves checkout open for the later COMPLETE callback", async () => {
-  const checkout = {
-    id: "checkout-pending", userId: "seeker-1", engagementId: "job-1",
-    merchantPaymentId: "AS-pending", amount: new Prisma.Decimal("100.00"),
-    status: "PENDING", saveCard: false, createdAt: new Date(),
-    engagement: { providerId: "provider-1", requestId: "request-1" },
-  };
-  let transactionCalls = 0;
-  const prisma = {
-    payFastCardSetup: { findUnique: async () => null },
-    payFastCheckout: { findUnique: async () => checkout },
-    $transaction: async () => { transactionCalls += 1; },
-  };
-  const service = new PayFastService(prisma);
-  service.config = () => ({ merchantId: "12345678", passphrase: "test", sandboxHost: "https://sandbox.payfast.co.za" });
-  service.isAllowedPayFastIp = () => true;
-  service.formSignature = () => "valid";
-  service.safeEqual = () => true;
-  service.validateItnWithPayFast = async () => true;
-  const result = await service.handleItn({
-    signature: "valid", merchant_id: "12345678", m_payment_id: "AS-pending",
-    amount_gross: "100.00", payment_status: "PENDING", pf_payment_id: "pf-pending",
-  }, "197.97.145.144");
-  assert.deepEqual(result, { success: true, paymentStatus: "PENDING" });
-  assert.equal(transactionCalls, 0);
-});
-
-test("concurrent saved-card charge cannot reserve a second checkout for the same job", async () => {
-  const amount = new Prisma.Decimal("100.00");
-  const service = new PayFastService({
-    savedPaymentMethod: { findFirst: async () => ({ id: "card-1" }) },
-    $transaction: async (callback) => callback({
-      payFastCheckout: { create: async () => ({ id: "checkout-2" }) },
-      jobEngagement: { updateMany: async () => ({ count: 0 }) },
-    }),
-  });
-  service.config = () => ({ merchantId: "12345678", passphrase: "test" });
-  service.getPayableJob = async () => ({ id: "job-1", paymentStatus: "UNPAID", finalAmountDue: amount });
-  service.decryptToken = () => "saved-token";
-  await assert.rejects(
-    service.chargeSavedCard("seeker-1", "request-1", "card-1"),
-    /Another payment session has already started/,
-  );
-});
-
-
-test("PayFast saved-card setup ITN claims setup once before storing the token", async () => {
-  const calls = [];
-  const setup = { id: "setup-1", userId: "seeker-1", status: "PENDING", consentAt: new Date() };
-  const prisma = {
-    payFastCardSetup: { findUnique: async () => setup },
-    $transaction: async (callback) => callback({
-      payFastCardSetup: { updateMany: async (args) => { calls.push(["claim", args]); return { count: 0 }; } },
-      savedPaymentMethod: { create: async () => { throw new Error("duplicate setup must not create a token"); } },
-    }),
-  };
-  const service = new PayFastService(prisma);
-  service.config = () => ({ merchantId: "12345678", passphrase: "test", sandboxHost: "https://sandbox.payfast.co.za" });
-  service.isAllowedPayFastIp = () => true;
-  service.formSignature = () => "valid";
-  service.safeEqual = () => true;
-  service.validateItnWithPayFast = async () => true;
-  const result = await service.handleItn({
-    signature: "valid", merchant_id: "12345678", m_payment_id: "AS-CARD-test",
-    amount_gross: "0.00", payment_status: "COMPLETE", pf_payment_id: "pf-card-1", token: "token",
-  }, "197.97.145.144");
-  assert.deepEqual(result, { success: true, duplicate: true, cardSetup: true });
-  assert.deepEqual(calls[0][1].where, { id: "setup-1", status: "PENDING" });
-});
-
-
-test("ambiguous PayFast saved-card response stays pending for ITN reconciliation", async () => {
-  const originalFetch = globalThis.fetch;
-  let transactionCount = 0;
-  const amount = new Prisma.Decimal("100.00");
-  const service = new PayFastService({
-    savedPaymentMethod: { findFirst: async () => ({ id: "card-1" }) },
-    $transaction: async (callback) => {
-      transactionCount += 1;
-      return callback({
-        payFastCheckout: { create: async () => ({ id: "checkout-1", merchantPaymentId: "AS-ambiguous" }) },
-        jobEngagement: { updateMany: async () => ({ count: 1 }) },
-      });
-    },
-  });
-  service.config = () => ({ merchantId: "12345678", passphrase: "test" });
-  service.getPayableJob = async () => ({ id: "job-1", paymentStatus: "UNPAID", finalAmountDue: amount });
-  service.decryptToken = () => "saved-token";
-  service.apiSignature = () => "signature";
-  globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
+  process.env.PAYSTACK_MODE = "live";
+  process.env.PAYSTACK_SECRET_KEY = "sk_live_not_allowed";
+  process.env.PAYSTACK_PUBLIC_API_URL = "https://api.anyskill.test";
   try {
-    const result = await service.chargeSavedCard("seeker-1", "request-1", "card-1");
-    assert.equal(result.success, true);
-    assert.equal(result.status, "PENDING_CONFIRMATION");
-    assert.match(result.merchantPaymentId, /^AS-/);
-    assert.equal(result.amount, "100.00");
-    assert.equal(result.mode, "PAYFAST_SANDBOX");
-    assert.equal(transactionCount, 1, "ambiguous response must not mark the checkout failed");
+    const service = new PaystackService({});
+    assert.throws(() => service.config(), (error) => error.getStatus?.() === 503);
   } finally {
-    globalThis.fetch = originalFetch;
+    if (previous.mode === undefined) delete process.env.PAYSTACK_MODE; else process.env.PAYSTACK_MODE = previous.mode;
+    if (previous.secret === undefined) delete process.env.PAYSTACK_SECRET_KEY; else process.env.PAYSTACK_SECRET_KEY = previous.secret;
+    if (previous.url === undefined) delete process.env.PAYSTACK_PUBLIC_API_URL; else process.env.PAYSTACK_PUBLIC_API_URL = previous.url;
   }
 });
 
-
-test("PayFast PENDING card-setup ITN does not fail the setup before token confirmation", async () => {
-  const setup = { id: "setup-pending", userId: "seeker-1", status: "PENDING", consentAt: new Date() };
-  let writes = 0;
-  const service = new PayFastService({
-    payFastCardSetup: {
-      findUnique: async () => setup,
-      updateMany: async () => { writes += 1; return { count: 1 }; },
-    },
-  });
-  service.config = () => ({ merchantId: "12345678", passphrase: "test", sandboxHost: "https://sandbox.payfast.co.za" });
-  service.isAllowedPayFastIp = () => true;
-  service.formSignature = () => "valid";
-  service.safeEqual = () => true;
-  service.validateItnWithPayFast = async () => true;
-  const result = await service.handleItn({
-    signature: "valid", merchant_id: "12345678", m_payment_id: "AS-CARD-pending",
-    amount_gross: "0.00", payment_status: "PENDING",
-  }, "197.97.145.144");
-  assert.deepEqual(result, { success: true, cardSetup: true, status: "PENDING" });
-  assert.equal(writes, 0);
+test("Paystack webhook requires a valid HMAC SHA512 signature", async () => {
+  const previous = {
+    mode: process.env.PAYSTACK_MODE,
+    secret: process.env.PAYSTACK_SECRET_KEY,
+    url: process.env.PAYSTACK_PUBLIC_API_URL,
+  };
+  const secret = "sk_test_anyskill_webhook_test_key";
+  process.env.PAYSTACK_MODE = "test";
+  process.env.PAYSTACK_SECRET_KEY = secret;
+  process.env.PAYSTACK_PUBLIC_API_URL = "https://api.anyskill.test";
+  const body = Buffer.from(JSON.stringify({ event: "unhandled.event", data: {} }));
+  const signature = createHmac("sha512", secret).update(body).digest("hex");
+  try {
+    const service = new PaystackService({});
+    assert.deepEqual(await service.handleWebhook(body, signature, JSON.parse(body.toString("utf8"))), { received: true });
+    await assert.rejects(service.handleWebhook(body, "invalid-signature", JSON.parse(body.toString("utf8"))),
+      (error) => error.getStatus?.() === 403);
+  } finally {
+    if (previous.mode === undefined) delete process.env.PAYSTACK_MODE; else process.env.PAYSTACK_MODE = previous.mode;
+    if (previous.secret === undefined) delete process.env.PAYSTACK_SECRET_KEY; else process.env.PAYSTACK_SECRET_KEY = previous.secret;
+    if (previous.url === undefined) delete process.env.PAYSTACK_PUBLIC_API_URL; else process.env.PAYSTACK_PUBLIC_API_URL = previous.url;
+  }
 });
 
+test("Paystack references use characters accepted by the Transaction API", () => {
+  const service = new PaystackService({});
+  assert.match(service.newReference("JOB"), /^[A-Za-z0-9.-]+$/);
+});
 
 test("production cannot bypass real payment confirmation through the simulator by default", async () => {
   const previousNodeEnv = process.env.NODE_ENV;
@@ -1502,7 +1350,7 @@ test("reciprocal reviews lock the job row before counting both reviews for close
         calls.push("read-job");
         return {
           id: "job-1", requestId: "request-1", seekerId: "seeker-1", providerId: "provider-1",
-          status: "COMPLETED", paymentStatus: "PAYFAST_PAID",
+          status: "COMPLETED", paymentStatus: "PAYSTACK_PAID",
           request: { skillCategory: "Plumber" },
         };
       },
