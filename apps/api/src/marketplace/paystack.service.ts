@@ -241,6 +241,22 @@ export class PaystackService {
     }
   }
 
+  async verifyCardSetup(userId: string, reference: string) {
+    const setup = await this.prisma.paystackCardSetup.findUnique({ where: { reference } });
+    if (!setup || setup.userId !== userId) throw new NotFoundException("Card verification session not found.");
+    if (setup.status !== "PENDING") return this.getCardVerificationStatus(userId);
+    const transaction = await this.verifyTransaction(reference);
+    if (transaction.status === "success") {
+      await this.completeCardSetup(setup, transaction);
+    } else if (transaction.status === "failed" || transaction.status === "abandoned") {
+      await this.prisma.paystackCardSetup.updateMany({
+        where: { id: setup.id, status: "PENDING" },
+        data: { status: "FAILED", failedAt: new Date(), failureReason: "Paystack did not complete the card verification charge." },
+      });
+    }
+    return this.getCardVerificationStatus(userId);
+  }
+
   async getCardVerificationStatus(userId: string) {
     const setup = await this.prisma.paystackCardSetup.findFirst({
       where: { userId },
