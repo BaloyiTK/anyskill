@@ -100,6 +100,28 @@ export class PaystackService {
     return data;
   }
 
+  private async createOrRecoverRefund(reference: string, transactionReference: string) {
+    try {
+      return await this.request<{ id: number; status?: string; reference?: string }>("/refund", {
+        transaction: transactionReference, amount: 100, currency: "ZAR", reference,
+        customer_note: "AnySkill saved-card verification refund",
+        merchant_note: "Automatic refund of the R1.00 AnySkill card verification charge",
+      });
+    } catch (error) {
+      // Paystack rejects a duplicate custom refund reference with HTTP 409.
+      // Recover the existing refund instead of issuing another refund or
+      // treating an ambiguous timeout as a completed refund.
+      try {
+        const result = await this.request<Array<{ id: number; status?: string; reference?: string }>>(`/refund?reference=${encodeURIComponent(reference)}`);
+        const existing = Array.isArray(result) ? result.find((item) => item.reference?.toLowerCase() === reference.toLowerCase()) : undefined;
+        if (existing) return existing;
+      } catch {
+        // Keep the original error so Paystack retries the webhook.
+      }
+      throw error;
+    }
+  }
+
   private async initializeTransaction(input: {
     email: string; amountCents: number; reference: string; callbackUrl: string; metadata: Record<string, unknown>;
   }) {
@@ -387,14 +409,7 @@ export class PaystackService {
     }
 
     const refundReference = `AS_REFUND_${setup.reference.slice(-32)}`;
-    const refund = await this.request<{ id: number; status?: string; reference?: string }>("/refund", {
-      transaction: setup.reference,
-      amount: 100,
-      currency: "ZAR",
-      reference: refundReference,
-      customer_note: "AnySkill saved-card verification refund",
-      merchant_note: "Automatic refund of the R1.00 AnySkill card verification charge",
-    });
+    const refund = await this.createOrRecoverRefund(refundReference, setup.reference);
     const encrypted = this.encryptToken(authorizationCode);
     const tokenHash = createHash("sha256").update(signature, "utf8").digest("hex");
     await this.prisma.$transaction(async (tx) => {
@@ -402,7 +417,7 @@ export class PaystackService {
         where: { id: setup.id, status: "PENDING" },
         data: {
           status: "REFUND_PENDING", externalPaymentId: String(transaction.id), completedAt: new Date(),
-          refundReference, refundStatus: "PENDING", cardBrand: authorization.brand ?? authorization.card_type ?? null,
+          refundReference, refundStatus: (refund.status ?? "pending").toUpperCase(), cardBrand: authorization.brand ?? authorization.card_type ?? null,
           lastFour: authorization.last4 && /^\d{4}$/.test(authorization.last4) ? authorization.last4 : null,
         },
       });
@@ -429,22 +444,57 @@ export class PaystackService {
     void refund;
   }
 
-  async handleWebhook(rawBody: Buffer | undefined, signature: string | undefined, event: { event?: string; data?: { reference?: string; id?: number; status?: string } }) {
+  async handleWebhook(rawBody: Buffer | undefined, signature: string | undefined, event: {
+    event?: string;
+    data?: {
+      reference?: string;
+      refund_reference?: string | null;
+      transaction_reference?: string;
+      transaction?: { reference?: string };
+      id?: number;
+      status?: string;
+    };
+  }) {
     const config = this.config();
     if (!rawBody || !signature) throw new ForbiddenException("Paystack webhook signature or raw request body is missing.");
     const expected = createHmac("sha512", config.secretKey).update(rawBody).digest("hex");
     if (!this.safeEqual(signature, expected)) throw new ForbiddenException("Paystack webhook signature is invalid.");
     const data = event.data;
     if (!data) return { received: true };
-    if (event.event?.startsWith("refund.") && data.reference) {
+    if (event.event?.startsWith("refund.")) {
       const refundStatus = event.event.slice("refund.".length).toUpperCase().replace(/-/g, "_");
-      await this.prisma.paystackCardSetup.updateMany({
-        where: { refundReference: data.reference },
-        data: { refundStatus, ...(refundStatus === "PROCESSED" ? { refundProcessedAt: new Date() } : {}) },
-      });
+      const refundReference = data.refund_reference ?? data.reference;
+      const transactionReference = data.transaction_reference ?? data.transaction?.reference;
+      const lookup = [
+        ...(refundReference ? [{ refundReference }] : []),
+        ...(transactionReference ? [{ reference: transactionReference }] : []),
+      ];
+      if (lookup.length) {
+        await this.prisma.paystackCardSetup.updateMany({
+          where: { OR: lookup },
+          data: {
+            refundStatus,
+            ...(refundStatus === "PROCESSED" ? { refundProcessedAt: new Date() } : {}),
+            ...(refundStatus === "FAILED" || refundStatus === "NEEDS_ATTENTION"
+              ? { failureReason: `Paystack refund requires attention: ${refundStatus.toLowerCase()}.` }
+              : {}),
+          },
+        });
+      }
       return { received: true };
     }
-    if (event.event !== "charge.success" || !data.reference) return { received: true };
+    if (!data.reference) return { received: true };
+    if (event.event === "charge.failed") {
+      const failedSetup = await this.prisma.paystackCardSetup.updateMany({
+        where: { reference: data.reference, status: "PENDING" },
+        data: { status: "FAILED", failedAt: new Date(), failureReason: "Paystack declined the R1.00 card verification charge." },
+      });
+      if (failedSetup.count) return { received: true };
+      const failedCheckout = await this.prisma.paystackCheckout.findUnique({ where: { reference: data.reference } });
+      if (failedCheckout) await this.releaseFailedCheckout(failedCheckout.id, failedCheckout.engagementId, "Paystack declined the payment.");
+      return { received: true };
+    }
+    if (event.event !== "charge.success") return { received: true };
     const setup = await this.prisma.paystackCardSetup.findUnique({ where: { reference: data.reference } });
     const checkout = setup ? null : await this.prisma.paystackCheckout.findUnique({ where: { reference: data.reference } });
     if (!setup && !checkout) return { received: true };
