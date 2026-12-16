@@ -510,8 +510,8 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
     try {
       setPaymentCheckoutUrl(null);
     setPaymentFormVisible(false);
-    if (payload.result !== "COMPLETED_IN_GATEWAY") {
-      setPaymentNotice("Card registration was closed before Paystack returned to AnySkill. No card has been added yet.");
+    if (!payload.reference) {
+      setPaymentNotice("Paystack did not return a payment reference. Refresh your saved cards before trying again.");
       return;
     }
     setPaymentNotice("Paystack returned to AnySkill. Waiting for the verified card authorization and automatic R1.00 refund request…");
@@ -581,7 +581,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
       }).join("\n\n") + (portfolioSkills.length ? `\n\n${portfolioCount} portfolio entries` : "") : "No skills have been added yet. Add your skills and supporting details here." },
       { id: "areas", title: "Service areas", summary: provider?.serviceAreas?.length ? provider.serviceAreas.join(", ") : location || "Not configured", detail: provider?.serviceAreas?.length ? provider.serviceAreas.join("\n") : "Your service locations will appear here when configured." },
     ] : [
-      { id: "payments", title: "Payment methods", summary: paymentMethods.length ? `${paymentMethods.length} saved card${paymentMethods.length === 1 ? "" : "s"}` : "No saved cards", detail: "Manage the card PayFast can use when you approve completed service work." },
+      { id: "payments", title: "Payment methods", summary: paymentMethods.length ? `${paymentMethods.length} saved card${paymentMethods.length === 1 ? "" : "s"}` : "No saved cards", detail: "Manage the Paystack card used when you approve completed service work." },
     ]),
   ];
 
