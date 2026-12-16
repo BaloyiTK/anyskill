@@ -2,6 +2,7 @@ import { Linking, Pressable, Text, View } from "react-native";
 
 type Props = {
   url: string;
+  reference: string;
   onResult: (message: string) => void;
 };
 
