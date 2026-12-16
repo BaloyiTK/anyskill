@@ -2,7 +2,7 @@
   "expo": {
     "name": "AnySkill",
     "slug": "anyskill",
-    "owner": "kaziara",
+    "owner": "baloyitk",
     "scheme": [
       "anyskill",
       "com.anyskill.mobile"
@@ -69,7 +69,7 @@
     },
     "extra": {
       "eas": {
-        "projectId": "e23992c5-708d-42fa-90c2-fcde9017e38e"
+        "projectId": "2927d4f0-8523-4d2c-9c19-7172f7d16d26"
       }
     },
     "splash": {
