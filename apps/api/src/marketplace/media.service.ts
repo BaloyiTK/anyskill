@@ -379,7 +379,8 @@ export class MediaService {
         (response) => response.providerId === userId && response.status === "OFFERED",
       );
       const hasActiveMatch = request.status === "OPEN" && request.matches.some(
-        (match) => match.providerId === userId && ["NOTIFIED", "RESPONDED"].includes(match.status),
+        (match) => match.providerId === userId
+          && (match.status === "NOTIFIED" || match.status === "RESPONDED"),
       );
       const isParticipant = request.seekerId === userId
         || isSelectedProvider
