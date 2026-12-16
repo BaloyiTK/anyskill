@@ -590,7 +590,7 @@ export class AuthService {
       "ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED",
       "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED",
     ];
-    const [openRequest, activeJob, pendingOffer, incomingMatch, activeCard, pendingCardSetup] = await Promise.all([
+    const [openRequest, activeJob, pendingOffer, incomingMatch, activeCard, pendingCardSetup, pendingPaystackCardSetup] = await Promise.all([
       this.prisma.serviceRequest.findFirst({
         where: { seekerId: userId, status: "OPEN" },
         select: { id: true },
@@ -600,7 +600,7 @@ export class AuthService {
           OR: [
             { seekerId: userId, status: { in: activeJobStatuses } },
             { providerId: userId, status: { in: activeJobStatuses } },
-            { seekerId: userId, status: "COMPLETED", paymentStatus: { in: ["UNPAID", "PAYFAST_PENDING"] } },
+            { seekerId: userId, status: "COMPLETED", paymentStatus: { in: ["UNPAID", "PAYFAST_PENDING", "PAYSTACK_PENDING"] } },
             { providerId: userId, status: "COMPLETED", providerPayoutStatus: { in: ["NOT_SENT", "PENDING"] } },
           ],
         },
@@ -615,17 +615,21 @@ export class AuthService {
         select: { id: true },
       }),
       this.prisma.savedPaymentMethod.findFirst({
-        where: { userId, provider: "PAYFAST", status: "ACTIVE" },
+        where: { userId, status: "ACTIVE" },
         select: { id: true },
       }),
       this.prisma.payFastCardSetup.findFirst({
         where: { userId, status: "PENDING" },
         select: { id: true },
       }),
+      this.prisma.paystackCardSetup.findFirst({
+        where: { userId, status: { in: ["PENDING", "REFUND_PENDING"] } },
+        select: { id: true },
+      }),
     ]);
-    if (openRequest || activeJob || pendingOffer || incomingMatch || activeCard || pendingCardSetup) {
+    if (openRequest || activeJob || pendingOffer || incomingMatch || activeCard || pendingCardSetup || pendingPaystackCardSetup) {
       throw new ConflictException(
-        "Before deleting your account, cancel or finish active requests and services, settle outstanding job payments and Provider payouts, wait for card registration to resolve, and remove saved PayFast cards.",
+        "Before deleting your account, cancel or finish active requests and services, settle outstanding job payments and Provider payouts, wait for card verification and refunds to resolve, and remove saved payment cards.",
       );
     }
 
