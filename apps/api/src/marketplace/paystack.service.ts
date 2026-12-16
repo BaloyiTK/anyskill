@@ -511,11 +511,12 @@ export class PaystackService {
     if (!data) return { received: true };
     if (event.event?.startsWith("refund.")) {
       const refundStatus = event.event.slice("refund.".length).toUpperCase().replace(/-/g, "_");
-      const refundReference = data.refund_reference ?? data.reference;
+      const refundReference = data.refund_reference;
       const transactionReference = data.transaction_reference ?? data.transaction?.reference;
       const lookup = [
         ...(refundReference ? [{ refundReference }] : []),
         ...(transactionReference ? [{ reference: transactionReference }] : []),
+        ...(data.reference ? [{ refundReference: data.reference }, { reference: data.reference }] : []),
       ];
       if (lookup.length) {
         await this.prisma.paystackCardSetup.updateMany({
