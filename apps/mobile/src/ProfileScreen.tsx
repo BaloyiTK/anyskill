@@ -522,9 +522,15 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
         const methods = await apiRequest<SavedPaymentMethod[]>("/marketplace/payment-methods", {}, true);
         if (!isLatestRequest()) return;
         setPaymentMethods(methods);
+        const verification = await apiRequest<{ status: string; refundStatus?: string | null; refundProcessedAt?: string | null } | null>("/marketplace/payment-methods/verification-status", {}, true).catch(() => null);
         const active = methods.some((method) => method.provider === "PAYSTACK" && method.status === "ACTIVE");
         if (active) {
-          setPaymentNotice("Your Paystack card is saved securely and ready for approved completed jobs. The R1.00 verification refund has been initiated.");
+          const refundMessage = verification?.refundStatus === "PROCESSED"
+            ? " The R1.00 refund is confirmed as processed."
+            : verification?.refundStatus === "FAILED" || verification?.refundStatus === "NEEDS_ATTENTION"
+              ? " Paystack has flagged the refund for follow-up; check the refund status with AnySkill support."
+              : " The automatic R1.00 refund has been initiated and is being processed.";
+          setPaymentNotice(`Your Paystack card is saved securely and ready for approved completed jobs.${refundMessage}`);
           setPaymentConsent(false);
           return;
         }
