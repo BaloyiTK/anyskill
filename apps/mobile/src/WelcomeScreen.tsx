@@ -454,8 +454,8 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
         </Pressable>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Already have an account? Sign in" onPress={onSignIn} style={styles.welcomeSignInRow}>
-        <WelcomeActionIcon name="user-round" />
-        <Text style={styles.welcomeSignInPrompt}>Already have an account?</Text>
+        <WelcomeActionIcon name="log-in" />
+        <Text style={styles.welcomeSignInPrompt>>Already have an account?</Text>
         <Text style={styles.welcomeSignInLink}>Sign in</Text>
       </Pressable>
     </View>
@@ -469,10 +469,12 @@ function WelcomeActionIcon({ name }: { name: "briefcase" | "user-round" | "log-i
     <View style={[styles.briefcaseBody, { borderColor: color }]}>
       <View style={[styles.briefcaseLatch, { backgroundColor: color }]} />
     </View>
+    <View style={styles.actionIconPlusBadge}><Text style={styles.actionIconPlus}>+</Text></View>
   </View>;
   if (name === "user-round") return <View style={styles.actionIconCanvas}>
     <View style={[styles.userHead, { borderColor: color }]} />
     <View style={[styles.userShoulders, { borderColor: color }]} />
+    <View style={styles.actionIconPlusBadge}><Text style={styles.actionIconPlus}>+</Text></View>
   </View>;
   return <View style={styles.actionIconCanvas}>
     <View style={[styles.loginDoor, { borderColor: color }]} />
@@ -814,6 +816,8 @@ const styles = StyleSheet.create({
   welcomeRoleCopy: { flex: 1, minWidth: 0, gap: 3 },
   welcomeProviderIcon: { width: 36, height: 36, borderRadius: 0, backgroundColor: "#F4F7FA", alignItems: "center", justifyContent: "center", marginRight: 12 },
   actionIconCanvas: { width: 22, height: 22, position: "relative", alignItems: "center", justifyContent: "center" },
+  actionIconPlusBadge: { position: "absolute", right: -5, bottom: -4, width: 12, height: 12, borderRadius: 6, backgroundColor: "#F4F7FA", borderWidth: 1, borderColor: "#F4F7FA", alignItems: "center", justifyContent: "center" },
+  actionIconPlus: { color: "#172C40", fontSize: 11, lineHeight: 11, fontWeight: "900", textAlign: "center" },
   welcomeProviderIconText: { color: "#172C40", fontSize: 20 },
   welcomeCustomerIcon: { width: 36, height: 36, borderRadius: 0, backgroundColor: "#F4F7FA", alignItems: "center", justifyContent: "center", marginRight: 12 },
   userHead: { position: "absolute", top: 1, width: 8, height: 8, borderWidth: 2, borderRadius: 4 },
