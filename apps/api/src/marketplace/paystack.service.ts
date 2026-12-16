@@ -488,7 +488,7 @@ export class PaystackService {
           refundReference,
           refundStatus: (refund.status ?? "pending").toUpperCase(),
           cardBrand: authorization!.brand ?? authorization!.card_type ?? null,
-          lastFour: authorization!.last4 && /^\\d{4}$/.test(authorization!.last4) ? authorization!.last4 : null,
+          lastFour: authorization!.last4 && /^\d{4}$/.test(authorization!.last4) ? authorization!.last4 : null,
         },
       });
       if (!claimed.count) return;
@@ -511,7 +511,7 @@ export class PaystackService {
           data: {
             userId: setup.userId, provider: "PAYSTACK", tokenHash, ...encrypted, customerEmail,
             cardBrand: authorization!.brand ?? authorization!.card_type ?? null,
-            lastFour: authorization!.last4 && /^\\d{4}$/.test(authorization!.last4) ? authorization!.last4 : null,
+            lastFour: authorization!.last4 && /^\d{4}$/.test(authorization!.last4) ? authorization!.last4 : null,
             isDefault: hasDefault === 0, consentAt: setup.consentAt, consentVersion: "ANY_SKILL_CARD_ON_FILE_V2",
           },
         });
