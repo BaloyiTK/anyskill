@@ -454,7 +454,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
         </Pressable>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Already have an account? Sign in" onPress={onSignIn} style={styles.welcomeSignInRow}>
-        <WelcomeActionIcon name="log-in" />
+        <WelcomeActionIcon name="user-round" />
         <Text style={styles.welcomeSignInPrompt}>Already have an account?</Text>
         <Text style={styles.welcomeSignInLink}>Sign in</Text>
       </Pressable>
@@ -831,10 +831,6 @@ const styles = StyleSheet.create({
   welcomeCustomerButtonHint: { color: "#64748B", fontSize: 10 },
   welcomeCustomerArrow: { color: "#64748B", fontSize: 22, fontWeight: "400", marginLeft: 8 },
   welcomeSignInRow: { minHeight: 44, alignSelf: "stretch", minWidth: 0, marginHorizontal: "1%", flexShrink: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 8, backgroundColor: "#F4F7FA", borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 0, gap: 5 },
-  loginDoor: { position: "absolute", right: 1, top: 2, width: 9, height: 18, borderRightWidth: 2, borderTopWidth: 2, borderBottomWidth: 2 },
-  loginArrowLine: { position: "absolute", left: 1, top: 10, width: 14, height: 2 },
-  loginArrowHeadTop: { position: "absolute", right: 6, top: 5, width: 8, height: 8, borderTopWidth: 2, borderRightWidth: 2, transform: [{ rotate: "45deg" }] },
-  loginArrowHeadBottom: { position: "absolute", right: 6, bottom: 5, width: 8, height: 8, borderBottomWidth: 2, borderRightWidth: 2, transform: [{ rotate: "-45deg" }] },
   welcomeSignInPrompt: { color: "#40536A", fontSize: 13, fontWeight: "600" },
   welcomeSignInLink: { color: "#0066CC", fontSize: 14, fontWeight: "900", textDecorationLine: "underline" },
   welcomeFooter: { color: "#607080", fontSize: 9, textAlign: "center", marginTop: 1, marginBottom: 4 },
