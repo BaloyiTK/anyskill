@@ -86,7 +86,7 @@ export class PaystackService {
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(20_000),
     }).catch(() => null);
-    if (!response) throw new BadGatewayException("Paystack could not be reached. Payment status has not been assumed.");
+    if (!response) throw new ServiceUnavailableException("Paystack could not be reached. Payment status has not been assumed.");
     const payload = await response.json().catch(() => ({})) as PaystackResponse<T>;
     if (!response.ok || payload.status !== true || payload.data === undefined) {
       throw new BadGatewayException(payload.message ?? "Paystack could not complete the payment request.");
@@ -200,8 +200,8 @@ export class PaystackService {
   async createSavedCardSetup(userId: string) {
     const config = this.config();
     this.tokenKey();
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
-    if (!user?.email) throw new BadRequestException("A verified account email is required to register a card.");
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, emailVerifiedAt: true } });
+    if (!user?.email || !user.emailVerifiedAt) throw new BadRequestException("Verify your AnySkill email address before registering a card.");
     const existing = await this.prisma.paystackCardSetup.findFirst({
       where: { userId, status: { in: ["PENDING", "REFUND_PENDING"] } },
       orderBy: { createdAt: "desc" },
@@ -234,6 +234,21 @@ export class PaystackService {
       await this.prisma.paystackCardSetup.update({ where: { id: setup.id }, data: { status: "FAILED", failureReason: "Could not initialize Paystack card verification." } });
       throw error;
     }
+  }
+
+  async getCardVerificationStatus(userId: string) {
+    const setup = await this.prisma.paystackCardSetup.findFirst({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { status: true, refundStatus: true, refundProcessedAt: true, createdAt: true },
+    });
+    if (!setup) return null;
+    return {
+      status: setup.status,
+      refundStatus: setup.refundStatus,
+      refundProcessedAt: setup.refundProcessedAt,
+      createdAt: setup.createdAt,
+    };
   }
 
   async listSavedPaymentMethods(userId: string) {
@@ -312,7 +327,22 @@ export class PaystackService {
       });
     } catch (error) {
       // An ambiguous transport response must remain pending to avoid duplicate charges.
-      if (error instanceof BadGatewayException) return { success: true, status: "PENDING_CONFIRMATION", reference, amount: amount.toFixed(2), mode: "PAYSTACK_TEST" };
+      if (error instanceof ServiceUnavailableException || error instanceof BadGatewayException) {
+        // A timeout or provider-side error can happen after a charge was accepted.
+        // Verify before deciding whether to release the reservation.
+        try {
+          const verified = await this.verifyTransaction(reference);
+          if (verified.status === "success") {
+            await this.completeJobPayment(checkout, verified);
+            return { success: true, status: "COMPLETE", reference, amount: amount.toFixed(2), mode: "PAYSTACK_TEST" };
+          }
+          if (verified.status !== "failed" && verified.status !== "abandoned") {
+            return { success: true, status: "PENDING_CONFIRMATION", reference, amount: amount.toFixed(2), mode: "PAYSTACK_TEST" };
+          }
+        } catch {
+          return { success: true, status: "PENDING_CONFIRMATION", reference, amount: amount.toFixed(2), mode: "PAYSTACK_TEST" };
+        }
+      }
       await this.releaseFailedCheckout(checkout.id, job.id, "Paystack rejected the saved-card charge.");
       throw error;
     }
