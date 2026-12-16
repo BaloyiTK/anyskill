@@ -22,7 +22,10 @@ const ERROR_LOG_FILE = join(LOG_DIRECTORY, "error.log");
 
 function redactLogText(value: string): string {
   return value
-    .replace(/(api[_-]?secret|authorization|password|access[_-]?token|refresh[_-]?token|signature)(\s*[:=]\s*)[^\s,;]+/gi, "$1$2[REDACTED]")
+    .replace(/(api[_-]?(?:key|secret)|client[_-]?secret|merchant[_-]?(?:key|secret)|payfast[_-]?passphrase|authorization|password|passwd|access[_-]?token|refresh[_-]?token|id[_-]?token|token|secret|signature|otp|verification[_-]?code|email|phone|id[_-]?number|identity[_-]?number|account[_-]?number|card[_-]?number|cvv)(["']?\s*[:=]\s*["']?)[^"'&\s,;}\]]+/gi, "$1$2[REDACTED]")
+    .replace(/\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi, "Bearer [REDACTED]")
+    .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[REDACTED_JWT]")
+    .replace(/https?:\/\/[^\s"'<>]+/gi, "[REDACTED_URL]")
     .slice(0, 12_000);
 }
 
@@ -105,6 +108,9 @@ async function bootstrap(): Promise<void> {
   mkdirSync(LOG_DIRECTORY, { recursive: true });
   appendFileSync(ERROR_LOG_FILE, "", { encoding: "utf8", mode: 0o600 });
   const app = await NestFactory.create(AppModule);
+  const expressApp = app.getHttpAdapter().getInstance();
+  // Express does not need to disclose its implementation to API clients.
+  expressApp.disable("x-powered-by");
   // Configure Express proxy trust explicitly so request.ip resolves the original
   // PayFast ITN sender when the API is behind a known reverse-proxy/tunnel hop.
   const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
@@ -128,6 +134,14 @@ async function bootstrap(): Promise<void> {
     request.requestId = requestId;
 
     response.setHeader("x-request-id", requestId);
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("X-Frame-Options", "DENY");
+    response.setHeader("Referrer-Policy", "no-referrer");
+    response.setHeader("X-DNS-Prefetch-Control", "off");
+    response.setHeader("X-Permitted-Cross-Domain-Policies", "none");
+    if (process.env.NODE_ENV === "production") {
+      response.setHeader("Strict-Transport-Security", "max-age=15552000");
+    }
     response.once("finish", () => {
       const durationMs = Date.now() - startedAt;
       const message = `${method} ${path} ${response.statusCode} ${durationMs}ms requestId=${requestId}`;
