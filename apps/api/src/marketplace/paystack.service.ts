@@ -332,7 +332,6 @@ export class PaystackService {
         return { success: true, status: "COMPLETE", reference, amount: amount.toFixed(2), mode: "PAYSTACK_TEST" };
       }
       if (charge.status === "failed" || charge.status === "abandoned") {
-        await this.releaseFailedCheckout(checkout.id, job.id, "Paystack declined the saved-card charge.");
         throw new BadGatewayException("Paystack declined the saved-card payment. No successful payment has been recorded.");
       }
     } catch (error) {
