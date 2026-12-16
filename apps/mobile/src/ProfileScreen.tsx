@@ -543,6 +543,16 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
           setPaymentConsent(false);
           return;
         }
+        if (!active && verification?.status === "REFUND_PENDING"
+          && verification.refundStatus === "PROCESSED") {
+          setPaymentNotice("Paystack has refunded the R1.00 verification charge, but this card could not be saved. Try another card.");
+          return;
+        }
+        if (!active && verification?.status === "REFUND_PENDING"
+          && (verification.refundStatus === "FAILED" || verification.refundStatus === "NEEDS_ATTENTION")) {
+          setPaymentNotice("No card was saved. Paystack needs follow-up to complete the automatic refund; contact AnySkill support.");
+          return;
+        }
       } catch {
         // ITN delivery and card registration can complete asynchronously.
       }
@@ -813,6 +823,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
       if (!paymentBusy) {
         setPaymentFormVisible(false);
         setPaymentCheckoutUrl(null);
+        setPaymentSetupReference(null);
       }
     }} statusBarTranslucent>
       <View style={[styles.paymentModalBackdrop, paymentCheckoutUrl && styles.paymentCheckoutBackdrop]}>
@@ -826,6 +837,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel="Close secure card registration" onPress={() => {
                   setPaymentCheckoutUrl(null);
+                  setPaymentSetupReference(null);
                   setPaymentFormVisible(false);
                   setPaymentNotice("Card registration window closed. A card will appear after Paystack verifies it and the automatic refund request is accepted.");
                 }} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
