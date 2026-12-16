@@ -295,6 +295,12 @@ export class MarketplaceController {
     return this.paystack.listSavedPaymentMethods(user.id);
   }
 
+  @Get("marketplace/payment-methods/verification-status")
+  @RequireMarketplaceRole("SEEKER")
+  getCardVerificationStatus(@CurrentUser() user: AuthenticatedUser) {
+    return this.paystack.getCardVerificationStatus(user.id);
+  }
+
   @Post("marketplace/payment-methods/paystack/setup")
   @RequireMarketplaceRole("SEEKER")
   startSavedCardSetup(@CurrentUser() user: AuthenticatedUser, @Body() dto: StartPaystackCardSetupDto) {
