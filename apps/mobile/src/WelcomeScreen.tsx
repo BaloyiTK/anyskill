@@ -453,10 +453,10 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
           <Text style={styles.welcomeCustomerArrow}>›</Text>
         </Pressable>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Already have an account? Sign in" onPress={onSignIn} style={styles.welcomeSignInRow}>
+      <Text style={styles.welcomeSignInLabel}>Already have an account?</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Sign in" onPress={onSignIn} style={styles.welcomeSignInRow}>
         <WelcomeActionIcon name="log-in" />
-        <Text style={styles.welcomeSignInPrompt}>Already have an account?</Text>
-        <Text style={styles.welcomeSignInLink}>Sign in</Text>
+        <Text style={styles.welcomeSignInButtonText}>Sign in</Text>
       </Pressable>
     </View>
   </View>;
@@ -808,35 +808,35 @@ const styles = StyleSheet.create({
   skillName: { color: "#0B2545", fontSize: 9, fontWeight: "900", marginTop: 4 },
   skillDescription: { color: "#607080", fontSize: 7, marginTop: 1, marginBottom: 0 },
   welcomeNoResults: { color: "#607080", fontSize: 12, textAlign: "center", paddingVertical: 18 },
-  welcomeAuthFooter: { alignSelf: "stretch", minWidth: 0, flexShrink: 0, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 0, backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8F0", gap: 7 },
-  welcomeJoinSection: { alignSelf: "stretch", minWidth: 0, gap: 8, marginTop: 0 },
+  welcomeAuthFooter: { alignSelf: "stretch", minWidth: 0, flexShrink: 0, paddingTop: 12, paddingBottom: 10, paddingHorizontal: 0, backgroundColor: "#F6F8FA", borderTopWidth: 1, borderTopColor: "#E1E8F0", gap: 10 },
+  welcomeJoinSection: { alignSelf: "stretch", minWidth: 0, gap: 10, marginTop: 0 },
   welcomeJoinHeading: { gap: 2, marginBottom: 2 },
   welcomeJoinTitle: { color: "#0B2545", fontSize: 17, fontWeight: "900" },
   welcomeJoinSubtitle: { color: "#607080", fontSize: 10 },
   welcomeRoleCopy: { flex: 1, minWidth: 0, gap: 3 },
-  welcomeProviderIcon: { width: 36, height: 36, borderRadius: 0, backgroundColor: "#F4F7FA", alignItems: "center", justifyContent: "center", marginRight: 12 },
+  welcomeProviderIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: "#EAF0F5", alignItems: "center", justifyContent: "center", marginRight: 14 },
   actionIconCanvas: { width: 22, height: 22, position: "relative", alignItems: "center", justifyContent: "center" },
   actionIconPlusBadge: { position: "absolute", right: -5, bottom: -4, width: 12, height: 12, borderRadius: 6, backgroundColor: "#F4F7FA", borderWidth: 1, borderColor: "#F4F7FA", alignItems: "center", justifyContent: "center" },
   actionIconPlus: { color: "#172C40", fontSize: 11, lineHeight: 11, fontWeight: "900", textAlign: "center" },
   welcomeProviderIconText: { color: "#172C40", fontSize: 20 },
-  welcomeCustomerIcon: { width: 36, height: 36, borderRadius: 0, backgroundColor: "#F4F7FA", alignItems: "center", justifyContent: "center", marginRight: 12 },
+  welcomeCustomerIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: "#EAF0F5", alignItems: "center", justifyContent: "center", marginRight: 14 },
   userHead: { position: "absolute", top: 1, width: 8, height: 8, borderWidth: 2, borderRadius: 4 },
   userShoulders: { position: "absolute", bottom: 1, width: 18, height: 9, borderWidth: 2, borderBottomWidth: 0, borderTopLeftRadius: 10, borderTopRightRadius: 10 },
   briefcaseHandle: { position: "absolute", top: 1, width: 10, height: 7, borderWidth: 2, borderBottomWidth: 0, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
   briefcaseBody: { position: "absolute", top: 7, width: 22, height: 15, borderWidth: 2, borderRadius: 2, alignItems: "center", justifyContent: "center" },
   briefcaseLatch: { width: 4, height: 4, borderRadius: 1 },
   welcomeCustomerIconText: { color: "#172C40", fontSize: 20 },
-  welcomeProviderButton: { alignSelf: "stretch", minWidth: 0, marginHorizontal: "1%", flexShrink: 1, minHeight: 58, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 0, paddingHorizontal: 14, paddingVertical: 9 },
-  welcomeProviderButtonText: { color: "#172C40", fontSize: 12, fontWeight: "800" },
-  welcomeProviderButtonHint: { color: "#64748B", fontSize: 10 },
-  welcomeProviderArrow: { color: "#64748B", fontSize: 22, fontWeight: "400", marginLeft: 8 },
-  welcomeCustomerButton: { alignSelf: "stretch", minWidth: 0, marginHorizontal: "1%", flexShrink: 1, minHeight: 58, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 0, paddingHorizontal: 14, paddingVertical: 9 },
-  welcomeCustomerButtonText: { color: "#172C40", fontSize: 12, fontWeight: "800" },
-  welcomeCustomerButtonHint: { color: "#64748B", fontSize: 10 },
-  welcomeCustomerArrow: { color: "#64748B", fontSize: 22, fontWeight: "400", marginLeft: 8 },
-  welcomeSignInRow: { minHeight: 44, alignSelf: "stretch", minWidth: 0, marginHorizontal: "1%", flexShrink: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 8, backgroundColor: "#F4F7FA", borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 0, gap: 5 },
-  welcomeSignInPrompt: { color: "#40536A", fontSize: 13, fontWeight: "600" },
-  welcomeSignInLink: { color: "#0066CC", fontSize: 14, fontWeight: "900", textDecorationLine: "underline" },
+  welcomeProviderButton: { alignSelf: "stretch", minWidth: 0, marginHorizontal: "1%", flexShrink: 1, minHeight: 76, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8F0", borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12 },
+  welcomeProviderButtonText: { color: "#16334A", fontSize: 15, fontWeight: "800" },
+  welcomeProviderButtonHint: { color: "#64748B", fontSize: 11, marginTop: 2 },
+  welcomeProviderArrow: { color: "#94A3B8", fontSize: 25, fontWeight: "400", marginLeft: 8 },
+  welcomeCustomerButton: { alignSelf: "stretch", minWidth: 0, marginHorizontal: "1%", flexShrink: 1, minHeight: 76, flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8F0", borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12 },
+  welcomeCustomerButtonText: { color: "#16334A", fontSize: 15, fontWeight: "800" },
+  welcomeCustomerButtonHint: { color: "#64748B", fontSize: 11, marginTop: 2 },
+  welcomeCustomerArrow: { color: "#94A3B8", fontSize: 25, fontWeight: "400", marginLeft: 8 },
+  welcomeSignInLabel: { color: "#607080", fontSize: 11, textAlign: "center", marginTop: 1, marginBottom: -3 },
+  welcomeSignInRow: { minHeight: 54, alignSelf: "stretch", minWidth: 0, marginHorizontal: "1%", flexShrink: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 10, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 16, gap: 10 },
+  welcomeSignInButtonText: { color: "#16334A", fontSize: 14, fontWeight: "800" },
   welcomeFooter: { color: "#607080", fontSize: 9, textAlign: "center", marginTop: 1, marginBottom: 4 },
   container: { gap: 8 },
   seekerHomeContainer: { gap: 4 },
