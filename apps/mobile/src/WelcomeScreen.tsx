@@ -455,7 +455,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Already have an account? Sign in" onPress={onSignIn} style={styles.welcomeSignInRow}>
         <WelcomeActionIcon name="log-in" />
-        <Text style={styles.welcomeSignInPrompt>>Already have an account?</Text>
+        <Text style={styles.welcomeSignInPrompt}>Already have an account?</Text>
         <Text style={styles.welcomeSignInLink}>Sign in</Text>
       </Pressable>
     </View>
