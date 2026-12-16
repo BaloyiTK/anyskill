@@ -140,7 +140,7 @@ export class PaystackService {
   }
 
   private newReference(prefix: string) {
-    return `AS_${prefix}_${randomBytes(18).toString("hex")}`;
+    return `AS-${prefix}-${randomBytes(18).toString("hex")}`;
   }
 
   private async getPayableJob(seekerId: string, requestId: string) {
@@ -445,7 +445,7 @@ export class PaystackService {
 
     // Refund every successful verification charge, even if Paystack does not
     // return a reusable authorization or the amount/currency is unexpected.
-    const refundReference = `AS_REFUND_${setup.reference.slice(-32)}`;
+    const refundReference = `AS-REFUND-${setup.reference.slice(-32)}`;
     const refund = await this.createOrRecoverRefund(refundReference, setup.reference, transaction.amount, transaction.currency);
 
     const authorization = transaction.authorization;
