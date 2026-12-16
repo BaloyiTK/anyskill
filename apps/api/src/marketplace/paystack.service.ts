@@ -371,6 +371,10 @@ export class PaystackService {
       });
       if (claimed.count) {
         await tx.jobEngagement.updateMany({ where: { id: engagementId, paymentStatus: "PAYSTACK_PENDING" }, data: { paymentStatus: "UNPAID" } });
+        await tx.jobFinancialTransaction.updateMany({
+          where: { engagementId, transactionType: "SEEKER_PAYMENT", status: "PENDING" },
+          data: { mode: "PAYSTACK_TEST", status: "FAILED", externalProvider: "PAYSTACK", failedAt, failureReason: reason },
+        });
       }
     });
   }
