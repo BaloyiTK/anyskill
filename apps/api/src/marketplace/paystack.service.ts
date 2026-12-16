@@ -162,14 +162,19 @@ export class PaystackService {
 
   async createJobCheckout(seekerId: string, requestId: string, saveCard: boolean) {
     const config = this.config();
-    if (saveCard) this.tokenKey();
+    if (saveCard) {
+      throw new BadRequestException("Register a Paystack card from your Profile to enable future saved-card payments.");
+    }
     const job = await this.getPayableJob(seekerId, requestId);
     const existing = await this.prisma.paystackCheckout.findFirst({
       where: { engagementId: job.id, status: "PENDING" },
       orderBy: { createdAt: "desc" },
     });
     if (existing) {
-      return { checkoutUrl: existing.authorizationUrl, reference: existing.reference, amount: existing.amount.toFixed(2), saveCard: existing.saveCard, mode: "PAYSTACK_TEST" };
+      if (!existing.authorizationUrl) {
+        throw new ConflictException("A saved-card charge is already being processed. Wait for its verified result before starting another payment.");
+      }
+      return { checkoutUrl: existing.authorizationUrl, reference: existing.reference, amount: existing.amount.toFixed(2), saveCard: false, mode: "PAYSTACK_TEST" };
     }
     if (job.paymentStatus !== "UNPAID") {
       throw new ConflictException("A payment session is already being processed. Refresh payment status before starting another checkout.");
@@ -203,7 +208,7 @@ export class PaystackService {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, emailVerifiedAt: true } });
     if (!user?.email || !user.emailVerifiedAt) throw new BadRequestException("Verify your AnySkill email address before registering a card.");
     const existing = await this.prisma.paystackCardSetup.findFirst({
-      where: { userId, status: { in: ["PENDING", "REFUND_PENDING"] } },
+      where: { userId, status: "PENDING" },
       orderBy: { createdAt: "desc" },
     });
     if (existing?.authorizationUrl) {
