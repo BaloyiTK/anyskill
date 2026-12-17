@@ -52,7 +52,7 @@ test("rejecting identity verification takes Provider offline and clears live loc
       update: async ({ data }) => { calls.push(["user", data]); },
     },
     providerProfile: { updateMany: async (args) => { calls.push(["profile", args]); return { count: 1 }; } },
-    staffAuditLog: { create: async () => undefined },
+    staffAuditLog: { create: async (args) => { calls.push(["audit", args]); } },
     appNotification: { create: async () => undefined },
   };
   const prisma = {
@@ -68,6 +68,12 @@ test("rejecting identity verification takes Provider offline and clears live loc
   assert.equal(profile.data.liveLongitude, null);
   assert.equal(profile.data.liveLocationUpdatedAt, null);
   assert.equal(calls.find(([name]) => name === "user")[1].providerRoleStatus, "PENDING");
+  const audit = calls.find(([name]) => name === "audit")[1].data;
+  assert.equal(audit.actorId, "reviewer-1");
+  assert.equal(audit.targetUserId, "provider-1");
+  assert.equal(audit.action, "IDENTITY_VERIFICATION_REJECTED");
+  assert.equal(audit.metadata.caseId, "case-1");
+  assert.equal(audit.metadata.reason, "Document is not valid");
 });
 
 test("rejecting the last active skill takes Provider offline and clears live location", async () => {
@@ -80,7 +86,7 @@ test("rejecting the last active skill takes Provider offline and clears live loc
     onboardingDraft: { findUnique: async () => null },
     providerProfile: { updateMany: async (args) => { calls.push(["profile", args]); return { count: 1 }; } },
     user: { update: async ({ data }) => { calls.push(["user", data]); } },
-    staffAuditLog: { create: async () => undefined },
+    staffAuditLog: { create: async (args) => { calls.push(["audit", args]); } },
     appNotification: { create: async () => undefined },
   };
   const prisma = {
@@ -100,6 +106,12 @@ test("rejecting the last active skill takes Provider offline and clears live loc
   assert.equal(profile.data.liveLongitude, null);
   assert.equal(calls.find(([name]) => name === "user")[1].providerRoleStatus, "PENDING");
   assert.equal(calls.find(([name]) => name === "user")[1].activeMarketplaceMode, "SEEKER");
+  const audit = calls.find(([name]) => name === "audit")[1].data;
+  assert.equal(audit.actorId, "reviewer-1");
+  assert.equal(audit.targetUserId, "provider-1");
+  assert.equal(audit.action, "PROVIDER_SKILL_REJECTED");
+  assert.equal(audit.metadata.skillId, "skill-1");
+  assert.equal(audit.metadata.reason, "Qualification could not be verified");
 });
 
 test("approving identity completes onboarding for a Seeker without submitting skills", async () => {
