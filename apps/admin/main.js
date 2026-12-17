@@ -445,7 +445,11 @@ async function login(event){
   setPage(landingPage);
   if(state.adminPermissions.dashboard)await loadDashboardMetrics();
   if(state.adminPermissions.identity)void loadIdentityQueue();if(state.adminPermissions.skills)void loadSkillQueue();
- }catch(e){box.textContent=e.message||"Sign-in failed. Check your credentials or contact the administrator.";show(box);state.accessToken="";state.refreshToken="";}
+ }catch(e){
+  box.textContent=e.message||"Sign-in failed. Check your credentials or contact the administrator.";
+  show(box);hide($("#app-view"));show($("#login-view"));
+  state.accessToken="";state.refreshToken="";state.staff=null;state.adminPermissions=null;
+ }
  finally{button.disabled=false;button.innerHTML='Sign in securely <span>→</span>';}
 }
 
