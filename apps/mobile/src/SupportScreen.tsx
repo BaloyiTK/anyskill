@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { apiRequest } from "./api";
+
+type TicketMessage = { id: string; body: string; staffOnly?: boolean; createdAt: string; sender?: { email?: string } };
+type Ticket = { id: string; subject: string; category: string; status: string; priority: string; updatedAt: string; messages?: TicketMessage[] };
+type Props = { onBack: () => void };
+const categories = ["ACCOUNT", "PAYMENTS", "BOOKING", "PROVIDER", "SAFETY", "TECHNICAL", "OTHER"];
+const statusLabel = (value: string) => value.replaceAll("_", " ");
+
+export function SupportScreen({ onBack }: Props) {
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [selected, setSelected] = useState<Ticket | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [subject, setSubject] = useState("");
+  const [category, setCategory] = useState("OTHER");
+  const [message, setMessage] = useState("");
+  const [reply, setReply] = useState("");
+  const [creating, setCreating] = useState(false);
+
+  const loadTickets = useCallback(async () => {
+    setLoading(true); setError("");
+    try { setTickets(await apiRequest<Ticket[]>("/support/tickets", {}, true)); }
+    catch (e) { setError(e instanceof Error ? e.message : "Your support requests could not be loaded."); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void loadTickets(); }, [loadTickets]);
+
+  const openTicket = async (ticketId: string) => {
+    setBusy(true); setError("");
+    try { setSelected(await apiRequest<Ticket>(`/support/tickets/${encodeURIComponent(ticketId)}`, {}, true)); }
+    catch (e) { setError(e instanceof Error ? e.message : "This support request could not be opened."); }
+    finally { setBusy(false); }
+  };
+
+  const createTicket = async () => {
+    if (busy || subject.trim().length < 5 || message.trim().length < 5) return;
+    setBusy(true); setError("");
+    try {
+      const created = await apiRequest<Ticket>("/support/tickets", { method: "POST", body: JSON.stringify({ subject: subject.trim(), category, message: message.trim() }) }, true);
+      setSubject(""); setMessage(""); setCreating(false); await loadTickets(); setSelected(created);
+    } catch (e) { setError(e instanceof Error ? e.message : "Your support request could not be submitted."); }
+    finally { setBusy(false); }
+  };
+
+  const sendReply = async () => {
+    if (!selected || busy || !reply.trim()) return;
+    setBusy(true); setError("");
+    try {
+      const updated = await apiRequest<Ticket>(`/support/tickets/${encodeURIComponent(selected.id)}/messages`, { method: "POST", body: JSON.stringify({ body: reply.trim() }) }, true);
+      setSelected(updated); setReply(""); await loadTickets();
+    } catch (e) { setError(e instanceof Error ? e.message : "Your reply could not be sent."); }
+    finally { setBusy(false); }
+  };
+
+  return <SafeAreaView style={styles.safe}>
+    <View style={styles.header}>
+      <Pressable accessibilityRole="button" onPress={selected ? () => setSelected(null) : onBack} style={styles.back}><Text style={styles.backText}>‹  {selected ? "All requests" : "Profile"}</Text></Pressable>
+      <Text style={styles.title}>Help & support</Text>
+      <Text style={styles.subtitle}>Contact the AnySkill support team and track your requests.</Text>
+    </View>
+    {loading ? <View style={styles.center}><ActivityIndicator color="#176B55" /><Text style={styles.muted}>Loading your requests…</Text></View> : selected ? <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <View style={styles.ticketCard}>
+        <Text style={styles.ticketTitle}>{selected.subject}</Text>
+        <Text style={styles.muted}>{selected.category} · {statusLabel(selected.status)} · {selected.priority}</Text>
+      </View>
+      {(selected.messages ?? []).filter(item => !item.staffOnly).map(item => <View key={item.id} style={[styles.message, item.sender?.email ? styles.agentMessage : styles.customerMessage]}>
+        <Text style={styles.messageSender}>{item.sender?.email ? "AnySkill support" : "You"}</Text>
+        <Text style={styles.messageBody}>{item.body}</Text>
+        <Text style={styles.messageDate}>{new Date(item.createdAt).toLocaleString()}</Text>
+      </View>)}
+      {["RESOLVED", "CLOSED"].includes(selected.status) ? <Text style={styles.muted}>This request has been resolved. Create a new request if you need more help.</Text> : <>
+        <TextInput value={reply} onChangeText={setReply} placeholder="Write a reply…" multiline maxLength={4000} style={styles.textArea} />
+        <Pressable disabled={busy || !reply.trim()} onPress={() => void sendReply()} style={[styles.primaryButton, (busy || !reply.trim()) && styles.disabled]}><Text style={styles.primaryText}>{busy ? "Sending…" : "Send reply"}</Text></Pressable>
+      </>}
+    </ScrollView> : <ScrollView contentContainerStyle={styles.content}>
+      <Pressable accessibilityRole="button" onPress={() => setCreating(!creating)} style={styles.primaryButton}><Text style={styles.primaryText}>{creating ? "Cancel new request" : "＋  Create support request"}</Text></Pressable>
+      {creating ? <View style={styles.ticketCard}>
+        <Text style={styles.fieldLabel}>What do you need help with?</Text>
+        <TextInput value={subject} onChangeText={setSubject} placeholder="Brief subject (at least 5 characters)" maxLength={160} style={styles.input} />
+        <Text style={styles.fieldLabel}>Category</Text>
+        <View style={styles.categories}>{categories.map(item => <Pressable key={item} onPress={() => setCategory(item)} style={[styles.category, category === item && styles.categorySelected]}><Text style={[styles.categoryText, category === item && styles.categoryTextSelected]}>{statusLabel(item)}</Text></Pressable>)}</View>
+        <Text style={styles.fieldLabel}>Describe the issue</Text>
+        <TextInput value={message} onChangeText={setMessage} placeholder="Include the details that will help us assist you…" multiline maxLength={4000} style={[styles.textArea, { minHeight: 120 }]} />
+        <Pressable disabled={busy || subject.trim().length < 5 || message.trim().length < 5} onPress={() => void createTicket()} style={[styles.primaryButton, (busy || subject.trim().length < 5 || message.trim().length < 5) && styles.disabled]}><Text style={styles.primaryText}>{busy ? "Submitting…" : "Submit request"}</Text></Pressable>
+      </View> : null}
+      <Text style={styles.sectionTitle}>Your requests</Text>
+      {tickets.length ? tickets.map(ticket => <Pressable key={ticket.id} onPress={() => void openTicket(ticket.id)} style={styles.ticketRow}>
+        <View style={{ flex: 1 }}><Text style={styles.ticketTitle}>{ticket.subject}</Text><Text style={styles.muted}>{ticket.category} · Updated {new Date(ticket.updatedAt).toLocaleDateString()}</Text></View>
+        <View style={styles.status}><Text style={styles.statusText}>{statusLabel(ticket.status)}</Text></View>
+        <Text style={styles.chevron}>›</Text>
+      </Pressable>) : <Text style={styles.muted}>You have not submitted a support request yet.</Text>}
+      <Pressable onPress={() => void loadTickets()} style={styles.refresh}><Text style={styles.refreshText}>Refresh requests</Text></Pressable>
+    </ScrollView>}
+    {!!error && <View style={styles.error}><Text style={styles.errorText}>{error}</Text><Pressable onPress={() => void loadTickets()}><Text style={styles.refreshText}>Try again</Text></Pressable></View>}
+    {busy && selected ? <View style={styles.busyOverlay}><ActivityIndicator color="#176B55" /></View> : null}
+  </SafeAreaView>;
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: "#F6F8FA" },
+  header: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#E1E8E3" },
+  back: { alignSelf: "flex-start", paddingVertical: 8, paddingRight: 16 },
+  backText: { color: "#176B55", fontSize: 15, fontWeight: "700" },
+  title: { color: "#15251E", fontSize: 25, fontWeight: "800", marginTop: 4 },
+  subtitle: { color: "#66756D", fontSize: 13, marginTop: 5 },
+  content: { padding: 16, gap: 12, paddingBottom: 32 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
+  muted: { color: "#66756D", fontSize: 12, lineHeight: 18 },
+  primaryButton: { backgroundColor: "#176B55", borderRadius: 10, paddingHorizontal: 16, paddingVertical: 14, alignItems: "center" },
+  primaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
+  disabled: { opacity: 0.45 },
+  ticketCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8E3", borderRadius: 12, padding: 14, gap: 9 },
+  input: { borderWidth: 1, borderColor: "#D6E1DA", backgroundColor: "#FFFFFF", borderRadius: 8, padding: 12, color: "#15251E" },
+  textArea: { borderWidth: 1, borderColor: "#D6E1DA", backgroundColor: "#FFFFFF", borderRadius: 8, padding: 12, minHeight: 90, textAlignVertical: "top", color: "#15251E" },
+  fieldLabel: { color: "#15251E", fontWeight: "700", fontSize: 13 },
+  categories: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  category: { borderWidth: 1, borderColor: "#D6E1DA", borderRadius: 20, paddingVertical: 7, paddingHorizontal: 10 },
+  categorySelected: { borderColor: "#176B55", backgroundColor: "#E8F4ED" },
+  categoryText: { color: "#66756D", fontSize: 11, fontWeight: "600" },
+  categoryTextSelected: { color: "#176B55" },
+  sectionTitle: { color: "#15251E", fontSize: 17, fontWeight: "800", marginTop: 8 },
+  ticketRow: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8E3", borderRadius: 10, padding: 13, flexDirection: "row", alignItems: "center", gap: 9 },
+  ticketTitle: { color: "#15251E", fontSize: 14, fontWeight: "700" },
+  status: { backgroundColor: "#E8F4ED", borderRadius: 7, paddingVertical: 5, paddingHorizontal: 7 },
+  statusText: { color: "#176B55", fontSize: 9, fontWeight: "800" },
+  chevron: { color: "#66756D", fontSize: 22 },
+  refresh: { alignSelf: "center", padding: 10 },
+  refreshText: { color: "#176B55", fontWeight: "700", fontSize: 13 },
+  message: { borderRadius: 12, padding: 12, maxWidth: "90%", gap: 5 },
+  agentMessage: { alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8E3" },
+  customerMessage: { alignSelf: "flex-end", backgroundColor: "#E8F4ED" },
+  messageSender: { color: "#176B55", fontWeight: "700", fontSize: 11 },
+  messageBody: { color: "#15251E", fontSize: 14, lineHeight: 20 },
+  messageDate: { color: "#66756D", fontSize: 10 },
+  error: { margin: 14, padding: 12, backgroundColor: "#FFF0F0", borderRadius: 8, gap: 6 },
+  errorText: { color: "#A12D2D", fontSize: 12 },
+  busyOverlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(255,255,255,0.35)", alignItems: "center", justifyContent: "center" },
+});
