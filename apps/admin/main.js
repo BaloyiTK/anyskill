@@ -103,7 +103,7 @@ const moduleDefinitions = {
   support: { group: "CUSTOMER OPERATIONS", title: "Support tickets", description: "Manage seeker and provider support requests.", items: ["New, open and awaiting response", "Assigned support agent", "Priority and SLA tracking", "Escalation and resolution notes"], note: "A support-ticket model and API are not yet implemented." },
   notifications: { group: "CUSTOMER OPERATIONS", title: "Notifications", description: "Monitor operational and customer notifications.", items: ["Delivery status and failures", "In-app and push notifications", "Retry history", "Operational announcements"], note: "The platform has notification records; staff-facing search, retry and announcement controls still need dedicated APIs and permissions." },
   reports: { group: "ADMINISTRATION", title: "Reports & analytics", description: "Measure marketplace performance using verified operational data.", items: ["Provider and seeker growth", "Request-to-match conversion", "Job completion and cancellation rates", "Disputes, payments and commission reporting"], note: "Reports should be generated from validated source records and clearly show date ranges, definitions and data freshness." },
-  audit: { group: "ADMINISTRATION", title: "Audit logs", description: "Review sensitive administrative actions and changes.", items: ["Actor, target and action", "Timestamp and recorded reason", "Before-and-after values where appropriate", "Search and export with restricted access"], note: "Staff audit records already exist for selected workflows; a read-only audit API and portal view still need to be added." },
+  audit: { group: "ADMINISTRATION", title: "Audit logs", description: "Review sensitive administrative actions and changes.", items: ["Actor, target and action", "Timestamp and recorded reason", "Before-and-after values where appropriate", "Search and export with restricted access"], note: "Read-only audit records are available for staff creation and changes, identity and skill decisions, and dispute resolutions. Coverage depends on the workflow writing an audit event." },
   settings: { group: "ADMINISTRATION", title: "System settings", description: "Manage controlled marketplace configuration.", items: ["Marketplace configuration", "Service categories", "Commission settings", "Operational feature flags"], note: "Settings must be versioned, permission-controlled and audited. Avoid editing production configuration directly from an unprotected browser form." }
 };
 
@@ -118,6 +118,27 @@ function platformRecordTitle(section,row){
  if(section==="reviews")return (row.reviewType||"Review")+" · "+(row.engagement?.request?.title||row.id);
  if(section==="media")return row.originalName||row.id;
  return row.id||"Platform record";
+}
+function renderAdminAudit(rows){
+ const root=$("#module-content"),records=Array.isArray(rows)?rows:[];
+ root.innerHTML='<section class="panel admin-job-register"><div class="admin-job-toolbar"><input id="audit-search" type="search" placeholder="Search action, staff member, account or record"><select id="audit-action"><option value="">All actions</option>'+[...new Set(records.map(row=>row.action).filter(Boolean))].sort().map(action=>'<option value="'+escapeHtml(action)+'">'+escapeHtml(action.replaceAll("_"," "))+'</option>').join("")+'</select><button class="button button-light" id="audit-export" type="button">Export visible CSV</button><span class="module-state">'+records.length+' records · latest 250</span></div><div id="audit-results"></div></section>';
+ const draw=()=>{
+  const query=$("#audit-search").value.trim().toLowerCase(),action=$("#audit-action").value;
+  const matches=records.filter(row=>{const haystack=[row.action,row.actor?.email,row.targetUser?.email,row.actor?.id,row.targetUser?.id,JSON.stringify(row.metadata||{})].join(" ").toLowerCase();return(!query||haystack.includes(query))&&(!action||row.action===action);});
+  $("#audit-results").innerHTML=matches.length?matches.map(row=>{
+   const metadata=row.metadata&&typeof row.metadata==="object"?row.metadata:{};
+   const reason=metadata.reason||metadata.note||metadata.outcome||"No reason recorded";
+   return '<article class="application-row admin-job-card"><div class="admin-job-card-heading"><div><strong>'+escapeHtml(String(row.action||"Administrative action").replaceAll("_"," "))+'</strong><div class="applicant-meta">'+escapeHtml(adminJobDate(row.createdAt))+' · '+escapeHtml(row.id||"")+'</div></div><span class="status-pill">AUDIT</span></div><div class="admin-job-facts"><div><small>Performed by</small><strong>'+escapeHtml(row.actor?.email||row.actor?.id||"Unknown")+'</strong></div><div><small>Target account</small><strong>'+escapeHtml(row.targetUser?.email||row.targetUser?.id||"Not recorded")+'</strong></div><div><small>Recorded reason / outcome</small><strong>'+escapeHtml(String(reason))+'</strong></div></div><details class="platform-record-details"><summary>View recorded metadata</summary><pre>'+escapeHtml(JSON.stringify(metadata,null,2))+'</pre></details></article>';
+  }).join(""):'<div class="empty-state">No audit records match this search.</div>';
+  $("#audit-export").disabled=matches.length===0;
+  $("#audit-export").onclick=()=>{
+   const columns=["createdAt","action","actorEmail","targetEmail","metadata"];
+   const csv=[columns.join(","),...matches.map(row=>[row.createdAt||"",row.action||"",row.actor?.email||"",row.targetUser?.email||"",JSON.stringify(row.metadata||{})].map(value=>'"'+String(value).replaceAll('"','""')+'"').join(","))].join("\r\n");
+   const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+   link.href=url;link.download="anyskill-staff-audit.csv";link.click();URL.revokeObjectURL(url);
+  };
+ };
+ $("#audit-search").addEventListener("input",draw);$("#audit-action").addEventListener("change",draw);draw();
 }
 function renderPlatformRegister(section,rows){
  const root=$("#module-content"),records=Array.isArray(rows)?rows:[];
@@ -135,7 +156,7 @@ function renderPlatformRegister(section,rows){
 }
 async function loadPlatformData(section){
  const root=$("#module-content");root.innerHTML='<div class="loading-state">Loading live '+escapeHtml(section)+' records…</div>';
- try{const rows=await request("/admin/platform-data/"+encodeURIComponent(section));state.platformData[section]=Array.isArray(rows)?rows:[];$("#module-status").textContent="Live API records · refreshed "+new Date().toLocaleTimeString("en-ZA");renderPlatformRegister(section,state.platformData[section]);}
+ try{const rows=await request("/admin/platform-data/"+encodeURIComponent(section));state.platformData[section]=Array.isArray(rows)?rows:[];$("#module-status").textContent="Live API records · refreshed "+new Date().toLocaleTimeString("en-ZA");if(section==="audit")renderAdminAudit(state.platformData[section]);else renderPlatformRegister(section,state.platformData[section]);}
  catch(error){root.innerHTML='<section class="panel"><div class="alert alert-error">'+escapeHtml(error.message||"Could not load platform records.")+'</div><button class="button button-light" id="platform-retry">Retry</button></section>';$("#platform-retry")?.addEventListener("click",()=>loadPlatformData(section));}
 }
 
@@ -146,6 +167,7 @@ function renderModulePage(page) {
   $("#module-description").textContent = module.description;
   if (page === "disputes") { $("#module-status").textContent = "Live dispute queue"; $("#module-content").innerHTML = '<div class="panel"><p>Loading live dispute records…</p></div>'; void loadAdminDisputes(); return; }
   if (page === "jobs") { $("#module-status").textContent = "Live operational records"; void loadAdminJobs(false); return; }
+  if (page === "audit") { $("#module-status").textContent = "Read-only staff audit · latest 250"; void loadPlatformData("audit"); return; }
   if (platformDataSections.has(page)) { void loadPlatformData(page); return; }
   $("#module-status").textContent = "API integration required";
   $("#module-content").innerHTML = '<section class="panel module-detail-panel"><div class="module-detail-heading"><strong>Planned administration capabilities</strong><span class="module-state">Not connected to live records</span></div><ul>' +
