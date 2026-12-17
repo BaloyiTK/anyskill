@@ -15,6 +15,9 @@ export class SupportController {
   @Get("support/tickets/:ticketId") detail(@CurrentUser() user: AuthenticatedUser, @Param("ticketId", new ParseUUIDPipe()) id: string) { return this.support.getCustomerTicket(user.id, id); }
   @Post("support/tickets/:ticketId/messages") reply(@CurrentUser() user: AuthenticatedUser, @Param("ticketId", new ParseUUIDPipe()) id: string, @Body() dto: ReplySupportTicketDto) { return this.support.replyAsCustomer(user.id, id, dto); }
 
+  @Get("admin/support/assignees") @UseGuards(StaffAccessGuard) @RequireStaffRole("SUPPORT_AGENT")
+  supportAssignees() { return this.support.listSupportAssignees(); }
+
   @Get("admin/support/tickets") @UseGuards(StaffAccessGuard) @RequireStaffRole("SUPPORT_AGENT")
   staffList(@CurrentUser() user: AuthenticatedUser, @Query() filters: SupportTicketFiltersDto) {
     return this.support.listStaffTickets({ ...(filters.status ? { status: filters.status } : {}), ...(filters.priority ? { priority: filters.priority } : {}), assignedToMe: filters.assignedToMe === "true" }, user.id);
