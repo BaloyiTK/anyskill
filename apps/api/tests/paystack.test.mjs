@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createCipheriv, createHash, createHmac } from "node:crypto";
 import { PaystackService } from "../dist/marketplace/paystack.service.js";
 
 const ENV_KEYS = ["PAYSTACK_MODE", "PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_API_URL", "PAYSTACK_TOKEN_ENCRYPTION_KEY"];
@@ -349,5 +349,130 @@ test("duplicate charge.success webhooks cannot create duplicate financial record
     await service.handleWebhook(body, signature, JSON.parse(body.toString("utf8")));
     assert.equal(claims, 2);
     assert.equal(jobReads, 0);
+  });
+});
+
+
+function encryptedAuthorization(token, secret = "test-encryption-key-with-at-least-32-characters") {
+  const key = createHash("sha256").update(secret, "utf8").digest();
+  const iv = Buffer.alloc(12, 7);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const encrypted = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
+  return {
+    encryptedToken: encrypted.toString("base64"),
+    tokenIv: iv.toString("hex"),
+    tokenAuthTag: cipher.getAuthTag().toString("hex"),
+  };
+}
+
+function savedCardPrisma({ ownerId = "customer-1", paymentStatus = "UNPAID" } = {}) {
+  const calls = { chargeBodies: [], checkoutCreates: [], jobUpdates: [], financialUpserts: [], releaseCalls: 0, savedCardReads: 0 };
+  const job = {
+    id: "engagement-1", seekerId: ownerId, providerId: "provider-1", status: "COMPLETED",
+    paymentStatus, finalAmountDue: decimal(123.45),
+    request: { seeker: { email: "customer@example.test" } },
+  };
+  const method = {
+    id: "card-1", userId: ownerId, provider: "PAYSTACK", status: "ACTIVE",
+    customerEmail: "customer@example.test", ...encryptedAuthorization("AUTHORIZATION-CODE"),
+  };
+  const prisma = {
+    jobEngagement: { findUnique: async () => job },
+    savedPaymentMethod: { findFirst: async (args) => {
+      calls.savedCardReads++;
+      return args.where.userId === ownerId ? method : null;
+    } },
+    $transaction: async (callback) => callback({
+      paystackCheckout: {
+        create: async ({ data }) => { calls.checkoutCreates.push(data); return { ...data, id: "checkout-new", createdAt: new Date() }; },
+        updateMany: async () => ({ count: 1 }),
+      },
+      jobEngagement: {
+        updateMany: async (args) => { calls.jobUpdates.push(args); return { count: 1 }; },
+        findUnique: async () => job,
+      },
+      jobFinancialTransaction: {
+        upsert: async (args) => { calls.financialUpserts.push(args); },
+        updateMany: async () => { calls.releaseCalls++; return { count: 1 }; },
+      },
+    }),
+  };
+  return { prisma, calls, job };
+}
+
+test("saved-card charge verifies success before marking the job paid", async (t) => {
+  await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
+    const { prisma, calls } = savedCardPrisma();
+    mockFetch(t, async (url, options) => {
+      if (url.endsWith("/transaction/charge_authorization")) {
+        const body = JSON.parse(options.body);
+        calls.chargeBodies.push(body);
+        return jsonResponse({ id: 600, status: "success", reference: body.reference, amount: 12345, currency: "ZAR" });
+      }
+      if (url.includes("/transaction/verify/")) {
+        return jsonResponse({ id: 600, status: "success", reference: "AS-JOB-test", amount: 12345, currency: "ZAR" });
+      }
+      throw new Error("Unexpected Paystack endpoint: " + url);
+    });
+    const service = new PaystackService(prisma);
+    const result = await service.chargeSavedCard("customer-1", "request-1", "card-1");
+    assert.equal(calls.chargeBodies.length, 1);
+    assert.equal(calls.chargeBodies[0].authorization_code, "AUTHORIZATION-CODE");
+    assert.equal(calls.chargeBodies[0].amount, 12345);
+    assert.equal(calls.chargeBodies[0].currency, "ZAR");
+    assert.equal(result.status, "COMPLETE");
+    assert.equal(calls.jobUpdates.at(-1).data.paymentStatus, "PAYSTACK_PAID");
+    assert.equal(calls.financialUpserts.length, 3);
+  });
+});
+
+test("saved-card decline releases the reservation and leaves the job unpaid", async (t) => {
+  await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
+    const { prisma, calls } = savedCardPrisma();
+    mockFetch(t, async (url, options) => {
+      if (url.endsWith("/transaction/charge_authorization")) {
+        const body = JSON.parse(options.body);
+        return jsonResponse({ id: 601, status: "failed", reference: body.reference, amount: 12345, currency: "ZAR" });
+      }
+      if (url.includes("/transaction/verify/")) {
+        const reference = decodeURIComponent(url.split("/").pop());
+        return jsonResponse({ id: 601, status: "failed", reference, amount: 12345, currency: "ZAR" });
+      }
+      throw new Error("Unexpected Paystack endpoint: " + url);
+    });
+    await assert.rejects(
+      new PaystackService(prisma).chargeSavedCard("customer-1", "request-1", "card-1"),
+      (error) => error.getStatus?.() === 502,
+    );
+    assert.equal(calls.checkoutCreates.length, 1);
+    assert.equal(calls.jobUpdates.at(-1).data.paymentStatus, "UNPAID");
+    assert.equal(calls.releaseCalls, 1);
+  });
+});
+
+test("ambiguous saved-card charge timeout remains pending and is not retried or released", async (t) => {
+  await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
+    const { prisma, calls } = savedCardPrisma();
+    let fetchCalls = 0;
+    mockFetch(t, async () => { fetchCalls++; throw new Error("simulated network timeout"); });
+    const result = await new PaystackService(prisma).chargeSavedCard("customer-1", "request-1", "card-1");
+    assert.equal(result.status, "PENDING_CONFIRMATION");
+    assert.equal(fetchCalls, 2, "one charge attempt followed by one verification attempt");
+    assert.equal(calls.checkoutCreates.length, 1);
+    assert.equal(calls.releaseCalls, 0);
+    assert.equal(calls.jobUpdates[0].data.paymentStatus, "PAYSTACK_PENDING");
+  });
+});
+
+test("saved-card charge cannot be initiated by a different customer", async (t) => {
+  await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
+    const { prisma, calls } = savedCardPrisma({ ownerId: "real-owner" });
+    mockFetch(t, async () => { throw new Error("Paystack must not be called for an unauthorized customer"); });
+    await assert.rejects(
+      new PaystackService(prisma).chargeSavedCard("attacker", "request-1", "card-1"),
+      (error) => error.getStatus?.() === 403,
+    );
+    assert.equal(calls.savedCardReads, 0);
+    assert.equal(calls.checkoutCreates.length, 0);
   });
 });
