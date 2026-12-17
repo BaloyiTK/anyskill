@@ -485,3 +485,60 @@ test("saved-card charge cannot be initiated by a different customer", async (t) 
     assert.equal(calls.checkoutCreates.length, 0);
   });
 });
+
+
+test("refund.processed webhook records completion against the refund reference", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    const body = Buffer.from(JSON.stringify({ event: "refund.processed", data: { refund_reference: "refund-1" } }));
+    const signature = createHmac("sha512", baseEnv.PAYSTACK_SECRET_KEY).update(body).digest("hex");
+    let update;
+    const prisma = { paystackCardSetup: { updateMany: async (args) => { update = args; return { count: 1 }; } } };
+    const result = await new PaystackService(prisma).handleWebhook(body, signature, JSON.parse(body.toString("utf8")));
+    assert.deepEqual(result, { received: true });
+    assert.deepEqual(update.where, { OR: [{ refundReference: "refund-1" }] });
+    assert.equal(update.data.refundStatus, "PROCESSED");
+    assert.ok(update.data.refundProcessedAt instanceof Date);
+  });
+});
+
+test("refund.failed webhook flags the card setup for attention", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    const body = Buffer.from(JSON.stringify({ event: "refund.failed", data: { transaction_reference: "card-ref-1" } }));
+    const signature = createHmac("sha512", baseEnv.PAYSTACK_SECRET_KEY).update(body).digest("hex");
+    let update;
+    const prisma = { paystackCardSetup: { updateMany: async (args) => { update = args; return { count: 1 }; } } };
+    await new PaystackService(prisma).handleWebhook(body, signature, JSON.parse(body.toString("utf8")));
+    assert.deepEqual(update.where, { OR: [{ reference: "card-ref-1" }] });
+    assert.equal(update.data.refundStatus, "FAILED");
+    assert.match(update.data.failureReason, /requires attention/);
+  });
+});
+
+test("refund.pending webhook preserves a pending refund without marking it processed", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    const body = Buffer.from(JSON.stringify({ event: "refund.pending", data: { refund_reference: "refund-2" } }));
+    const signature = createHmac("sha512", baseEnv.PAYSTACK_SECRET_KEY).update(body).digest("hex");
+    let update;
+    const prisma = { paystackCardSetup: { updateMany: async (args) => { update = args; return { count: 1 }; } } };
+    await new PaystackService(prisma).handleWebhook(body, signature, JSON.parse(body.toString("utf8")));
+    assert.equal(update.data.refundStatus, "PENDING");
+    assert.equal("refundProcessedAt" in update.data, false);
+    assert.equal("failureReason" in update.data, false);
+  });
+});
+
+test("replayed refund.processed webhook repeats only the idempotent status update", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    const body = Buffer.from(JSON.stringify({ event: "refund.processed", data: { refund_reference: "refund-3" } }));
+    const signature = createHmac("sha512", baseEnv.PAYSTACK_SECRET_KEY).update(body).digest("hex");
+    const updates = [];
+    const prisma = { paystackCardSetup: { updateMany: async (args) => { updates.push(args); return { count: 1 }; } } };
+    const service = new PaystackService(prisma);
+    const event = JSON.parse(body.toString("utf8"));
+    await service.handleWebhook(body, signature, event);
+    await service.handleWebhook(body, signature, event);
+    assert.equal(updates.length, 2);
+    assert.ok(updates.every((item) => item.data.refundStatus === "PROCESSED"));
+    assert.ok(updates.every((item) => item.where.OR[0].refundReference === "refund-3"));
+  });
+});
