@@ -1455,16 +1455,25 @@ export default function App() {
     if (!email.trim() || password.length < 12 || authSubmissionInProgress.current) return;
     authSubmissionInProgress.current = true;
     feedback(); setBusy(true);
+    let loginSucceeded = false;
     try {
       const tokens = await apiRequest<Tokens>("/auth/login", {
         method: "POST", body: JSON.stringify({ email: email.trim(), password }),
       });
       clearMarketplaceCache();
       await saveTokens(tokens);
+      loginSucceeded = true;
       await loadAccount();
       setPassword("");
     } catch (e) {
-      await clearTokens();
+      // A successful login must not be undone because a follow-up account or
+      // profile request failed temporarily. Keep valid credentials and use the
+      // existing account-retry screen; only clear credentials when login itself
+      // failed or the auth client has already determined the session is invalid.
+      const sessionStillStored = loginSucceeded
+        && await hasStoredAuthSession().catch(() => false);
+      if (!sessionStillStored) await clearTokens();
+      if (loginSucceeded && sessionStillStored) setScreen("profile-check");
       setError(e instanceof Error ? e.message : "Sign in failed.");
     } finally { authSubmissionInProgress.current = false; setBusy(false); }
   };
