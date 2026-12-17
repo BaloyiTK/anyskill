@@ -958,7 +958,7 @@ test("staff dispute resolution records the decision and keeps the timer paused f
   assert.equal(audit.actorId,"staff-1");
   assert.equal(audit.targetUserId,"seeker-1");
   assert.equal(audit.metadata.disputeId,"dispute-1");
-  assert.equal(audit.metadata.engagementId,"engagement-1");
+  assert.equal(audit.metadata.engagementId,"job-1");
   assert.equal(audit.metadata.outcome,"SEEKER");
   assert.equal(audit.metadata.note,"Provider must return and correct the incomplete repair before closure.");
 });
