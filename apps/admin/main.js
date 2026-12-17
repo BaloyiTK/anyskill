@@ -308,17 +308,28 @@ async function updateStaffMember(userId, patch) {
 }
 async function probeAdminPermission(path){try{await request(path);return true;}catch(e){if(e.status===403||e.status===404)return false;throw e;}}
 async function loadAdminPermissions(){
- const checks=await Promise.all([
-  probeAdminPermission("/admin/identity-reviews"),
-  probeAdminPermission("/admin/skill-reviews"),
-  probeAdminPermission("/admin/accounts"),
-  probeAdminPermission("/admin/staff"),
-  probeAdminPermission("/admin/dashboard/metrics")
- ]);
- ["identity","skills","accounts","staff"].forEach((page,i)=>{const nav=document.querySelector('.nav-item[data-page="'+page+'"]');if(nav)checks[i]?show(nav):hide(nav);});
- ["jobs","reviews"].forEach((page)=>{const nav=document.querySelector('.nav-item[data-page="'+page+'"]');if(nav)checks[4]?show(nav):hide(nav);});
- ["providers","seekers","requests","transactions","payouts","notifications","audit","media","reviews"].forEach(page=>{const nav=document.querySelector('.nav-item[data-page="'+page+'"]');if(nav)checks[4]?show(nav):hide(nav);});
- state.adminPermissions={identity:checks[0],skills:checks[1],accounts:checks[2],staff:checks[3],dashboard:checks[4],jobs:checks[4]};
+ const routes={
+  identity:"/admin/identity-reviews",skills:"/admin/skill-reviews",accounts:"/admin/accounts",
+  staff:"/admin/staff",dashboard:"/admin/dashboard/metrics",jobs:"/admin/marketplace/jobs",
+  disputes:"/admin/marketplace/disputes",providers:"/admin/platform-data/providers",
+  seekers:"/admin/platform-data/seekers",requests:"/admin/platform-data/requests",
+  transactions:"/admin/platform-data/transactions",payouts:"/admin/platform-data/payouts",
+  notifications:"/admin/platform-data/notifications",audit:"/admin/platform-data/audit",
+  reviews:"/admin/platform-data/reviews",media:"/admin/platform-data/media"
+ };
+ const entries=Object.entries(routes);
+ const results=await Promise.all(entries.map(async([key,path])=>[key,await probeAdminPermission(path)]));
+ state.adminPermissions=Object.fromEntries(results);
+ for(const [page,allowed] of Object.entries(state.adminPermissions)){
+  const nav=document.querySelector('.nav-item[data-page="'+page+'"]');
+  if(nav)allowed?show(nav):hide(nav);
+ }
+ return state.adminPermissions;
+}
+function firstPermittedAdminPage(){
+ if(state.adminPermissions?.dashboard)return "overview";
+ return ["disputes","identity","skills","accounts","jobs","providers","seekers","requests","transactions","payouts","notifications","audit","reviews","media","staff"]
+  .find(page=>state.adminPermissions?.[page])||null;
 }
 function renderIdentityQueue(){
  const list=$("#identity-list");if(!state.identityCases.length){list.innerHTML='<div class="empty-state">No identity verification cases are awaiting review.</div>';return;}
@@ -410,6 +421,8 @@ async function decideSeparateReview(decision){
  }catch(e){error.textContent=e.message;show(error);}finally{buttons.forEach(b=>b.disabled=false);}
 }
 function setPage(page){
+ if(state.adminPermissions&&page!=="overview"&&!state.adminPermissions[page]){toast("Your staff role does not have access to this area.");return;}
+ if(state.adminPermissions&&page==="overview"&&!state.adminPermissions.dashboard){toast("Your staff role does not have dashboard access.");return;}
  state.currentPage=page;
  ["overview-page","staff-page","module-page","identity-page","skills-page","accounts-page"].forEach(id=>hide($("#"+id)));
  if(page==="overview")show($("#overview-page"));else if(page==="identity"){show($("#identity-page"));void loadIdentityQueue();}
@@ -426,7 +439,11 @@ async function login(event){
   state.accessToken=result.accessToken;state.refreshToken=result.refreshToken;state.staff=await request("/auth/me");
   $("#staff-email").textContent=state.staff.email||"Staff account";$("#staff-avatar").textContent=initials(state.staff.email);
   $("#today-date").textContent=new Intl.DateTimeFormat("en-ZA",{dateStyle:"full"}).format(new Date());hide($("#login-view"));show($("#app-view"));
-  await loadAdminPermissions();setPage("overview");await loadDashboardMetrics();
+  await loadAdminPermissions();
+  const landingPage=firstPermittedAdminPage();
+  if(!landingPage)throw new Error("This account does not have an active AnySkill staff permission. Contact the Super Administrator.");
+  setPage(landingPage);
+  if(state.adminPermissions.dashboard)await loadDashboardMetrics();
   if(state.adminPermissions.identity)void loadIdentityQueue();if(state.adminPermissions.skills)void loadSkillQueue();
  }catch(e){box.textContent=e.message||"Sign-in failed. Check your credentials or contact the administrator.";show(box);state.accessToken="";state.refreshToken="";}
  finally{button.disabled=false;button.innerHTML='Sign in securely <span>→</span>';}
