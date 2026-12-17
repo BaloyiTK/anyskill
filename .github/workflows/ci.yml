@@ -119,6 +119,9 @@ jobs:
       - name: Test staff management authorization and audit
         run: pnpm --filter @anyskill/api test:marketplace-staff-management
 
+      - name: Test support ticket workflow and audit
+        run: pnpm --filter @anyskill/api test:support-ticket-workflow
+
       - name: Test onboarding submission welcome email
         run: pnpm --filter @anyskill/api test:onboarding-submission
 
