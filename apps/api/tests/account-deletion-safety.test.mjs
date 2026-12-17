@@ -40,3 +40,44 @@ for (const [description, delegateName] of blockerCases) {
     assert.equal(transactionStarted, false, "account rows must remain intact when deletion is blocked");
   });
 }
+
+
+test("account deletion removes support messages and customer tickets before deleting the user", async () => {
+  const calls = [];
+  const tx = new Proxy({}, {
+    get(_target, delegate) {
+      return new Proxy({}, {
+        get(_delegate, method) {
+          return async (args) => {
+            calls.push({ delegate: String(delegate), method: String(method), args });
+            return method === "delete" ? { id: "user-1" } : { count: 0 };
+          };
+        },
+      });
+    },
+  });
+  const prisma = new Proxy({
+    user: { findUnique: async () => ({ id: "user-1", email: "user@example.invalid", deletedAt: null }) },
+    $transaction: async (callback) => callback(tx),
+  }, {
+    get(target, property) {
+      if (property in target) return target[property];
+      return { findFirst: async () => null };
+    },
+  });
+  const service = new AuthService(prisma, {}, {}, {
+    deleteUserAssets: async () => {},
+  });
+
+  const result = await service.deleteAccount("user-1");
+  const authoredMessages = calls.findIndex((x) => x.delegate === "supportTicketMessage" && x.method === "deleteMany");
+  const customerTickets = calls.findIndex((x) => x.delegate === "supportTicket" && x.method === "deleteMany");
+  const userDelete = calls.findIndex((x) => x.delegate === "user" && x.method === "delete");
+
+  assert.ok(authoredMessages >= 0, "messages authored by the account must be removed");
+  assert.ok(customerTickets > authoredMessages, "customer-owned tickets must be removed after authored messages");
+  assert.ok(userDelete > customerTickets, "support references must be cleared before deleting the user");
+  assert.deepEqual(calls[authoredMessages].args.where, { senderId: "user-1" });
+  assert.deepEqual(calls[customerTickets].args.where, { customerId: "user-1" });
+  assert.equal(result.deleted, true);
+});
