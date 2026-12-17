@@ -68,3 +68,85 @@ test("internal staff notes are hidden from customers and do not notify them", as
   assert.equal(writes.some((x) => x.type === "notification"), false);
   assert.equal(writes.find((x) => x.type === "audit").data.action, "SUPPORT_INTERNAL_NOTE_ADDED");
 });
+
+
+test("ticket creation stores the request and first customer message atomically", async () => {
+  const writes = [];
+  const tx = {
+    supportTicket: {
+      create: async ({ data }) => { writes.push({ type: "ticket", data }); return { id: "ticket-new" }; },
+      findUniqueOrThrow: async ({ where }) => ({ id: where.id, customerId: "customer-1", messages: [] }),
+    },
+    supportTicketMessage: { create: async ({ data }) => writes.push({ type: "message", data }) },
+  };
+  const prisma = { $transaction: async (callback) => callback(tx) };
+  const service = new SupportService(prisma);
+  const result = await service.createTicket("customer-1", {
+    subject: "  Cannot update my profile  ",
+    category: "ACCOUNT",
+    message: "  The save button does not respond.  ",
+  });
+  assert.equal(writes.find((x) => x.type === "ticket").data.subject, "Cannot update my profile");
+  assert.deepEqual(writes.find((x) => x.type === "message").data, {
+    ticketId: "ticket-new",
+    senderId: "customer-1",
+    body: "The save button does not respond.",
+  });
+  assert.equal(result.id, "ticket-new");
+});
+
+test("customer ticket detail explicitly excludes internal staff notes", async () => {
+  let query;
+  const prisma = {
+    supportTicket: {
+      findUnique: async (args) => {
+        query = args;
+        return { id: "ticket-1", customerId: "customer-1", messages: [{ body: "Public reply" }] };
+      },
+    },
+  };
+  const service = new SupportService(prisma);
+  const result = await service.getCustomerTicket("customer-1", "ticket-1");
+  assert.deepEqual(query.include.messages.where, { staffOnly: false });
+  assert.deepEqual(result.messages, [{ body: "Public reply" }]);
+});
+
+test("staff assignment validates an active support agent and audits the change", async () => {
+  const writes = [];
+  const tx = {
+    supportTicket: { update: async ({ data }) => writes.push({ type: "ticket", data }) },
+    staffAuditLog: { create: async ({ data }) => writes.push({ type: "audit", data }) },
+  };
+  const prisma = {
+    supportTicket: { findUnique: async () => ({ id: "ticket-1", customerId: "customer-1", assigneeId: null }) },
+    staffMembership: { findUnique: async () => ({ role: "SUPPORT_AGENT", isActive: true }) },
+    $transaction: async (callback) => callback(tx),
+  };
+  const service = new SupportService(prisma);
+  service.getStaffTicket = async () => ({ id: "ticket-1", assigneeId: "agent-1" });
+  await service.assignTicket("admin-1", "ticket-1", "agent-1");
+  assert.equal(writes.find((x) => x.type === "ticket").data.assigneeId, "agent-1");
+  assert.equal(writes.find((x) => x.type === "audit").data.action, "SUPPORT_TICKET_ASSIGNED");
+  assert.equal(writes.find((x) => x.type === "audit").data.actorId, "admin-1");
+});
+
+test("resolving a ticket notifies the customer and records the resolution note", async () => {
+  const writes = [];
+  const updated = { id: "ticket-1", status: "RESOLVED", priority: "NORMAL" };
+  const tx = {
+    supportTicket: { update: async ({ data }) => { writes.push({ type: "ticket", data }); return updated; } },
+    staffAuditLog: { create: async ({ data }) => writes.push({ type: "audit", data }) },
+    appNotification: { create: async ({ data }) => writes.push({ type: "notification", data }) },
+  };
+  const prisma = {
+    supportTicket: { findUnique: async () => ({ id: "ticket-1", customerId: "customer-1", status: "IN_PROGRESS", priority: "NORMAL", assigneeId: "agent-1" }) },
+    $transaction: async (callback) => callback(tx),
+  };
+  const service = new SupportService(prisma);
+  service.getStaffTicket = async () => ({ ...updated, messages: [] });
+  await service.updateTicket("agent-1", "ticket-1", { status: "RESOLVED", resolutionNote: "Your profile has been corrected." });
+  assert.equal(writes.find((x) => x.type === "ticket").data.status, "RESOLVED");
+  assert.equal(writes.find((x) => x.type === "audit").data.metadata.resolutionNote, "Your profile has been corrected.");
+  assert.equal(writes.find((x) => x.type === "notification").data.userId, "customer-1");
+  assert.equal(writes.find((x) => x.type === "notification").data.data.ticketId, "ticket-1");
+});
