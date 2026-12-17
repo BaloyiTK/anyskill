@@ -17,7 +17,7 @@ export class SupportController {
 
   @Get("admin/support/tickets") @UseGuards(StaffAccessGuard) @RequireStaffRole("SUPPORT_AGENT")
   staffList(@CurrentUser() user: AuthenticatedUser, @Query() filters: SupportTicketFiltersDto) {
-    return this.support.listStaffTickets({ status: filters.status, priority: filters.priority, assignedToMe: filters.assignedToMe === "true" }, user.id);
+    return this.support.listStaffTickets({ ...(filters.status ? { status: filters.status } : {}), ...(filters.priority ? { priority: filters.priority } : {}), assignedToMe: filters.assignedToMe === "true" }, user.id);
   }
   @Get("admin/support/tickets/:ticketId") @UseGuards(StaffAccessGuard) @RequireStaffRole("SUPPORT_AGENT")
   staffDetail(@Param("ticketId", new ParseUUIDPipe()) id: string) { return this.support.getStaffTicket(id); }
