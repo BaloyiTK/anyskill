@@ -692,6 +692,21 @@ export default function App() {
     }
   };
 
+  const establishAuthenticatedSession = async (tokens: Tokens) => {
+    clearMarketplaceCache();
+    await saveTokens(tokens);
+    try {
+      await loadAccount();
+      return true;
+    } catch (loadError) {
+      const sessionStillStored = await hasStoredAuthSession().catch(() => false);
+      if (!sessionStillStored) throw loadError;
+      setError(loadError instanceof Error ? loadError.message : "You are signed in, but we could not load your account. Please retry.");
+      setScreen("profile-check");
+      return false;
+    }
+  };
+
   const loadAccount = async (isCurrent: () => boolean = () => true) => {
     const me = await apiRequest<AccountSummary>("/auth/me", {}, true);
     if (!isCurrent()) return;
@@ -1339,9 +1354,7 @@ export default function App() {
               mode: selectedMode === "PROVIDER" ? "PROVIDER" : "SEEKER",
             }),
           });
-          clearMarketplaceCache();
-      await saveTokens(tokens);
-          await loadAccount();
+          await establishAuthenticatedSession(tokens);
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : "Google sign-in failed.");
@@ -1443,10 +1456,9 @@ export default function App() {
         method: "POST", body: JSON.stringify({ registrationToken, password }),
       });
       clearMarketplaceCache();
-      await saveTokens(tokens);
+      await establishAuthenticatedSession(tokens);
       setPassword("");
       setRegistrationToken("");
-      await loadAccount();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not complete registration."); }
     finally { authSubmissionInProgress.current = false; setBusy(false); }
   };
@@ -1460,10 +1472,8 @@ export default function App() {
       const tokens = await apiRequest<Tokens>("/auth/login", {
         method: "POST", body: JSON.stringify({ email: email.trim(), password }),
       });
-      clearMarketplaceCache();
-      await saveTokens(tokens);
       loginSucceeded = true;
-      await loadAccount();
+      await establishAuthenticatedSession(tokens);
       setPassword("");
     } catch (e) {
       // A successful login must not be undone because a follow-up account or
@@ -1530,9 +1540,7 @@ export default function App() {
         method: "POST",
         body: JSON.stringify({ idToken, mode: mode.toUpperCase() }),
       });
-      clearMarketplaceCache();
-      await saveTokens(tokens);
-      await loadAccount();
+      await establishAuthenticatedSession(tokens);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Google sign-in failed.");
     } finally {
