@@ -20,3 +20,9 @@ export class UpdateSupportTicketDto {
 export class AssignSupportTicketDto {
   @IsOptional() @IsUUID() assigneeId?: string | null;
 }
+
+export class SupportTicketFiltersDto {
+  @IsOptional() @IsIn(["OPEN", "IN_PROGRESS", "WAITING_ON_CUSTOMER", "RESOLVED", "CLOSED"]) status?: string;
+  @IsOptional() @IsIn(["LOW", "NORMAL", "HIGH", "URGENT"]) priority?: string;
+  @IsOptional() @IsIn(["true", "false"]) assignedToMe?: string;
+}
