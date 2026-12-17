@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f6cbd" />
   <meta name="description" content="AnySkill operations and administration portal." />
   <title>AnySkill Admin</title>
-  <link rel="stylesheet" href="/styles.css?v=admin-review-20261215-1" />
+  <link rel="stylesheet" href="/styles.css?v=admin-api-config-20261217-1" />
 </head>
 <body>
   <div id="login-view" class="login-shell">
@@ -16,8 +16,6 @@
       <h1>Welcome back.</h1>
       <p>Sign in with your authorised AnySkill staff account.</p>
       <form id="login-form">
-        <label for="api-url">API base URL</label>
-        <input id="api-url" type="url" value="http://localhost:3000/api/v1" autocomplete="url" required />
         <label for="email">Work email</label>
         <input id="email" type="email" placeholder="name@company.com" autocomplete="username" required />
         <label for="password">Password</label>
@@ -157,6 +155,7 @@
       <div id="decision-error" class="alert alert-error hidden" role="alert"></div>
     </section>
   </div>
-  <script type="module" src="/main.js?v=admin-review-20261215-1"></script>
+  <script src="/config.js?v=admin-api-config-20261217-1"></script>
+  <script type="module" src="/main.js?v=admin-api-config-20261217-1"></script>
 </body>
 </html>
