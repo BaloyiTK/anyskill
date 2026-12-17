@@ -150,3 +150,22 @@ test("resolving a ticket notifies the customer and records the resolution note",
   assert.equal(writes.find((x) => x.type === "notification").data.userId, "customer-1");
   assert.equal(writes.find((x) => x.type === "notification").data.data.ticketId, "ticket-1");
 });
+
+
+test("support assignee directory returns only active support-capable memberships", async () => {
+  let query;
+  const expected = [{ role: "SUPPORT_AGENT", user: { id: "agent-1", email: "agent@example.test" } }];
+  const prisma = {
+    staffMembership: {
+      findMany: async (args) => { query = args; return expected; },
+    },
+  };
+  const service = new SupportService(prisma);
+  const result = await service.listSupportAssignees();
+  assert.deepEqual(query.where, {
+    isActive: true,
+    role: { in: ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"] },
+  });
+  assert.deepEqual(query.select, { role: true, user: { select: { id: true, email: true } } });
+  assert.deepEqual(result, expected);
+});
