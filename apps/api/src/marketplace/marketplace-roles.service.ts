@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { IdentityVerificationStatus, MarketplaceRoleStatus, ProviderApplicationStatus, RegistrationMode, StaffRole, VerificationCaseStatus } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
 import { getMissingRequiredDrivingEvidence, getRequiredDrivingEvidence, getSkillRegulatoryReview } from "./skill-regulatory-requirements";
@@ -160,6 +160,9 @@ export class MarketplaceRolesService {
   }
 
   async updateStaffMember(actorId: string, targetUserId: string, input: StaffMemberUpdate) {
+    if (input.role === undefined && input.isActive === undefined) {
+      throw new BadRequestException("Choose a staff role or active status change.");
+    }
     if (targetUserId === actorId && (input.isActive === false || (input.role && input.role !== StaffRole.SUPER_ADMIN))) {
       throw new ForbiddenException("You cannot remove or change your own Super Administrator access.");
     }
