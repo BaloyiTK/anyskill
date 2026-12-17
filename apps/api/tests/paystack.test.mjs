@@ -647,3 +647,67 @@ test("card setup initialization failure marks the pending setup failed", async (
     assert.match(updates[0].data.failureReason, /Could not initialize/);
   });
 });
+
+
+test("registering an already-linked Paystack authorization updates the existing card instead of duplicating it", async (t) => {
+  await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
+    mockFetch(t, async () => jsonResponse({ id: 777, status: "pending", reference: "refund-duplicate" }));
+    const updates = [];
+    let creates = 0;
+    const prisma = {
+      user: { findUnique: async () => ({ email: "customer@example.test" }) },
+      $transaction: async (callback) => callback({
+        paystackCardSetup: { updateMany: async () => ({ count: 1 }) },
+        savedPaymentMethod: {
+          findUnique: async () => ({ id: "saved-card-existing", userId: "customer-1", isDefault: true, cardBrand: "visa", lastFour: "1111" }),
+          count: async () => 1,
+          update: async (args) => { updates.push(args); },
+          create: async () => { creates++; },
+        },
+      }),
+    };
+    await new PaystackService(prisma).completeCardSetup(
+      { id: "setup-duplicate", userId: "customer-1", reference: "card-duplicate", status: "PENDING", consentAt: new Date() },
+      {
+        id: 777, status: "success", reference: "card-duplicate", amount: 100, currency: "ZAR",
+        customer: { email: "customer@example.test" },
+        authorization: { authorization_code: "AUTHORIZATION-REUSED", reusable: true, signature: "same-card-signature", brand: "visa", last4: "4242" },
+      },
+    );
+    assert.equal(creates, 0);
+    assert.equal(updates.length, 1);
+    assert.equal(updates[0].where.id, "saved-card-existing");
+    assert.equal(updates[0].data.lastFour, "4242");
+    assert.equal(updates[0].data.isDefault, true);
+    assert.notEqual(updates[0].data.encryptedToken, "AUTHORIZATION-REUSED");
+  });
+});
+
+test("a Paystack authorization already linked to another account is rejected", async (t) => {
+  await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
+    mockFetch(t, async () => jsonResponse({ id: 778, status: "pending", reference: "refund-cross-account" }));
+    const prisma = {
+      user: { findUnique: async () => ({ email: "new-owner@example.test" }) },
+      $transaction: async (callback) => callback({
+        paystackCardSetup: { updateMany: async () => ({ count: 1 }) },
+        savedPaymentMethod: {
+          findUnique: async () => ({ id: "saved-card-victim", userId: "different-customer", isDefault: true }),
+          count: async () => 1,
+          update: async () => { throw new Error("Must not update another account's card"); },
+          create: async () => { throw new Error("Must not duplicate another account's card"); },
+        },
+      }),
+    };
+    await assert.rejects(
+      new PaystackService(prisma).completeCardSetup(
+        { id: "setup-cross-account", userId: "customer-1", reference: "card-cross-account", status: "PENDING", consentAt: new Date() },
+        {
+          id: 778, status: "success", reference: "card-cross-account", amount: 100, currency: "ZAR",
+          customer: { email: "new-owner@example.test" },
+          authorization: { authorization_code: "AUTHORIZATION-REUSED", reusable: true, signature: "stolen-card-signature", brand: "visa", last4: "4242" },
+        },
+      ),
+      (error) => error.getStatus?.() === 409,
+    );
+  });
+});
