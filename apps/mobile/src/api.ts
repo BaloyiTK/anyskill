@@ -60,14 +60,12 @@ export class ApiError extends Error {
 const ACCESS_TOKEN_KEY = "anyskill.access-token";
 const ACCESS_TOKEN_EXPIRES_AT_KEY = "anyskill.access-token-expires-at";
 const REFRESH_TOKEN_KEY = "anyskill.refresh-token";
+const AUTH_SESSION_KEY = "anyskill.auth-session";
 
 function getStoredItem(key: string): Promise<string | null> {
-  if (Platform.OS === "web") {
-    return Promise.resolve(typeof window === "undefined" ? null : window.localStorage.getItem(key));
-  }
+  if (Platform.OS === "web") return Promise.resolve(typeof window === "undefined" ? null : window.localStorage.getItem(key));
   return SecureStore.getItemAsync(key);
 }
-
 function setStoredItem(key: string, value: string): Promise<void> {
   if (Platform.OS === "web") {
     if (typeof window !== "undefined") window.localStorage.setItem(key, value);
@@ -75,13 +73,33 @@ function setStoredItem(key: string, value: string): Promise<void> {
   }
   return SecureStore.setItemAsync(key, value);
 }
-
 function removeStoredItem(key: string): Promise<void> {
   if (Platform.OS === "web") {
     if (typeof window !== "undefined") window.localStorage.removeItem(key);
     return Promise.resolve();
   }
   return SecureStore.deleteItemAsync(key);
+}
+type StoredAuthSession = { accessToken: string; refreshToken: string; expiresAt: number };
+
+async function getStoredSession(): Promise<StoredAuthSession | null> {
+  const serialized = await getStoredItem(AUTH_SESSION_KEY);
+  if (serialized) {
+    try {
+      const value = JSON.parse(serialized) as Partial<StoredAuthSession>;
+      if (typeof value.accessToken === "string" && typeof value.refreshToken === "string"
+        && typeof value.expiresAt === "number") return value as StoredAuthSession;
+    } catch { /* Fall back to the legacy keys below. */ }
+  }
+  const [accessToken, refreshToken, storedExpiry] = await Promise.all([
+    getStoredItem(ACCESS_TOKEN_KEY), getStoredItem(REFRESH_TOKEN_KEY), getStoredItem(ACCESS_TOKEN_EXPIRES_AT_KEY),
+  ]);
+  if (!accessToken || !refreshToken) return null;
+  const parsedExpiry = Number(storedExpiry);
+  const session = { accessToken, refreshToken, expiresAt: Number.isFinite(parsedExpiry) ? parsedExpiry : 0 };
+  await setStoredItem(AUTH_SESSION_KEY, JSON.stringify(session));
+  await Promise.all([removeStoredItem(ACCESS_TOKEN_KEY), removeStoredItem(ACCESS_TOKEN_EXPIRES_AT_KEY), removeStoredItem(REFRESH_TOKEN_KEY)]);
+  return session;
 }
 
 type TokenResponse = {
@@ -139,27 +157,18 @@ async function fetchWithTimeout(url: string, options: RequestInit, timeoutMs: nu
 async function persistTokens(tokens: TokenResponse, generation: number): Promise<void> {
   const operation = tokenStorageQueue.then(async () => {
     if (generation !== authSessionGeneration) return;
-    const expiresInMs = Number.isFinite(tokens.expiresIn) && tokens.expiresIn > 0
-      ? tokens.expiresIn * 1000
-      : 15 * 60 * 1000;
-    await Promise.all([
-      setStoredItem(ACCESS_TOKEN_KEY, tokens.accessToken),
-      setStoredItem(ACCESS_TOKEN_EXPIRES_AT_KEY, String(Date.now() + expiresInMs)),
-      setStoredItem(REFRESH_TOKEN_KEY, tokens.refreshToken),
-    ]);
+    const expiresInMs = Number.isFinite(tokens.expiresIn) && tokens.expiresIn > 0 ? tokens.expiresIn * 1000 : 15 * 60 * 1000;
+    const session: StoredAuthSession = { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, expiresAt: Date.now() + expiresInMs };
+    await setStoredItem(AUTH_SESSION_KEY, JSON.stringify(session));
+    await Promise.all([removeStoredItem(ACCESS_TOKEN_KEY), removeStoredItem(ACCESS_TOKEN_EXPIRES_AT_KEY), removeStoredItem(REFRESH_TOKEN_KEY)]);
   });
   tokenStorageQueue = operation.catch(() => undefined);
   await operation;
 }
-
 async function removePersistedTokens(generation: number): Promise<void> {
   const operation = tokenStorageQueue.then(async () => {
     if (generation !== authSessionGeneration) return;
-    await Promise.all([
-      removeStoredItem(ACCESS_TOKEN_KEY),
-      removeStoredItem(ACCESS_TOKEN_EXPIRES_AT_KEY),
-      removeStoredItem(REFRESH_TOKEN_KEY),
-    ]);
+    await Promise.all([removeStoredItem(AUTH_SESSION_KEY), removeStoredItem(ACCESS_TOKEN_KEY), removeStoredItem(ACCESS_TOKEN_EXPIRES_AT_KEY), removeStoredItem(REFRESH_TOKEN_KEY)]);
   });
   tokenStorageQueue = operation.catch(() => undefined);
   await operation;
@@ -172,8 +181,9 @@ async function refreshSessionOnce(): Promise<TokenResponse | null> {
   const flight = {
     generation,
     promise: (async () => {
-      const refreshToken = await getStoredItem(REFRESH_TOKEN_KEY);
+      const session = await getStoredSession();
       if (generation !== authSessionGeneration) return null;
+      const refreshToken = session?.refreshToken ?? null;
       if (!refreshToken) {
         await clearTokens();
         return null;
@@ -267,11 +277,7 @@ export async function clearTokens(): Promise<void> {
 }
 
 export async function hasStoredAuthSession(): Promise<boolean> {
-  const [accessToken, refreshToken] = await Promise.all([
-    getStoredItem(ACCESS_TOKEN_KEY),
-    getStoredItem(REFRESH_TOKEN_KEY),
-  ]);
-  return Boolean(accessToken || refreshToken);
+  return Boolean(await getStoredSession());
 }
 
 export async function apiRequest<T>(
@@ -285,8 +291,8 @@ export async function apiRequest<T>(
   else headers.delete("Content-Type");
 
   if (authenticated) {
-    const accessToken = await getStoredItem(ACCESS_TOKEN_KEY);
-    if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+    const session = await getStoredSession();
+    if (session?.accessToken) headers.set("Authorization", `Bearer ${session.accessToken}`);
   }
 
   const requestTimeoutMs = isMultipart ? 120_000 : 30_000;
@@ -315,11 +321,9 @@ export type AuthenticatedImageSource = {
 };
 
 export async function authenticatedImageSource(path: string): Promise<AuthenticatedImageSource> {
-  const [storedAccessToken, storedExpiry] = await Promise.all([
-    getStoredItem(ACCESS_TOKEN_KEY),
-    getStoredItem(ACCESS_TOKEN_EXPIRES_AT_KEY),
-  ]);
-  const expiresAt = Number(storedExpiry);
+  const session = await getStoredSession();
+  const storedAccessToken = session?.accessToken ?? null;
+  const expiresAt = session?.expiresAt ?? 0;
   // Native Image requests cannot run the API client's 401 refresh/retry flow.
   // Refresh before handing Image an access token that is expired, nearly
   // expired, or from an installation that predates persisted expiry metadata.
@@ -338,7 +342,7 @@ export async function authenticatedImageSource(path: string): Promise<Authentica
 }
 
 export async function signOut(): Promise<void> {
-  const refreshToken = await getStoredItem(REFRESH_TOKEN_KEY);
+  const refreshToken = (await getStoredSession())?.refreshToken ?? null;
   if (refreshToken) {
     try {
       await apiRequest("/auth/logout", {
