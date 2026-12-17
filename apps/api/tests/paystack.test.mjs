@@ -214,6 +214,7 @@ function decimal(value) {
   const number = Number(value);
   return {
     toString: () => number.toFixed(2),
+    toFixed: (places = 2) => number.toFixed(places),
     valueOf: () => number,
     equals: (other) => number === Number(other),
     mul: (factor) => decimal(number * Number(factor)),
@@ -388,7 +389,13 @@ function savedCardPrisma({ ownerId = "customer-1", paymentStatus = "UNPAID" } = 
         updateMany: async () => ({ count: 1 }),
       },
       jobEngagement: {
-        updateMany: async (args) => { calls.jobUpdates.push(args); return { count: 1 }; },
+        updateMany: async (args) => {
+          calls.jobUpdates.push(args);
+          if (args.data.paymentStatus === "PAYSTACK_PENDING") job.paymentStatus = "PAYSTACK_PENDING";
+          if (args.data.paymentStatus === "UNPAID") job.paymentStatus = "UNPAID";
+          if (args.data.paymentStatus === "PAYSTACK_PAID") job.paymentStatus = "PAYSTACK_PAID";
+          return { count: 1 };
+        },
         findUnique: async () => job,
       },
       jobFinancialTransaction: {
