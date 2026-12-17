@@ -594,3 +594,56 @@ test("customer cannot set default or remove another customer's saved card", asyn
     await assert.rejects(service.removeSavedPaymentMethod("attacker", "victim-card"), (error) => error.getStatus?.() === 404);
   });
 });
+
+
+test("card setup requires a verified AnySkill email before creating a verification session", async () => {
+  await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
+    let creates = 0;
+    const prisma = {
+      user: { findUnique: async () => ({ email: "customer@example.test", emailVerifiedAt: null }) },
+      paystackCardSetup: { create: async () => { creates++; } },
+    };
+    await assert.rejects(
+      new PaystackService(prisma).createSavedCardSetup("customer-1"),
+      (error) => error.getStatus?.() === 400,
+    );
+    assert.equal(creates, 0);
+  });
+});
+
+test("repeated card setup request reuses the existing pending checkout", async () => {
+  await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
+    let creates = 0;
+    const prisma = {
+      user: { findUnique: async () => ({ email: "customer@example.test", emailVerifiedAt: new Date() }) },
+      paystackCardSetup: {
+        findFirst: async () => ({ id: "setup-1", reference: "AS-CARD-existing", status: "PENDING", authorizationUrl: "https://checkout.paystack.com/existing" }),
+        create: async () => { creates++; },
+      },
+    };
+    const result = await new PaystackService(prisma).createSavedCardSetup("customer-1");
+    assert.equal(result.checkoutUrl, "https://checkout.paystack.com/existing");
+    assert.equal(result.reference, "AS-CARD-existing");
+    assert.equal(creates, 0);
+  });
+});
+
+test("card setup initialization failure marks the pending setup failed", async (t) => {
+  await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
+    const updates = [];
+    const prisma = {
+      user: { findUnique: async () => ({ email: "customer@example.test", emailVerifiedAt: new Date() }) },
+      paystackCardSetup: {
+        findFirst: async () => null,
+        create: async ({ data }) => ({ id: "setup-new", ...data }),
+        update: async (args) => { updates.push(args); },
+      },
+    };
+    mockFetch(t, async () => jsonResponse({ authorization_url: "https://checkout.paystack.com/session", access_code: "access", reference: "mismatched-ref" }));
+    await assert.rejects(new PaystackService(prisma).createSavedCardSetup("customer-1"));
+    assert.equal(updates.length, 1);
+    assert.equal(updates[0].where.id, "setup-new");
+    assert.equal(updates[0].data.status, "FAILED");
+    assert.match(updates[0].data.failureReason, /Could not initialize/);
+  });
+});
