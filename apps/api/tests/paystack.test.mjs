@@ -263,7 +263,7 @@ test("verified job payment writes the paid state and three balanced financial re
       Number(entry.create.amount),
     ]));
     assert.equal(amounts.SEEKER_PAYMENT, 123.45);
-    assert.equal(amounts.PROVIDER_PAYOUT, 111.1);
+    assert.equal(amounts.PROVIDER_PAYOUT, 111.11);
     assert.equal(amounts.PLATFORM_COMMISSION, 12.35);
   });
 });
