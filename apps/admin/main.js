@@ -309,19 +309,30 @@ async function updateStaffMember(userId, patch) {
 async function probeAdminPermission(path){try{await request(path);return true;}catch(e){if(e.status===403||e.status===404)return false;throw e;}}
 async function loadAdminPermissions(){
  const routes={
-  identity:"/admin/identity-reviews",skills:"/admin/skill-reviews",accounts:"/admin/accounts",
-  staff:"/admin/staff",dashboard:"/admin/dashboard/metrics",jobs:"/admin/marketplace/jobs",
-  disputes:"/admin/marketplace/disputes",providers:"/admin/platform-data/providers",
-  seekers:"/admin/platform-data/seekers",requests:"/admin/platform-data/requests",
-  transactions:"/admin/platform-data/transactions",payouts:"/admin/platform-data/payouts",
-  notifications:"/admin/platform-data/notifications",audit:"/admin/platform-data/audit",
-  reviews:"/admin/platform-data/reviews",media:"/admin/platform-data/media"
+  identity:"/admin/identity-reviews",
+  skills:"/admin/skill-reviews",
+  accounts:"/admin/accounts",
+  staff:"/admin/staff",
+  dashboard:"/admin/dashboard/metrics",
+  jobs:"/admin/marketplace/jobs",
+  providers:"/admin/platform-data/providers",
+  seekers:"/admin/platform-data/seekers",
+  requests:"/admin/platform-data/requests",
+  transactions:"/admin/platform-data/transactions",
+  payouts:"/admin/platform-data/payouts",
+  notifications:"/admin/platform-data/notifications",
+  audit:"/admin/platform-data/audit",
+  reviews:"/admin/platform-data/reviews",
+  media:"/admin/platform-data/media"
  };
  const entries=Object.entries(routes);
  const results=await Promise.all(entries.map(async([key,path])=>[key,await probeAdminPermission(path)]));
  state.adminPermissions=Object.fromEntries(results);
- for(const [page,allowed] of Object.entries(state.adminPermissions)){
+ const pageKeys=["overview","providers","seekers","requests","accounts","jobs","identity","skills","disputes","fraud","reviews","transactions","commissions","payouts","support","media","notifications","reports","audit","staff","settings"];
+ for(const page of pageKeys){
+  const permissionKey=page==="overview"?"dashboard":page;
   const nav=document.querySelector('.nav-item[data-page="'+page+'"]');
+  const allowed=Boolean(state.adminPermissions[permissionKey]);
   if(nav)allowed?show(nav):hide(nav);
  }
  return state.adminPermissions;
