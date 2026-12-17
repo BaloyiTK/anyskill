@@ -3,7 +3,7 @@ import { CurrentUser, AuthenticatedUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { StaffAccessGuard, RequireStaffRole } from "../marketplace/staff-access.guard";
 import { SupportService } from "./support.service";
-import { AssignSupportTicketDto, CreateSupportTicketDto, ReplySupportTicketDto, UpdateSupportTicketDto } from "./dto/support.dto";
+import { AssignSupportTicketDto, CreateSupportTicketDto, ReplySupportTicketDto, SupportTicketFiltersDto, UpdateSupportTicketDto } from "./dto/support.dto";
 
 @Controller()
 @UseGuards(JwtAuthGuard)
@@ -16,8 +16,8 @@ export class SupportController {
   @Post("support/tickets/:ticketId/messages") reply(@CurrentUser() user: AuthenticatedUser, @Param("ticketId", new ParseUUIDPipe()) id: string, @Body() dto: ReplySupportTicketDto) { return this.support.replyAsCustomer(user.id, id, dto); }
 
   @Get("admin/support/tickets") @UseGuards(StaffAccessGuard) @RequireStaffRole("SUPPORT_AGENT")
-  staffList(@CurrentUser() user: AuthenticatedUser, @Query("status") status?: string, @Query("priority") priority?: string, @Query("assignedToMe") assignedToMe?: string) {
-    return this.support.listStaffTickets({ status, priority, assignedToMe: assignedToMe === "true" }, user.id);
+  staffList(@CurrentUser() user: AuthenticatedUser, @Query() filters: SupportTicketFiltersDto) {
+    return this.support.listStaffTickets({ status: filters.status, priority: filters.priority, assignedToMe: filters.assignedToMe === "true" }, user.id);
   }
   @Get("admin/support/tickets/:ticketId") @UseGuards(StaffAccessGuard) @RequireStaffRole("SUPPORT_AGENT")
   staffDetail(@Param("ticketId", new ParseUUIDPipe()) id: string) { return this.support.getStaffTicket(id); }
