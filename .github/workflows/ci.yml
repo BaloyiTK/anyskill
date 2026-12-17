@@ -116,6 +116,9 @@ jobs:
       - name: Test marketplace role and mode transitions
         run: pnpm --filter @anyskill/api test:marketplace-roles-mode
 
+      - name: Test staff management authorization and audit
+        run: pnpm --filter @anyskill/api test:marketplace-staff-management
+
       - name: Test onboarding submission welcome email
         run: pnpm --filter @anyskill/api test:onboarding-submission
 
