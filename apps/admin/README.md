@@ -14,7 +14,7 @@ pnpm --filter @anyskill/admin dev
 3. Open `http://localhost:4173`.
 4. Sign in with an existing AnySkill staff account.
 
-The API base URL can be changed on the sign-in screen. Credentials are not stored by this app; access and refresh tokens are held in memory for the browser session and cleared on sign-out or failed refresh.
+The API base URL is configured internally in `apps/admin/config.js`; staff do not enter or change it on the sign-in screen. The production default points to `https://anyskill-api.onrender.com/api/v1`. For another environment, update the public API base URL in `config.js` as part of that environment deployment. Credentials are not stored by this app; access and refresh tokens are held in memory for the browser session and cleared on sign-out or failed refresh.
 
 For local development, the API preserves configured `CORS_ALLOWED_ORIGINS` entries and also allows `http://localhost:4173` and `http://127.0.0.1:4173`. Production uses only the explicitly configured allow-list, which must contain the deployed Admin Portal origin.
 
@@ -42,7 +42,7 @@ Whole-Provider application approval is retired. The old Provider applications qu
 
 ## Deployment
 
-Deploy `apps/admin` as a static site with the project root set to `apps/admin`. The static host must serve `index.html` for the root route. Configure the API base URL in the sign-in form to the deployed API URL and set the API's `CORS_ALLOWED_ORIGINS` to the exact HTTPS Admin Portal origin.
+Deploy `apps/admin` as a static site with the project root set to `apps/admin`. The static host must serve `index.html` for the root route. Set `ANYSKILL_CONFIG.apiBaseUrl` in `config.js` to the deployed API URL and set the API's `CORS_ALLOWED_ORIGINS` to the exact HTTPS Admin Portal origin.
 
 Use HTTPS for both the portal and API in production. Restrict staff account creation and staff-role grants to controlled administrative operations. Do not expose database credentials or service secrets in this frontend.
 
