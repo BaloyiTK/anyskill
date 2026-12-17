@@ -542,3 +542,55 @@ test("replayed refund.processed webhook repeats only the idempotent status updat
     assert.ok(updates.every((item) => item.where.OR[0].refundReference === "refund-3"));
   });
 });
+
+
+test("customer can set only their own active Paystack card as default", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    const calls = [];
+    const prisma = {
+      savedPaymentMethod: {
+        findFirst: async ({ where }) => where.userId === "customer-1" && where.id === "card-1" ? { id: "card-1" } : null,
+        updateMany: async (args) => { calls.push(["clear-defaults", args]); return { count: 1 }; },
+        update: async (args) => { calls.push(["set-default", args]); },
+        findMany: async () => [{ id: "card-1", isDefault: true }],
+      },
+      $transaction: async (callback) => callback({
+        savedPaymentMethod: {
+          updateMany: async (args) => { calls.push(["clear-defaults", args]); return { count: 1 }; },
+          update: async (args) => { calls.push(["set-default", args]); },
+        },
+      }),
+    };
+    const result = await new PaystackService(prisma).setDefaultSavedPaymentMethod("customer-1", "card-1");
+    assert.deepEqual(calls[0], ["clear-defaults", {
+      where: { userId: "customer-1", provider: "PAYSTACK", status: "ACTIVE" },
+      data: { isDefault: false },
+    }]);
+    assert.deepEqual(calls[1], ["set-default", { where: { id: "card-1" }, data: { isDefault: true } }]);
+    assert.equal(result.paymentMethods[0].isDefault, true);
+  });
+});
+
+test("customer can remove their own active Paystack card", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    let update;
+    const prisma = {
+      savedPaymentMethod: {
+        findFirst: async ({ where }) => where.userId === "customer-1" ? { id: "card-1" } : null,
+        update: async (args) => { update = args; },
+      },
+    };
+    const result = await new PaystackService(prisma).removeSavedPaymentMethod("customer-1", "card-1");
+    assert.deepEqual(update, { where: { id: "card-1" }, data: { status: "REVOKED", isDefault: false } });
+    assert.deepEqual(result, { success: true });
+  });
+});
+
+test("customer cannot set default or remove another customer's saved card", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    const prisma = { savedPaymentMethod: { findFirst: async () => null } };
+    const service = new PaystackService(prisma);
+    await assert.rejects(service.setDefaultSavedPaymentMethod("attacker", "victim-card"), (error) => error.getStatus?.() === 404);
+    await assert.rejects(service.removeSavedPaymentMethod("attacker", "victim-card"), (error) => error.getStatus?.() === 404);
+  });
+});
