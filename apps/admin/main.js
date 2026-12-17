@@ -1,6 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 const configuredApiBaseUrl = window.ANYSKILL_CONFIG?.apiBaseUrl || "https://anyskill-api.onrender.com/api/v1";
-const state = { api: configuredApiBaseUrl.replace(/\/+$/, ""), accessToken: "", refreshToken: "", staff: null, staffMembers: [], dashboardMetrics: null, currentPage: "overview", platformData: {} };
+const state = { api: configuredApiBaseUrl.replace(/\/+$/, ""), accessToken: "", refreshToken: "", staff: null, staffMembers: [], dashboardMetrics: null, currentPage: "overview", platformData: {}, supportTickets: [], activeSupportTicket: null };
 
 const show = (element) => element.classList.remove("hidden");
 const hide = (element) => element.classList.add("hidden");
@@ -100,7 +100,7 @@ const moduleDefinitions = {
   transactions: { group: "FINANCIALS", title: "Transactions", description: "Monitor payment attempts and completed marketplace payments.", items: ["Successful, pending and failed payments", "Transaction references and linked jobs", "Refund and chargeback references", "Reconciliation status"], note: "Payment gateway transaction records and webhook reconciliation are not yet connected. No payment totals are fabricated in this portal." },
   commissions: { group: "FINANCIALS", title: "Commissions", description: "Track the proposed marketplace commission model.", items: ["Seeker fee and provider commission", "Commission per completed transaction", "VAT and payment-fee treatment", "Commission adjustments and reporting"], note: "The current backend records a 10% platform share and 90% Provider share of the approved job amount. Gateway fees, VAT, refunds, chargebacks and payout costs remain separate; financial reporting and settlement controls are not yet integrated." },
   payouts: { group: "FINANCIALS", title: "Payouts & refunds", description: "Manage provider settlement and customer refunds.", items: ["Payout eligibility and status", "Payout history", "Refund requests and outcomes", "Chargeback tracking"], note: "Payout and refund operations require payment-provider integration, approval controls and immutable financial audit records." },
-  support: { group: "CUSTOMER OPERATIONS", title: "Support tickets", description: "Manage seeker and provider support requests.", items: ["New, open and awaiting response", "Assigned support agent", "Priority and SLA tracking", "Escalation and resolution notes"], note: "A support-ticket model and API are not yet implemented." },
+  support: { group: "CUSTOMER OPERATIONS", title: "Support tickets", description: "Manage seeker and provider support requests.", items: ["New, open and awaiting response", "Assigned support agent", "Priority and SLA tracking", "Escalation and resolution notes"], note: "Live support tickets with assignment, status and priority controls, customer replies, internal notes and audited staff actions." },
   notifications: { group: "CUSTOMER OPERATIONS", title: "Notifications", description: "Monitor operational and customer notifications.", items: ["Delivery status and failures", "In-app and push notifications", "Retry history", "Operational announcements"], note: "The platform has notification records; staff-facing search, retry and announcement controls still need dedicated APIs and permissions." },
   reports: { group: "ADMINISTRATION", title: "Reports & analytics", description: "Measure marketplace performance using verified operational data.", items: ["Provider and seeker growth", "Request-to-match conversion", "Job completion and cancellation rates", "Disputes, payments and commission reporting"], note: "Reports should be generated from validated source records and clearly show date ranges, definitions and data freshness." },
   audit: { group: "ADMINISTRATION", title: "Audit logs", description: "Review sensitive administrative actions and changes.", items: ["Actor, target and action", "Timestamp and recorded reason", "Before-and-after values where appropriate", "Search and export with restricted access"], note: "Read-only audit records are available for staff creation and changes, identity and skill decisions, and dispute resolutions. Coverage depends on the workflow writing an audit event." },
@@ -339,6 +339,7 @@ async function loadAdminPermissions(){
   dashboard:"/admin/dashboard/metrics",
   jobs:"/admin/marketplace/jobs",
   disputes:"/admin/marketplace/disputes",
+  support:"/admin/support/tickets",
   providers:"/admin/platform-data/providers",
   seekers:"/admin/platform-data/seekers",
   requests:"/admin/platform-data/requests",
@@ -363,8 +364,47 @@ async function loadAdminPermissions(){
 }
 function firstPermittedAdminPage(){
  if(state.adminPermissions?.dashboard)return "overview";
- return ["disputes","identity","skills","accounts","jobs","providers","seekers","requests","transactions","payouts","notifications","audit","reviews","media","staff"]
+ return ["disputes","support","identity","skills","accounts","jobs","providers","seekers","requests","transactions","payouts","notifications","audit","reviews","media","staff"]
   .find(page=>state.adminPermissions?.[page])||null;
+}
+async function loadSupportTickets(){
+ const root=$("#module-content");root.innerHTML='<div class="loading-state">Loading support tickets…</div>';
+ try{state.supportTickets=await request("/admin/support/tickets");renderSupportWorkspace();}
+ catch(error){root.innerHTML='<div class="alert alert-error">'+escapeHtml(error.message||"Support tickets could not be loaded.")+'</div>';}
+}
+function renderSupportWorkspace(){
+ const root=$("#module-content"),tickets=state.supportTickets||[],active=state.activeSupportTicket;
+ const statusOptions=["OPEN","IN_PROGRESS","WAITING_ON_CUSTOMER","RESOLVED","CLOSED"],priorityOptions=["LOW","NORMAL","HIGH","URGENT"];
+ const optionList=(values,current)=>values.map(value=>'<option value="'+value+'" '+(value===current?"selected":"")+'>'+value.replaceAll("_"," ")+'</option>').join("");
+ const list=tickets.length?tickets.map(ticket=>'<button type="button" class="panel" data-support-open="'+escapeHtml(ticket.id)+'" style="display:block;width:100%;text-align:left;margin-bottom:10px"><strong>'+escapeHtml(ticket.subject)+'</strong><p>'+escapeHtml(ticket.customer?.email||"Customer")+' · '+escapeHtml(ticket.category)+'</p><span class="status-pill">'+escapeHtml(ticket.status.replaceAll("_"," "))+'</span> <span class="status-pill">'+escapeHtml(ticket.priority)+'</span><p class="muted">Updated '+escapeHtml(dateLabel(ticket.updatedAt))+' · '+(ticket.assignee?.email?escapeHtml(ticket.assignee.email):"Unassigned")+'</p></button>').join(""):'<div class="empty-state">No support tickets yet.</div>';
+ const conversation=active?(active.messages||[]).map(message=>'<article class="panel"><strong>'+escapeHtml(message.sender?.email||"Account")+'</strong> <span class="muted">'+escapeHtml(dateLabel(message.createdAt))+'</span><p>'+escapeHtml(message.body)+'</p>'+(message.staffOnly?'<span class="status-pill">Internal note</span>':"")+'</article>').join(""):'<div class="empty-state">Select a ticket to view its conversation.</div>';
+ root.innerHTML='<div class="panel"><div class="section-heading"><div><h2>Support queue</h2><p>Customer issues and operational follow-up.</p></div><button class="button button-light" data-support-refresh>↻ Refresh</button></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><select id="support-status-filter"><option value="">All statuses</option>'+optionList(statusOptions,"")+'</select><select id="support-priority-filter"><option value="">All priorities</option>'+optionList(priorityOptions,"")+'</select><label><input id="support-mine-filter" type="checkbox"> Assigned to me</label><button class="button button-light" data-support-filter>Apply</button></div>'+list+'</div>'+(active?'<div class="panel" style="margin-top:16px"><h2>'+escapeHtml(active.subject)+'</h2><p>'+escapeHtml(active.customer?.email||"Customer")+' · '+escapeHtml(active.category)+'</p><div style="display:flex;gap:10px;flex-wrap:wrap"><label>Status <select id="support-ticket-status">'+optionList(statusOptions,active.status)+'</select></label><label>Priority <select id="support-ticket-priority">'+optionList(priorityOptions,active.priority)+'</select></label><button class="button button-light" data-support-save>Save changes</button><button class="button button-light" data-support-assign>'+ (active.assigneeId===state.staff?.id?"Unassign from me":"Assign to me")+'</button></div><div style="display:grid;gap:8px;margin-top:16px">'+conversation+'</div><form id="support-reply-form" style="margin-top:16px"><label for="support-reply">Reply to customer</label><textarea id="support-reply" minlength="1" maxlength="4000" required rows="4"></textarea><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="button button-primary" type="submit">Send reply</button><button class="button button-light" type="button" data-support-internal>Add internal note</button></div></form></div>':"");
+}
+async function openSupportTicket(id){
+ try{state.activeSupportTicket=await request("/admin/support/tickets/"+encodeURIComponent(id));renderSupportWorkspace();}
+ catch(error){toast(error.message||"Could not open support ticket.");}
+}
+async function filterSupportTickets(){
+ const status=$("#support-status-filter")?.value||"",priority=$("#support-priority-filter")?.value||"",mine=$("#support-mine-filter")?.checked;
+ const query=new URLSearchParams();if(status)query.set("status",status);if(priority)query.set("priority",priority);if(mine)query.set("assignedToMe","true");
+ try{state.supportTickets=await request("/admin/support/tickets"+(query.size?"?"+query.toString():""));state.activeSupportTicket=null;renderSupportWorkspace();}
+ catch(error){toast(error.message||"Could not filter support tickets.");}
+}
+async function saveSupportTicket(){
+ const active=state.activeSupportTicket;if(!active)return;
+ try{await request("/admin/support/tickets/"+encodeURIComponent(active.id),{method:"PATCH",body:JSON.stringify({status:$("#support-ticket-status").value,priority:$("#support-ticket-priority").value})});state.activeSupportTicket=await request("/admin/support/tickets/"+encodeURIComponent(active.id));await filterSupportTickets();toast("Support ticket updated.");}
+ catch(error){toast(error.message||"Could not update support ticket.");}
+}
+async function assignSupportTicket(){
+ const active=state.activeSupportTicket;if(!active)return;
+ const assigneeId=active.assigneeId===state.staff?.id?null:state.staff?.id;
+ try{await request("/admin/support/tickets/"+encodeURIComponent(active.id)+"/assignment",{method:"PATCH",body:JSON.stringify({assigneeId})});state.activeSupportTicket=await request("/admin/support/tickets/"+encodeURIComponent(active.id));await filterSupportTickets();toast(assigneeId?"Ticket assigned to you.":"Ticket unassigned.");}
+ catch(error){toast(error.message||"Could not assign support ticket.");}
+}
+async function sendSupportReply(staffOnly=false){
+ const active=state.activeSupportTicket,field=$("#support-reply");if(!active||!field?.value.trim())return;
+ try{state.activeSupportTicket=await request("/admin/support/tickets/"+encodeURIComponent(active.id)+"/messages",{method:"POST",body:JSON.stringify({body:field.value.trim(),...(staffOnly?{staffOnly:true}:{})})});renderSupportWorkspace();toast(staffOnly?"Internal note added.":"Reply sent to customer.");}
+ catch(error){toast(error.message||"Could not send support message.");}
 }
 function renderIdentityQueue(){
  const list=$("#identity-list");if(!state.identityCases.length){list.innerHTML='<div class="empty-state">No identity verification cases are awaiting review.</div>';return;}
@@ -462,7 +502,7 @@ function setPage(page){
  ["overview-page","staff-page","module-page","identity-page","skills-page","accounts-page"].forEach(id=>hide($("#"+id)));
  if(page==="overview")show($("#overview-page"));else if(page==="identity"){show($("#identity-page"));void loadIdentityQueue();}
  else if(page==="skills"){show($("#skills-page"));void loadSkillQueue();}else if(page==="accounts"){show($("#accounts-page"));void loadAdminAccounts();}
- else if(page==="staff"){show($("#staff-page"));void loadStaffMembers();}else if(moduleDefinitions[page]){show($("#module-page"));renderModulePage(page);}
+ else if(page==="staff"){show($("#staff-page"));void loadStaffMembers();}else if(page==="support"){show($("#module-page"));$("#module-eyebrow").textContent=moduleDefinitions.support.group;$("#module-title").textContent=moduleDefinitions.support.title+".";$("#module-description").textContent=moduleDefinitions.support.description;$("#module-status").textContent="Live API";void loadSupportTickets();}else if(moduleDefinitions[page]){show($("#module-page"));renderModulePage(page);}
  document.querySelectorAll(".nav-item").forEach(item=>item.classList.toggle("active",item.dataset.page===page));
  $("#breadcrumb").textContent=({overview:"Dashboard",identity:"Identity verification",skills:"Skills review",accounts:"Accounts",staff:"Staff & permissions"})[page]||moduleDefinitions[page]?.title||"Overview";
 }
@@ -495,7 +535,7 @@ async function loadDashboardMetrics(){
 }
 $("#login-form").addEventListener("submit",login);
 $("#logout-button").addEventListener("click",()=>signOut());
-$("#refresh-button").addEventListener("click",async()=>{if(platformDataSections.has(state.currentPage))await loadPlatformData(state.currentPage);else if(state.currentPage==="jobs")await loadAdminJobs(false);else if(state.currentPage==="disputes")await loadAdminDisputes();else if(state.currentPage==="accounts")await loadAdminAccounts();else if(state.currentPage==="identity")await loadIdentityQueue();else if(state.currentPage==="skills")await loadSkillQueue();else await loadDashboardMetrics();toast("Live data refreshed.");});
+$("#refresh-button").addEventListener("click",async()=>{if(platformDataSections.has(state.currentPage))await loadPlatformData(state.currentPage);else if(state.currentPage==="jobs")await loadAdminJobs(false);else if(state.currentPage==="disputes")await loadAdminDisputes();else if(state.currentPage==="accounts")await loadAdminAccounts();else if(state.currentPage==="identity")await loadIdentityQueue();else if(state.currentPage==="skills")await loadSkillQueue();else if(state.currentPage==="support")await loadSupportTickets();else await loadDashboardMetrics();toast("Live data refreshed.");});
 document.querySelectorAll(".nav-item").forEach(item=>item.addEventListener("click",()=>setPage(item.dataset.page)));
 $("#module-content").addEventListener("click",event=>{
  const resolve=event.target.closest("[data-resolve-dispute]");
