@@ -385,9 +385,10 @@ async function openSupportTicket(id){
  catch(error){toast(error.message||"Could not open support ticket.");}
 }
 async function filterSupportTickets(){
+ const activeId=state.activeSupportTicket?.id;
  const status=$("#support-status-filter")?.value||"",priority=$("#support-priority-filter")?.value||"",mine=$("#support-mine-filter")?.checked;
  const query=new URLSearchParams();if(status)query.set("status",status);if(priority)query.set("priority",priority);if(mine)query.set("assignedToMe","true");
- try{state.supportTickets=await request("/admin/support/tickets"+(query.size?"?"+query.toString():""));state.activeSupportTicket=null;renderSupportWorkspace();}
+ try{state.supportTickets=await request("/admin/support/tickets"+(query.size?"?"+query.toString():""));state.activeSupportTicket=activeId?await request("/admin/support/tickets/"+encodeURIComponent(activeId)):null;renderSupportWorkspace();}
  catch(error){toast(error.message||"Could not filter support tickets.");}
 }
 async function saveSupportTicket(){
