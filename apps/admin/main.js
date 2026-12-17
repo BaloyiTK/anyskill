@@ -133,9 +133,9 @@ function renderAdminAudit(rows){
   $("#audit-export").disabled=matches.length===0;
   $("#audit-export").onclick=()=>{
    const columns=["createdAt","action","actorEmail","targetEmail","metadata"];
-   const csvCell=value=>{let text=String(value??"");if(/^[\\s]*[=+\\-@\\t\\r]/.test(text))text="\'"+text;return '"' + text.replaceAll('"','""') + '"';};
-   const csv=[columns.map(csvCell).join(","),...matches.map(row=>[row.createdAt||"",row.action||"",row.actor?.email||"",row.targetUser?.email||"",JSON.stringify(row.metadata||{})].map(csvCell).join(","))].join("\\r\\n");
-   const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+   const csvCell=value=>{let text=String(value??"");if(/^[\s]*[=+\-@\t\r]/.test(text))text="\'"+text;return '"' + text.replaceAll('"','""') + '"';};
+   const csv=[columns.map(csvCell).join(","),...matches.map(row=>[row.createdAt||"",row.action||"",row.actor?.email||"",row.targetUser?.email||"",JSON.stringify(row.metadata||{})].map(csvCell).join(","))].join("\r\n");
+   const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
    link.href=url;link.download="anyskill-staff-audit.csv";link.click();URL.revokeObjectURL(url);
   };
  };
