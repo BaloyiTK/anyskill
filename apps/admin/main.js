@@ -1,5 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { api: "http://localhost:3000/api/v1", accessToken: "", refreshToken: "", staff: null, staffMembers: [], dashboardMetrics: null, currentPage: "overview", platformData: {} };
+const configuredApiBaseUrl = window.ANYSKILL_CONFIG?.apiBaseUrl || "https://anyskill-api.onrender.com/api/v1";
+const state = { api: configuredApiBaseUrl.replace(/\/+$/, ""), accessToken: "", refreshToken: "", staff: null, staffMembers: [], dashboardMetrics: null, currentPage: "overview", platformData: {} };
 
 const show = (element) => element.classList.remove("hidden");
 const hide = (element) => element.classList.add("hidden");
@@ -418,7 +419,7 @@ function setPage(page){
  $("#breadcrumb").textContent=({overview:"Dashboard",identity:"Identity verification",skills:"Skills review",accounts:"Accounts",staff:"Staff & permissions"})[page]||moduleDefinitions[page]?.title||"Overview";
 }
 async function login(event){
- event.preventDefault();const box=$("#login-error");hide(box);state.api=$("#api-url").value.trim().replace(/\/$/,"");
+ event.preventDefault();const box=$("#login-error");hide(box);
  const button=$("#login-form button[type=submit]");button.disabled=true;button.textContent="Signing in…";
  try{
   const result=await request("/auth/login",{method:"POST",body:JSON.stringify({email:$("#email").value.trim(),password:$("#password").value})});
@@ -427,7 +428,7 @@ async function login(event){
   $("#today-date").textContent=new Intl.DateTimeFormat("en-ZA",{dateStyle:"full"}).format(new Date());hide($("#login-view"));show($("#app-view"));
   await loadAdminPermissions();setPage("overview");await loadDashboardMetrics();
   if(state.adminPermissions.identity)void loadIdentityQueue();if(state.adminPermissions.skills)void loadSkillQueue();
- }catch(e){box.textContent=e.message||"Sign-in failed. Check API URL and CORS configuration.";show(box);state.accessToken="";state.refreshToken="";}
+ }catch(e){box.textContent=e.message||"Sign-in failed. Check your credentials or contact the administrator.";show(box);state.accessToken="";state.refreshToken="";}
  finally{button.disabled=false;button.innerHTML='Sign in securely <span>→</span>';}
 }
 
