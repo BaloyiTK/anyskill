@@ -694,6 +694,12 @@ export class AuthService {
         },
       });
 
+      // Support conversations contain account-linked personal data. Remove messages authored by
+      // this account, then its customer-owned tickets (which cascade their conversation history),
+      // before deleting the user row. Assigned tickets are detached by the schema relation.
+      await tx.supportTicketMessage.deleteMany({ where: { senderId: userId } });
+      await tx.supportTicket.deleteMany({ where: { customerId: userId } });
+
       // Remove all remaining account-owned data and credentials.
       await tx.mediaAsset.deleteMany({ where: { userId } });
       await tx.refreshSession.deleteMany({ where: { userId } });
