@@ -694,7 +694,14 @@ export default function App() {
 
   const establishAuthenticatedSession = async (tokens: Tokens) => {
     clearMarketplaceCache();
-    await saveTokens(tokens);
+    try {
+      await saveTokens(tokens);
+    } catch (storageError) {
+      // Never leave a previous or partially migrated session looking like the
+      // newly authenticated account when secure persistence fails.
+      await clearTokens().catch(() => undefined);
+      throw new Error("We couldn't securely save your sign-in. Please try again.");
+    }
     try {
       await loadAccount();
       return true;
@@ -1455,7 +1462,6 @@ export default function App() {
       const tokens = await apiRequest<Tokens>("/auth/complete-registration", {
         method: "POST", body: JSON.stringify({ registrationToken, password }),
       });
-      clearMarketplaceCache();
       await establishAuthenticatedSession(tokens);
       setPassword("");
       setRegistrationToken("");
