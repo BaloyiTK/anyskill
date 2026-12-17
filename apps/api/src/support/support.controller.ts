@@ -3,7 +3,7 @@ import { CurrentUser, AuthenticatedUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { StaffAccessGuard, RequireStaffRole } from "../marketplace/staff-access.guard";
 import { SupportService } from "./support.service";
-import { CreateSupportTicketDto, ReplySupportTicketDto, UpdateSupportTicketDto } from "./dto/support.dto";
+import { AssignSupportTicketDto, CreateSupportTicketDto, ReplySupportTicketDto, UpdateSupportTicketDto } from "./dto/support.dto";
 
 @Controller()
 @UseGuards(JwtAuthGuard)
@@ -26,5 +26,5 @@ export class SupportController {
   @Patch("admin/support/tickets/:ticketId") @UseGuards(StaffAccessGuard) @RequireStaffRole("SUPPORT_AGENT")
   update(@CurrentUser() user: AuthenticatedUser, @Param("ticketId", new ParseUUIDPipe()) id: string, @Body() dto: UpdateSupportTicketDto) { return this.support.updateTicket(user.id, id, dto); }
   @Patch("admin/support/tickets/:ticketId/assignment") @UseGuards(StaffAccessGuard) @RequireStaffRole("SUPPORT_AGENT")
-  assign(@CurrentUser() user: AuthenticatedUser, @Param("ticketId", new ParseUUIDPipe()) id: string, @Body("assigneeId") assigneeId: string | null) { return this.support.assignTicket(user.id, id, assigneeId ?? null); }
+  assign(@CurrentUser() user: AuthenticatedUser, @Param("ticketId", new ParseUUIDPipe()) id: string, @Body() dto: AssignSupportTicketDto) { return this.support.assignTicket(user.id, id, dto.assigneeId ?? null); }
 }
