@@ -10,6 +10,7 @@ import { getInitialProviderLocation } from "./provider-location";
 import { DatePickerField } from "./DatePickerField";
 import { PersonalInformationEditor } from "./PersonalInformationEditor";
 import { VEHICLE_CATALOGUE } from "./vehicle-catalogue";
+import { SupportScreen } from "./SupportScreen";
 
 type Mode = "seeker" | "provider";
 type ProfileSkill = {
@@ -90,6 +91,7 @@ const statusLabel = (value: string) => value.replace(/_/g, " ").replace(/\b\w/g,
 
 export function ProfileScreen({ email, emailVerified, googleLinked, mode, providerStatus, seekerStatus, onModeChange, onConnectGoogle, onSignOut, onBeginDeleteProfile, showDeleteConfirmation, deleteConfirmation, onDeleteConfirmationChange, onCancelDeleteProfile, onConfirmDeleteProfile, busy, onStartVerification }: Props) {
   const [profile, setProfile] = useState<OnboardingProfile | null>(null);
+  const [supportVisible, setSupportVisible] = useState(false);
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [identityPreviews, setIdentityPreviews] = useState<Record<string, ImageSourcePropType>>({});
   const [provider, setProvider] = useState<ProviderProfile | null>(null);
@@ -741,6 +743,13 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
         </View>)}
       </View> : null}
 
+      <Pressable accessibilityRole="button" onPress={() => setSupportVisible(true)} style={[styles.rowCard, { padding: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>
+        <View style={styles.rowCopy}>
+          <Text style={styles.rowTitle}>Help & support</Text>
+          <Text style={styles.rowSummary}>Create a support request and track replies from AnySkill.</Text>
+        </View>
+        <Text style={styles.chevron}>›</Text>
+      </Pressable>
       <View style={styles.rowCard}>
         <Pressable
           accessibilityRole="button"
@@ -1103,6 +1112,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
         </SafeAreaView>
       </KeyboardAvoidingView>
     </Modal>
+      <Modal visible={supportVisible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setSupportVisible(false)}><SupportScreen onBack={() => setSupportVisible(false)} /></Modal>
     </>
   );
 }
