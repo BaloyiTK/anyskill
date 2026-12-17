@@ -403,14 +403,16 @@ function savedCardPrisma({ ownerId = "customer-1", paymentStatus = "UNPAID" } = 
 test("saved-card charge verifies success before marking the job paid", async (t) => {
   await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
     const { prisma, calls } = savedCardPrisma();
+    let chargeReference;
     mockFetch(t, async (url, options) => {
       if (url.endsWith("/transaction/charge_authorization")) {
         const body = JSON.parse(options.body);
         calls.chargeBodies.push(body);
+        chargeReference = body.reference;
         return jsonResponse({ id: 600, status: "success", reference: body.reference, amount: 12345, currency: "ZAR" });
       }
       if (url.includes("/transaction/verify/")) {
-        return jsonResponse({ id: 600, status: "success", reference: "AS-JOB-test", amount: 12345, currency: "ZAR" });
+        return jsonResponse({ id: 600, status: "success", reference: chargeReference, amount: 12345, currency: "ZAR" });
       }
       throw new Error("Unexpected Paystack endpoint: " + url);
     });
