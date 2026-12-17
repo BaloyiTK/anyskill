@@ -3,8 +3,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest } from "./api";
 
-type TicketMessage = { id: string; body: string; staffOnly?: boolean; createdAt: string; sender?: { email?: string } };
-type Ticket = { id: string; subject: string; category: string; status: string; priority: string; updatedAt: string; messages?: TicketMessage[] };
+type TicketMessage = { id: string; body: string; staffOnly?: boolean; createdAt: string; sender?: { id?: string; email?: string } };
+type Ticket = { id: string; customerId: string; subject: string; category: string; status: string; priority: string; updatedAt: string; messages?: TicketMessage[] };
 type Props = { onBack: () => void };
 const categories = ["ACCOUNT", "PAYMENTS", "BOOKING", "PROVIDER", "SAFETY", "TECHNICAL", "OTHER"];
 const statusLabel = (value: string) => value.replaceAll("_", " ");
@@ -68,8 +68,8 @@ export function SupportScreen({ onBack }: Props) {
         <Text style={styles.ticketTitle}>{selected.subject}</Text>
         <Text style={styles.muted}>{selected.category} · {statusLabel(selected.status)} · {selected.priority}</Text>
       </View>
-      {(selected.messages ?? []).filter(item => !item.staffOnly).map(item => <View key={item.id} style={[styles.message, item.sender?.email ? styles.agentMessage : styles.customerMessage]}>
-        <Text style={styles.messageSender}>{item.sender?.email ? "AnySkill support" : "You"}</Text>
+      {(selected.messages ?? []).filter(item => !item.staffOnly).map(item => <View key={item.id} style={[styles.message, item.sender?.id !== selected.customerId ? styles.agentMessage : styles.customerMessage]}>
+        <Text style={styles.messageSender}>{item.sender?.id !== selected.customerId ? "AnySkill support" : "You"}</Text>
         <Text style={styles.messageBody}>{item.body}</Text>
         <Text style={styles.messageDate}>{new Date(item.createdAt).toLocaleString()}</Text>
       </View>)}
