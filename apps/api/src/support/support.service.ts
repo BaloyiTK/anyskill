@@ -40,6 +40,14 @@ export class SupportService {
     return this.getCustomerTicket(customerId, ticketId);
   }
 
+  listSupportAssignees() {
+    return this.prisma.staffMembership.findMany({
+      where: { isActive: true, role: { in: ["SUPPORT_AGENT", "ADMIN", "SUPER_ADMIN"] } },
+      orderBy: [{ role: "desc" }, { createdAt: "asc" }],
+      select: { role: true, user: { select: { id: true, email: true } } },
+    });
+  }
+
   listStaffTickets(filters: { status?: string; priority?: string; assignedToMe?: boolean }, staffId: string) {
     return this.prisma.supportTicket.findMany({ where: { ...(filters.status ? { status: filters.status as never } : {}), ...(filters.priority ? { priority: filters.priority as never } : {}), ...(filters.assignedToMe ? { assigneeId: staffId } : {}) }, orderBy: [{ priority: "desc" }, { updatedAt: "desc" }], take: 200, include: { ...ticketInclude, messages: { orderBy: { createdAt: "asc" }, include: { sender: { select: { id: true, email: true } } } }, _count: { select: { messages: true } } } });
   }
