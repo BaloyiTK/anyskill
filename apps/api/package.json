@@ -19,6 +19,7 @@
     "test:onboarding-submission": "node --test tests/onboarding-submission.test.mjs",
     "test:marketplace-roles-mode": "node --test tests/marketplace-roles-mode.test.mjs",
     "test:marketplace-staff-management": "node --test tests/marketplace-staff-management.test.mjs",
+    "test:support-ticket-workflow": "node --test tests/support-ticket-workflow.test.mjs",
     "test:account-deletion": "node --test tests/account-deletion-safety.test.mjs"
   },
   "dependencies": {
