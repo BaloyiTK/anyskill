@@ -954,6 +954,13 @@ test("staff dispute resolution records the decision and keeps the timer paused f
   assert.ok(calls.find(([name])=>name==="job")[1].data.workPausedAt instanceof Date);
   assert.equal(calls.some(([name])=>name==="request"),false);
   assert.equal(calls.find(([name])=>name==="audit")[1].data.action,"JOB_DISPUTE_RESOLVED");
+  const audit = calls.find(([name])=>name==="audit")[1].data;
+  assert.equal(audit.actorId,"staff-1");
+  assert.equal(audit.targetUserId,"seeker-1");
+  assert.equal(audit.metadata.disputeId,"dispute-1");
+  assert.equal(audit.metadata.engagementId,"engagement-1");
+  assert.equal(audit.metadata.outcome,"SEEKER");
+  assert.equal(audit.metadata.note,"Provider must return and correct the incomplete repair before closure.");
 });
 
 test("matching uses approved ProviderSkill records even when the profile skill cache is stale", async () => {
