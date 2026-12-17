@@ -58,6 +58,7 @@ export class ApiError extends Error {
 }
 
 const ACCESS_TOKEN_KEY = "anyskill.access-token";
+const ACCESS_TOKEN_EXPIRES_AT_KEY = "anyskill.access-token-expires-at";
 const REFRESH_TOKEN_KEY = "anyskill.refresh-token";
 
 function getStoredItem(key: string): Promise<string | null> {
@@ -138,8 +139,12 @@ async function fetchWithTimeout(url: string, options: RequestInit, timeoutMs: nu
 async function persistTokens(tokens: TokenResponse, generation: number): Promise<void> {
   const operation = tokenStorageQueue.then(async () => {
     if (generation !== authSessionGeneration) return;
+    const expiresInMs = Number.isFinite(tokens.expiresIn) && tokens.expiresIn > 0
+      ? tokens.expiresIn * 1000
+      : 15 * 60 * 1000;
     await Promise.all([
       setStoredItem(ACCESS_TOKEN_KEY, tokens.accessToken),
+      setStoredItem(ACCESS_TOKEN_EXPIRES_AT_KEY, String(Date.now() + expiresInMs)),
       setStoredItem(REFRESH_TOKEN_KEY, tokens.refreshToken),
     ]);
   });
@@ -152,6 +157,7 @@ async function removePersistedTokens(generation: number): Promise<void> {
     if (generation !== authSessionGeneration) return;
     await Promise.all([
       removeStoredItem(ACCESS_TOKEN_KEY),
+      removeStoredItem(ACCESS_TOKEN_EXPIRES_AT_KEY),
       removeStoredItem(REFRESH_TOKEN_KEY),
     ]);
   });
@@ -309,11 +315,20 @@ export type AuthenticatedImageSource = {
 };
 
 export async function authenticatedImageSource(path: string): Promise<AuthenticatedImageSource> {
-  let accessToken = await getStoredItem(ACCESS_TOKEN_KEY);
-  if (!accessToken) {
-    const refreshed = await refreshSessionOnce();
-    accessToken = refreshed?.accessToken ?? null;
-  }
+  const [storedAccessToken, storedExpiry] = await Promise.all([
+    getStoredItem(ACCESS_TOKEN_KEY),
+    getStoredItem(ACCESS_TOKEN_EXPIRES_AT_KEY),
+  ]);
+  const expiresAt = Number(storedExpiry);
+  // Native Image requests cannot run the API client's 401 refresh/retry flow.
+  // Refresh before handing Image an access token that is expired, nearly
+  // expired, or from an installation that predates persisted expiry metadata.
+  const needsRefresh = !storedAccessToken
+    || !Number.isFinite(expiresAt)
+    || expiresAt <= Date.now() + 60_000;
+  const accessToken = needsRefresh
+    ? (await refreshSessionOnce())?.accessToken ?? null
+    : storedAccessToken;
   if (!accessToken) throw new Error("Your session has expired. Sign in again to view this image.");
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return {
