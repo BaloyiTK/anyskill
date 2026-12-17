@@ -138,6 +138,21 @@ enum NotificationDeliveryStatus {
   FAILED
 }
 
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_ON_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
 model User {
   id                       String                      @id @default(uuid()) @db.Uuid
   email                    String                      @unique @db.VarChar(320)
@@ -186,6 +201,9 @@ model User {
   disputesOpened            JobDispute[]                  @relation("JobDisputeOpenedBy")
   disputesResolved          JobDispute[]                  @relation("JobDisputeResolvedBy")
   disputeMessages           JobDisputeMessage[]
+  supportTicketsOpened      SupportTicket[]              @relation("SupportTicketCustomer")
+  supportTicketsAssigned     SupportTicket[]              @relation("SupportTicketAssignee")
+  supportMessages            SupportTicketMessage[]
   payfastCheckouts           PayFastCheckout[]
   paystackCheckouts          PaystackCheckout[]
   savedPaymentMethods        SavedPaymentMethod[]
@@ -919,4 +937,40 @@ model ServiceChatMessage {
   @@index([requestId, createdAt])
   @@index([senderId, createdAt])
   @@map("service_chat_messages")
+}
+model SupportTicket {
+  id          String               @id @default(uuid()) @db.Uuid
+  customerId  String               @db.Uuid @map("customer_id")
+  assigneeId  String?              @db.Uuid @map("assignee_id")
+  subject     String               @db.VarChar(160)
+  category    String               @db.VarChar(60)
+  status      SupportTicketStatus  @default(OPEN)
+  priority    SupportTicketPriority @default(NORMAL)
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+  resolvedAt  DateTime?            @map("resolved_at")
+  closedAt    DateTime?            @map("closed_at")
+  customer    User                 @relation("SupportTicketCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  assignee    User?                @relation("SupportTicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  messages    SupportTicketMessage[]
+
+  @@index([customerId, updatedAt])
+  @@index([status, priority, updatedAt])
+  @@index([assigneeId, status, updatedAt])
+  @@map("support_tickets")
+}
+
+model SupportTicketMessage {
+  id          String        @id @default(uuid()) @db.Uuid
+  ticketId    String        @db.Uuid @map("ticket_id")
+  senderId    String        @db.Uuid @map("sender_id")
+  body        String        @db.VarChar(4000)
+  staffOnly   Boolean       @default(false) @map("staff_only")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender      User          @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt])
+  @@index([senderId, createdAt])
+  @@map("support_ticket_messages")
 }
