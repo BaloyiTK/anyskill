@@ -315,6 +315,7 @@ async function loadAdminPermissions(){
   staff:"/admin/staff",
   dashboard:"/admin/dashboard/metrics",
   jobs:"/admin/marketplace/jobs",
+  disputes:"/admin/marketplace/disputes",
   providers:"/admin/platform-data/providers",
   seekers:"/admin/platform-data/seekers",
   requests:"/admin/platform-data/requests",
