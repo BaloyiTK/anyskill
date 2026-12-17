@@ -232,7 +232,11 @@ async function readJson(response: Response, path: string) {
       message = serverMessage || "Please check the information and try again.";
     } else if (response.status === 401) {
       kind = "unauthorized";
-      message = "Your session has expired. Please sign in again.";
+      message = path === "/auth/login"
+        ? serverMessage || "Email or password is incorrect."
+        : path.startsWith("/auth/")
+          ? serverMessage || "Your sign-in could not be completed. Please try again."
+          : "Your session has expired. Please sign in again.";
     } else if (response.status === 403) {
       kind = "forbidden";
       message = "You don't have permission to complete this action.";
