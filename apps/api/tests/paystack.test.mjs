@@ -205,6 +205,149 @@ test("saved-card authorization is encrypted before persistence", async (t) => {
     assert.ok(saved.tokenAuthTag);
     assert.equal(saved.lastFour, "4242");
     assert.equal(saved.isDefault, true);
-    assert.equal(saved.status, "ACTIVE");
+    assert.equal(saved.status, undefined, "ACTIVE is supplied by the Prisma schema default");
+  });
+});
+
+
+function decimal(value) {
+  const number = Number(value);
+  return {
+    toString: () => number.toFixed(2),
+    valueOf: () => number,
+    equals: (other) => number === Number(other),
+    mul: (factor) => decimal(number * Number(factor)),
+    minus: (other) => decimal(number - Number(other)),
+    toDecimalPlaces: (places) => decimal(Number(number.toFixed(places))),
+  };
+}
+
+function paymentPrisma({ claimCount = 1 } = {}) {
+  const calls = { checkoutClaims: [], jobUpdates: [], financialUpserts: [], jobReads: 0 };
+  const job = {
+    id: "engagement-1", seekerId: "customer-1", status: "COMPLETED",
+    paymentStatus: "PAYSTACK_PENDING", finalAmountDue: decimal(123.45),
+  };
+  const prisma = {
+    $transaction: async (callback) => callback({
+      paystackCheckout: {
+        updateMany: async (args) => { calls.checkoutClaims.push(args); return { count: claimCount }; },
+      },
+      jobEngagement: {
+        findUnique: async () => { calls.jobReads++; return job; },
+        updateMany: async (args) => { calls.jobUpdates.push(args); return { count: 1 }; },
+      },
+      jobFinancialTransaction: {
+        upsert: async (args) => { calls.financialUpserts.push(args); },
+      },
+    }),
+  };
+  return { prisma, calls, job };
+}
+
+test("verified job payment writes the paid state and three balanced financial records", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    const { prisma, calls } = paymentPrisma();
+    const service = new PaystackService(prisma);
+    await service.completeJobPayment(
+      { id: "checkout-1", userId: "customer-1", engagementId: "engagement-1", reference: "job-ref", amount: decimal(123.45), createdAt: new Date() },
+      { id: 500, status: "success", reference: "job-ref", amount: 12345, currency: "ZAR" },
+    );
+    assert.equal(calls.checkoutClaims.length, 1);
+    assert.equal(calls.jobUpdates.length, 1);
+    assert.equal(calls.jobUpdates[0].data.paymentStatus, "PAYSTACK_PAID");
+    assert.equal(calls.financialUpserts.length, 3);
+    const amounts = Object.fromEntries(calls.financialUpserts.map((entry) => [
+      entry.where.engagementId_transactionType.transactionType,
+      Number(entry.create.amount),
+    ]));
+    assert.equal(amounts.SEEKER_PAYMENT, 123.45);
+    assert.equal(amounts.PROVIDER_PAYOUT, 111.1);
+    assert.equal(amounts.PLATFORM_COMMISSION, 12.35);
+  });
+});
+
+test("verified job payment rejects incorrect amount and currency before writing records", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    for (const transaction of [
+      { id: 501, status: "success", reference: "job-ref", amount: 12344, currency: "ZAR" },
+      { id: 502, status: "success", reference: "job-ref", amount: 12345, currency: "USD" },
+      { id: 503, status: "failed", reference: "job-ref", amount: 12345, currency: "ZAR" },
+    ]) {
+      const { prisma, calls } = paymentPrisma();
+      await assert.rejects(
+        new PaystackService(prisma).completeJobPayment(
+          { id: "checkout-1", userId: "customer-1", engagementId: "engagement-1", reference: "job-ref", amount: decimal(123.45), createdAt: new Date() },
+          transaction,
+        ),
+        (error) => error.getStatus?.() === 400,
+      );
+      assert.equal(calls.checkoutClaims.length, 0);
+      assert.equal(calls.financialUpserts.length, 0);
+    }
+  });
+});
+
+test("replayed successful-payment processing is idempotent after checkout is claimed", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    const { prisma, calls } = paymentPrisma({ claimCount: 0 });
+    await new PaystackService(prisma).completeJobPayment(
+      { id: "checkout-1", userId: "customer-1", engagementId: "engagement-1", reference: "job-ref", amount: decimal(123.45), createdAt: new Date() },
+      { id: 500, status: "success", reference: "job-ref", amount: 12345, currency: "ZAR" },
+    );
+    assert.equal(calls.checkoutClaims.length, 1);
+    assert.equal(calls.jobReads, 0);
+    assert.equal(calls.jobUpdates.length, 0);
+    assert.equal(calls.financialUpserts.length, 0);
+  });
+});
+
+test("failed checkout releases the payment reservation only once", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    const calls = [];
+    const prisma = {
+      $transaction: async (callback) => callback({
+        paystackCheckout: { updateMany: async () => { calls.push("claim"); return { count: 1 }; } },
+        jobEngagement: { updateMany: async (args) => { calls.push(args); return { count: 1 }; } },
+        jobFinancialTransaction: { updateMany: async (args) => { calls.push(args); return { count: 1 }; } },
+      }),
+    };
+    await new PaystackService(prisma).releaseFailedCheckout("checkout-1", "engagement-1", "Paystack declined.");
+    assert.equal(calls[0], "claim");
+    assert.equal(calls[1].data.paymentStatus, "UNPAID");
+    assert.equal(calls[2].data.status, "FAILED");
+    assert.equal(calls[2].where.transactionType, "SEEKER_PAYMENT");
+  });
+});
+
+test("duplicate charge.success webhooks cannot create duplicate financial records", async (t) => {
+  await withPaystackEnv(baseEnv, async () => {
+    const body = Buffer.from(JSON.stringify({ event: "charge.success", data: { reference: "job-ref" } }));
+    const signature = createHmac("sha512", baseEnv.PAYSTACK_SECRET_KEY).update(body).digest("hex");
+    mockFetch(t, async () => jsonResponse({
+      id: 500, status: "success", reference: "job-ref", amount: 12345, currency: "ZAR",
+    }));
+    let claims = 0;
+    let jobReads = 0;
+    const prisma = {
+      paystackCardSetup: { findUnique: async () => null },
+      paystackCheckout: {
+        findUnique: async () => ({
+          id: "checkout-1", userId: "customer-1", engagementId: "engagement-1",
+          reference: "job-ref", amount: decimal(123.45), createdAt: new Date(),
+        }),
+        updateMany: async () => { claims++; return { count: 0 }; },
+      },
+      $transaction: async (callback) => callback({
+        paystackCheckout: { updateMany: async () => { claims++; return { count: 0 }; } },
+        jobEngagement: { findUnique: async () => { jobReads++; return null; } },
+        jobFinancialTransaction: { upsert: async () => { throw new Error("Duplicate financial record attempted."); } },
+      }),
+    };
+    const service = new PaystackService(prisma);
+    await service.handleWebhook(body, signature, JSON.parse(body.toString("utf8")));
+    await service.handleWebhook(body, signature, JSON.parse(body.toString("utf8")));
+    assert.equal(claims, 2);
+    assert.equal(jobReads, 0);
   });
 });
