@@ -128,7 +128,7 @@ function renderAdminAudit(rows){
   $("#audit-results").innerHTML=matches.length?matches.map(row=>{
    const metadata=row.metadata&&typeof row.metadata==="object"?row.metadata:{};
    const reason=metadata.reason||metadata.note||metadata.outcome||"No reason recorded";
-   return '<article class="application-row admin-job-card"><div class="admin-job-card-heading"><div><strong>'+escapeHtml(String(row.action||"Administrative action").replaceAll("_"," "))+'</strong><div class="applicant-meta">'+escapeHtml(adminJobDate(row.createdAt))+' · '+escapeHtml(row.id||"")+'</div></div><span class="status-pill">AUDIT</span></div><div class="admin-job-facts"><div><small>Performed by</small><strong>'+escapeHtml(row.actor?.email||row.actor?.id||"Unknown")+'</strong></div><div><small>Target account</small><strong>'+escapeHtml(row.targetUser?.email||row.targetUser?.id||"Not recorded")+'</strong></div><div><small>Recorded reason / outcome</small><strong>'+escapeHtml(String(reason))+'</strong></div></div><details class="platform-record-details"><summary>View recorded metadata</summary><pre>'+escapeHtml(JSON.stringify(metadata,null,2))+'</pre></details></article>';
+   return '<article class="application-row admin-job-card"><div class="admin-job-card-heading"><div><strong>'+escapeHtml(String(row.action||"Administrative action").replaceAll("_"," "))+'</strong><div class="applicant-meta">'+escapeHtml(adminJobDate(row.createdAt))+' · '+escapeHtml(row.id||"")+'</div></div><span class="status-pill">AUDIT</span></div><div class="admin-job-facts"><div><small>Performed by</small><strong>'+escapeHtml(row.actor?.email||row.actor?.id||"Unknown")+'</strong></div><div><small>Target account</small><strong>'+escapeHtml(row.targetUser?.email||row.targetUser?.id||"Not recorded")+'</strong></div><div><small>Recorded reason / outcome</small><strong>'+escapeHtml(String(reason))+'</strong></div></div><details class="platform-record-details"><summary>View recorded metadata</summary><div class="admin-job-facts">'+renderAdminMetadata(metadata)+'</div></details></article>';
   }).join(""):'<div class="empty-state">No audit records match this search.</div>';
   $("#audit-export").disabled=matches.length===0;
   $("#audit-export").onclick=()=>{
@@ -190,6 +190,11 @@ function adminFileSize(value){
  return (bytes/(1024*1024)).toFixed(1)+" MB";
 }
 function adminStatus(value,fallback="Not recorded"){return String(value??fallback).replaceAll("_"," ");}
+function renderAdminMetadata(value){
+ const entries=value&&typeof value==="object"&&!Array.isArray(value)?Object.entries(value):[];
+ if(!entries.length)return '<div class="admin-financial-line">No additional metadata recorded.</div>';
+ return entries.map(([key,item])=>'<div><small>'+escapeHtml(key.replace(/([A-Z])/g," $1").replaceAll("_"," ").replace(/^./,char=>char.toUpperCase()))+'</small><strong>'+escapeHtml(item&&typeof item==="object"?JSON.stringify(item):item??"Not supplied")+'</strong></div>').join("");
+}
 function renderProviderRecord(row){
  const profile=row.providerProfile||{},skills=Array.isArray(row.providerSkills)?row.providerSkills:[];
  const facts=[["Email",row.email],["Phone",row.phone||"Not supplied"],["Provider access",adminStatus(row.providerRoleStatus)],["Seeker access",adminStatus(row.seekerRoleStatus)],["Identity verification",adminStatus(row.identityVerification)],["Registered",adminJobDate(row.createdAt)],["Availability",profile.isAvailable?"Available":"Unavailable"],["Service radius",profile.maxTravelDistanceKm!=null?profile.maxTravelDistanceKm+" km":"Not set"],["Hourly rate",profile.hourlyRate!=null?adminMoney(profile.hourlyRate):"Not set"],["Reviews received",row._count?.providerReviewsReceived??0]];
@@ -210,7 +215,7 @@ function renderNotificationRecord(row){
  const facts=[["Recipient",row.user?.email||"Unavailable"],["Delivery status",adminStatus(row.deliveryStatus)],["Notification attempts",row.attempts??0],["Read",row.readAt?adminJobDate(row.readAt):"Unread"],["Sent",adminJobDate(row.sentAt)],["Created",adminJobDate(row.createdAt)],["Device deliveries",deliveries.length],["Device outcome",deliverySummary]];
  const factHtml=facts.map(([k,v])=>'<div><small>'+escapeHtml(k)+'</small><strong>'+escapeHtml(v)+'</strong></div>').join("");
  const payload=row.data&&typeof row.data==="object"?row.data:{};
- const eventHtml=Object.entries(payload).length?Object.entries(payload).map(([key,value])=>'<div><small>'+escapeHtml(key.replace(/([A-Z])/g," $1").replaceAll("_"," ").replace(/^./,char=>char.toUpperCase()))+'</small><strong>'+escapeHtml(value&&typeof value==="object"?JSON.stringify(value):value??"Not supplied")+'</strong></div>').join(""):'<div class="admin-financial-line">No event metadata recorded.</div>';
+ const eventHtml=renderAdminMetadata(payload);
  return '<article class="application-row admin-job-card"><div class="admin-job-card-heading"><div><strong>'+escapeHtml(row.title||"Notification")+'</strong><div class="applicant-meta">'+escapeHtml(row.user?.email||"Recipient unavailable")+' · '+escapeHtml(adminJobDate(row.createdAt))+'</div></div><span class="status-pill">'+escapeHtml(adminStatus(row.deliveryStatus))+'</span></div><section class="admin-financial-list"><strong>Message</strong><p>'+escapeHtml(row.body||"No message body recorded.")+'</p></section><div class="admin-job-facts">'+factHtml+'</div><section class="admin-financial-list"><strong>Push delivery detail · '+deliveries.length+'</strong>'+deliveryHtml+'</section><details class="platform-record-details"><summary>Notification event data</summary><div class="admin-job-facts">'+eventHtml+'</div><div class="admin-financial-line">Notification ID: '+escapeHtml(row.id||"—")+'</div></details></article>';
 }
 function renderTransactionRecord(row){
