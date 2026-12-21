@@ -186,7 +186,7 @@ function renderReviewRecord(row){
 }
 function renderPlatformRegister(section,rows){
  const root=$("#module-content"),records=Array.isArray(rows)?rows:[];
- const statuses=[...new Set(records.map(row=>row.status||row.providerRoleStatus||row.seekerRoleStatus||row.identityVerification).filter(Boolean))].sort();
+ const statuses=[...new Set(records.map(row=>section==="reviews"?row.reviewType:(row.status||row.providerRoleStatus||row.seekerRoleStatus||row.identityVerification)).filter(Boolean))].sort();
  root.innerHTML='<section class="panel admin-job-register"><div class="admin-job-toolbar"><input id="platform-search" type="search" placeholder="'+(section==="requests"?"Search title, category, Seeker or location":section==="reviews"?"Search service, reviewer, account or feedback":"Search live platform records")+'"><select id="platform-status"><option value="">'+(section==="reviews"?"All review types":"All statuses")+'</option>'+statuses.map(status=>'<option value="'+escapeHtml(status)+'">'+escapeHtml(String(status).replaceAll("_"," "))+'</option>').join("")+'</select><span class="module-state">'+records.length+' records · latest 250</span></div><div id="platform-results"></div></section>';
  const draw=()=>{
   const query=$("#platform-search").value.trim().toLowerCase(),status=$("#platform-status").value;
