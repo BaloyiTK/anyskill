@@ -163,19 +163,41 @@ function renderRequestRecord(row){
  const jobHtml=job?'<div class="admin-job-facts"><div><small>Job status</small><strong>'+escapeHtml(String(job.status||"—").replaceAll("_"," "))+'</strong></div><div><small>Final amount</small><strong>'+escapeHtml(adminMoney(job.finalAmountDue))+'</strong></div><div><small>Payment</small><strong>'+escapeHtml(String(job.paymentStatus||"—").replaceAll("_"," "))+'</strong></div><div><small>Provider payout</small><strong>'+escapeHtml(String(job.providerPayoutStatus||"—").replaceAll("_"," "))+'</strong></div></div>':'<span class="admin-financial-line">No linked job engagement.</span>';
  return '<article class="application-row admin-job-card"><div class="admin-job-card-heading"><div><strong>'+escapeHtml(row.title||row.skillCategory||"Service request")+'</strong><div class="applicant-meta">'+escapeHtml(row.skillCategory||"Uncategorised")+' · '+escapeHtml(seeker)+' · '+escapeHtml(adminJobDate(row.createdAt))+'</div></div><span class="status-pill">'+escapeHtml(status)+'</span></div><div class="admin-job-facts">'+factHtml+'</div><section class="admin-financial-list"><strong>Matching activity · '+matchRows.length+' provider match'+(matchRows.length===1?"":"es")+'</strong>'+matchHtml+'</section><section class="admin-financial-list"><strong>Provider responses · '+responseRows.length+'</strong>'+responseHtml+'</section><section class="admin-financial-list"><strong>Linked job & payment</strong>'+jobHtml+'</section><details class="platform-record-details"><summary>Technical details</summary><div class="admin-financial-line">Request ID: '+escapeHtml(row.id||"—")+'</div><div class="admin-financial-line">Preferred start: '+escapeHtml(adminJobDate(row.preferredStartAt))+'</div><div class="admin-financial-line">Next matching wave: '+escapeHtml(adminJobDate(row.matchingNextAt))+'</div><div class="admin-financial-line">Matching exhausted: '+escapeHtml(adminJobDate(row.matchingExhaustedAt))+'</div></details></article>';
 }
+function renderReviewRecord(row){
+ const type=String(row.reviewType||"REVIEW").replaceAll("_"," ");
+ const isSeekerReview=row.reviewType==="SEEKER_REVIEW";
+ const reviewer=isSeekerReview?row.seeker?.email:row.provider?.email;
+ const reviewedParty=isSeekerReview?row.provider?.email:row.seeker?.email;
+ const requestInfo=row.engagement?.request||{};
+ const rating=Number(row.rating);
+ const ratingLabel=Number.isFinite(rating)&&rating>=1&&rating<=5?rating+" / 5":"Not supplied";
+ const stars=Number.isFinite(rating)&&rating>=1&&rating<=5?"★".repeat(Math.round(rating))+"☆".repeat(5-Math.round(rating)):"Not rated";
+ const facts=[
+  ["Review type",type],
+  ["Reviewer",reviewer||"Unavailable"],
+  ["Reviewed account",reviewedParty||"Unavailable"],
+  ["Service category",requestInfo.skillCategory||row.skillCategory||"Not supplied"],
+  ["Job status",row.engagement?.status||"Not supplied"],
+  ["Submitted",adminJobDate(row.createdAt)]
+ ];
+ const factHtml=facts.map(([label,value])=>'<div><small>'+escapeHtml(label)+'</small><strong>'+escapeHtml(value)+'</strong></div>').join("");
+ const comment=String(row.comment||"").trim();
+ return '<article class="application-row admin-job-card"><div class="admin-job-card-heading"><div><strong>'+escapeHtml(type)+' · '+escapeHtml(requestInfo.title||"Service review")+'</strong><div class="applicant-meta">'+escapeHtml(requestInfo.skillCategory||row.skillCategory||"Marketplace feedback")+' · '+escapeHtml(adminJobDate(row.createdAt))+'</div></div><span class="status-pill">'+escapeHtml(ratingLabel)+'</span></div><section class="admin-financial-list"><strong>Rating</strong><div class="admin-financial-line" aria-label="'+escapeHtml(ratingLabel)+'">'+escapeHtml(stars)+' · '+escapeHtml(ratingLabel)+'</div></section><section class="admin-financial-list"><strong>Written feedback</strong><p>'+escapeHtml(comment||"No comment provided.")+'</p></section><div class="admin-job-facts">'+factHtml+'</div><details class="platform-record-details"><summary>Technical details</summary><div class="admin-financial-line">Review ID: '+escapeHtml(row.id||"—")+'</div><div class="admin-financial-line">Engagement ID: '+escapeHtml(row.engagement?.id||"Not linked")+'</div></details></article>';
+}
 function renderPlatformRegister(section,rows){
  const root=$("#module-content"),records=Array.isArray(rows)?rows:[];
  const statuses=[...new Set(records.map(row=>row.status||row.providerRoleStatus||row.seekerRoleStatus||row.identityVerification).filter(Boolean))].sort();
- root.innerHTML='<section class="panel admin-job-register"><div class="admin-job-toolbar"><input id="platform-search" type="search" placeholder="'+(section==="requests"?"Search title, category, Seeker or location":"Search live platform records")+'"><select id="platform-status"><option value="">All statuses</option>'+statuses.map(status=>'<option value="'+escapeHtml(status)+'">'+escapeHtml(String(status).replaceAll("_"," "))+'</option>').join("")+'</select><span class="module-state">'+records.length+' records · latest 250</span></div><div id="platform-results"></div></section>';
+ root.innerHTML='<section class="panel admin-job-register"><div class="admin-job-toolbar"><input id="platform-search" type="search" placeholder="'+(section==="requests"?"Search title, category, Seeker or location":section==="reviews"?"Search service, reviewer, account or feedback":"Search live platform records")+'"><select id="platform-status"><option value="">'+(section==="reviews"?"All review types":"All statuses")+'</option>'+statuses.map(status=>'<option value="'+escapeHtml(status)+'">'+escapeHtml(String(status).replaceAll("_"," "))+'</option>').join("")+'</select><span class="module-state">'+records.length+' records · latest 250</span></div><div id="platform-results"></div></section>';
  const draw=()=>{
   const query=$("#platform-search").value.trim().toLowerCase(),status=$("#platform-status").value;
   const matches=records.filter(row=>{
-   const rowStatus=row.status||row.providerRoleStatus||row.seekerRoleStatus||row.identityVerification||"";
-   const searchable=section==="requests"?[row.title,row.skillCategory,row.description,row.location,row.seeker?.email,row.id].join(" "):JSON.stringify(row);
+   const rowStatus=section==="reviews"?(row.reviewType||""):(row.status||row.providerRoleStatus||row.seekerRoleStatus||row.identityVerification||"");
+   const searchable=section==="requests"?[row.title,row.skillCategory,row.description,row.location,row.seeker?.email,row.id].join(" "):section==="reviews"?[row.reviewType,row.engagement?.request?.title,row.engagement?.request?.skillCategory,row.seeker?.email,row.provider?.email,row.comment,row.id].join(" "):JSON.stringify(row);
    return(!query||searchable.toLowerCase().includes(query))&&(!status||rowStatus===status);
   });
   $("#platform-results").innerHTML=matches.length?matches.map(row=>{
    if(section==="requests")return renderRequestRecord(row);
+   if(section==="reviews")return renderReviewRecord(row);
    const title=platformRecordTitle(section,row),subtitle=[row.email,row.skillCategory,row.status||row.providerRoleStatus||row.seekerRoleStatus||row.identityVerification,row.createdAt?dateLabel(row.createdAt):""].filter(Boolean).join(" · ");
    return '<article class="application-row admin-job-card"><div class="admin-job-card-heading"><div><strong>'+escapeHtml(title)+'</strong><div class="applicant-meta">'+escapeHtml(subtitle||row.id||"") + '</div></div><span class="status-pill">'+escapeHtml(String(row.status||row.providerRoleStatus||row.seekerRoleStatus||row.identityVerification||section).replaceAll("_"," "))+'</span></div><details class="platform-record-details"><summary>View complete record</summary><pre>'+escapeHtml(JSON.stringify(row,null,2))+'</pre></details></article>';
   }).join(""):'<div class="empty-state">No records match this search.</div>';
