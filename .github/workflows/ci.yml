@@ -207,12 +207,14 @@ jobs:
           # Kotlin publishes a Gradle plugin marker as well as its implementation
           # module. Resolve the implementation module directly from the mirrored
           # Maven Central repository.
-          if "org.jetbrains.kotlin.jvm" not in content:
+          if "org.jetbrains.kotlin.jvm" not in content or "com.ncorti.ktfmt.gradle" not in content:
               resolution = """pluginManagement {
                 resolutionStrategy {
                   eachPlugin {
                     if (requested.id.id == "org.jetbrains.kotlin.jvm") {
                       useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
+                    } else if (requested.id.id == "com.ncorti.ktfmt.gradle") {
+                      useModule("com.ncorti.ktfmt.gradle:plugin:${requested.version}")
                     }
                   }
                 }
