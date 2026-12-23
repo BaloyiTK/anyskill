@@ -3,9 +3,9 @@ package expo.modules.paystackpaymentsheet
 import android.app.Activity
 import android.content.Intent
 import expo.modules.kotlin.Promise
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-import expo.modules.kotlin.queues.Queues
 
 private const val PAYSTACK_REQUEST_CODE = 51324
 
