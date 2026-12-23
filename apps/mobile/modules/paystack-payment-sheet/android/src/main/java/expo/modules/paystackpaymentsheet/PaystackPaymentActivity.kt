@@ -3,6 +3,7 @@ package expo.modules.paystackpaymentsheet
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.widget.FrameLayout
 import androidx.fragment.app.FragmentActivity
 import com.paystack.android.core.Paystack
 import com.paystack.android.ui.paymentsheet.PaymentSheet
@@ -19,6 +20,7 @@ class PaystackPaymentActivity : FragmentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    setContentView(FrameLayout(this))
 
     val publicKey = intent.getStringExtra(EXTRA_PUBLIC_KEY)
     val accessCode = intent.getStringExtra(EXTRA_ACCESS_CODE)
