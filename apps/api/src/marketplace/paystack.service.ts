@@ -55,7 +55,8 @@ export class PaystackService {
     } catch {
       throw new BadGatewayException("Paystack returned an invalid secure card-registration session.");
     }
-    const accessCode = checkout.pathname.replace(/^\\/+|\\/+$/g, "");
+    const pathSegments = checkout.pathname.split("/").filter(Boolean);
+    const accessCode = pathSegments.length === 1 ? pathSegments[0] : "";
     if (checkout.protocol !== "https:" || checkout.hostname !== "checkout.paystack.com"
       || checkout.username || checkout.password || !accessCode || accessCode.includes("/")) {
       throw new BadGatewayException("Paystack returned an invalid secure card-registration session.");
