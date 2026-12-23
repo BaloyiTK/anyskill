@@ -665,7 +665,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 {!identityVerified ? <Pressable accessibilityRole="button" onPress={onStartVerification} style={styles.detailAction}><Text style={styles.detailActionText}>Open verification</Text></Pressable> : null}
               </View> : null}
               {isPayments ? <View style={styles.paymentManager}>
-                <Text style={styles.detailText}>Add a card securely. Your card details are entered directly into Paystack; AnySkill never stores your full card number or CVV.</Text>
                 {!paymentCheckoutUrl ? <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => { setPaymentError(""); setPaymentNotice(""); void addPaymentCard(); }} style={[styles.detailAction, paymentBusy && styles.skillDisabled]}>
                   <Text style={styles.detailActionText}>{paymentBusy ? "Preparing card form…" : "＋ Add card"}</Text>
                 </Pressable> : <View style={styles.paymentInlineCheckout}>
@@ -692,7 +691,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                   </View>
                   {method.isDefault ? <View style={styles.statusBadge}><Text style={[styles.statusText, styles.goodText]}>DEFAULT</Text></View> : <Pressable disabled={paymentBusy} onPress={() => void chooseDefaultCard(method.id)} style={styles.paymentAction}><Text style={styles.paymentActionText}>Make default</Text></Pressable>}
                   <Pressable disabled={paymentBusy} onPress={() => void removePaymentCard(method.id)} style={styles.paymentRemove}><Text style={styles.paymentRemoveText}>Remove</Text></Pressable>
-                </View>) : <Text style={styles.detailText}>{paymentError ? "Your saved cards are temporarily unavailable." : "No saved cards yet."}</Text>}
+                </View>) : <Text style={styles.detailText}>"No saved cards yet."</Text>}
                 <Pressable accessibilityRole="button" disabled={paymentLoading} onPress={() => void refreshPaymentMethods()} style={styles.paymentRefresh}>
                   <Text style={styles.paymentRefreshText}>{paymentLoading ? "Refreshing…" : "Refresh saved cards"}</Text>
                 </Pressable>
