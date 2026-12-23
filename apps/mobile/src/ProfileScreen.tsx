@@ -118,6 +118,8 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const [paymentNotice, setPaymentNotice] = useState("");
   const [paymentCheckoutUrl, setPaymentCheckoutUrl] = useState<string | null>(null);
   const [paymentSetupReference, setPaymentSetupReference] = useState<string | null>(null);
+  const [paymentAccessCode, setPaymentAccessCode] = useState<string | null>(null);
+  const [paymentPublicKey, setPaymentPublicKey] = useState<string | null>(null);
   const [serviceAreaPickerVisible, setServiceAreaPickerVisible] = useState(false);
   const [serviceAreaDraft, setServiceAreaDraft] = useState<string[]>([]);
   const [workingRadiusDraft, setWorkingRadiusDraft] = useState("25");
@@ -491,20 +493,35 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
     paymentMutationInProgressRef.current = true;
     setPaymentBusy(true); setPaymentError(""); setPaymentNotice("");
     try {
-      const result = await apiRequest<{ checkoutUrl: string; reference: string }>("/marketplace/payment-methods/paystack/setup", {
+      const result = await apiRequest<{ checkoutUrl: string; accessCode: string; publicKey: string; reference: string }>("/marketplace/payment-methods/paystack/setup", {
         method: "POST", body: JSON.stringify({ accepted: true }),
       }, true);
-      if (!result.checkoutUrl || !/^https:\/\//i.test(result.checkoutUrl) || !result.reference) {
-        throw new Error("Paystack did not return a secure card-registration session.");
+      if (!result.checkoutUrl || !/^https:\/\//i.test(result.checkoutUrl) || !result.reference
+        || !result.accessCode || !result.publicKey?.startsWith("pk_test_")) {
+        throw new Error("Paystack did not return a valid native card-registration session.");
       }
       setPaymentSetupReference(result.reference);
+      setPaymentAccessCode(result.accessCode);
+      setPaymentPublicKey(result.publicKey);
       setPaymentCheckoutUrl(result.checkoutUrl);
     } catch (e) { setPaymentError(e instanceof Error ? e.message : "Could not start secure card registration."); }
     finally { paymentMutationInProgressRef.current = false; setPaymentBusy(false); }
   };
   const handlePaystackCardSetupResult = async (rawMessage: string) => {
-    let payload: { type?: string; reference?: string };
+    let payload: { type?: string; reference?: string; message?: string };
     try { payload = JSON.parse(rawMessage); } catch { return; }
+    if (payload.type === "PAYSTACK_CHECKOUT_CANCELLED") {
+      setPaymentCheckoutUrl(null);
+      setPaymentSetupReference(null);
+      setPaymentAccessCode(null);
+      setPaymentPublicKey(null);
+      setPaymentNotice("Card registration was cancelled. You can try again.");
+      return;
+    }
+    if (payload.type === "PAYSTACK_CHECKOUT_ERROR") {
+      setPaymentError(payload.message || "Paystack could not open the card form.");
+      return;
+    }
     if (payload.type !== "PAYSTACK_CHECKOUT_RETURN" || paymentResultHandlingRef.current) return;
     const reference = payload.reference ?? paymentSetupReference;
     paymentResultHandlingRef.current = true;
@@ -513,6 +530,8 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
     try {
       setPaymentCheckoutUrl(null);
     setPaymentSetupReference(null);
+    setPaymentAccessCode(null);
+    setPaymentPublicKey(null);
     if (!reference) {
       setPaymentNotice("Paystack did not return a payment reference. Refresh your saved cards before trying again.");
       return;
@@ -676,11 +695,13 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                     <Pressable accessibilityRole="button" accessibilityLabel="Close card form" onPress={() => {
                       setPaymentCheckoutUrl(null);
                       setPaymentSetupReference(null);
+                      setPaymentAccessCode(null);
+                      setPaymentPublicKey(null);
                       setPaymentNotice("Card form closed. A card appears here after Paystack verifies it.");
                     }} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
                   </View>
                   <View style={styles.paymentInlineCheckoutWebView}>
-                    <PaystackCheckout url={paymentCheckoutUrl} reference={paymentSetupReference ?? ""} onResult={(message) => { void handlePaystackCardSetupResult(message); }} />
+                    <PaystackCheckout url={paymentCheckoutUrl} reference={paymentSetupReference ?? ""} accessCode={paymentAccessCode ?? ""} publicKey={paymentPublicKey ?? ""} onResult={(message) => { void handlePaystackCardSetupResult(message); }} />
                   </View>
                 </View>}
                 {paymentBusy ? <ActivityIndicator size="small" color={colors.primary} /> : null}
