@@ -17,6 +17,8 @@
         "expo-build-properties",
         {
           "android": {
+            "compileSdkVersion": 37,
+            "kotlinVersion": "2.4.0",
             "enableMinifyInReleaseBuilds": false
           }
         }
