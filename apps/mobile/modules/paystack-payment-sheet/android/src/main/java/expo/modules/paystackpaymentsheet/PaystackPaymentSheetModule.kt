@@ -1,6 +1,6 @@
 package expo.modules.paystackpaymentsheet
 
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import com.paystack.android.core.Paystack
 import com.paystack.android.ui.paymentsheet.PaymentSheet
 import com.paystack.android.ui.paymentsheet.PaymentSheetResult
@@ -26,7 +26,7 @@ class PaystackPaymentSheetModule : Module() {
         return@AsyncFunction
       }
 
-      val activity = appContext.activityProvider?.currentActivity as? ComponentActivity
+      val activity = appContext.activityProvider?.currentActivity as? FragmentActivity
       if (activity == null) {
         promise.reject("ERR_PAYSTACK_ACTIVITY", "No active Android activity is available.")
         return@AsyncFunction
