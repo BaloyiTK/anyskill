@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createCipheriv, createHash, createHmac } from "node:crypto";
 import { PaystackService } from "../dist/marketplace/paystack.service.js";
 
-const ENV_KEYS = ["PAYSTACK_MODE", "PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_API_URL", "PAYSTACK_TOKEN_ENCRYPTION_KEY"];
+const ENV_KEYS = ["PAYSTACK_MODE", "PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY", "PAYSTACK_PUBLIC_API_URL", "PAYSTACK_TOKEN_ENCRYPTION_KEY"];
 
 function withPaystackEnv(overrides, run) {
   const previous = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
@@ -29,6 +29,7 @@ function mockFetch(t, implementation) {
 const baseEnv = {
   PAYSTACK_MODE: "test",
   PAYSTACK_SECRET_KEY: "sk_test_anyskill_unit_test_key",
+  PAYSTACK_PUBLIC_KEY: "pk_test_anyskill_unit_test_key",
   PAYSTACK_PUBLIC_API_URL: "https://api.anyskill.test",
 };
 
@@ -623,6 +624,8 @@ test("repeated card setup request reuses the existing pending checkout", async (
     };
     const result = await new PaystackService(prisma).createSavedCardSetup("customer-1");
     assert.equal(result.checkoutUrl, "https://checkout.paystack.com/existing");
+    assert.equal(result.accessCode, "existing");
+    assert.equal(result.publicKey, "pk_test_anyskill_unit_test_key");
     assert.equal(result.reference, "AS-CARD-existing");
     assert.equal(creates, 0);
   });
