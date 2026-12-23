@@ -34,25 +34,28 @@ class PaystackPaymentActivity : FragmentActivity() {
         .setPublicKey(publicKey)
         .setLoggingEnabled(false)
         .build()
-      val paymentSheet = PaymentSheet(this) { result ->
-        when (result) {
-          PaymentSheetResult.Cancelled -> finishWithResult("cancelled")
-          is PaymentSheetResult.Completed -> finishWithResult(
-            "completed",
-            reference = result.paymentCompletionDetails.reference
-          )
-          is PaymentSheetResult.Failed -> finishWithResult(
-            "failed",
-            reference = result.reference,
-            message = result.error.message ?: "Paystack could not complete the card payment."
-          )
-        }
-      }
+
+      val paymentSheet = PaymentSheet(this, ::handlePaymentResult)
       paymentSheet.launch(paystack, accessCode)
     } catch (error: Throwable) {
       finishWithResult(
         "failed",
         message = error.message ?: "Unable to open Paystack's secure card form."
+      )
+    }
+  }
+
+  private fun handlePaymentResult(result: PaymentSheetResult) {
+    when (result) {
+      PaymentSheetResult.Cancelled -> finishWithResult("cancelled")
+      is PaymentSheetResult.Completed -> finishWithResult(
+        "completed",
+        reference = result.paymentCompletionDetails.reference
+      )
+      is PaymentSheetResult.Failed -> finishWithResult(
+        "failed",
+        reference = result.reference,
+        message = result.error.message ?: "Paystack could not complete the card payment."
       )
     }
   }
