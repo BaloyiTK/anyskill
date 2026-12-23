@@ -1,6 +1,6 @@
-import { useCallback } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { WebView, type WebViewErrorEvent, type WebViewHttpErrorEvent, type WebViewMessageEvent } from "react-native-webview";
 
 type Props = {
   url: string;
@@ -9,6 +9,10 @@ type Props = {
 };
 
 export function PaystackCheckout({ url, onResult }: Props) {
+  const [loadError, setLoadError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
+  const [loading, setLoading] = useState(true);
+
   const handleMessage = useCallback((event: WebViewMessageEvent) => {
     onResult(event.nativeEvent.data);
   }, [onResult]);
@@ -20,28 +24,69 @@ export function PaystackCheckout({ url, onResult }: Props) {
     return true;
   }, []);
 
+  const handleError = useCallback((event: WebViewErrorEvent) => {
+    const { description, code } = event.nativeEvent;
+    setLoading(false);
+    setLoadError(`Paystack could not load (${code}): ${description || "Unknown WebView error"}`);
+  }, []);
+
+  const handleHttpError = useCallback((event: WebViewHttpErrorEvent) => {
+    const { statusCode, description, url: failedUrl } = event.nativeEvent;
+    setLoading(false);
+    setLoadError(`Paystack returned HTTP ${statusCode} (${description || "request failed"}). Please retry. [${failedUrl}]`);
+  }, []);
+
+  const retry = () => {
+    setLoadError("");
+    setLoading(true);
+    setRetryKey((current) => current + 1);
+  };
+
   return (
     <View style={styles.container}>
-      <WebView
-        source={{ uri: url }}
-        onMessage={handleMessage}
-        onShouldStartLoadWithRequest={handleNavigation}
-        javaScriptEnabled
-        domStorageEnabled
-        thirdPartyCookiesEnabled
-        sharedCookiesEnabled
-        startInLoadingState
-        renderLoading={() => (
-          <View style={styles.loading}>
-            <ActivityIndicator size="large" color="#075B78" />
-            <Text style={styles.loadingText}>Loading Paystack's secure card form…</Text>
-          </View>
-        )}
-        setSupportMultipleWindows={false}
-        allowsBackForwardNavigationGestures
-        originWhitelist={["https://*"]}
-        style={styles.webView}
-      />
+      {loadError ? (
+        <View style={styles.error}>
+          <Text style={styles.errorTitle}>Secure card form unavailable</Text>
+          <Text style={styles.errorText}>{loadError}</Text>
+          <Pressable accessibilityRole="button" onPress={retry} style={styles.retryButton}>
+            <Text style={styles.retryText}>Retry loading Paystack</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <>
+          <WebView
+            key={retryKey}
+            source={{ uri: url }}
+            onMessage={handleMessage}
+            onShouldStartLoadWithRequest={handleNavigation}
+            onLoadStart={() => { setLoading(true); setLoadError(""); }}
+            onLoadEnd={() => setLoading(false)}
+            onError={handleError}
+            onHttpError={handleHttpError}
+            javaScriptEnabled
+            domStorageEnabled
+            thirdPartyCookiesEnabled
+            sharedCookiesEnabled
+            startInLoadingState
+            renderLoading={() => (
+              <View style={styles.loading}>
+                <ActivityIndicator size="large" color="#075B78" />
+                <Text style={styles.loadingText}>Loading Paystack's secure card form…</Text>
+              </View>
+            )}
+            setSupportMultipleWindows={false}
+            allowsBackForwardNavigationGestures
+            originWhitelist={["https://*"]}
+            style={styles.webView}
+          />
+          {loading ? (
+            <View pointerEvents="none" style={styles.loadingOverlay}>
+              <ActivityIndicator size="large" color="#075B78" />
+              <Text style={styles.loadingText}>Loading Paystack's secure card form…</Text>
+            </View>
+          ) : null}
+        </>
+      )}
     </View>
   );
 }
@@ -50,5 +95,11 @@ const styles = StyleSheet.create({
   container: { flex: 1, minHeight: 0, backgroundColor: "#FFFFFF" },
   webView: { flex: 1, backgroundColor: "#FFFFFF" },
   loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: "#FFFFFF" },
+  loadingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: "#FFFFFF" },
   loadingText: { color: "#657A80", fontSize: 14, textAlign: "center" },
+  error: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12, backgroundColor: "#FFFFFF" },
+  errorTitle: { color: "#12313A", fontSize: 17, fontWeight: "800", textAlign: "center" },
+  errorText: { color: "#A12D2D", fontSize: 12, lineHeight: 18, textAlign: "center" },
+  retryButton: { backgroundColor: "#075B78", borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
+  retryText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
 });
