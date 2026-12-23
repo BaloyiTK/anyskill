@@ -1,13 +1,13 @@
 package expo.modules.paystackpaymentsheet
 
-import androidx.fragment.app.FragmentActivity
-import com.paystack.android.core.Paystack
-import com.paystack.android.ui.paymentsheet.PaymentSheet
-import com.paystack.android.ui.paymentsheet.PaymentSheetResult
+import android.app.Activity
+import android.content.Intent
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.queues.Queues
+
+private const val PAYSTACK_REQUEST_CODE = 51324
 
 class PaystackPaymentSheetModule : Module() {
   private var pendingPromise: Promise? = null
@@ -26,22 +26,19 @@ class PaystackPaymentSheetModule : Module() {
         return@AsyncFunction
       }
 
-      val activity = appContext.activityProvider?.currentActivity as? FragmentActivity
-      if (activity == null) {
+      val activity = appContext.activityProvider?.currentActivity
+      if (activity == null || activity.isFinishing) {
         promise.reject("ERR_PAYSTACK_ACTIVITY", "No active Android activity is available.")
         return@AsyncFunction
       }
 
       pendingPromise = promise
       try {
-        val paystack = Paystack.builder()
-          .setPublicKey(publicKey)
-          .setLoggingEnabled(false)
-          .build()
-        val paymentSheet = PaymentSheet(activity) { result ->
-          resolvePaymentResult(result)
+        val intent = Intent(activity, PaystackPaymentActivity::class.java).apply {
+          putExtra(PaystackPaymentActivity.EXTRA_PUBLIC_KEY, publicKey)
+          putExtra(PaystackPaymentActivity.EXTRA_ACCESS_CODE, accessCode)
         }
-        paymentSheet.launch(paystack, accessCode)
+        activity.startActivityForResult(intent, PAYSTACK_REQUEST_CODE)
       } catch (error: Throwable) {
         pendingPromise = null
         promise.reject(
@@ -51,29 +48,27 @@ class PaystackPaymentSheetModule : Module() {
         )
       }
     }.runOnQueue(Queues.MAIN)
-  }
 
-  private fun resolvePaymentResult(result: PaymentSheetResult) {
-    val promise = pendingPromise ?: return
-    pendingPromise = null
+    OnActivityResult { _, payload ->
+      if (payload.requestCode != PAYSTACK_REQUEST_CODE) return@OnActivityResult
+      val promise = pendingPromise ?: return@OnActivityResult
+      pendingPromise = null
 
-    when (result) {
-      PaymentSheetResult.Cancelled -> promise.resolve(
-        mapOf("status" to "cancelled")
-      )
-      is PaymentSheetResult.Completed -> promise.resolve(
-        mapOf(
-          "status" to "completed",
-          "reference" to result.paymentCompletionDetails.reference
+      val data = payload.data
+      if (payload.resultCode != Activity.RESULT_OK || data == null) {
+        promise.resolve(mapOf("status" to "cancelled"))
+      } else {
+        val result = mutableMapOf<String, Any?>(
+          "status" to (data.getStringExtra(PaystackPaymentActivity.EXTRA_STATUS) ?: "failed")
         )
-      )
-      is PaymentSheetResult.Failed -> promise.resolve(
-        mapOf(
-          "status" to "failed",
-          "reference" to result.reference,
-          "message" to (result.error.message ?: "Paystack could not complete the card payment.")
-        )
-      )
+        data.getStringExtra(PaystackPaymentActivity.EXTRA_REFERENCE)?.let {
+          result["reference"] = it
+        }
+        data.getStringExtra(PaystackPaymentActivity.EXTRA_MESSAGE)?.let {
+          result["message"] = it
+        }
+        promise.resolve(result)
+      }
     }
   }
 }
