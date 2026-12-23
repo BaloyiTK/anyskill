@@ -124,6 +124,7 @@ export class PaystackService {
 
   private async initializeTransaction(input: {
     email: string; amountCents: number; reference: string; callbackUrl: string; metadata: Record<string, unknown>;
+    channels?: Array<"card" | "bank" | "ussd" | "mobile_money" | "bank_transfer" | "eft">;
   }) {
     const data = await this.request<{ authorization_url: string; access_code: string; reference: string }>("/transaction/initialize", {
       email: input.email,
@@ -132,6 +133,7 @@ export class PaystackService {
       reference: input.reference,
       callback_url: input.callbackUrl,
       metadata: input.metadata,
+      ...(input.channels ? { channels: input.channels } : {}),
     });
     if (data.reference !== input.reference || !/^https:\/\/checkout\.paystack\.com\//i.test(data.authorization_url)) {
       throw new BadGatewayException("Paystack returned an invalid secure checkout session.");
@@ -219,6 +221,7 @@ export class PaystackService {
         email: user.email, amountCents: 100, reference: existing.reference,
         callbackUrl: `${config.publicApiUrl}/api/v1/marketplace/payments/paystack/callback`,
         metadata: { purpose: "CARD_VERIFICATION", cardSetupId: existing.id, userId },
+        channels: ["card"],
       });
       await this.prisma.paystackCardSetup.update({ where: { id: existing.id }, data: { authorizationUrl: initialized.authorization_url } });
       return { checkoutUrl: initialized.authorization_url, reference: existing.reference, amount: "1.00", mode: "PAYSTACK_TEST", refund: "AUTOMATIC" };
@@ -232,6 +235,7 @@ export class PaystackService {
         email: user.email, amountCents: 100, reference,
         callbackUrl: `${config.publicApiUrl}/api/v1/marketplace/payments/paystack/callback`,
         metadata: { purpose: "CARD_VERIFICATION", cardSetupId: setup.id, userId },
+        channels: ["card"],
       });
       await this.prisma.paystackCardSetup.update({ where: { id: setup.id }, data: { authorizationUrl: initialized.authorization_url } });
       return { checkoutUrl: initialized.authorization_url, reference, amount: "1.00", mode: "PAYSTACK_TEST", refund: "AUTOMATIC" };
