@@ -17,18 +17,18 @@ class PaystackPaymentSheetModule : Module() {
 
     AsyncFunction("present") { publicKey: String, accessCode: String, promise: Promise ->
       if (pendingPromise != null) {
-        promise.reject("ERR_PAYSTACK_IN_PROGRESS", "A Paystack payment sheet is already open.")
+        promise.reject("ERR_PAYSTACK_IN_PROGRESS", "A Paystack payment sheet is already open.", null)
         return@AsyncFunction
       }
 
       if (!publicKey.startsWith("pk_test_")) {
-        promise.reject("ERR_PAYSTACK_PUBLIC_KEY", "A Paystack Test Mode public key is required.")
+        promise.reject("ERR_PAYSTACK_PUBLIC_KEY", "A Paystack Test Mode public key is required.", null)
         return@AsyncFunction
       }
 
       val activity = appContext.activityProvider?.currentActivity
       if (activity == null || activity.isFinishing) {
-        promise.reject("ERR_PAYSTACK_ACTIVITY", "No active Android activity is available.")
+        promise.reject("ERR_PAYSTACK_ACTIVITY", "No active Android activity is available.", null)
         return@AsyncFunction
       }
 
