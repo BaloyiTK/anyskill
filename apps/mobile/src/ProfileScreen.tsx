@@ -691,11 +691,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                   </View>
                   {method.isDefault ? <View style={styles.statusBadge}><Text style={[styles.statusText, styles.goodText]}>DEFAULT</Text></View> : <Pressable disabled={paymentBusy} onPress={() => void chooseDefaultCard(method.id)} style={styles.paymentAction}><Text style={styles.paymentActionText}>Make default</Text></Pressable>}
                   <Pressable disabled={paymentBusy} onPress={() => void removePaymentCard(method.id)} style={styles.paymentRemove}><Text style={styles.paymentRemoveText}>Remove</Text></Pressable>
-                </View>) : <Text style={styles.detailText}>"No saved cards yet."</Text>}
-                <Pressable accessibilityRole="button" disabled={paymentLoading} onPress={() => void refreshPaymentMethods()} style={styles.paymentRefresh}>
-                  <Text style={styles.paymentRefreshText}>{paymentLoading ? "Refreshing…" : "Refresh saved cards"}</Text>
-                </Pressable>
-                <Text style={styles.skillLimitHint}>A R1.00 card verification charge is automatically refunded after Paystack confirms a reusable card authorization. Your bank may take up to 10 business days to display the refund.</Text>
+                </View>) : null}
                 {!!paymentNotice && <Text style={styles.skillSuccess}>{paymentNotice}</Text>}
                 {!!paymentError && <Text style={styles.skillError}>{paymentError}</Text>}
               </View> : null}
