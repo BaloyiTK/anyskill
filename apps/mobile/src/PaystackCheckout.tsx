@@ -5,6 +5,8 @@ import { WebView, type WebViewErrorEvent, type WebViewHttpErrorEvent, type WebVi
 type Props = {
   url: string;
   reference: string;
+  accessCode?: string;
+  publicKey?: string;
   onResult: (message: string) => void;
 };
 
