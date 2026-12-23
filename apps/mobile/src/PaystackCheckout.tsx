@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { WebView, type WebViewMessageEvent, type WebViewNavigation } from "react-native-webview";
+import { WebView, type WebViewMessageEvent } from "react-native-webview";
 
 type Props = {
   url: string;
@@ -13,7 +13,7 @@ export function PaystackCheckout({ url, onResult }: Props) {
     onResult(event.nativeEvent.data);
   }, [onResult]);
 
-  const handleNavigation = useCallback((navigation: WebViewNavigation) => {
+  const handleNavigation = useCallback((navigation: { url: string }) => {
     // Paystack returns to AnySkill's HTTPS callback page after checkout.
     // That page posts the verified reference through ReactNativeWebView.postMessage.
     if (navigation.url.startsWith("http://")) return false;
