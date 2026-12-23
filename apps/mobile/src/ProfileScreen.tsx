@@ -116,7 +116,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [paymentError, setPaymentError] = useState("");
   const [paymentNotice, setPaymentNotice] = useState("");
-  const [paymentFormVisible, setPaymentFormVisible] = useState(false);
   const [paymentCheckoutUrl, setPaymentCheckoutUrl] = useState<string | null>(null);
   const [paymentSetupReference, setPaymentSetupReference] = useState<string | null>(null);
   const [serviceAreaPickerVisible, setServiceAreaPickerVisible] = useState(false);
@@ -514,7 +513,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
     try {
       setPaymentCheckoutUrl(null);
     setPaymentSetupReference(null);
-    setPaymentFormVisible(false);
     if (!reference) {
       setPaymentNotice("Paystack did not return a payment reference. Refresh your saved cards before trying again.");
       return;
@@ -667,7 +665,26 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 {!identityVerified ? <Pressable accessibilityRole="button" onPress={onStartVerification} style={styles.detailAction}><Text style={styles.detailActionText}>Open verification</Text></Pressable> : null}
               </View> : null}
               {isPayments ? <View style={styles.paymentManager}>
-                <Text style={styles.detailText}>Cards are registered through Paystack's secure embedded checkout. AnySkill stores an encrypted reusable authorization and masked card details, never your full card number or CVV.</Text>
+                <Text style={styles.detailText}>Add a card securely. Your card details are entered directly into Paystack; AnySkill never stores your full card number or CVV.</Text>
+                {!paymentCheckoutUrl ? <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => { setPaymentError(""); setPaymentNotice(""); void addPaymentCard(); }} style={[styles.detailAction, paymentBusy && styles.skillDisabled]}>
+                  <Text style={styles.detailActionText}>{paymentBusy ? "Preparing card form…" : "＋ Add card"}</Text>
+                </Pressable> : <View style={styles.paymentInlineCheckout}>
+                  <View style={styles.paymentCheckoutHeader}>
+                    <View style={styles.paymentModalCopy}>
+                      <Text style={styles.paymentModalTitle}>Add card</Text>
+                      <Text style={styles.paymentModalSubtitle}>Secure Paystack card form · stays on this screen</Text>
+                    </View>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Close card form" onPress={() => {
+                      setPaymentCheckoutUrl(null);
+                      setPaymentSetupReference(null);
+                      setPaymentNotice("Card form closed. A card appears here after Paystack verifies it.");
+                    }} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
+                  </View>
+                  <View style={styles.paymentInlineCheckoutWebView}>
+                    <PaystackCheckout url={paymentCheckoutUrl} reference={paymentSetupReference ?? ""} onResult={(message) => { void handlePaystackCardSetupResult(message); }} />
+                  </View>
+                </View>}
+                {paymentBusy ? <ActivityIndicator size="small" color={colors.primary} /> : null}
                 {paymentMethods.length ? paymentMethods.map((method) => <View key={method.id} style={styles.paymentCard}>
                   <View style={styles.paymentCardCopy}>
                     <Text style={styles.paymentCardTitle}>{method.cardBrand || "Bank card"}{method.lastFour ? ` ending ••${method.lastFour}` : ""}</Text>
@@ -675,10 +692,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                   </View>
                   {method.isDefault ? <View style={styles.statusBadge}><Text style={[styles.statusText, styles.goodText]}>DEFAULT</Text></View> : <Pressable disabled={paymentBusy} onPress={() => void chooseDefaultCard(method.id)} style={styles.paymentAction}><Text style={styles.paymentActionText}>Make default</Text></Pressable>}
                   <Pressable disabled={paymentBusy} onPress={() => void removePaymentCard(method.id)} style={styles.paymentRemove}><Text style={styles.paymentRemoveText}>Remove</Text></Pressable>
-                </View>) : <Text style={styles.detailText}>{paymentError ? "Your saved cards are temporarily unavailable." : "No saved cards yet. Add a card so it is ready when you approve a completed job."}</Text>}
-                <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => { setPaymentError(""); setPaymentNotice(""); setPaymentCheckoutUrl(null); setPaymentSetupReference(null); setPaymentFormVisible(true); }} style={[styles.detailAction, paymentBusy && styles.skillDisabled]}>
-                  <Text style={styles.detailActionText}>＋ Add Payment Method</Text>
-                </Pressable>
+                </View>) : <Text style={styles.detailText}>{paymentError ? "Your saved cards are temporarily unavailable." : "No saved cards yet."}</Text>}
                 <Pressable accessibilityRole="button" disabled={paymentLoading} onPress={() => void refreshPaymentMethods()} style={styles.paymentRefresh}>
                   <Text style={styles.paymentRefreshText}>{paymentLoading ? "Refreshing…" : "Refresh saved cards"}</Text>
                 </Pressable>
@@ -826,58 +840,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
         </View>
       </View> : null}
     </ScrollView>
-    <Modal visible={paymentFormVisible} transparent animationType="slide" onRequestClose={() => {
-      if (!paymentBusy) {
-        setPaymentFormVisible(false);
-        setPaymentCheckoutUrl(null);
-        setPaymentSetupReference(null);
-      }
-    }} statusBarTranslucent>
-      <View style={[styles.paymentModalBackdrop, paymentCheckoutUrl && styles.paymentCheckoutBackdrop]}>
-        <View style={[styles.paymentModal, paymentCheckoutUrl && styles.paymentCheckoutModal]}>
-          {paymentCheckoutUrl ? (
-            <SafeAreaView style={styles.paymentCheckoutContainer}>
-              <View style={styles.paymentCheckoutHeader}>
-                <View style={styles.paymentModalCopy}>
-                  <Text style={styles.paymentModalTitle}>Secure card registration</Text>
-                  <Text style={styles.paymentModalSubtitle}>Paystack · Your card details stay with Paystack</Text>
-                </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Close secure card registration" onPress={() => {
-                  setPaymentCheckoutUrl(null);
-                  setPaymentSetupReference(null);
-                  setPaymentFormVisible(false);
-                  setPaymentNotice("Card registration window closed. A card will appear after Paystack verifies it and the automatic refund request is accepted.");
-                }} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
-              </View>
-              <View style={styles.paymentCheckoutWebView}>
-                <PaystackCheckout url={paymentCheckoutUrl} reference={paymentSetupReference ?? ""} onResult={(message) => { void handlePaystackCardSetupResult(message); }} />
-              </View>
-            </SafeAreaView>
-          ) : (
-            <SafeAreaView style={styles.paymentCheckoutContainer}>
-              <View style={styles.paymentModalHeader}>
-                <View style={styles.paymentModalCopy}>
-                  <Text style={styles.paymentModalEyebrow}>PAYMENT METHODS</Text>
-                  <Text style={styles.paymentModalTitle}>Choose a payment method</Text>
-                  <Text style={styles.paymentModalSubtitle}>Select how you want to add a payment method to AnySkill.</Text>
-                </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Close payment methods" disabled={paymentBusy} onPress={() => setPaymentFormVisible(false)} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
-              </View>
-              <View style={[styles.paymentFormBody, { flex: 1, justifyContent: "center", gap: 14 }]}>
-                <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => void addPaymentCard()} style={styles.detailAction}>
-                  <Text style={styles.detailActionText}>▣  Card</Text>
-                  <Text style={styles.detailText}>Visa, Mastercard and other supported bank cards</Text>
-                </Pressable>
-                {paymentBusy ? <ActivityIndicator size="large" color={colors.primary} /> : null}
-                {!!paymentError ? <Text accessibilityRole="alert" style={styles.skillError}>{paymentError}</Text> : null}
-                {!!paymentError ? <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => void addPaymentCard()} style={styles.paymentContinueButton}><Text style={styles.paymentContinueText}>Try card again</Text></Pressable> : null}
-                <Text style={styles.paymentFormFootnote}>Card details are collected securely by Paystack inside AnySkill. A R1.00 verification charge is automatically refunded after successful card registration.</Text>
-              </View>
-            </SafeAreaView>
-          )}
-        </View>
-      </View>
-    </Modal>
     <Modal visible={serviceAreaPickerVisible} transparent animationType="slide" onRequestClose={() => { if (!savingServiceAreas) setServiceAreaPickerVisible(false); }} statusBarTranslucent>
       <View style={styles.serviceAreaModalBackdrop}>
         <SafeAreaView edges={["top", "bottom"]} style={styles.serviceAreaSafeArea}>
@@ -1172,6 +1134,8 @@ const styles = StyleSheet.create({
   paymentCheckoutContainer: { flex: 1, backgroundColor: "#FFFFFF" },
   paymentCheckoutHeader: { minHeight: 64, paddingHorizontal: 18, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", gap: 12 },
   paymentCheckoutWebView: { flex: 1, minHeight: 0 },
+  paymentInlineCheckout: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, overflow: "hidden", backgroundColor: "#FFFFFF" },
+  paymentInlineCheckoutWebView: { height: 620, backgroundColor: "#FFFFFF" },
   paymentModalHeader: { backgroundColor: "#FFFFFF", paddingHorizontal: 18, paddingTop: 22, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "flex-start", gap: 12 },
   paymentModalCopy: { flex: 1, gap: 5 },
   paymentModalEyebrow: { color: colors.primary, fontSize: 9, fontWeight: "900", letterSpacing: 1 },
