@@ -631,6 +631,38 @@ test("repeated card setup request reuses the existing pending checkout", async (
   });
 });
 
+test("new saved-card setup returns native PaymentSheet credentials and restricts checkout to card", async (t) => {
+  await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
+    let providerPayload;
+    mockFetch(t, async (url, options) => {
+      assert.equal(url, "https://api.paystack.co/transaction/initialize");
+      providerPayload = JSON.parse(options.body);
+      return jsonResponse({
+        authorization_url: "https://checkout.paystack.com/native-session",
+        access_code: "native-access-code",
+        reference: providerPayload.reference,
+      });
+    });
+    const updates = [];
+    const prisma = {
+      user: { findUnique: async () => ({ email: "customer@example.test", emailVerifiedAt: new Date() }) },
+      paystackCardSetup: {
+        findFirst: async () => null,
+        create: async ({ data }) => ({ id: "setup-native", ...data }),
+        update: async (args) => { updates.push(args); },
+      },
+    };
+
+    const result = await new PaystackService(prisma).createSavedCardSetup("customer-1");
+    assert.deepEqual(providerPayload.channels, ["card"]);
+    assert.equal(result.accessCode, "native-access-code");
+    assert.equal(result.publicKey, "pk_test_anyskill_unit_test_key");
+    assert.equal(result.checkoutUrl, "https://checkout.paystack.com/native-session");
+    assert.equal(result.reference, providerPayload.reference);
+    assert.equal(updates[0].data.authorizationUrl, "https://checkout.paystack.com/native-session");
+  });
+});
+
 test("card setup initialization failure marks the pending setup failed", async (t) => {
   await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
     const updates = [];
