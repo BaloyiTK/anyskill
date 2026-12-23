@@ -37,6 +37,7 @@ export class PaystackService {
   private config() {
     const mode = (process.env.PAYSTACK_MODE ?? "test").trim().toLowerCase();
     const secretKey = process.env.PAYSTACK_SECRET_KEY?.trim();
+    const publicKey = process.env.PAYSTACK_PUBLIC_KEY?.trim();
     const publicApiUrl = process.env.PAYSTACK_PUBLIC_API_URL?.trim().replace(/\/$/, "");
     if (mode !== "test" || !secretKey?.startsWith("sk_test_")) {
       throw new ServiceUnavailableException("AnySkill payments are restricted to Paystack Test Mode. Configure PAYSTACK_MODE=test and a Paystack sk_test_ key.");
@@ -44,7 +45,22 @@ export class PaystackService {
     if (!publicApiUrl || !/^https:\/\//i.test(publicApiUrl)) {
       throw new ServiceUnavailableException("PAYSTACK_PUBLIC_API_URL must be the HTTPS base URL of the AnySkill API.");
     }
-    return { secretKey, publicApiUrl, apiUrl: "https://api.paystack.co" };
+    return { secretKey, publicKey, publicApiUrl, apiUrl: "https://api.paystack.co" };
+  }
+
+  private accessCodeFromAuthorizationUrl(authorizationUrl: string): string {
+    let checkout: URL;
+    try {
+      checkout = new URL(authorizationUrl);
+    } catch {
+      throw new BadGatewayException("Paystack returned an invalid secure card-registration session.");
+    }
+    const accessCode = checkout.pathname.replace(/^\\/+|\\/+$/g, "");
+    if (checkout.protocol !== "https:" || checkout.hostname !== "checkout.paystack.com"
+      || checkout.username || checkout.password || !accessCode || accessCode.includes("/")) {
+      throw new BadGatewayException("Paystack returned an invalid secure card-registration session.");
+    }
+    return accessCode;
   }
 
   private tokenKey(): Buffer {
@@ -207,6 +223,9 @@ export class PaystackService {
   async createSavedCardSetup(userId: string) {
     const config = this.config();
     this.tokenKey();
+    if (!config.publicKey?.startsWith("pk_test_")) {
+      throw new ServiceUnavailableException("PAYSTACK_PUBLIC_KEY must be configured with the Paystack Test Mode public key before native card registration can be used.");
+    }
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, emailVerifiedAt: true } });
     if (!user?.email || !user.emailVerifiedAt) throw new BadRequestException("Verify your AnySkill email address before registering a card.");
     const existing = await this.prisma.paystackCardSetup.findFirst({
@@ -214,7 +233,15 @@ export class PaystackService {
       orderBy: { createdAt: "desc" },
     });
     if (existing?.authorizationUrl) {
-      return { checkoutUrl: existing.authorizationUrl, reference: existing.reference, amount: "1.00", mode: "PAYSTACK_TEST", refund: "AUTOMATIC" };
+      return {
+        checkoutUrl: existing.authorizationUrl,
+        accessCode: this.accessCodeFromAuthorizationUrl(existing.authorizationUrl),
+        publicKey: config.publicKey,
+        reference: existing.reference,
+        amount: "1.00",
+        mode: "PAYSTACK_TEST",
+        refund: "AUTOMATIC",
+      };
     }
     if (existing) {
       const initialized = await this.initializeTransaction({
@@ -224,7 +251,15 @@ export class PaystackService {
         channels: ["card"],
       });
       await this.prisma.paystackCardSetup.update({ where: { id: existing.id }, data: { authorizationUrl: initialized.authorization_url } });
-      return { checkoutUrl: initialized.authorization_url, reference: existing.reference, amount: "1.00", mode: "PAYSTACK_TEST", refund: "AUTOMATIC" };
+      return {
+        checkoutUrl: initialized.authorization_url,
+        accessCode: initialized.access_code,
+        publicKey: config.publicKey,
+        reference: existing.reference,
+        amount: "1.00",
+        mode: "PAYSTACK_TEST",
+        refund: "AUTOMATIC",
+      };
     }
     const reference = this.newReference("CARD");
     const setup = await this.prisma.paystackCardSetup.create({
@@ -238,7 +273,15 @@ export class PaystackService {
         channels: ["card"],
       });
       await this.prisma.paystackCardSetup.update({ where: { id: setup.id }, data: { authorizationUrl: initialized.authorization_url } });
-      return { checkoutUrl: initialized.authorization_url, reference, amount: "1.00", mode: "PAYSTACK_TEST", refund: "AUTOMATIC" };
+      return {
+        checkoutUrl: initialized.authorization_url,
+        accessCode: initialized.access_code,
+        publicKey: config.publicKey,
+        reference,
+        amount: "1.00",
+        mode: "PAYSTACK_TEST",
+        refund: "AUTOMATIC",
+      };
     } catch (error) {
       await this.prisma.paystackCardSetup.update({ where: { id: setup.id }, data: { status: "FAILED", failureReason: "Could not initialize Paystack card verification." } });
       throw error;
