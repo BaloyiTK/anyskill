@@ -3,6 +3,9 @@ import { WebView } from "react-native-webview";
 
 type Props = {
   url: string;
+  accessCode?: string;
+  publicKey?: string;
+  reference?: string;
   onResult: (message: string) => void;
 };
 
