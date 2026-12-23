@@ -676,8 +676,8 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                   {method.isDefault ? <View style={styles.statusBadge}><Text style={[styles.statusText, styles.goodText]}>DEFAULT</Text></View> : <Pressable disabled={paymentBusy} onPress={() => void chooseDefaultCard(method.id)} style={styles.paymentAction}><Text style={styles.paymentActionText}>Make default</Text></Pressable>}
                   <Pressable disabled={paymentBusy} onPress={() => void removePaymentCard(method.id)} style={styles.paymentRemove}><Text style={styles.paymentRemoveText}>Remove</Text></Pressable>
                 </View>) : <Text style={styles.detailText}>{paymentError ? "Your saved cards are temporarily unavailable." : "No saved cards yet. Add a card so it is ready when you approve a completed job."}</Text>}
-                <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => { setPaymentError(""); setPaymentNotice(""); setPaymentFormVisible(true); void addPaymentCard(); }} style={[styles.detailAction, paymentBusy && styles.skillDisabled]}>
-                  <Text style={styles.detailActionText}>＋ Add card</Text>
+                <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => { setPaymentError(""); setPaymentNotice(""); setPaymentCheckoutUrl(null); setPaymentSetupReference(null); setPaymentFormVisible(true); }} style={[styles.detailAction, paymentBusy && styles.skillDisabled]}>
+                  <Text style={styles.detailActionText}>＋ Add Payment Method</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" disabled={paymentLoading} onPress={() => void refreshPaymentMethods()} style={styles.paymentRefresh}>
                   <Text style={styles.paymentRefreshText}>{paymentLoading ? "Refreshing…" : "Refresh saved cards"}</Text>
@@ -857,17 +857,21 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
             <SafeAreaView style={styles.paymentCheckoutContainer}>
               <View style={styles.paymentModalHeader}>
                 <View style={styles.paymentModalCopy}>
-                  <Text style={styles.paymentModalEyebrow}>SECURE PAYMENT METHOD</Text>
-                  <Text style={styles.paymentModalTitle}>Opening card form</Text>
-                  <Text style={styles.paymentModalSubtitle}>Paystack will collect your card details securely inside AnySkill.</Text>
+                  <Text style={styles.paymentModalEyebrow}>PAYMENT METHODS</Text>
+                  <Text style={styles.paymentModalTitle}>Choose a payment method</Text>
+                  <Text style={styles.paymentModalSubtitle}>Select how you want to add a payment method to AnySkill.</Text>
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Close add card form" disabled={paymentBusy} onPress={() => setPaymentFormVisible(false)} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close payment methods" disabled={paymentBusy} onPress={() => setPaymentFormVisible(false)} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
               </View>
-              <View style={[styles.paymentFormBody, { flex: 1, justifyContent: "center" }]}>
+              <View style={[styles.paymentFormBody, { flex: 1, justifyContent: "center", gap: 14 }]}>
+                <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => void addPaymentCard()} style={styles.detailAction}>
+                  <Text style={styles.detailActionText}>▣  Card</Text>
+                  <Text style={styles.detailText}>Visa, Mastercard and other supported bank cards</Text>
+                </Pressable>
                 {paymentBusy ? <ActivityIndicator size="large" color={colors.primary} /> : null}
-                {!!paymentError ? <Text accessibilityRole="alert" style={styles.skillError}>{paymentError}</Text> : <Text style={styles.detailText}>Preparing your secure card form…</Text>}
-                {!!paymentError ? <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => void addPaymentCard()} style={styles.paymentContinueButton}><Text style={styles.paymentContinueText}>Try again</Text></Pressable> : null}
-                <Text style={styles.paymentFormFootnote}>By adding a card, you authorise AnySkill to save its reusable Paystack authorisation for future service payments. Your card is only charged after you approve completed work.</Text>
+                {!!paymentError ? <Text accessibilityRole="alert" style={styles.skillError}>{paymentError}</Text> : null}
+                {!!paymentError ? <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => void addPaymentCard()} style={styles.paymentContinueButton}><Text style={styles.paymentContinueText}>Try card again</Text></Pressable> : null}
+                <Text style={styles.paymentFormFootnote}>Card details are collected securely by Paystack inside AnySkill. A R1.00 verification charge is automatically refunded after successful card registration.</Text>
               </View>
             </SafeAreaView>
           )}
