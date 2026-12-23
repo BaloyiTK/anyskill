@@ -114,7 +114,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const [paymentMethods, setPaymentMethods] = useState<SavedPaymentMethod[]>([]);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentBusy, setPaymentBusy] = useState(false);
-  const [paymentConsent, setPaymentConsent] = useState(false);
   const [paymentError, setPaymentError] = useState("");
   const [paymentNotice, setPaymentNotice] = useState("");
   const [paymentFormVisible, setPaymentFormVisible] = useState(false);
@@ -489,7 +488,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
     }
   };
   const addPaymentCard = async () => {
-    if (!paymentConsent || paymentBusy || paymentMutationInProgressRef.current) return;
+    if (paymentBusy || paymentMutationInProgressRef.current) return;
     paymentMutationInProgressRef.current = true;
     setPaymentBusy(true); setPaymentError(""); setPaymentNotice("");
     try {
@@ -542,7 +541,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
               ? " Paystack has flagged the refund for follow-up; check the refund status with AnySkill support."
               : " The automatic R1.00 refund has been initiated and is being processed.";
           setPaymentNotice(`Your Paystack card is saved securely and ready for approved completed jobs.${refundMessage}`);
-          setPaymentConsent(false);
           return;
         }
         if (!active && verification?.status === "REFUND_PENDING"
@@ -678,11 +676,11 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                   {method.isDefault ? <View style={styles.statusBadge}><Text style={[styles.statusText, styles.goodText]}>DEFAULT</Text></View> : <Pressable disabled={paymentBusy} onPress={() => void chooseDefaultCard(method.id)} style={styles.paymentAction}><Text style={styles.paymentActionText}>Make default</Text></Pressable>}
                   <Pressable disabled={paymentBusy} onPress={() => void removePaymentCard(method.id)} style={styles.paymentRemove}><Text style={styles.paymentRemoveText}>Remove</Text></Pressable>
                 </View>) : <Text style={styles.detailText}>{paymentError ? "Your saved cards are temporarily unavailable." : "No saved cards yet. Add a card so it is ready when you approve a completed job."}</Text>}
-                <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => { setPaymentError(""); setPaymentNotice(""); setPaymentFormVisible(true); }} style={[styles.detailAction, paymentBusy && styles.skillDisabled]}>
-                  <Text style={styles.detailActionText}>＋ Add payment card</Text>
+                <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => { setPaymentError(""); setPaymentNotice(""); setPaymentFormVisible(true); void addPaymentCard(); }} style={[styles.detailAction, paymentBusy && styles.skillDisabled]}>
+                  <Text style={styles.detailActionText}>＋ Add card</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" disabled={paymentLoading} onPress={() => void refreshPaymentMethods()} style={styles.paymentRefresh}>
-                  <Text style={styles.paymentRefreshText}>{paymentLoading ? "Refreshing…" : "I've completed setup — refresh cards"}</Text>
+                  <Text style={styles.paymentRefreshText}>{paymentLoading ? "Refreshing…" : "Refresh saved cards"}</Text>
                 </Pressable>
                 <Text style={styles.skillLimitHint}>A R1.00 card verification charge is automatically refunded after Paystack confirms a reusable card authorization. Your bank may take up to 10 business days to display the refund.</Text>
                 {!!paymentNotice && <Text style={styles.skillSuccess}>{paymentNotice}</Text>}
@@ -856,39 +854,22 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
               </View>
             </SafeAreaView>
           ) : (
-            <>
+            <SafeAreaView style={styles.paymentCheckoutContainer}>
               <View style={styles.paymentModalHeader}>
                 <View style={styles.paymentModalCopy}>
                   <Text style={styles.paymentModalEyebrow}>SECURE PAYMENT METHOD</Text>
-                  <Text style={styles.paymentModalTitle}>Add a payment card</Text>
-                  <Text style={styles.paymentModalSubtitle}>Register a card securely with Paystack for future approved service payments.</Text>
+                  <Text style={styles.paymentModalTitle}>Opening card form</Text>
+                  <Text style={styles.paymentModalSubtitle}>Paystack will collect your card details securely inside AnySkill.</Text>
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel="Close add card form" disabled={paymentBusy} onPress={() => setPaymentFormVisible(false)} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
               </View>
-              <View style={styles.paymentFormBody}>
-                <View style={styles.paymentAcceptedCards}>
-                  <Text style={styles.paymentAcceptedTitle}>Accepted card types</Text>
-                  <View style={styles.paymentBrandRow}>
-                    <View style={styles.paymentBrand}><Text style={styles.paymentBrandVisa}>VISA</Text></View>
-                    <View style={styles.paymentBrand}><Text style={styles.paymentBrandMaster}>mastercard</Text></View>
-                  </View>
-                </View>
-                <View style={styles.paymentSecureNote}>
-                  <Text style={styles.paymentSecureTitle}>Your card details stay with Paystack</Text>
-                  <Text style={styles.paymentSecureText}>When you continue, Paystack securely displays the card-entry form inside AnySkill. AnySkill never receives or stores your full card number or CVV. Only an encrypted reusable authorization and masked card details are saved after Paystack confirms registration.</Text>
-                </View>
-                <Pressable accessibilityRole="button" disabled={paymentBusy || paymentLoading} onPress={() => setPaymentConsent((value) => !value)} style={styles.paymentConsentRow}>
-                  <View style={[styles.paymentConsentBox, paymentConsent && styles.paymentConsentChecked]}><Text style={styles.paymentConsentTick}>{paymentConsent ? "✓" : ""}</Text></View>
-                  <Text style={styles.paymentConsentText}>I authorise AnySkill to securely save my Paystack card authorization for future service payments. I understand that my card will only be charged after I approve the Service Provider's completed work.</Text>
-                </Pressable>
-                {!!paymentError && <Text style={styles.skillError}>{paymentError}</Text>}
-                <Pressable accessibilityRole="button" disabled={!paymentConsent || paymentBusy} onPress={() => void addPaymentCard()} style={[styles.paymentContinueButton, (!paymentConsent || paymentBusy) && styles.skillDisabled]}>
-                  <Text style={styles.paymentContinueText}>{paymentBusy ? "Preparing secure form…" : "Continue to secure card form"}</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => setPaymentFormVisible(false)} style={styles.paymentCancelButton}><Text style={styles.paymentCancelText}>Cancel</Text></Pressable>
-                <Text style={styles.paymentFormFootnote}>Card registration does not pay for a job. Charges are only initiated after you approve completed work.</Text>
+              <View style={[styles.paymentFormBody, { flex: 1, justifyContent: "center" }]}>
+                {paymentBusy ? <ActivityIndicator size="large" color={colors.primary} /> : null}
+                {!!paymentError ? <Text accessibilityRole="alert" style={styles.skillError}>{paymentError}</Text> : <Text style={styles.detailText}>Preparing your secure card form…</Text>}
+                {!!paymentError ? <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => void addPaymentCard()} style={styles.paymentContinueButton}><Text style={styles.paymentContinueText}>Try again</Text></Pressable> : null}
+                <Text style={styles.paymentFormFootnote}>By adding a card, you authorise AnySkill to save its reusable Paystack authorisation for future service payments. Your card is only charged after you approve completed work.</Text>
               </View>
-            </>
+            </SafeAreaView>
           )}
         </View>
       </View>
@@ -1193,12 +1174,7 @@ const styles = StyleSheet.create({
   paymentModalTitle: { color: colors.ink, fontSize: 21, fontWeight: "900" },
   paymentModalSubtitle: { color: colors.muted, fontSize: 11, lineHeight: 17 },
   paymentFormBody: { padding: 18, gap: 14 },
-  paymentAcceptedCards: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 13, gap: 10 },
   paymentAcceptedTitle: { color: colors.ink, fontSize: 11, fontWeight: "800" },
-  paymentBrandRow: { flexDirection: "row", gap: 8 },
-  paymentBrand: { minWidth: 78, height: 39, borderWidth: 1, borderColor: colors.border, borderRadius: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
-  paymentBrandVisa: { color: "#1A1F71", fontSize: 17, fontWeight: "900", fontStyle: "italic" },
-  paymentBrandMaster: { color: "#252525", fontSize: 11, fontWeight: "900" },
   paymentSecureNote: { backgroundColor: "#EAF3F8", borderRadius: 12, padding: 13, gap: 6 },
   paymentSecureTitle: { color: colors.primary, fontSize: 11, fontWeight: "900" },
   paymentSecureText: { color: colors.ink, fontSize: 10, lineHeight: 16 },
@@ -1215,11 +1191,6 @@ const styles = StyleSheet.create({
   paymentActionText: { color: colors.primary, fontSize: 9, fontWeight: "800" },
   paymentRemove: { paddingHorizontal: 7, paddingVertical: 7 },
   paymentRemoveText: { color: "#B33B3B", fontSize: 9, fontWeight: "800" },
-  paymentConsentRow: { flexDirection: "row", alignItems: "flex-start", gap: 9, paddingVertical: 4 },
-  paymentConsentBox: { width: 21, height: 21, borderWidth: 1, borderColor: colors.border, borderRadius: 5, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
-  paymentConsentChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
-  paymentConsentTick: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
-  paymentConsentText: { flex: 1, color: colors.muted, fontSize: 10, lineHeight: 15 },
   paymentRefresh: { alignSelf: "flex-start", paddingVertical: 7 },
   paymentRefreshText: { color: colors.primary, fontSize: 10, fontWeight: "800" },
   skillManager: { gap: 9 },
