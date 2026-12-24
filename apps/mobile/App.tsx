@@ -335,6 +335,7 @@ export default function App() {
     setNavigationRevision((revision) => revision + 1);
   }, []);
   const [activeTab, setActiveTab] = useState<AppTab>("home");
+  const [walletReturnTab, setWalletReturnTab] = useState<AppTab>("home");
   const [activitiesRefreshKey, setActivitiesRefreshKey] = useState(0);
   const [mode, setMode] = useState<UserMode>("seeker");
   const [email, setEmail] = useState("");
@@ -2375,14 +2376,14 @@ export default function App() {
       />}
 
       {screen === "provider-wallet" && mode === "provider" && roleSummary?.providerStatus === "ACTIVE" && (
-        <ProviderWalletScreen onBack={() => { setActiveTab("home"); setScreen("dashboard"); feedback(); }} />
+        <ProviderWalletScreen onBack={() => { setActiveTab(walletReturnTab); setScreen("dashboard"); feedback(); }} />
       )}
 
       {screen === "dashboard" && account && activeTab === "home" && mode === "provider" && verified && roleSummary?.providerStatus === "ACTIVE" && (
         <ProviderHomeScreen
           verified={verified}
           onManageProfile={() => { setActiveTab("account"); setScreen("dashboard"); feedback(); }}
-          onOpenWallet={() => { setScreen("provider-wallet"); feedback(); }}
+          onOpenWallet={() => { setWalletReturnTab("home"); setScreen("provider-wallet"); feedback(); }}
         />
       )}
 
@@ -2613,6 +2614,7 @@ export default function App() {
               onConfirmDeleteProfile={() => { void deleteProfile(); }}
               busy={busy}
               onStartVerification={() => { void startIdentityVerification(); }}
+              onOpenWallet={() => { setWalletReturnTab("account"); setScreen("provider-wallet"); feedback(); }}
             />}
 
           {message ? <View style={s.successNotice}><Text style={s.successText}>{message}</Text></View> : null}
