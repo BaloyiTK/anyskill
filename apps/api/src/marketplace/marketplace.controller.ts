@@ -1,7 +1,7 @@
 import {
   BadRequestException, Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query, StreamableFile, UseGuards,
 } from "@nestjs/common";
-import { IsBoolean, IsOptional, IsUUID, IsString, IsIn, MaxLength, Matches } from "class-validator";
+import { IsBoolean, IsOptional, IsUUID, IsIn, Matches } from "class-validator";
 import { CurrentUser, AuthenticatedUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { MarketplaceAccessGuard, RequireIdentityFor } from "../identity/marketplace-access.guard";

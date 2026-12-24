@@ -1,143 +1,165 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest } from "./api";
 
-type WalletTransaction = {
-  id: string;
-  type: string;
-  status: string;
-  amount: string;
-  currency: string;
-  balanceAfter: string;
-  description: string;
-  createdAt: string;
-  engagementId: string | null;
-};
-
-type WalletResponse = {
-  currency: string;
-  availableBalance: string;
-  pendingBalance: string;
-  updatedAt: string | null;
-  transactions: WalletTransaction[];
-};
-
-const money = (amount: string | number, currency = "ZAR") =>
-  new Intl.NumberFormat("en-ZA", { style: "currency", currency, minimumFractionDigits: 2 }).format(Number(amount) || 0);
+type Wallet = { currency: string; availableBalance: string; pendingBalance: string; transactions: Array<{ id: string; type: string; status: string; amount: string; currency: string; description: string; createdAt: string }> };
+type Bank = { code: string; name: string };
+type Account = { id: string; bankName: string; accountName: string; accountLastFour: string };
+type Withdrawal = { id: string; amount: string; currency: string; status: string; createdAt: string; bankAccount: { bankName: string; accountLastFour: string } };
+const money = (v: string | number, c = "ZAR") => new Intl.NumberFormat("en-ZA", { style: "currency", currency: c }).format(Math.abs(Number(v) || 0));
+const jsonPost = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 
 export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
-  const [wallet, setWallet] = useState<WalletResponse | null>(null);
+  const [wallet, setWallet] = useState<Wallet | null>(null);
+  const [banks, setBanks] = useState<Bank[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [history, setHistory] = useState<Withdrawal[]>([]);
+  const [selected, setSelected] = useState("");
+  const [bankCode, setBankCode] = useState("");
+  const [accountName, setAccountName] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [documentType, setDocumentType] = useState("identityNumber");
+  const [documentNumber, setDocumentNumber] = useState("");
+  const [amount, setAmount] = useState("");
+  const [showAdd, setShowAdd] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
-  const load = useCallback(async (pull = false) => {
-    if (pull) setRefreshing(true);
-    else setLoading(true);
+  const load = useCallback(async (refresh = false) => {
+    if (refresh) setRefreshing(true); else setLoading(true);
     setError("");
     try {
-      const result = await apiRequest<WalletResponse>("/marketplace/provider-wallet", {}, true);
-      setWallet(result);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "We couldn't load your wallet.");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
+      const values = await Promise.all([
+        apiRequest<Wallet>("/marketplace/provider-wallet", {}, true),
+        apiRequest<Bank[]>("/marketplace/provider-payouts/banks", {}, true),
+        apiRequest<Account[]>("/marketplace/provider-payouts/bank-accounts", {}, true),
+        apiRequest<Withdrawal[]>("/marketplace/provider-payouts/withdrawals", {}, true),
+      ]);
+      setWallet(values[0]); setBanks(values[1]); setAccounts(values[2]); setHistory(values[3]);
+      if (!selected && values[2].length) setSelected(values[2][0].id);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load wallet."); }
+    finally { setLoading(false); setRefreshing(false); }
+  }, [selected]);
   useEffect(() => { void load(); }, [load]);
 
-  return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void load(true); }} />}
-    >
-      <Pressable accessibilityRole="button" onPress={onBack} style={styles.back}>
-        <Text style={styles.backText}>‹  Back to Home</Text>
-      </Pressable>
-      <Text style={styles.kicker}>SERVICE PROVIDER</Text>
-      <Text style={styles.title}>My Wallet</Text>
-      <Text style={styles.subtitle}>Your earnings from completed and paid services.</Text>
+  const addBank = async () => {
+    const bank = banks.find(b => b.code === bankCode);
+    if (!bank || !accountName.trim() || !accountNumber.trim() || !documentNumber.trim()) { setError("Complete all bank verification fields."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await apiRequest("/marketplace/provider-payouts/bank-accounts", jsonPost({
+        bankCode: bank.code, bankName: bank.name, accountName: accountName.trim(), accountNumber: accountNumber.trim(),
+        documentType, documentNumber: documentNumber.trim(), accountType: "personal",
+      }), true);
+      setAccountName(""); setAccountNumber(""); setDocumentNumber(""); setBankCode(""); setShowAdd(false);
+      setNotice("Bank account verified and saved.");
+      await load(true);
+    } catch (e) { setError(e instanceof Error ? e.message : "Bank verification failed."); }
+    finally { setBusy(false); }
+  };
 
-      {loading && !wallet ? (
-        <View style={styles.loading}><ActivityIndicator color="#176B55" /><Text style={styles.muted}>Loading wallet…</Text></View>
-      ) : (
-        <View style={styles.balanceCard}>
-          <Text style={styles.balanceLabel}>AVAILABLE BALANCE</Text>
-          <Text style={styles.balance}>{money(wallet?.availableBalance ?? "0.00", wallet?.currency ?? "ZAR")}</Text>
-          <View style={styles.pendingRow}>
-            <Text style={styles.pendingLabel}>Pending balance</Text>
-            <Text style={styles.pendingValue}>{money(wallet?.pendingBalance ?? "0.00", wallet?.currency ?? "ZAR")}</Text>
-          </View>
-        </View>
-      )}
+  const withdraw = async () => {
+    const value = Number(amount);
+    if (!selected || !Number.isFinite(value) || value <= 0) { setError("Select a bank account and enter a valid amount."); return; }
+    if (value > Number(wallet?.availableBalance || 0)) { setError("Insufficient available balance."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const key = "wallet-withdraw-" + Date.now() + "-" + Math.floor(Math.random() * 1000000);
+      const result = await apiRequest<{ reference: string; status: string }>("/marketplace/provider-payouts/withdrawals", jsonPost({
+        bankAccountId: selected, amount: value.toFixed(2), idempotencyKey: key,
+      }), true);
+      setAmount("");
+      setNotice("Withdrawal " + result.reference + " submitted. Status: " + result.status.replace(/_/g, " ") + ".");
+      await load(true);
+    } catch (e) { setError(e instanceof Error ? e.message : "Withdrawal request failed."); }
+    finally { setBusy(false); }
+  };
 
-      {error ? (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Pressable accessibilityRole="button" onPress={() => { void load(); }}><Text style={styles.retry}>Try again</Text></Pressable>
-        </View>
-      ) : null}
+  return <ScrollView style={styles.screen} contentContainerStyle={styles.content}
+    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void load(true); }} />}>
+    <Pressable onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  Back to Home</Text></Pressable>
+    <Text style={styles.kicker}>SERVICE PROVIDER</Text><Text style={styles.title}>My Wallet</Text>
+    <Text style={styles.subtitle}>Your earnings from completed and paid services.</Text>
+    {loading && !wallet ? <View style={styles.loading}><ActivityIndicator color="#176B55" /><Text style={styles.muted}>Loading wallet…</Text></View> :
+      <View style={styles.balanceCard}><Text style={styles.balanceLabel}>AVAILABLE BALANCE</Text>
+        <Text style={styles.balance}>{money(wallet?.availableBalance || "0")}</Text>
+        <View style={styles.pendingRow}><Text style={styles.pendingLabel}>Pending balance</Text><Text style={styles.pendingValue}>{money(wallet?.pendingBalance || "0")}</Text></View>
+      </View>}
+    <View style={styles.testNotice}><Text style={styles.testNoticeText}>PAYSTACK TEST MODE — transfers are sandbox only. No real money is paid out.</Text></View>
+    {error ? <Text style={styles.error}>{error}</Text> : null}
+    {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Wallet activity</Text>
-        <Text style={styles.sectionCaption}>Latest 50 transactions</Text>
+    <Text style={styles.sectionTitle}>Bank accounts</Text>
+    {accounts.map(a => <Pressable key={a.id} style={styles.account} onPress={() => setSelected(a.id)}>
+      <View style={[styles.radio, selected === a.id && styles.radioOn]} />
+      <View style={{ flex: 1 }}><Text style={styles.rowTitle}>{a.bankName}</Text><Text style={styles.muted}>{a.accountName} · •••• {a.accountLastFour}</Text></View>
+      {selected === a.id ? <Text style={styles.selected}>Selected</Text> : null}
+    </Pressable>)}
+    <Pressable style={styles.outline} onPress={() => setShowAdd(v => !v)}><Text style={styles.outlineText}>{showAdd ? "Close" : "+ Add bank account"}</Text></Pressable>
+    {showAdd ? <View style={styles.form}>
+      <Text style={styles.rowTitle}>Verify bank account</Text>
+      <Text style={styles.field}>Choose bank</Text>
+      <View style={styles.bankList}>{banks.map(b => <Pressable key={b.code} onPress={() => setBankCode(b.code)} style={[styles.bankChip, bankCode === b.code && styles.bankChipOn]}><Text style={styles.bankText}>{b.name}</Text></Pressable>)}</View>
+      <Text style={styles.field}>Account holder name</Text><TextInput value={accountName} onChangeText={setAccountName} style={styles.input} placeholder="Name on account" />
+      <Text style={styles.field}>Account number</Text><TextInput value={accountNumber} onChangeText={setAccountNumber} style={styles.input} keyboardType="number-pad" placeholder="Bank account number" />
+      <Text style={styles.field}>Verification document</Text>
+      <View style={styles.bankList}>
+        <Pressable onPress={() => setDocumentType("identityNumber")} style={[styles.bankChip, documentType === "identityNumber" && styles.bankChipOn]}><Text style={styles.bankText}>SA ID</Text></Pressable>
+        <Pressable onPress={() => setDocumentType("passportNumber")} style={[styles.bankChip, documentType === "passportNumber" && styles.bankChipOn]}><Text style={styles.bankText}>Passport</Text></Pressable>
+        <Pressable onPress={() => setDocumentType("businessRegistrationNumber")} style={[styles.bankChip, documentType === "businessRegistrationNumber" && styles.bankChipOn]}><Text style={styles.bankText}>Business reg.</Text></Pressable>
       </View>
-      {!loading && !error && (wallet?.transactions.length ?? 0) === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>No wallet activity yet</Text>
-          <Text style={styles.muted}>Your share of a service payment will appear here after the Customer's payment is confirmed.</Text>
-        </View>
-      ) : null}
-      {(wallet?.transactions ?? []).map((item) => (
-        <View key={item.id} style={styles.transaction}>
-          <View style={styles.transactionIcon}><Text style={styles.transactionPlus}>＋</Text></View>
-          <View style={styles.transactionCopy}>
-            <Text style={styles.transactionTitle}>{item.description}</Text>
-            <Text style={styles.transactionDate}>{new Date(item.createdAt).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}</Text>
-            <Text style={styles.transactionStatus}>{item.status.replace(/_/g, " ")}</Text>
-          </View>
-          <Text style={styles.transactionAmount}>+{money(item.amount, item.currency)}</Text>
-        </View>
-      ))}
-      <Text style={styles.footerNote}>Withdrawal options will be shown in your wallet once payout methods are enabled. Your available balance remains in your AnySkill wallet until then.</Text>
-    </ScrollView>
-  );
+      <TextInput value={documentNumber} onChangeText={setDocumentNumber} style={styles.input} placeholder="ID / passport / registration number" secureTextEntry autoCapitalize="characters" />
+      <Text style={styles.privacy}>This verification number is sent to Paystack only for bank validation; AnySkill does not store it.</Text>
+      <Pressable disabled={busy} style={styles.primary} onPress={() => { void addBank(); }}><Text style={styles.primaryText}>{busy ? "Verifying…" : "Verify and save bank"}</Text></Pressable>
+    </View> : null}
+
+    <Text style={styles.sectionTitle}>Withdraw funds</Text>
+    {accounts.length ? <>
+      <Text style={styles.field}>Amount (ZAR)</Text><TextInput value={amount} onChangeText={setAmount} style={styles.input} keyboardType="decimal-pad" placeholder="0.00" />
+      <Pressable disabled={busy || !selected || Number(wallet?.availableBalance || 0) <= 0} style={styles.primary} onPress={() => { void withdraw(); }}>
+        <Text style={styles.primaryText}>{busy ? "Submitting…" : "Request withdrawal"}</Text>
+      </Pressable>
+    </> : <Text style={styles.muted}>Add and verify a bank account to enable withdrawals.</Text>}
+
+    <Text style={styles.sectionTitle}>Withdrawal history</Text>
+    {history.length ? history.map(w => <View key={w.id} style={styles.history}>
+      <View style={{ flex: 1 }}><Text style={styles.rowTitle}>{w.bankAccount.bankName} · •••• {w.bankAccount.accountLastFour}</Text>
+        <Text style={styles.muted}>{new Date(w.createdAt).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}</Text>
+        <Text style={styles.status}>{w.status.replace(/_/g, " ")}</Text></View><Text style={styles.rowTitle}>{money(w.amount, w.currency)}</Text>
+    </View>) : <Text style={styles.muted}>No withdrawals yet.</Text>}
+
+    <Text style={styles.sectionTitle}>Wallet activity</Text>
+    {(wallet?.transactions || []).map(t => {
+      const outgoing = Number(t.amount) < 0;
+      return <View key={t.id} style={styles.history}><View style={{ flex: 1 }}><Text style={styles.rowTitle}>{t.description}</Text>
+        <Text style={styles.muted}>{new Date(t.createdAt).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}</Text>
+        <Text style={styles.status}>{t.status}</Text></View>
+        <Text style={[styles.rowTitle, outgoing && styles.outgoing]}>{outgoing ? "−" : "+"}{money(t.amount, t.currency)}</Text></View>;
+    })}
+  </ScrollView>;
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FFFFFF" },
-  content: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 34 },
-  back: { alignSelf: "flex-start", paddingVertical: 9, paddingRight: 12, marginBottom: 20 },
-  backText: { color: "#176B55", fontSize: 13, fontWeight: "800" },
-  kicker: { color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1.3 },
-  title: { color: "#15251E", fontSize: 28, fontWeight: "900", marginTop: 5 },
-  subtitle: { color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 },
-  balanceCard: { backgroundColor: "#176B55", borderRadius: 16, padding: 20, marginTop: 22 },
-  balanceLabel: { color: "#D9EEE6", fontSize: 10, fontWeight: "900", letterSpacing: 1 },
-  balance: { color: "#FFFFFF", fontSize: 34, fontWeight: "900", marginTop: 9 },
-  pendingRow: { borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.22)", marginTop: 18, paddingTop: 13, flexDirection: "row", justifyContent: "space-between" },
-  pendingLabel: { color: "#D9EEE6", fontSize: 12 },
-  pendingValue: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
-  loading: { minHeight: 130, alignItems: "center", justifyContent: "center", gap: 10 },
-  muted: { color: "#66756D", fontSize: 12, lineHeight: 18 },
-  errorBox: { backgroundColor: "#FDECEC", borderRadius: 10, padding: 13, marginTop: 14 },
-  errorText: { color: "#A12D2D", fontSize: 12 },
-  retry: { color: "#176B55", fontWeight: "800", marginTop: 8 },
-  sectionHeader: { marginTop: 28, marginBottom: 12 },
-  sectionTitle: { color: "#15251E", fontSize: 17, fontWeight: "900" },
-  sectionCaption: { color: "#66756D", fontSize: 10, marginTop: 3 },
-  empty: { borderWidth: 1, borderColor: "#E1E8E3", borderRadius: 12, padding: 16, gap: 6 },
-  emptyTitle: { color: "#15251E", fontSize: 13, fontWeight: "800" },
-  transaction: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#E1E8E3" },
-  transactionIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#E8F4ED", alignItems: "center", justifyContent: "center" },
-  transactionPlus: { color: "#176B55", fontSize: 20, fontWeight: "800" },
-  transactionCopy: { flex: 1 },
-  transactionTitle: { color: "#15251E", fontSize: 12, fontWeight: "800" },
-  transactionDate: { color: "#66756D", fontSize: 10, marginTop: 3 },
-  transactionStatus: { color: "#176B55", fontSize: 9, fontWeight: "800", marginTop: 4 },
-  transactionAmount: { color: "#176B55", fontSize: 12, fontWeight: "900" },
-  footerNote: { color: "#66756D", fontSize: 10, lineHeight: 16, marginTop: 20 },
+  screen:{flex:1,backgroundColor:"#fff"},content:{padding:18,paddingBottom:36},back:{paddingVertical:9,marginBottom:18},backText:{color:"#176B55",fontWeight:"800"},
+  kicker:{color:"#66756D",fontSize:10,fontWeight:"900",letterSpacing:1.2},title:{color:"#15251E",fontSize:28,fontWeight:"900",marginTop:5},
+  subtitle:{color:"#66756D",fontSize:12,marginTop:5},balanceCard:{backgroundColor:"#176B55",borderRadius:15,padding:20,marginTop:22},
+  balanceLabel:{color:"#D9EEE6",fontSize:10,fontWeight:"900"},balance:{color:"#fff",fontSize:34,fontWeight:"900",marginTop:9},
+  pendingRow:{borderTopWidth:1,borderTopColor:"rgba(255,255,255,.25)",marginTop:16,paddingTop:12,flexDirection:"row",justifyContent:"space-between"},
+  pendingLabel:{color:"#D9EEE6",fontSize:12},pendingValue:{color:"#fff",fontWeight:"800"},loading:{padding:40,alignItems:"center",gap:10},
+  muted:{color:"#66756D",fontSize:11,lineHeight:17},testNotice:{backgroundColor:"#FFF5D9",padding:11,borderRadius:8,marginTop:14},
+  testNoticeText:{color:"#735315",fontSize:10,fontWeight:"800"},error:{color:"#A12D2D",backgroundColor:"#FDECEC",padding:10,borderRadius:8,marginTop:12},
+  notice:{color:"#176B55",backgroundColor:"#E8F4ED",padding:10,borderRadius:8,marginTop:12},sectionTitle:{color:"#15251E",fontSize:17,fontWeight:"900",marginTop:25,marginBottom:10},
+  account:{flexDirection:"row",alignItems:"center",gap:10,paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#E1E8E3"},
+  radio:{width:17,height:17,borderRadius:9,borderWidth:1,borderColor:"#9AABA0"},radioOn:{backgroundColor:"#176B55",borderColor:"#176B55"},
+  rowTitle:{color:"#15251E",fontSize:12,fontWeight:"800"},selected:{color:"#176B55",fontSize:10,fontWeight:"800"},
+  outline:{borderWidth:1,borderColor:"#176B55",borderRadius:8,padding:12,alignItems:"center",marginTop:12},outlineText:{color:"#176B55",fontWeight:"800",fontSize:12},
+  form:{borderWidth:1,borderColor:"#E1E8E3",borderRadius:10,padding:13,marginTop:12},field:{color:"#15251E",fontSize:11,fontWeight:"800",marginTop:10},
+  bankList:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:7},bankChip:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:7,padding:8},bankChipOn:{backgroundColor:"#E8F4ED",borderColor:"#176B55"},
+  bankText:{color:"#176B55",fontSize:10},input:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:8,padding:10,fontSize:13,marginTop:6,color:"#15251E"},
+  privacy:{color:"#66756D",fontSize:10,lineHeight:15,marginTop:9},primary:{backgroundColor:"#176B55",borderRadius:8,padding:13,alignItems:"center",marginTop:12},
+  primaryText:{color:"#fff",fontWeight:"900",fontSize:12},history:{flexDirection:"row",alignItems:"center",gap:10,paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#E1E8E3"},
+  status:{color:"#176B55",fontSize:10,fontWeight:"800",marginTop:4},outgoing:{color:"#15251E"},
 });
