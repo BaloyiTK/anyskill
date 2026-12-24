@@ -48,22 +48,6 @@ export class PaystackService {
     return { secretKey, publicKey, publicApiUrl, apiUrl: "https://api.paystack.co" };
   }
 
-  private accessCodeFromAuthorizationUrl(authorizationUrl: string): string {
-    let checkout: URL;
-    try {
-      checkout = new URL(authorizationUrl);
-    } catch {
-      throw new BadGatewayException("Paystack returned an invalid secure card-registration session.");
-    }
-    const pathSegments = checkout.pathname.split("/").filter(Boolean);
-    const accessCode = pathSegments.length === 1 ? pathSegments[0] : "";
-    if (checkout.protocol !== "https:" || checkout.hostname !== "checkout.paystack.com"
-      || checkout.username || checkout.password || !accessCode || accessCode.includes("/")) {
-      throw new BadGatewayException("Paystack returned an invalid secure card-registration session.");
-    }
-    return accessCode;
-  }
-
   private tokenKey(): Buffer {
     const secret = process.env.PAYSTACK_TOKEN_ENCRYPTION_KEY?.trim();
     if (!secret || secret.length < 32) {
