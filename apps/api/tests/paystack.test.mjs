@@ -1135,3 +1135,80 @@ test("a Paystack reversal after a completed withdrawal restores the funds to ava
     assert.equal(ledger.length, 1);
   });
 });
+
+
+test("definitive Paystack transfer rejection releases the reserved wallet funds", async (t) => {
+  await withPaystackEnv(payoutEnv, async () => {
+    const encryptionKey = createHash("sha256").update(payoutEnv.PAYSTACK_TOKEN_ENCRYPTION_KEY).digest();
+    const iv = Buffer.alloc(12, 8);
+    const cipher = createCipheriv("aes-256-gcm", encryptionKey, iv);
+    const encrypted = Buffer.concat([cipher.update("RCP_rejected", "utf8"), cipher.final()]);
+    const bank = {
+      id: "bank-account-1", providerId: "provider-1", status: "ACTIVE", bankName: "Example Bank",
+      accountLastFour: "6789", encryptedRecipient: encrypted.toString("base64"),
+      recipientIv: iv.toString("hex"), recipientAuthTag: cipher.getAuthTag().toString("hex"),
+    };
+    const wallet = { id: "wallet-1", availableBalance: 100, pendingBalance: 0 };
+    const withdrawal = { id: "withdrawal-1", providerId: "provider-1", walletId: "wallet-1", reference: "", amount: decimal(25), status: "PENDING" };
+    const ledger = [];
+    mockFetch(t, async () => ({
+      ok: false, status: 400,
+      json: async () => ({ status: false, message: "Insufficient Paystack transfer balance." }),
+    }));
+    const prisma = {
+      providerWalletWithdrawal: {
+        findUnique: async ({ where }) => where.idempotencyKey ? null : withdrawal,
+        findUniqueOrThrow: async () => withdrawal,
+      },
+      providerBankAccount: { findFirst: async () => bank },
+      providerWallet: { findUnique: async () => wallet },
+      $transaction: async (callback) => callback({
+        providerWallet: {
+          updateMany: async ({ data }) => {
+            wallet.availableBalance -= data.availableBalance.decrement;
+            wallet.pendingBalance += data.pendingBalance.increment;
+            return { count: 1 };
+          },
+          findUniqueOrThrow: async () => wallet,
+          update: async ({ data }) => {
+            wallet.pendingBalance -= data.pendingBalance.decrement;
+            wallet.availableBalance += data.availableBalance.increment;
+            return wallet;
+          },
+        },
+        providerWalletWithdrawal: {
+          create: async ({ data }) => { Object.assign(withdrawal, data); return withdrawal; },
+          updateMany: async ({ data }) => { Object.assign(withdrawal, data); return { count: 1 }; },
+        },
+        providerWalletTransaction: { create: async ({ data }) => ledger.push(data) },
+      }),
+    };
+    const result = await new ProviderPayoutService(prisma).withdraw("provider-1", {
+      bankAccountId: "bank-account-1", amount: "25.00", idempotencyKey: "wallet-withdraw-rejected-123",
+    });
+    assert.equal(result.status, "FAILED");
+    assert.equal(wallet.availableBalance, 100);
+    assert.equal(wallet.pendingBalance, 0);
+    assert.equal(ledger.length, 2);
+    assert.equal(ledger[1].type, "WITHDRAWAL_RETURNED");
+  });
+});
+
+test("withdrawal validates Paystack configuration before reserving wallet funds", async () => {
+  await withPaystackEnv({ ...payoutEnv, PAYSTACK_MODE: "live" }, async () => {
+    let reservationCalls = 0;
+    const prisma = {
+      providerWalletWithdrawal: { findUnique: async () => null },
+      providerBankAccount: { findFirst: async () => ({ id: "bank-1", encryptedRecipient: "", recipientIv: "", recipientAuthTag: "" }) },
+      providerWallet: { findUnique: async () => ({ id: "wallet-1", availableBalance: decimal(100) }) },
+      $transaction: async () => { reservationCalls++; },
+    };
+    await assert.rejects(
+      new ProviderPayoutService(prisma).withdraw("provider-1", {
+        bankAccountId: "bank-1", amount: "10.00", idempotencyKey: "wallet-withdraw-config-123",
+      }),
+      (error) => error.getStatus?.() === 503,
+    );
+    assert.equal(reservationCalls, 0);
+  });
+});

@@ -35,8 +35,13 @@ export class ProviderPayoutService {
     }).catch(() => null);
     if (!response) throw new ServiceUnavailableException("Paystack is unreachable. The withdrawal remains pending for reconciliation.");
     const payload = await response.json().catch(() => ({})) as { status?: boolean; message?: string; data?: T };
-    if (!response.ok || payload.status !== true || payload.data === undefined)
-      throw new BadGatewayException(payload.message ?? "Paystack rejected the payout request.");
+    if (!response.ok || payload.status !== true || payload.data === undefined) {
+      const message = payload.message ?? "Paystack rejected the payout request.";
+      const definitiveRejection = (response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429)
+        || (response.ok && payload.status === false);
+      if (definitiveRejection) throw new BadRequestException(message);
+      throw new BadGatewayException(message);
+    }
     return payload.data;
   }
   async listBanks() {
@@ -101,8 +106,12 @@ export class ProviderPayoutService {
       if (old.providerId !== providerId) throw new ForbiddenException("Withdrawal key belongs to another account.");
       return { id: old.id, reference: old.reference, amount: old.amount.toFixed(2), status: old.status };
     }
+    this.config();
     const bank = await this.prisma.providerBankAccount.findFirst({ where: { id: input.bankAccountId, providerId, status: "ACTIVE" } });
     if (!bank) throw new NotFoundException("Choose one of your saved bank accounts.");
+    // Validate the encryption key and decrypt before reserving funds, so a
+    // configuration error cannot leave the provider's money stuck pending.
+    const recipient = this.decrypt(bank);
     const wallet = await this.prisma.providerWallet.findUnique({ where: { providerId } });
     if (!wallet) throw new ConflictException("Your wallet has no available funds.");
     const reference = "AS-WD-" + randomBytes(16).toString("hex");
@@ -123,23 +132,49 @@ export class ProviderPayoutService {
       }});
       return row;
     });
+    let transfer: { reference: string; status: string; transfer_code?: string } | undefined;
     try {
-      const recipient = this.decrypt(bank);
-      const transfer = await this.request<{ reference: string; status: string; transfer_code?: string }>("/transfer", {
+      transfer = await this.request<{ reference: string; status: string; transfer_code?: string }>("/transfer", {
         source: "balance", amount: Math.round(amount * 100), recipient, reference,
         reason: "AnySkill Service Provider wallet withdrawal",
       });
+    } catch (error) {
+      // A definitive Paystack rejection means no transfer was accepted: release
+      // the reservation. Transport/5xx errors remain pending because acceptance
+      // may have happened before the response was lost.
+      if (error instanceof BadRequestException) await this.failWithdrawal(withdrawal.id, reference, error.message);
+    }
+    if (transfer) {
       if (transfer.reference !== reference) throw new BadGatewayException("Paystack returned a different withdrawal reference.");
       await this.prisma.providerWalletWithdrawal.updateMany({
         where: { id: withdrawal.id, status: "PENDING" }, data: { status: "PROCESSING", transferCode: transfer.transfer_code ?? null },
       });
       if (["success", "failed", "reversed"].includes(transfer.status)) await this.reconcile(reference, transfer.status);
-    } catch {
-      // Do not release reserved funds after an ambiguous API result; reconcile by the same reference.
     }
     const current = await this.prisma.providerWalletWithdrawal.findUniqueOrThrow({ where: { id: withdrawal.id } });
     return { id: current.id, reference, amount: current.amount.toFixed(2), status: current.status };
   }
+  private async failWithdrawal(withdrawalId: string, reference: string, reason: string) {
+    const withdrawal = await this.prisma.providerWalletWithdrawal.findUnique({ where: { id: withdrawalId } });
+    if (!withdrawal || withdrawal.status !== "PENDING") return;
+    await this.prisma.$transaction(async tx => {
+      const claimed = await tx.providerWalletWithdrawal.updateMany({
+        where: { id: withdrawal.id, status: "PENDING" },
+        data: { status: "FAILED", failedAt: new Date(), failureReason: reason },
+      });
+      if (claimed.count !== 1) return;
+      const wallet = await tx.providerWallet.update({ where: { id: withdrawal.walletId }, data: {
+        pendingBalance: { decrement: withdrawal.amount }, availableBalance: { increment: withdrawal.amount },
+      }});
+      await tx.providerWalletTransaction.create({ data: {
+        walletId: withdrawal.walletId, type: "WITHDRAWAL_RETURNED", status: "COMPLETED",
+        amount: withdrawal.amount, currency: "ZAR", balanceAfter: wallet.availableBalance,
+        description: "Withdrawal returned to wallet (Paystack rejected the transfer)",
+        idempotencyKey: "withdrawal-returned:" + reference, metadata: { reference, reason },
+      }});
+    });
+  }
+
   async listWithdrawals(providerId: string) {
     const rows = await this.prisma.providerWalletWithdrawal.findMany({
       where: { providerId }, orderBy: { createdAt: "desc" }, take: 30,
