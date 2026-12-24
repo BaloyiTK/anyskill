@@ -262,11 +262,12 @@ function decimal(value) {
   };
 }
 
-function paymentPrisma({ claimCount = 1 } = {}) {
+function paymentPrisma({ claimCount = 1, paidCount = 1, jobOverrides = {} } = {}) {
   const calls = { checkoutClaims: [], jobUpdates: [], financialUpserts: [], walletUpserts: [], walletCredits: [], jobReads: 0 };
   const job = {
     id: "engagement-1", seekerId: "customer-1", providerId: "provider-1", status: "COMPLETED",
     paymentStatus: "PAYSTACK_PENDING", finalAmountDue: decimal(123.45),
+    ...jobOverrides,
   };
   const prisma = {
     $transaction: async (callback) => callback({
@@ -275,7 +276,7 @@ function paymentPrisma({ claimCount = 1 } = {}) {
       },
       jobEngagement: {
         findUnique: async () => { calls.jobReads++; return job; },
-        updateMany: async (args) => { calls.jobUpdates.push(args); return { count: 1 }; },
+        updateMany: async (args) => { calls.jobUpdates.push(args); return { count: paidCount }; },
       },
       jobFinancialTransaction: {
         upsert: async (args) => { calls.financialUpserts.push(args); },
@@ -804,5 +805,40 @@ test("the same Paystack test card can be saved independently by separate AnySkil
     assert.equal(saved.userId, "customer-1");
     assert.notEqual(saved.tokenHash, createHash("sha256").update("same-test-card-signature", "utf8").digest("hex"));
     assert.notEqual(saved.encryptedToken, "AUTHORIZATION-REUSED");
+  });
+});
+
+
+test("verified payment does not credit the provider wallet when the job payment-state claim loses a race", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    const { prisma, calls } = paymentPrisma({ paidCount: 0 });
+    await assert.rejects(
+      new PaystackService(prisma).completeJobPayment(
+        { id: "checkout-1", userId: "customer-1", engagementId: "engagement-1", reference: "job-ref", amount: decimal(123.45), createdAt: new Date() },
+        { id: 504, status: "success", reference: "job-ref", amount: 12345, currency: "ZAR" },
+      ),
+      (error) => error.getStatus?.() === 409,
+    );
+    assert.equal(calls.checkoutClaims.length, 1);
+    assert.equal(calls.jobUpdates.length, 1);
+    assert.equal(calls.walletUpserts.length, 0);
+    assert.equal(calls.walletCredits.length, 0);
+    assert.equal(calls.financialUpserts.length, 0);
+  });
+});
+
+test("verified payment cannot credit a wallet when the engagement belongs to a different customer", async () => {
+  await withPaystackEnv(baseEnv, async () => {
+    const { prisma, calls } = paymentPrisma({ jobOverrides: { seekerId: "different-customer" } });
+    await assert.rejects(
+      new PaystackService(prisma).completeJobPayment(
+        { id: "checkout-1", userId: "customer-1", engagementId: "engagement-1", reference: "job-ref", amount: decimal(123.45), createdAt: new Date() },
+        { id: 505, status: "success", reference: "job-ref", amount: 12345, currency: "ZAR" },
+      ),
+      (error) => error.getStatus?.() === 409,
+    );
+    assert.equal(calls.walletUpserts.length, 0);
+    assert.equal(calls.walletCredits.length, 0);
+    assert.equal(calls.financialUpserts.length, 0);
   });
 });
