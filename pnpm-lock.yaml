@@ -141,7 +141,7 @@ importers:
         specifier: 58.0.3
         version: 58.0.3(expo@58.0.25)
       expo-splash-screen:
-        specifier: ~58.0.15
+        specifier: 58.0.16
         version: 58.0.16(expo@58.0.25)(typescript@6.0.3)
       expo-system-ui:
         specifier: 58.0.7
