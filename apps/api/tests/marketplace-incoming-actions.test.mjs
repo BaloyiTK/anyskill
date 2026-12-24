@@ -1700,6 +1700,7 @@ test("request creation rejects a second active request while holding the Seeker 
     $transaction: async (callback) => callback({
       $queryRaw: async () => { calls.push("lock-seeker"); return []; },
       user: { findUnique: async () => ({ identityVerification: "VERIFIED" }) },
+      savedPaymentMethod: { findFirst: async () => ({ id: "saved-card-1" }) },
       serviceRequest: {
         findFirst: async (args) => {
           calls.push(["find-active", args]);
