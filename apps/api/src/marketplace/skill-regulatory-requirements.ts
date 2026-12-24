@@ -130,7 +130,10 @@ const REQUIREMENTS: Array<{ match: string[]; value: SkillRegulatoryReview }> = [
 
 export function getSkillRegulatoryReview(category: string, details?: unknown): SkillRegulatoryReview {
   const normalized = category.trim().toLocaleLowerCase("en-ZA");
-  const match = REQUIREMENTS.find((entry) => entry.match.some((term) => normalized.includes(term)));
+  // AnySkill currently treats only the Driving skill as regulated. Licences and qualifications on all other skills are optional profile information and must not trigger regulatory approval checks.
+  const match = normalized === "driving"
+    ? REQUIREMENTS.find((entry) => entry.match.includes("driving"))
+    : undefined;
   if (match?.match.includes("driving") || match?.match.includes("e-hailing")) {
     const data = details && typeof details === "object" && !Array.isArray(details) ? details as Record<string, unknown> : {};
     const serviceType = data.drivingServiceType;
