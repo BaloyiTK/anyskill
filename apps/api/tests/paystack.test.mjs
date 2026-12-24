@@ -263,9 +263,9 @@ function decimal(value) {
 }
 
 function paymentPrisma({ claimCount = 1 } = {}) {
-  const calls = { checkoutClaims: [], jobUpdates: [], financialUpserts: [], jobReads: 0 };
+  const calls = { checkoutClaims: [], jobUpdates: [], financialUpserts: [], walletUpserts: [], walletCredits: [], jobReads: 0 };
   const job = {
-    id: "engagement-1", seekerId: "customer-1", status: "COMPLETED",
+    id: "engagement-1", seekerId: "customer-1", providerId: "provider-1", status: "COMPLETED",
     paymentStatus: "PAYSTACK_PENDING", finalAmountDue: decimal(123.45),
   };
   const prisma = {
@@ -279,6 +279,12 @@ function paymentPrisma({ claimCount = 1 } = {}) {
       },
       jobFinancialTransaction: {
         upsert: async (args) => { calls.financialUpserts.push(args); },
+      },
+      providerWallet: {
+        upsert: async (args) => { calls.walletUpserts.push(args); return { id: "wallet-1", availableBalance: decimal(111.11) }; },
+      },
+      providerWalletTransaction: {
+        create: async (args) => { calls.walletCredits.push(args); },
       },
     }),
   };
@@ -296,6 +302,11 @@ test("verified job payment writes the paid state and three balanced financial re
     assert.equal(calls.checkoutClaims.length, 1);
     assert.equal(calls.jobUpdates.length, 1);
     assert.equal(calls.jobUpdates[0].data.paymentStatus, "PAYSTACK_PAID");
+    assert.equal(calls.jobUpdates[0].data.providerPayoutStatus, "WALLET_CREDITED");
+    assert.equal(calls.walletUpserts.length, 1);
+    assert.equal(calls.walletCredits.length, 1);
+    assert.equal(calls.walletCredits[0].data.type, "JOB_EARNING");
+    assert.equal(calls.walletCredits[0].data.idempotencyKey, "job-earning:engagement-1");
     assert.equal(calls.financialUpserts.length, 3);
     const amounts = Object.fromEntries(calls.financialUpserts.map((entry) => [
       entry.where.engagementId_transactionType.transactionType,
@@ -441,6 +452,10 @@ function savedCardPrisma({ ownerId = "customer-1", paymentStatus = "UNPAID" } = 
         upsert: async (args) => { calls.financialUpserts.push(args); },
         updateMany: async () => { calls.releaseCalls++; return { count: 1 }; },
       },
+      providerWallet: {
+        upsert: async () => ({ id: "wallet-1", availableBalance: decimal(111.11) }),
+      },
+      providerWalletTransaction: { create: async () => {} },
     }),
   };
   return { prisma, calls, job };
