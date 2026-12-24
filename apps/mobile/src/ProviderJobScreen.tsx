@@ -2248,6 +2248,14 @@ export function ProviderJobScreen(p: Props) {
     requestSubmissionInProgressRef.current = true;
     setBusy(true);
     try {
+      // Refresh from the API at the point of submission; do not rely on the
+      // card list loaded when this screen first opened.
+      const currentPaymentMethods = await apiRequest<SavedPaymentMethod[]>("/marketplace/payment-methods", {}, true);
+      setSavedPaymentMethods(currentPaymentMethods);
+      if (!currentPaymentMethods.some((method) => method.status === "ACTIVE")) {
+        throw new Error("Add and verify a saved card in Profile before submitting a service request.");
+      }
+
       const published = await apiRequest<{
         id: string; title: string; skillCategory: string; location: string | null; createdAt: string; matchingStartedAt: string;
         matching?: { notified?: number; wave?: number; exhausted?: boolean };
