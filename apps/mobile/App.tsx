@@ -2383,7 +2383,6 @@ export default function App() {
         <ProviderHomeScreen
           verified={verified}
           onManageProfile={() => { setActiveTab("account"); setScreen("dashboard"); feedback(); }}
-          onOpenWallet={() => { setWalletReturnTab("home"); setScreen("provider-wallet"); feedback(); }}
         />
       )}
 
