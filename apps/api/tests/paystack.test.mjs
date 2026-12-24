@@ -150,6 +150,44 @@ test("duplicate refund creation recovers the existing refund by its reference", 
   });
 });
 
+test("stale pending card setup is verified and replaced instead of reopening its old checkout URL", async (t) => {
+  await withPaystackEnv(baseEnv, async () => {
+    const calls = [];
+    mockFetch(t, async (url, options) => {
+      calls.push({ url, method: options.method, body: options.body });
+      if (url.includes("/transaction/verify/")) {
+        return jsonResponse({ id: 88, status: "abandoned", reference: "old-card-ref", amount: 100, currency: "ZAR" });
+      }
+      const payload = JSON.parse(options.body);
+      return jsonResponse({
+        authorization_url: "https://checkout.paystack.com/fresh-session",
+        access_code: "fresh-access",
+        reference: payload.reference,
+      });
+    });
+    const updates = [];
+    const created = [];
+    const prisma = {
+      user: { findUnique: async () => ({ email: "customer@example.test", emailVerifiedAt: new Date() }) },
+      paystackCardSetup: {
+        findFirst: async () => ({ id: "old-setup", userId: "customer-1", reference: "old-card-ref", status: "PENDING", authorizationUrl: "https://checkout.paystack.com/expired-session" }),
+        updateMany: async (args) => { updates.push(args); return { count: 1 }; },
+        create: async ({ data }) => { const row = { ...data, id: "new-setup" }; created.push(row); return row; },
+        update: async () => {},
+      },
+      savedPaymentMethod: { findFirst: async () => null },
+    };
+    const result = await new PaystackService(prisma).createSavedCardSetup("customer-1");
+    assert.equal(calls.length, 2);
+    assert.match(calls[0].url, /transaction\/verify\/old-card-ref$/);
+    assert.equal(calls[1].url, "https://api.paystack.co/transaction/initialize");
+    assert.equal(result.checkoutUrl, "https://checkout.paystack.com/fresh-session");
+    assert.notEqual(result.reference, "old-card-ref");
+    assert.equal(created.length, 1);
+    assert.equal(updates[0].data.status, "FAILED");
+  });
+});
+
 test("successful card verification always starts a refund and never saves a card without reusable authorization", async (t) => {
   await withPaystackEnv(baseEnv, async () => {
     const updates = [];
