@@ -442,7 +442,7 @@ export class PaystackService {
       const platformCommissionAmount = job.finalAmountDue.minus(providerPayoutAmount).toDecimalPlaces(2);
       const paid = await tx.jobEngagement.updateMany({
         where: { id: job.id, seekerId: checkout.userId, status: "COMPLETED", paymentStatus: "PAYSTACK_PENDING", finalAmountDue: job.finalAmountDue },
-        data: { paymentStatus: "PAYSTACK_PAID", providerPayoutStatus: "PENDING", paymentSimulatedAt: null, providerPayoutSimulatedAt: null },
+        data: { paymentStatus: "PAYSTACK_PAID", providerPayoutStatus: "WALLET_CREDITED", paymentSimulatedAt: null, providerPayoutSimulatedAt: null },
       });
       if (!paid.count) throw new ConflictException("Job payment state changed during Paystack confirmation.");
       const common = { mode: "PAYSTACK_TEST", status: "COMPLETED", currency: "ZAR", externalProvider: "PAYSTACK", externalReference: String(transaction.id), completedAt, failedAt: null, failureReason: null };
@@ -451,10 +451,39 @@ export class PaystackService {
         create: { engagementId: job.id, transactionType: "SEEKER_PAYMENT", amount: checkout.amount as never, idempotencyKey: `${job.id}:SEEKER_PAYMENT`, initiatedAt: checkout.createdAt, ...common },
         update: { amount: checkout.amount as never, ...common },
       });
+      const wallet = await tx.providerWallet.upsert({
+        where: { providerId: job.providerId! },
+        create: { providerId: job.providerId!, currency: "ZAR", availableBalance: providerPayoutAmount },
+        update: { availableBalance: { increment: providerPayoutAmount } },
+      });
+      const walletIdempotencyKey = `job-earning:${job.id}`;
+      await tx.providerWalletTransaction.create({
+        data: {
+          walletId: wallet.id,
+          engagementId: job.id,
+          type: "JOB_EARNING",
+          status: "COMPLETED",
+          amount: providerPayoutAmount,
+          currency: "ZAR",
+          balanceAfter: wallet.availableBalance,
+          description: "Earnings from completed service",
+          idempotencyKey: walletIdempotencyKey,
+          metadata: { paymentReference: String(transaction.id), paymentMode: "PAYSTACK_TEST" },
+        },
+      });
       await tx.jobFinancialTransaction.upsert({
         where: { engagementId_transactionType: { engagementId: job.id, transactionType: "PROVIDER_PAYOUT" } },
-        create: { engagementId: job.id, transactionType: "PROVIDER_PAYOUT", amount: providerPayoutAmount, idempotencyKey: `${job.id}:PROVIDER_PAYOUT`, initiatedAt: completedAt, ...common, status: "PENDING", completedAt: null },
-        update: { amount: providerPayoutAmount, mode: "PAYSTACK_TEST", status: "PENDING", externalProvider: "PAYSTACK", externalReference: String(transaction.id), initiatedAt: completedAt, completedAt: null, failedAt: null, failureReason: null },
+        create: {
+          engagementId: job.id, transactionType: "PROVIDER_PAYOUT", amount: providerPayoutAmount,
+          idempotencyKey: `${job.id}:PROVIDER_PAYOUT`, initiatedAt: completedAt,
+          mode: "WALLET", status: "COMPLETED", currency: "ZAR",
+          externalProvider: "ANYSKILL_WALLET", externalReference: walletIdempotencyKey, completedAt,
+        },
+        update: {
+          amount: providerPayoutAmount, mode: "WALLET", status: "COMPLETED",
+          externalProvider: "ANYSKILL_WALLET", externalReference: walletIdempotencyKey,
+          initiatedAt: completedAt, completedAt, failedAt: null, failureReason: null,
+        },
       });
       await tx.jobFinancialTransaction.upsert({
         where: { engagementId_transactionType: { engagementId: job.id, transactionType: "PLATFORM_COMMISSION" } },
