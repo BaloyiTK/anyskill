@@ -718,31 +718,34 @@ test("registering an already-linked Paystack authorization updates the existing 
   });
 });
 
-test("a Paystack authorization already linked to another account is rejected", async (t) => {
+test("the same Paystack test card can be saved independently by separate AnySkill accounts", async (t) => {
   await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
     mockFetch(t, async () => jsonResponse({ id: 778, status: "pending", reference: "refund-cross-account" }));
+    let lookup;
+    let saved;
     const prisma = {
       user: { findUnique: async () => ({ email: "new-owner@example.test" }) },
       $transaction: async (callback) => callback({
         paystackCardSetup: { updateMany: async () => ({ count: 1 }) },
         savedPaymentMethod: {
-          findUnique: async () => ({ id: "saved-card-victim", userId: "different-customer", isDefault: true }),
-          count: async () => 1,
-          update: async () => { throw new Error("Must not update another account's card"); },
-          create: async () => { throw new Error("Must not duplicate another account's card"); },
+          findUnique: async (args) => { lookup = args; return null; },
+          count: async () => 0,
+          create: async ({ data }) => { saved = data; },
         },
       }),
     };
-    await assert.rejects(
-      new PaystackService(prisma).completeCardSetup(
-        { id: "setup-cross-account", userId: "customer-1", reference: "card-cross-account", status: "PENDING", consentAt: new Date() },
-        {
-          id: 778, status: "success", reference: "card-cross-account", amount: 100, currency: "ZAR",
-          customer: { email: "new-owner@example.test" },
-          authorization: { authorization_code: "AUTHORIZATION-REUSED", reusable: true, signature: "stolen-card-signature", brand: "visa", last4: "4242" },
-        },
-      ),
-      (error) => error.getStatus?.() === 409,
+    await new PaystackService(prisma).completeCardSetup(
+      { id: "setup-cross-account", userId: "customer-1", reference: "card-cross-account", status: "PENDING", consentAt: new Date() },
+      {
+        id: 778, status: "success", reference: "card-cross-account", amount: 100, currency: "ZAR",
+        customer: { email: "new-owner@example.test" },
+        authorization: { authorization_code: "AUTHORIZATION-REUSED", reusable: true, signature: "same-test-card-signature", brand: "visa", last4: "4242" },
+      },
     );
+    assert.ok(lookup.where.tokenHash);
+    assert.ok(saved);
+    assert.equal(saved.userId, "customer-1");
+    assert.notEqual(saved.tokenHash, createHash("sha256").update("same-test-card-signature", "utf8").digest("hex"));
+    assert.notEqual(saved.encryptedToken, "AUTHORIZATION-REUSED");
   });
 });
