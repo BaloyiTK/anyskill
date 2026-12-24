@@ -1030,7 +1030,7 @@ test("staff dispute resolution still returns completed job when automatic Custom
   assert.match(result.paymentInitiation.message, /No default card/);
 });
 
-test("replayed withdrawal request returns its original status without reserving or transferring twice", async () => {
+test("replayed withdrawal request returns its original status without reserving or transferring twice", async (t) => {
   await withPaystackEnv(payoutEnv, async () => {
     let transactionCalls = 0;
     let bankLookupCalls = 0;
@@ -1128,7 +1128,7 @@ test("a Paystack reversal after a completed withdrawal restores the funds to ava
     assert.equal(wallet.availableBalance, 45);
     assert.equal(wallet.pendingBalance, 0);
     assert.equal(ledger.length, 1);
-    assert.equal(ledger[0].amount, decimal(40));
+    assert.equal(Number(ledger[0].amount), 40);
     assert.equal(ledger[0].type, "WITHDRAWAL_RETURNED");
     await service.handleTransferWebhook("transfer.reversed", { reference: withdrawal.reference });
     assert.equal(wallet.availableBalance, 45);
