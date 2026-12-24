@@ -931,3 +931,66 @@ test("South African bank account is not saved when Paystack verification flags f
     assert.equal(saveCalls, 0);
   });
 });
+
+
+test("provider withdrawal accepts a valid decimal amount and submits the exact ZAR cents", async (t) => {
+  await withPaystackEnv(payoutEnv, async () => {
+    const encryptionKey = createHash("sha256").update(payoutEnv.PAYSTACK_TOKEN_ENCRYPTION_KEY).digest();
+    const iv = Buffer.alloc(12, 7);
+    const cipher = createCipheriv("aes-256-gcm", encryptionKey, iv);
+    const encrypted = Buffer.concat([cipher.update("RCP_test_withdrawal", "utf8"), cipher.final()]);
+    const bank = {
+      id: "bank-account-1", providerId: "provider-1", status: "ACTIVE", bankName: "Example Bank",
+      accountLastFour: "6789", encryptedRecipient: encrypted.toString("base64"),
+      recipientIv: iv.toString("hex"), recipientAuthTag: cipher.getAuthTag().toString("hex"),
+    };
+    const row = { id: "withdrawal-1", providerId: "provider-1", reference: "", amount: decimal(25), status: "PENDING" };
+    let transferPayload;
+    let reservation;
+    mockFetch(t, async (url, options) => {
+      assert.equal(url, "https://api.paystack.co/transfer");
+      transferPayload = JSON.parse(options.body);
+      return jsonResponse({ reference: transferPayload.reference, status: "pending", transfer_code: "TR_test_1" });
+    });
+    const prisma = {
+      providerWalletWithdrawal: {
+        findUnique: async () => null,
+        updateMany: async ({ data }) => { Object.assign(row, data); return { count: 1 }; },
+        findUniqueOrThrow: async () => row,
+      },
+      providerBankAccount: { findFirst: async () => bank },
+      providerWallet: { findUnique: async () => ({ id: "wallet-1", availableBalance: decimal(100) }) },
+      $transaction: async (callback) => callback({
+        providerWallet: {
+          updateMany: async (args) => { reservation = args; return { count: 1 }; },
+          findUniqueOrThrow: async () => ({ availableBalance: decimal(75) }),
+        },
+        providerWalletWithdrawal: { create: async ({ data }) => { Object.assign(row, data); return row; } },
+        providerWalletTransaction: { create: async () => {} },
+      }),
+    };
+    const result = await new ProviderPayoutService(prisma).withdraw("provider-1", {
+      bankAccountId: "bank-account-1", amount: "25.00", idempotencyKey: "wallet-withdraw-12345678",
+    });
+    assert.equal(transferPayload.amount, 2500);
+    assert.equal(transferPayload.source, "balance");
+    assert.equal(transferPayload.recipient, "RCP_test_withdrawal");
+    assert.equal(result.amount, "25.00");
+    assert.equal(result.status, "PROCESSING");
+    assert.equal(reservation.data.availableBalance.decrement, 25);
+    assert.equal(reservation.data.pendingBalance.increment, 25);
+  });
+});
+
+test("provider withdrawal rejects malformed, negative, zero and over-precision amounts", async () => {
+  await withPaystackEnv(payoutEnv, async () => {
+    const service = new ProviderPayoutService({});
+    for (const amount of ["", "0", "-1.00", "1.234", "1e2", "abc", "123456789.00"]) {
+      await assert.rejects(
+        service.withdraw("provider-1", { bankAccountId: "bank-1", amount, idempotencyKey: "wallet-withdraw-12345678" }),
+        (error) => error.getStatus?.() === 400 && /valid withdrawal amount/.test(error.message),
+        amount,
+      );
+    }
+  });
+});
