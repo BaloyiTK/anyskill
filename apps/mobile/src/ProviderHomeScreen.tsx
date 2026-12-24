@@ -36,7 +36,7 @@ type DailyEarnings = {
   earningsBasis: "COMPLETED_JOBS" | string;
 };
 
-type Props = { onManageProfile: () => void; onOpenWallet: () => void; verified: boolean };
+type Props = { onManageProfile: () => void; verified: boolean };
 
 function getSkillGlyph(category: string): string {
   const value = category.trim().toLocaleLowerCase("en-ZA");
@@ -84,7 +84,7 @@ const C = {
   danger: "#B42318",
 };
 
-export function ProviderHomeScreen({ onManageProfile, onOpenWallet }: Props) {
+export function ProviderHomeScreen({ onManageProfile }: Props) {
   const [profile, setProfile] = useState<ProviderProfile | null>(null);
   const [hasPausedSkills, setHasPausedSkills] = useState(false);
   const [dailyEarnings, setDailyEarnings] = useState<DailyEarnings | null>(null);
@@ -427,15 +427,6 @@ export function ProviderHomeScreen({ onManageProfile, onOpenWallet }: Props) {
             </Text>
           </View>
           <View style={styles.earningsActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open wallet"
-              onPress={onOpenWallet}
-              hitSlop={8}
-              style={styles.walletButton}
-            >
-              <Text style={styles.walletButtonText}>Wallet</Text>
-            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="View earnings"
