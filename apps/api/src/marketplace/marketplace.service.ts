@@ -538,6 +538,44 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     return { date: localDate, currency: "ZAR", amount: Number(total.toFixed(2)), completedJobs: completedJobs.length, earningsBasis: "COMPLETED_JOBS" };
   }
 
+  async getProviderWallet(providerId: string) {
+    const wallet = await this.prisma.providerWallet.findUnique({
+      where: { providerId },
+      select: {
+        currency: true,
+        availableBalance: true,
+        pendingBalance: true,
+        updatedAt: true,
+        transactions: {
+          orderBy: { createdAt: "desc" },
+          take: 50,
+          select: {
+            id: true,
+            type: true,
+            status: true,
+            amount: true,
+            currency: true,
+            balanceAfter: true,
+            description: true,
+            createdAt: true,
+            engagementId: true,
+          },
+        },
+      },
+    });
+    return {
+      currency: wallet?.currency ?? "ZAR",
+      availableBalance: wallet?.availableBalance.toFixed(2) ?? "0.00",
+      pendingBalance: wallet?.pendingBalance.toFixed(2) ?? "0.00",
+      updatedAt: wallet?.updatedAt ?? null,
+      transactions: (wallet?.transactions ?? []).map((entry) => ({
+        ...entry,
+        amount: entry.amount.toFixed(2),
+        balanceAfter: entry.balanceAfter.toFixed(2),
+      })),
+    };
+  }
+
   async getProviderProfile(userId: string) {
     const profile = await this.prisma.providerProfile.findUnique({
       where: { userId },
