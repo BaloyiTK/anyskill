@@ -151,7 +151,7 @@ test("duplicate refund creation recovers the existing refund by its reference", 
 });
 
 test("stale pending card setup is verified and replaced instead of reopening its old checkout URL", async (t) => {
-  await withPaystackEnv(baseEnv, async () => {
+  await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
     const calls = [];
     mockFetch(t, async (url, options) => {
       calls.push({ url, method: options.method, body: options.body });
