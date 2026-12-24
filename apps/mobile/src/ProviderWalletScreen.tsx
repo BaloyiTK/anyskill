@@ -33,18 +33,28 @@ export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
     if (refresh) setRefreshing(true); else setLoading(true);
     setError("");
     try {
-      const values = await Promise.all([
+      const [walletResult, banksResult, accountsResult, historyResult] = await Promise.allSettled([
         apiRequest<Wallet>("/marketplace/provider-wallet", {}, true),
         apiRequest<Bank[]>("/marketplace/provider-payouts/banks", {}, true),
         apiRequest<Account[]>("/marketplace/provider-payouts/bank-accounts", {}, true),
         apiRequest<Withdrawal[]>("/marketplace/provider-payouts/withdrawals", {}, true),
       ]);
-      setWallet(values[0]); setBanks(values[1]); setAccounts(values[2]); setHistory(values[3]);
-      const firstAccount = values[2][0];
-      if (!selected && firstAccount) setSelected(firstAccount.id);
+      if (walletResult.status === "rejected") throw walletResult.reason;
+      setWallet(walletResult.value);
+      setBanks(banksResult.status === "fulfilled" ? banksResult.value : []);
+      setAccounts(accountsResult.status === "fulfilled" ? accountsResult.value : []);
+      setHistory(historyResult.status === "fulfilled" ? historyResult.value : []);
+      const firstAccount = accountsResult.status === "fulfilled" ? accountsResult.value[0] : undefined;
+      setSelected(current => current || firstAccount?.id || "");
+      const unavailable = [
+        ...(banksResult.status === "rejected" ? ["bank list"] : []),
+        ...(accountsResult.status === "rejected" ? ["saved bank accounts"] : []),
+        ...(historyResult.status === "rejected" ? ["withdrawal history"] : []),
+      ];
+      if (unavailable.length) setError("Wallet balance loaded, but " + unavailable.join(", ") + " could not be loaded. Pull to refresh.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load wallet."); }
     finally { setLoading(false); setRefreshing(false); }
-  }, [selected]);
+  }, []);
   useEffect(() => { void load(); }, [load]);
 
   const addBank = async () => {

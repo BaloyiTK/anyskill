@@ -272,8 +272,23 @@ export class MarketplaceController {
   @Post("admin/marketplace/disputes/:disputeId/resolve")
   @UseGuards(StaffAccessGuard)
   @RequireStaffRole("SUPPORT_AGENT")
-  resolveJobDispute(@CurrentUser() user: AuthenticatedUser, @Param("disputeId", new ParseUUIDPipe()) disputeId: string, @Body() dto: ResolveJobDisputeDto) {
-    return this.marketplace.resolveJobDispute(user.id, disputeId, dto);
+  async resolveJobDispute(@CurrentUser() user: AuthenticatedUser, @Param("disputeId", new ParseUUIDPipe()) disputeId: string, @Body() dto: ResolveJobDisputeDto) {
+    const resolution = await this.marketplace.resolveJobDispute(user.id, disputeId, dto);
+    const { paymentSeekerId, ...publicResolution } = resolution;
+    if (dto.outcome !== "PROVIDER" || !paymentSeekerId || !resolution.requestId) return publicResolution;
+    try {
+      const paymentInitiation = await this.paystack.chargeDefaultSavedCard(paymentSeekerId, resolution.requestId);
+      return { ...publicResolution, paymentInitiation };
+    } catch (error) {
+      return {
+        ...publicResolution,
+        paymentInitiation: {
+          success: false,
+          status: "FAILED",
+          message: error instanceof Error ? error.message : "The saved-card charge could not be initiated. Please review the Customer's payment method.",
+        },
+      };
+    }
   }
 
   @Post("marketplace/requests/:requestId/completion")

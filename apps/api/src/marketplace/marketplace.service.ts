@@ -2684,6 +2684,8 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (auditTargetId) await tx.staffAuditLog.create({ data: { actorId: staffId, targetUserId: auditTargetId, action: "JOB_DISPUTE_RESOLVED", metadata: { disputeId, engagementId: dispute.engagementId, outcome: input.outcome, note: input.note.trim() } } });
       return {
         disputeId,
+        requestId: dispute.engagement.requestId,
+        paymentSeekerId: input.outcome === "PROVIDER" ? dispute.engagement.seekerId : null,
         status: resolutionStatus,
         jobStatus: nextJobStatus,
         resolvedAt,

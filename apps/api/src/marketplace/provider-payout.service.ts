@@ -161,10 +161,14 @@ export class ProviderPayoutService {
     const status = verified.status.toLowerCase();
     if (status !== expected || !["success", "failed", "reversed"].includes(status)) return;
     const withdrawal = await this.prisma.providerWalletWithdrawal.findUnique({ where: { reference } });
-    if (!withdrawal || !["PENDING", "PROCESSING"].includes(withdrawal.status)) return;
+    if (!withdrawal) return;
+    const eligibleStatuses = status === "reversed"
+      ? ["PENDING", "PROCESSING", "COMPLETED"]
+      : ["PENDING", "PROCESSING"];
+    if (!eligibleStatuses.includes(withdrawal.status)) return;
     await this.prisma.$transaction(async tx => {
       const claimed = await tx.providerWalletWithdrawal.updateMany({
-        where: { id: withdrawal.id, status: { in: ["PENDING", "PROCESSING"] } },
+        where: { id: withdrawal.id, status: withdrawal.status },
         data: { status: status === "success" ? "COMPLETED" : status === "reversed" ? "REVERSED" : "FAILED",
           transferCode: verified.transfer_code ?? withdrawal.transferCode,
           ...(status === "success" ? { completedAt: new Date() } : { failedAt: new Date(), failureReason: "Paystack transfer " + status + "." }) },
@@ -179,8 +183,10 @@ export class ProviderPayoutService {
           idempotencyKey: "withdrawal-paid:" + reference, metadata: { reference },
         }});
       } else {
+        const wasCompleted = withdrawal.status === "COMPLETED";
         const updated = await tx.providerWallet.update({ where: { id: wallet.id }, data: {
-          pendingBalance: { decrement: withdrawal.amount }, availableBalance: { increment: withdrawal.amount },
+          ...(!wasCompleted ? { pendingBalance: { decrement: withdrawal.amount } } : {}),
+          availableBalance: { increment: withdrawal.amount },
         }});
         await tx.providerWalletTransaction.create({ data: {
           walletId: wallet.id, type: "WITHDRAWAL_RETURNED", status: "COMPLETED", amount: withdrawal.amount, currency: "ZAR",

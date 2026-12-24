@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createCipheriv, createHash, createHmac } from "node:crypto";
 import { PaystackService } from "../dist/marketplace/paystack.service.js";
 import { ProviderPayoutService } from "../dist/marketplace/provider-payout.service.js";
+import { MarketplaceController } from "../dist/marketplace/marketplace.controller.js";
 
 const ENV_KEYS = ["PAYSTACK_MODE", "PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY", "PAYSTACK_PUBLIC_API_URL", "PAYSTACK_TOKEN_ENCRYPTION_KEY"];
 
@@ -992,5 +993,145 @@ test("provider withdrawal rejects malformed, negative, zero and over-precision a
         amount,
       );
     }
+  });
+});
+
+
+test("staff dispute resolution in the Provider's favour starts payment against the Customer account", async () => {
+  let chargeArgs;
+  const controller = new MarketplaceController(
+    { resolveJobDispute: async () => ({
+      disputeId: "dispute-1", requestId: "request-1", paymentSeekerId: "customer-1",
+      jobStatus: "COMPLETED", nextStep: "PAYMENT",
+    }) },
+    {},
+    { chargeDefaultSavedCard: async (...args) => { chargeArgs = args; return { success: true, status: "COMPLETE" }; } },
+    {},
+  );
+  const result = await controller.resolveJobDispute({ id: "staff-1" }, "dispute-1", { outcome: "PROVIDER" });
+  assert.deepEqual(chargeArgs, ["customer-1", "request-1"]);
+  assert.deepEqual(result.paymentInitiation, { success: true, status: "COMPLETE" });
+  assert.equal("paymentSeekerId" in result, false);
+});
+
+test("staff dispute resolution still returns completed job when automatic Customer charge needs attention", async () => {
+  const controller = new MarketplaceController(
+    { resolveJobDispute: async () => ({
+      disputeId: "dispute-1", requestId: "request-1", paymentSeekerId: "customer-1",
+      jobStatus: "COMPLETED", nextStep: "PAYMENT",
+    }) },
+    {},
+    { chargeDefaultSavedCard: async () => { throw new Error("No default card"); } },
+    {},
+  );
+  const result = await controller.resolveJobDispute({ id: "staff-1" }, "dispute-1", { outcome: "PROVIDER" });
+  assert.equal(result.jobStatus, "COMPLETED");
+  assert.equal(result.paymentInitiation.status, "FAILED");
+  assert.match(result.paymentInitiation.message, /No default card/);
+});
+
+test("replayed withdrawal request returns its original status without reserving or transferring twice", async () => {
+  await withPaystackEnv(payoutEnv, async () => {
+    let transactionCalls = 0;
+    let bankLookupCalls = 0;
+    let transferCalls = 0;
+    const prisma = {
+      providerWalletWithdrawal: {
+        findUnique: async () => ({ id: "withdrawal-1", providerId: "provider-1", reference: "AS-WD-existing", amount: decimal(25), status: "PROCESSING" }),
+      },
+      providerBankAccount: { findFirst: async () => { bankLookupCalls++; return null; } },
+      $transaction: async () => { transactionCalls++; },
+    };
+    mockFetch(t, async () => { transferCalls++; throw new Error("Should not transfer on idempotent replay"); });
+    const result = await new ProviderPayoutService(prisma).withdraw("provider-1", {
+      bankAccountId: "bank-account-1", amount: "25.00", idempotencyKey: "wallet-withdraw-replay-123",
+    });
+    assert.equal(result.status, "PROCESSING");
+    assert.equal(transactionCalls, 0);
+    assert.equal(bankLookupCalls, 0);
+    assert.equal(transferCalls, 0);
+  });
+});
+
+test("failed Paystack transfer returns reserved funds to available wallet exactly once", async (t) => {
+  await withPaystackEnv(payoutEnv, async () => {
+    const withdrawal = { id: "withdrawal-1", walletId: "wallet-1", reference: "AS-WD-failed", amount: decimal(25), status: "PROCESSING", transferCode: "TR_failed" };
+    const wallet = { id: "wallet-1", availableBalance: 10, pendingBalance: 25 };
+    const ledger = [];
+    mockFetch(t, async (url) => {
+      assert.equal(url, "https://api.paystack.co/transfer/verify/AS-WD-failed");
+      return jsonResponse({ reference: withdrawal.reference, status: "failed", transfer_code: "TR_failed" });
+    });
+    const prisma = {
+      providerWalletWithdrawal: { findUnique: async () => withdrawal },
+      $transaction: async (callback) => callback({
+        providerWalletWithdrawal: { updateMany: async ({ where, data }) => {
+          assert.equal(where.status, "PROCESSING");
+          Object.assign(withdrawal, data);
+          return { count: 1 };
+        }},
+        providerWallet: {
+          findUniqueOrThrow: async () => wallet,
+          update: async ({ data }) => {
+            if (data.pendingBalance?.decrement) wallet.pendingBalance -= data.pendingBalance.decrement;
+            if (data.availableBalance?.increment) wallet.availableBalance += data.availableBalance.increment;
+            return wallet;
+          },
+        },
+        providerWalletTransaction: { create: async ({ data }) => ledger.push(data) },
+      }),
+    };
+    const service = new ProviderPayoutService(prisma);
+    await service.handleTransferWebhook("transfer.failed", { reference: withdrawal.reference });
+    assert.equal(withdrawal.status, "FAILED");
+    assert.equal(wallet.pendingBalance, 0);
+    assert.equal(wallet.availableBalance, 35);
+    assert.equal(ledger.length, 1);
+    assert.equal(ledger[0].type, "WITHDRAWAL_RETURNED");
+    await service.handleTransferWebhook("transfer.failed", { reference: withdrawal.reference });
+    assert.equal(wallet.availableBalance, 35);
+    assert.equal(ledger.length, 1);
+  });
+});
+
+test("a Paystack reversal after a completed withdrawal restores the funds to available balance", async (t) => {
+  await withPaystackEnv(payoutEnv, async () => {
+    const withdrawal = { id: "withdrawal-1", walletId: "wallet-1", reference: "AS-WD-reversed", amount: decimal(40), status: "COMPLETED", transferCode: "TR_reversed" };
+    const wallet = { id: "wallet-1", availableBalance: 5, pendingBalance: 0 };
+    const ledger = [];
+    mockFetch(t, async (url) => {
+      assert.equal(url, "https://api.paystack.co/transfer/verify/AS-WD-reversed");
+      return jsonResponse({ reference: withdrawal.reference, status: "reversed", transfer_code: "TR_reversed" });
+    });
+    const prisma = {
+      providerWalletWithdrawal: { findUnique: async () => withdrawal },
+      $transaction: async (callback) => callback({
+        providerWalletWithdrawal: { updateMany: async ({ where, data }) => {
+          assert.equal(where.status, "COMPLETED");
+          Object.assign(withdrawal, data);
+          return { count: 1 };
+        }},
+        providerWallet: {
+          findUniqueOrThrow: async () => wallet,
+          update: async ({ data }) => {
+            if (data.pendingBalance?.decrement) wallet.pendingBalance -= data.pendingBalance.decrement;
+            if (data.availableBalance?.increment) wallet.availableBalance += data.availableBalance.increment;
+            return wallet;
+          },
+        },
+        providerWalletTransaction: { create: async ({ data }) => ledger.push(data) },
+      }),
+    };
+    const service = new ProviderPayoutService(prisma);
+    await service.handleTransferWebhook("transfer.reversed", { reference: withdrawal.reference });
+    assert.equal(withdrawal.status, "REVERSED");
+    assert.equal(wallet.availableBalance, 45);
+    assert.equal(wallet.pendingBalance, 0);
+    assert.equal(ledger.length, 1);
+    assert.equal(ledger[0].amount, decimal(40));
+    assert.equal(ledger[0].type, "WITHDRAWAL_RETURNED");
+    await service.handleTransferWebhook("transfer.reversed", { reference: withdrawal.reference });
+    assert.equal(wallet.availableBalance, 45);
+    assert.equal(ledger.length, 1);
   });
 });
