@@ -36,7 +36,7 @@ type DailyEarnings = {
   earningsBasis: "COMPLETED_JOBS" | string;
 };
 
-type Props = { onManageProfile: () => void; verified: boolean };
+type Props = { onManageProfile: () => void; onOpenWallet: () => void; verified: boolean };
 
 function getSkillGlyph(category: string): string {
   const value = category.trim().toLocaleLowerCase("en-ZA");
@@ -84,7 +84,7 @@ const C = {
   danger: "#B42318",
 };
 
-export function ProviderHomeScreen({ onManageProfile }: Props) {
+export function ProviderHomeScreen({ onManageProfile, onOpenWallet }: Props) {
   const [profile, setProfile] = useState<ProviderProfile | null>(null);
   const [hasPausedSkills, setHasPausedSkills] = useState(false);
   const [dailyEarnings, setDailyEarnings] = useState<DailyEarnings | null>(null);
@@ -426,16 +426,27 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
                 : `${dailyEarnings?.completedJobs ?? 0} ${dailyEarnings?.completedJobs === 1 ? "job" : "jobs"} completed today`}
             </Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="View earnings"
-            onPress={() => setShowEarningsDetails(true)}
-            hitSlop={8}
-            style={styles.viewEarningsButton}
-          >
-            <Text style={styles.viewEarningsText}>View earnings</Text>
-            <Text style={styles.viewEarningsArrow}>›</Text>
-          </Pressable>
+          <View style={styles.earningsActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open wallet"
+              onPress={onOpenWallet}
+              hitSlop={8}
+              style={styles.walletButton}
+            >
+              <Text style={styles.walletButtonText}>Wallet</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="View earnings"
+              onPress={() => setShowEarningsDetails(true)}
+              hitSlop={8}
+              style={styles.viewEarningsButton}
+            >
+              <Text style={styles.viewEarningsText}>View earnings</Text>
+              <Text style={styles.viewEarningsArrow}>›</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
 
@@ -541,6 +552,9 @@ const styles = StyleSheet.create({
   setupHint: { color: C.muted, fontSize: 11, lineHeight: 17, marginTop: 8, paddingHorizontal: 3 },
   earningsSection: { marginTop: 0, paddingHorizontal: 4, paddingTop: 15, paddingBottom: 15, backgroundColor: C.background, borderBottomWidth: 1, borderBottomColor: C.border },
   earningsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 },
+  earningsActions: { alignItems: "flex-end", gap: 5 },
+  walletButton: { minHeight: 30, justifyContent: "center", paddingHorizontal: 12, borderRadius: 8, backgroundColor: C.primary },
+  walletButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
   earningsCopy: { flex: 1 },
   earningsTitle: { color: C.navy, fontSize: 17, lineHeight: 21, fontWeight: "900", letterSpacing: -0.3 },
   earningsAmount: { color: C.navy, fontSize: 29, lineHeight: 36, fontWeight: "900", letterSpacing: -0.9, marginTop: 5 },
