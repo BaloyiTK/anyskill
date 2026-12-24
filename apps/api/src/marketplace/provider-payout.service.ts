@@ -58,13 +58,19 @@ export class ProviderPayoutService {
     const bank = (await this.listBanks()).find(b => b.code === input.bankCode);
     if (!bank) throw new BadRequestException("Choose a supported South African bank.");
     // Identity document data is sent to Paystack for validation only; it is never persisted.
-    const validation = await this.request<{ account_name?: string; account_number?: string }>("/bank/validate", {
+    const validation = await this.request<{
+      verified?: boolean; verificationMessage?: string; accountHolderMatch?: boolean;
+      accountAcceptsCredits?: boolean; accountOpen?: boolean;
+    }>("/bank/validate", {
       bank_code: input.bankCode, country_code: "ZA", account_number: number, account_name: input.accountName.trim(),
       account_type: input.accountType ?? "personal", document_type: input.documentType, document_number: doc,
     });
-    const verifiedName = validation.account_name?.trim();
-    if (!verifiedName || (validation.account_number && validation.account_number.replace(/\D/g, "").slice(-4) !== number.slice(-4)))
-      throw new BadRequestException("Paystack could not verify this bank account.");
+    // Paystack's ZA /bank/validate response contains verification flags, not account_name/account_number.
+    // Only create a transfer recipient when the holder matches and the account is open and accepts credits.
+    if (validation.verified !== true || validation.accountHolderMatch !== true
+      || validation.accountAcceptsCredits !== true || validation.accountOpen !== true)
+      throw new BadRequestException(validation.verificationMessage || "Paystack could not verify this bank account.");
+    const verifiedName = input.accountName.trim();
     const fingerprint = createHash("sha256").update(providerId + ":" + input.bankCode + ":" + number).digest("hex");
     if (await this.prisma.providerBankAccount.findFirst({ where: { providerId, accountFingerprint: fingerprint, status: "ACTIVE" } }))
       throw new ConflictException("This bank account is already saved.");
