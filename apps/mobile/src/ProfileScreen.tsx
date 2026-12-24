@@ -120,6 +120,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const [paymentSetupReference, setPaymentSetupReference] = useState<string | null>(null);
   const [paymentAccessCode, setPaymentAccessCode] = useState<string | null>(null);
   const [paymentPublicKey, setPaymentPublicKey] = useState<string | null>(null);
+  const [paymentConsentAccepted, setPaymentConsentAccepted] = useState(false);
   const [serviceAreaPickerVisible, setServiceAreaPickerVisible] = useState(false);
   const [serviceAreaDraft, setServiceAreaDraft] = useState<string[]>([]);
   const [workingRadiusDraft, setWorkingRadiusDraft] = useState("25");
@@ -489,6 +490,10 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
     }
   };
   const addPaymentCard = async () => {
+    if (!paymentConsentAccepted) {
+      setPaymentError("Please confirm the saved-card payment authorisation before continuing.");
+      return;
+    }
     if (paymentBusy || paymentMutationInProgressRef.current) return;
     paymentMutationInProgressRef.current = true;
     setPaymentBusy(true); setPaymentError(""); setPaymentNotice("");
@@ -684,20 +689,53 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 {!identityVerified ? <Pressable accessibilityRole="button" onPress={onStartVerification} style={styles.detailAction}><Text style={styles.detailActionText}>Open verification</Text></Pressable> : null}
               </View> : null}
               {isPayments ? <View style={styles.paymentManager}>
-                {!paymentCheckoutUrl ? <Pressable accessibilityRole="button" disabled={paymentBusy} onPress={() => { setPaymentError(""); setPaymentNotice(""); void addPaymentCard(); }} style={[styles.detailAction, paymentBusy && styles.skillDisabled]}>
-                  <Text style={styles.detailActionText}>{paymentBusy ? "Preparing card form…" : "＋ Add card"}</Text>
-                </Pressable> : <View style={styles.paymentInlineCheckout}>
+                {!paymentCheckoutUrl ? <>
+                  <View style={styles.paymentIntroCard}>
+                    <View style={styles.paymentIntroIcon}><Text style={styles.paymentIntroIconText}>▣</Text></View>
+                    <View style={styles.paymentIntroCopy}>
+                      <Text style={styles.paymentIntroTitle}>Pay securely with a saved card</Text>
+                      <Text style={styles.paymentIntroText}>Add a payment card to make it easier to pay after you approve completed service work.</Text>
+                    </View>
+                  </View>
+                  <View style={styles.paymentSecurityNote}>
+                    <Text style={styles.paymentSecurityTitle}>🔒 Secure card registration</Text>
+                    <Text style={styles.paymentSecurityText}>Your card details are entered on Paystack's secure checkout. AnySkill does not store your full card number or CVV.</Text>
+                  </View>
+                  <View style={styles.paymentVerificationNote}>
+                    <View style={styles.paymentTestBadge}><Text style={styles.paymentTestBadgeText}>TEST MODE</Text></View>
+                    <Text style={styles.paymentVerificationText}>A R1.00 test verification charge is used. After successful verification, AnySkill requests an automatic refund.</Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: paymentConsentAccepted }}
+                    onPress={() => { setPaymentConsentAccepted((current) => !current); setPaymentError(""); }}
+                    style={styles.paymentConsentRow}
+                  >
+                    <View style={[styles.paymentConsentBox, paymentConsentAccepted && styles.paymentConsentBoxChecked]}>
+                      {paymentConsentAccepted ? <Text style={styles.paymentConsentTick}>✓</Text> : null}
+                    </View>
+                    <Text style={styles.paymentConsentText}>I authorise AnySkill to use this saved card for payments on completed jobs that I approve. I can remove the card from my profile at any time.</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={paymentBusy || !paymentConsentAccepted}
+                    onPress={() => { setPaymentError(""); setPaymentNotice(""); void addPaymentCard(); }}
+                    style={[styles.paymentAddButton, (paymentBusy || !paymentConsentAccepted) && styles.paymentAddButtonDisabled]}
+                  >
+                    <Text style={styles.paymentAddButtonText}>{paymentBusy ? "Preparing secure checkout…" : "＋ Add payment card"}</Text>
+                  </Pressable>
+                </> : <View style={styles.paymentInlineCheckout}>
                   <View style={styles.paymentCheckoutHeader}>
                     <View style={styles.paymentModalCopy}>
-                      <Text style={styles.paymentModalTitle}>Add card</Text>
-                      <Text style={styles.paymentModalSubtitle}>Secure Paystack card form · stays on this screen</Text>
+                      <Text style={styles.paymentModalTitle}>Secure card registration</Text>
+                      <Text style={styles.paymentModalSubtitle}>Paystack checkout · Your card details stay with Paystack</Text>
                     </View>
                     <Pressable accessibilityRole="button" accessibilityLabel="Close card form" onPress={() => {
                       setPaymentCheckoutUrl(null);
                       setPaymentSetupReference(null);
                       setPaymentAccessCode(null);
                       setPaymentPublicKey(null);
-                      setPaymentNotice("Card form closed. A card appears here after Paystack verifies it.");
+                      setPaymentNotice("Card registration closed. Your saved cards have not changed.");
                     }} style={styles.drawerClose}><Text style={styles.drawerCloseText}>×</Text></Pressable>
                   </View>
                   <View style={styles.paymentInlineCheckoutWebView}>
@@ -1142,7 +1180,28 @@ const styles = StyleSheet.create({
   detailText: { color: colors.muted, fontSize: 11, lineHeight: 18 },
   detailAction: { alignSelf: "flex-start", backgroundColor: colors.primary, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 9 },
   detailActionText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
-  paymentManager: { gap: 10 },
+  paymentManager: { gap: 12 },
+  paymentIntroCard: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 13, backgroundColor: "#F2F7F9", borderWidth: 1, borderColor: "#DCE8EC" },
+  paymentIntroIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: "#DDEEF4", alignItems: "center", justifyContent: "center" },
+  paymentIntroIconText: { color: colors.primary, fontSize: 22, fontWeight: "900" },
+  paymentIntroCopy: { flex: 1, gap: 4 },
+  paymentIntroTitle: { color: colors.ink, fontSize: 12, fontWeight: "900" },
+  paymentIntroText: { color: colors.muted, fontSize: 10, lineHeight: 15 },
+  paymentSecurityNote: { padding: 13, gap: 5, borderRadius: 11, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: colors.border },
+  paymentSecurityTitle: { color: colors.primary, fontSize: 10, fontWeight: "900" },
+  paymentSecurityText: { color: colors.ink, fontSize: 10, lineHeight: 16 },
+  paymentVerificationNote: { flexDirection: "row", alignItems: "flex-start", gap: 9, padding: 11, borderRadius: 10, backgroundColor: "#FFF7E9", borderWidth: 1, borderColor: "#F1E2C6" },
+  paymentTestBadge: { paddingHorizontal: 7, paddingVertical: 4, borderRadius: 5, backgroundColor: "#F5E6C9" },
+  paymentTestBadgeText: { color: "#80591C", fontSize: 8, fontWeight: "900", letterSpacing: 0.5 },
+  paymentVerificationText: { flex: 1, color: "#76551F", fontSize: 9, lineHeight: 14 },
+  paymentConsentRow: { flexDirection: "row", alignItems: "flex-start", gap: 9, paddingVertical: 3 },
+  paymentConsentBox: { width: 19, height: 19, borderRadius: 5, borderWidth: 1.5, borderColor: "#9AAEB4", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", marginTop: 1 },
+  paymentConsentBoxChecked: { borderColor: colors.primary, backgroundColor: colors.primary },
+  paymentConsentTick: { color: "#FFFFFF", fontSize: 13, lineHeight: 15, fontWeight: "900" },
+  paymentConsentText: { flex: 1, color: colors.ink, fontSize: 9, lineHeight: 15 },
+  paymentAddButton: { minHeight: 46, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, backgroundColor: colors.primary },
+  paymentAddButtonDisabled: { opacity: 0.45 },
+  paymentAddButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
   paymentModalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(5, 23, 31, 0.52)" },
   paymentModal: { backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden" },
   paymentCheckoutBackdrop: { justifyContent: "flex-start" },
