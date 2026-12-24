@@ -21,6 +21,7 @@ export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
   const [documentType, setDocumentType] = useState("identityNumber");
   const [documentNumber, setDocumentNumber] = useState("");
   const [amount, setAmount] = useState("");
+  const [withdrawKey, setWithdrawKey] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -67,11 +68,12 @@ export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
     if (value > Number(wallet?.availableBalance || 0)) { setError("Insufficient available balance."); return; }
     setBusy(true); setError(""); setNotice("");
     try {
-      const key = "wallet-withdraw-" + Date.now() + "-" + Math.floor(Math.random() * 1000000);
+      const key = withdrawKey || ("wallet-withdraw-" + Date.now() + "-" + Math.floor(Math.random() * 1000000));
+      if (!withdrawKey) setWithdrawKey(key);
       const result = await apiRequest<{ reference: string; status: string }>("/marketplace/provider-payouts/withdrawals", jsonPost({
         bankAccountId: selected, amount: value.toFixed(2), idempotencyKey: key,
       }), true);
-      setAmount("");
+      setAmount(""); setWithdrawKey("");
       setNotice("Withdrawal " + result.reference + " submitted. Status: " + result.status.replace(/_/g, " ") + ".");
       await load(true);
     } catch (e) { setError(e instanceof Error ? e.message : "Withdrawal request failed."); }

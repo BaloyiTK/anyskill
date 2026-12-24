@@ -88,7 +88,7 @@ export class ProviderPayoutService {
   }
   async withdraw(providerId: string, input: { bankAccountId: string; amount: string; idempotencyKey: string }) {
     const amount = Number(input.amount);
-    if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) throw new BadRequestException("Enter a valid withdrawal amount.");
+    if (!/^\\d{1,8}(\\.\\d{1,2})?$/.test(input.amount) || !Number.isFinite(amount) || amount <= 0) throw new BadRequestException("Enter a valid withdrawal amount.");
     if (!/^[a-zA-Z0-9._:-]{8,180}$/.test(input.idempotencyKey)) throw new BadRequestException("Invalid withdrawal request key.");
     const old = await this.prisma.providerWalletWithdrawal.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
     if (old) {
