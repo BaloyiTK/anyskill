@@ -170,6 +170,21 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         });
       }
 
+      // A Seeker must have a verified, reusable Paystack card on file before
+      // AnySkill accepts a service request. Check under the same user-row lock
+      // as request creation so a concurrent card removal cannot bypass this gate.
+      const savedCard = await tx.savedPaymentMethod.findFirst({
+        where: { userId: seekerId, provider: "PAYSTACK", status: "ACTIVE" },
+        select: { id: true },
+      });
+      if (!savedCard) {
+        throw new BadRequestException({
+          code: "PAYMENT_METHOD_REQUIRED",
+          action: "SEEKER_SUBMIT_REQUEST",
+          message: "Add and verify a saved card in your profile before submitting a service request.",
+        });
+      }
+
       const imageAssetIds = input.imageAssetIds ?? [];
       if (imageAssetIds.length > 5) throw new BadRequestException("You can attach up to 5 related images.");
       const requestImageAssets = imageAssetIds.length ? await tx.mediaAsset.findMany({
