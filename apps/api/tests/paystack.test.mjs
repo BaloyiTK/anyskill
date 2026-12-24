@@ -133,7 +133,7 @@ test("webhook acknowledges a valid signature without processing unknown event ty
 });
 
 test("duplicate refund creation recovers the existing refund by its reference", async (t) => {
-  await withPaystackEnv(baseEnv, async () => {
+  await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
     const calls = [];
     mockFetch(t, async (url, options) => {
       calls.push({ url, method: options.method, body: options.body });
@@ -650,8 +650,12 @@ test("card setup requires a verified AnySkill email before creating a verificati
   });
 });
 
-test("repeated card setup request reuses the existing pending checkout", async () => {
+test("repeated card setup request does not reopen an unverified pending checkout", async (t) => {
   await withPaystackEnv({ ...baseEnv, PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters" }, async () => {
+    mockFetch(t, async (url) => {
+      assert.match(url, /transaction\/verify\/AS-CARD-existing$/);
+      return jsonResponse({ id: 99, status: "pending", reference: "AS-CARD-existing", amount: 100, currency: "ZAR" });
+    });
     let creates = 0;
     const prisma = {
       user: { findUnique: async () => ({ email: "customer@example.test", emailVerifiedAt: new Date() }) },
@@ -659,12 +663,12 @@ test("repeated card setup request reuses the existing pending checkout", async (
         findFirst: async () => ({ id: "setup-1", reference: "AS-CARD-existing", status: "PENDING", authorizationUrl: "https://checkout.paystack.com/existing" }),
         create: async () => { creates++; },
       },
+      savedPaymentMethod: { findFirst: async () => null },
     };
-    const result = await new PaystackService(prisma).createSavedCardSetup("customer-1");
-    assert.equal(result.checkoutUrl, "https://checkout.paystack.com/existing");
-    assert.equal(result.accessCode, "existing");
-    assert.equal(result.publicKey, "pk_test_anyskill_unit_test_key");
-    assert.equal(result.reference, "AS-CARD-existing");
+    await assert.rejects(
+      new PaystackService(prisma).createSavedCardSetup("customer-1"),
+      (error) => error.getStatus?.() === 409 && /still processing/.test(error.message),
+    );
     assert.equal(creates, 0);
   });
 });
