@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createCipheriv, createHash, createHmac } from "node:crypto";
 import { PaystackService } from "../dist/marketplace/paystack.service.js";
+import { ProviderPayoutService } from "../dist/marketplace/provider-payout.service.js";
 
 const ENV_KEYS = ["PAYSTACK_MODE", "PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY", "PAYSTACK_PUBLIC_API_URL", "PAYSTACK_TOKEN_ENCRYPTION_KEY"];
 
@@ -840,5 +841,93 @@ test("verified payment cannot credit a wallet when the engagement belongs to a d
     assert.equal(calls.walletUpserts.length, 0);
     assert.equal(calls.walletCredits.length, 0);
     assert.equal(calls.financialUpserts.length, 0);
+  });
+});
+
+
+const payoutEnv = {
+  ...baseEnv,
+  PAYSTACK_TOKEN_ENCRYPTION_KEY: "test-encryption-key-with-at-least-32-characters",
+};
+
+test("South African bank account validation uses Paystack verification flags and creates a recipient", async (t) => {
+  await withPaystackEnv(payoutEnv, async () => {
+    const calls = [];
+    let saved;
+    mockFetch(t, async (url, options) => {
+      calls.push({ url, method: options.method, body: options.body });
+      if (url.endsWith("/bank?currency=ZAR&enabled_for_verification=true")) {
+        return jsonResponse([{ name: "Example South African Bank", code: "632005" }]);
+      }
+      if (url.endsWith("/bank/validate")) {
+        return jsonResponse({
+          verified: true, verificationMessage: "Account is verified successfully",
+          accountHolderMatch: true, accountAcceptsCredits: true, accountOpen: true,
+          accountAcceptsDebits: true, accountOpenForMoreThanThreeMonths: true,
+        });
+      }
+      if (url.endsWith("/transferrecipient")) return jsonResponse({ recipient_code: "RCP_test_123" });
+      throw new Error("Unexpected Paystack endpoint: " + url);
+    });
+    const prisma = {
+      providerBankAccount: {
+        findFirst: async () => null,
+        create: async ({ data }) => { saved = data; return { id: "bank-account-1", ...data }; },
+      },
+    };
+    const result = await new ProviderPayoutService(prisma).addBankAccount("provider-1", {
+      bankCode: "632005", bankName: "Example South African Bank", accountName: "Ann Bron",
+      accountNumber: "0123456789", documentType: "identityNumber", documentNumber: "1234567890123",
+      accountType: "personal",
+    });
+    assert.equal(calls.length, 3);
+    assert.equal(calls[1].url, "https://api.paystack.co/bank/validate");
+    assert.deepEqual(JSON.parse(calls[1].body), {
+      bank_code: "632005", country_code: "ZA", account_number: "0123456789",
+      account_name: "Ann Bron", account_type: "personal",
+      document_type: "identityNumber", document_number: "1234567890123",
+    });
+    assert.equal(JSON.parse(calls[2].body).name, "Ann Bron");
+    assert.equal(JSON.parse(calls[2].body).account_number, "0123456789");
+    assert.equal(result.id, "bank-account-1");
+    assert.equal(saved.accountName, "Ann Bron");
+    assert.equal(saved.accountLastFour, "6789");
+    assert.notEqual(saved.encryptedRecipient, "RCP_test_123");
+  });
+});
+
+test("South African bank account is not saved when Paystack verification flags fail", async (t) => {
+  await withPaystackEnv(payoutEnv, async () => {
+    let recipientCalls = 0;
+    let saveCalls = 0;
+    mockFetch(t, async (url) => {
+      if (url.endsWith("/bank?currency=ZAR&enabled_for_verification=true")) {
+        return jsonResponse([{ name: "Example South African Bank", code: "632005" }]);
+      }
+      if (url.endsWith("/bank/validate")) {
+        return jsonResponse({
+          verified: false, verificationMessage: "Account holder details do not match.",
+          accountHolderMatch: false, accountAcceptsCredits: true, accountOpen: true,
+        });
+      }
+      if (url.endsWith("/transferrecipient")) recipientCalls++;
+      throw new Error("Unexpected Paystack endpoint: " + url);
+    });
+    const prisma = {
+      providerBankAccount: {
+        findFirst: async () => null,
+        create: async () => { saveCalls++; },
+      },
+    };
+    await assert.rejects(
+      new ProviderPayoutService(prisma).addBankAccount("provider-1", {
+        bankCode: "632005", bankName: "Example South African Bank", accountName: "Ann Bron",
+        accountNumber: "0123456789", documentType: "identityNumber", documentNumber: "1234567890123",
+        accountType: "personal",
+      }),
+      (error) => error.getStatus?.() === 400 && /Account holder details do not match/.test(error.message),
+    );
+    assert.equal(recipientCalls, 0);
+    assert.equal(saveCalls, 0);
   });
 });
