@@ -20,6 +20,7 @@ import {
 import { ProviderJobScreen, type ProviderJob, type ProviderIncomingRequest, type SeekerRequest } from "./src/ProviderJobScreen";
 import { IncomingRequestScreen } from "./src/IncomingRequestScreen";
 import { ProviderHomeScreen } from "./src/ProviderHomeScreen";
+import { ProviderWalletScreen } from "./src/ProviderWalletScreen";
 import { JobActivitiesScreen } from "./src/JobActivitiesScreen";
 import { RequestDetailsScreen } from "./src/RequestDetailsScreen";
 import { OnboardingScreen } from "./src/OnboardingScreen";
@@ -111,7 +112,7 @@ async function configureIncomingRequestNotifications() {
   }
 }
 
-type Screen = "welcome" | "register" | "login" | "verify-email" | "verify-otp" | "complete-registration" | "forgot-password" | "reset-password-otp" | "reset-password" | "dashboard" | "provider-job" | "seeker-request" | "request-details" | "onboarding" | "profile-check" | "service-check";
+type Screen = "welcome" | "register" | "login" | "verify-email" | "verify-otp" | "complete-registration" | "forgot-password" | "reset-password-otp" | "reset-password" | "dashboard" | "provider-job" | "seeker-request" | "request-details" | "onboarding" | "profile-check" | "service-check" | "provider-wallet";
 type UserMode = "seeker" | "provider";
 type AppTab = "home" | "activities" | "notifications" | "account";
 type Tokens = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number };
@@ -2373,8 +2374,16 @@ export default function App() {
         }}
       />}
 
+      {screen === "provider-wallet" && mode === "provider" && roleSummary?.providerStatus === "ACTIVE" && (
+        <ProviderWalletScreen onBack={() => { setActiveTab("home"); setScreen("dashboard"); feedback(); }} />
+      )}
+
       {screen === "dashboard" && account && activeTab === "home" && mode === "provider" && verified && roleSummary?.providerStatus === "ACTIVE" && (
-        <ProviderHomeScreen verified={verified} onManageProfile={() => { setActiveTab("account"); setScreen("dashboard"); feedback(); }} />
+        <ProviderHomeScreen
+          verified={verified}
+          onManageProfile={() => { setActiveTab("account"); setScreen("dashboard"); feedback(); }}
+          onOpenWallet={() => { setScreen("provider-wallet"); feedback(); }}
+        />
       )}
 
       {screen === "dashboard" && account && activeTab === "home" && mode === "seeker" && <WelcomeScreen
