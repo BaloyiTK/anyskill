@@ -690,21 +690,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
               </View> : null}
               {isPayments ? <View style={styles.paymentManager}>
                 {!paymentCheckoutUrl ? <>
-                  <View style={styles.paymentIntroCard}>
-                    <View style={styles.paymentIntroIcon}><Text style={styles.paymentIntroIconText}>▣</Text></View>
-                    <View style={styles.paymentIntroCopy}>
-                      <Text style={styles.paymentIntroTitle}>Pay securely with a saved card</Text>
-                      <Text style={styles.paymentIntroText}>Add a payment card to make it easier to pay after you approve completed service work.</Text>
-                    </View>
-                  </View>
-                  <View style={styles.paymentSecurityNote}>
-                    <Text style={styles.paymentSecurityTitle}>🔒 Secure card registration</Text>
-                    <Text style={styles.paymentSecurityText}>Your card details are entered on Paystack's secure checkout. AnySkill does not store your full card number or CVV.</Text>
-                  </View>
-                  <View style={styles.paymentVerificationNote}>
-                    <View style={styles.paymentTestBadge}><Text style={styles.paymentTestBadgeText}>TEST MODE</Text></View>
-                    <Text style={styles.paymentVerificationText}>A R1.00 test verification charge is used. After successful verification, AnySkill requests an automatic refund.</Text>
-                  </View>
                   <Pressable
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: paymentConsentAccepted }}
@@ -714,7 +699,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                     <View style={[styles.paymentConsentBox, paymentConsentAccepted && styles.paymentConsentBoxChecked]}>
                       {paymentConsentAccepted ? <Text style={styles.paymentConsentTick}>✓</Text> : null}
                     </View>
-                    <Text style={styles.paymentConsentText}>I authorise AnySkill to use this saved card for payments on completed jobs that I approve. I can remove the card from my profile at any time.</Text>
+                    <Text style={styles.paymentConsentText}>I authorise AnySkill to charge this card for completed jobs I approve.</Text>
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -728,7 +713,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                   <View style={styles.paymentCheckoutHeader}>
                     <View style={styles.paymentModalCopy}>
                       <Text style={styles.paymentModalTitle}>Secure card registration</Text>
-                      <Text style={styles.paymentModalSubtitle}>Paystack checkout · Your card details stay with Paystack</Text>
+                      
                     </View>
                     <Pressable accessibilityRole="button" accessibilityLabel="Close card form" onPress={() => {
                       setPaymentCheckoutUrl(null);
@@ -746,7 +731,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 {paymentMethods.length ? paymentMethods.map((method) => <View key={method.id} style={styles.paymentCard}>
                   <View style={styles.paymentCardCopy}>
                     <Text style={styles.paymentCardTitle}>{method.cardBrand || "Bank card"}{method.lastFour ? ` ending ••${method.lastFour}` : ""}</Text>
-                    <Text style={styles.paymentCardHint}>{method.isDefault ? "Default card · used for approved completed jobs" : "Saved card"}</Text>
+                    <Text style={styles.paymentCardHint}>{method.isDefault ? "Default card" : "Saved card"}</Text>
                   </View>
                   {method.isDefault ? <View style={styles.statusBadge}><Text style={[styles.statusText, styles.goodText]}>DEFAULT</Text></View> : <Pressable disabled={paymentBusy} onPress={() => void chooseDefaultCard(method.id)} style={styles.paymentAction}><Text style={styles.paymentActionText}>Make default</Text></Pressable>}
                   <Pressable disabled={paymentBusy} onPress={() => void removePaymentCard(method.id)} style={styles.paymentRemove}><Text style={styles.paymentRemoveText}>Remove</Text></Pressable>
