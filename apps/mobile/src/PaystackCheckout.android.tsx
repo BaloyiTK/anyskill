@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import PaystackPaymentSheet from "../modules/paystack-payment-sheet/src/PaystackPaymentSheet";
+import { WebView, type WebViewErrorEvent, type WebViewHttpErrorEvent, type WebViewMessageEvent } from "react-native-webview";
 
 type Props = {
   url: string;
@@ -10,64 +10,85 @@ type Props = {
   onResult: (message: string) => void;
 };
 
-export function PaystackCheckout({ accessCode, publicKey, onResult }: Props) {
-  const onResultRef = useRef(onResult);
-  const [attempt, setAttempt] = useState(0);
-  const [error, setError] = useState("");
+export function PaystackCheckout({ url, onResult }: Props) {
+  const [loadError, setLoadError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
+  const [loading, setLoading] = useState(true);
 
-  onResultRef.current = onResult;
+  const handleMessage = useCallback((event: WebViewMessageEvent) => {
+    onResult(event.nativeEvent.data);
+  }, [onResult]);
 
-  useEffect(() => {
-    let active = true;
-    setError("");
+  const handleNavigation = useCallback((navigation: { url: string }) => {
+    try {
+      const target = new URL(navigation.url);
+      return target.protocol === "https:" && !target.username && !target.password;
+    } catch {
+      return navigation.url === "about:blank";
+    }
+  }, []);
 
-    PaystackPaymentSheet.present(publicKey, accessCode)
-      .then((result) => {
-        if (!active) return;
+  const handleError = useCallback((event: WebViewErrorEvent) => {
+    const { description, code } = event.nativeEvent;
+    setLoading(false);
+    setLoadError(`Paystack could not load (${code}): ${description || "Unknown WebView error"}`);
+  }, []);
 
-        if (result.status === "completed" || (result.status === "failed" && result.reference)) {
-          onResultRef.current(JSON.stringify({
-            type: "PAYSTACK_CHECKOUT_RETURN",
-            reference: result.reference,
-          }));
-          return;
-        }
+  const handleHttpError = useCallback((event: WebViewHttpErrorEvent) => {
+    const { statusCode, description, url: failedUrl } = event.nativeEvent;
+    setLoading(false);
+    setLoadError(`Paystack returned HTTP ${statusCode} (${description || "request failed"}). Please retry. [${failedUrl}]`);
+  }, []);
 
-        if (result.status === "cancelled") {
-          onResultRef.current(JSON.stringify({ type: "PAYSTACK_CHECKOUT_CANCELLED" }));
-          return;
-        }
-
-        const message = result.message || "Paystack could not complete the card payment.";
-        setError(message);
-        onResultRef.current(JSON.stringify({ type: "PAYSTACK_CHECKOUT_ERROR", message }));
-      })
-      .catch((reason: unknown) => {
-        if (!active) return;
-        const message = reason instanceof Error ? reason.message : "Paystack could not open the secure card form.";
-        setError(message);
-        onResultRef.current(JSON.stringify({ type: "PAYSTACK_CHECKOUT_ERROR", message }));
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [accessCode, publicKey, attempt]);
+  const retry = () => {
+    setLoadError("");
+    setLoading(true);
+    setRetryKey((current) => current + 1);
+  };
 
   return (
     <View style={styles.container}>
-      {error ? (
-        <>
-          <Text style={styles.title}>Secure card form unavailable</Text>
-          <Text style={styles.error}>{error}</Text>
-          <Pressable accessibilityRole="button" onPress={() => setAttempt((value) => value + 1)} style={styles.retryButton}>
-            <Text style={styles.retryText}>Retry card form</Text>
+      {loadError ? (
+        <View style={styles.error}>
+          <Text style={styles.errorTitle}>Secure card form unavailable</Text>
+          <Text style={styles.errorText}>{loadError}</Text>
+          <Pressable accessibilityRole="button" onPress={retry} style={styles.retryButton}>
+            <Text style={styles.retryText}>Retry loading Paystack</Text>
           </Pressable>
-        </>
+        </View>
       ) : (
         <>
-          <ActivityIndicator size="large" color="#075B78" />
-          <Text style={styles.message}>Opening Paystack's secure card form…</Text>
+          <WebView
+            key={retryKey}
+            source={{ uri: url }}
+            onMessage={handleMessage}
+            onShouldStartLoadWithRequest={handleNavigation}
+            onLoadStart={() => { setLoading(true); setLoadError(""); }}
+            onLoadEnd={() => setLoading(false)}
+            onError={handleError}
+            onHttpError={handleHttpError}
+            javaScriptEnabled
+            domStorageEnabled
+            thirdPartyCookiesEnabled
+            sharedCookiesEnabled
+            startInLoadingState
+            renderLoading={() => (
+              <View style={styles.loading}>
+                <ActivityIndicator size="large" color="#075B78" />
+                <Text style={styles.loadingText}>Loading Paystack's secure card form…</Text>
+              </View>
+            )}
+            setSupportMultipleWindows={false}
+            allowsBackForwardNavigationGestures
+            originWhitelist={["https://*"]}
+            style={styles.webView}
+          />
+          {loading ? (
+            <View pointerEvents="none" style={styles.loadingOverlay}>
+              <ActivityIndicator size="large" color="#075B78" />
+              <Text style={styles.loadingText}>Loading Paystack's secure card form…</Text>
+            </View>
+          ) : null}
         </>
       )}
     </View>
@@ -75,10 +96,14 @@ export function PaystackCheckout({ accessCode, publicKey, onResult }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, minHeight: 220, alignItems: "center", justifyContent: "center", padding: 24, gap: 12, backgroundColor: "#FFFFFF" },
-  title: { color: "#12313A", fontSize: 16, fontWeight: "800", textAlign: "center" },
-  message: { color: "#657A80", fontSize: 14, textAlign: "center" },
-  error: { color: "#A12D2D", fontSize: 13, lineHeight: 19, textAlign: "center" },
+  container: { flex: 1, minHeight: 0, backgroundColor: "#FFFFFF" },
+  webView: { flex: 1, backgroundColor: "#FFFFFF" },
+  loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: "#FFFFFF" },
+  loadingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: "#FFFFFF" },
+  loadingText: { color: "#657A80", fontSize: 14, textAlign: "center" },
+  error: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12, backgroundColor: "#FFFFFF" },
+  errorTitle: { color: "#12313A", fontSize: 17, fontWeight: "800", textAlign: "center" },
+  errorText: { color: "#A12D2D", fontSize: 12, lineHeight: 18, textAlign: "center" },
   retryButton: { backgroundColor: "#075B78", borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
-  retryText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
+  retryText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
 });
