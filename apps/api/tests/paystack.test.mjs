@@ -1063,7 +1063,7 @@ test("failed Paystack transfer returns reserved funds to available wallet exactl
       return jsonResponse({ reference: withdrawal.reference, status: "failed", transfer_code: "TR_failed" });
     });
     const prisma = {
-      providerWalletWithdrawal: { findUnique: async () => withdrawal },
+      providerWalletWithdrawal: { findUnique: async () => ({ ...withdrawal }) },
       $transaction: async (callback) => callback({
         providerWalletWithdrawal: { updateMany: async ({ where, data }) => {
           assert.equal(where.status, "PROCESSING");
@@ -1104,7 +1104,7 @@ test("a Paystack reversal after a completed withdrawal restores the funds to ava
       return jsonResponse({ reference: withdrawal.reference, status: "reversed", transfer_code: "TR_reversed" });
     });
     const prisma = {
-      providerWalletWithdrawal: { findUnique: async () => withdrawal },
+      providerWalletWithdrawal: { findUnique: async () => ({ ...withdrawal }) },
       $transaction: async (callback) => callback({
         providerWalletWithdrawal: { updateMany: async ({ where, data }) => {
           assert.equal(where.status, "COMPLETED");
