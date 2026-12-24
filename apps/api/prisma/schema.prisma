@@ -209,6 +209,7 @@ model User {
   savedPaymentMethods        SavedPaymentMethod[]
   payFastCardSetups           PayFastCardSetup[]
   paystackCardSetups         PaystackCardSetup[]
+  walletAccount              ProviderWallet?
 
   @@index([identityVerification])
   @@map("users")
@@ -545,12 +546,46 @@ model JobEngagement {
   seekerReview          SeekerReview?
   disputes              JobDispute[]
   financialTransactions JobFinancialTransaction[]
+  walletTransactions    ProviderWalletTransaction[]
   payfastCheckouts       PayFastCheckout[]
   paystackCheckouts      PaystackCheckout[]
   @@index([seekerId, status, createdAt])
   @@index([providerId, status, createdAt])
   @@index([providerId, paymentStatus, paymentSimulatedAt])
   @@map("job_engagements")
+}
+
+model ProviderWallet {
+  id              String                       @id @default(uuid()) @db.Uuid
+  providerId      String                       @unique @db.Uuid @map("provider_id")
+  currency        String                       @default("ZAR") @db.VarChar(3)
+  availableBalance Decimal                     @default(0) @map("available_balance") @db.Decimal(12, 2)
+  pendingBalance  Decimal                       @default(0) @map("pending_balance") @db.Decimal(12, 2)
+  createdAt       DateTime                     @default(now()) @map("created_at")
+  updatedAt       DateTime                     @updatedAt @map("updated_at")
+  provider        User                         @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  transactions    ProviderWalletTransaction[]
+  @@map("provider_wallets")
+}
+
+model ProviderWalletTransaction {
+  id             String          @id @default(uuid()) @db.Uuid
+  walletId       String          @db.Uuid @map("wallet_id")
+  engagementId   String?         @db.Uuid @map("engagement_id")
+  type           String          @db.VarChar(40)
+  status         String          @default("COMPLETED") @db.VarChar(30)
+  amount         Decimal         @db.Decimal(12, 2)
+  currency       String          @default("ZAR") @db.VarChar(3)
+  balanceAfter   Decimal         @map("balance_after") @db.Decimal(12, 2)
+  description    String          @db.VarChar(255)
+  idempotencyKey String          @unique @map("idempotency_key") @db.VarChar(180)
+  metadata       Json?
+  createdAt      DateTime        @default(now()) @map("created_at")
+  wallet         ProviderWallet  @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  engagement     JobEngagement?  @relation(fields: [engagementId], references: [id], onDelete: SetNull)
+  @@index([walletId, createdAt])
+  @@index([engagementId])
+  @@map("provider_wallet_transactions")
 }
 
 model JobFinancialTransaction {
