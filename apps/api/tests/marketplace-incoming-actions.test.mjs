@@ -184,6 +184,7 @@ test("initial matching failure leaves the newly created request queued for worke
     $transaction: async (callback) => callback({
       $queryRaw: async () => [],
       user: { findUnique: async () => ({ identityVerification: "VERIFIED" }) },
+      savedPaymentMethod: { findFirst: async () => ({ id: "saved-card-1" }) },
       serviceRequest: {
         findFirst: async () => null,
         create: async (args) => {
