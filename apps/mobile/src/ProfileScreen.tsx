@@ -663,7 +663,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 <Text style={styles.rowSummary} numberOfLines={1}>{item.summary}</Text>
               </View>
               {isIdentity ? <View style={[styles.statusBadge, identityVerified ? styles.goodBadge : styles.pendingBadge]}><Text style={[styles.statusText, identityVerified ? styles.goodText : styles.pendingText]}>{identityVerified ? "Verified" : "Review"}</Text></View> : null}
-              <Text style={styles.chevron}>{isExpanded ? "−" : "+"}</Text>
+              <Text style={styles.chevron}>{isWallet ? "›" : isExpanded ? "−" : "+"}</Text>
             </Pressable>
             {isExpanded ? <View style={styles.detail}>
               {!isSkills && !isPayments && !isIdentity && item.id !== "areas" && item.id !== "personal" ? <Text style={styles.detailText}>{item.detail}</Text> : null}
