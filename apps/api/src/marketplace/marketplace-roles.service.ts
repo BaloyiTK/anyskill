@@ -451,7 +451,7 @@ export class MarketplaceRolesService {
         typeof item.name === "string"
         && item.name.trim().length > 0
         && !(typeof item.attachmentUrl === "string" && item.attachmentUrl.trim().length > 0));
-      if (!isDrivingSkill && (!attached.length || hasUnattachedQualification)) {
+      if (!isDrivingSkill && hasUnattachedQualification) {
         throw new ConflictException("Attach supporting documents for every licence or qualification listed before approving this regulated skill.");
       }
       const validAssets = new Set<string>();
