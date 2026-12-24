@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, ImageBackground, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import WelcomeMap from "./WelcomeMap";
 import * as Location from "expo-location";
 import * as Crypto from "expo-crypto";
@@ -392,18 +392,18 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
 
   return <View style={styles.welcomeLanding}>
     <View style={styles.welcomeBrowseHeader}>
-    <ImageBackground
-      accessibilityLabel="AnySkill service professionals"
-      source={require("../assets/images/Gemini_Generated_Image_hfulxhfulxhfulxh.jpeg")}
-      resizeMode="contain"
-      imageStyle={styles.welcomeIntroImage}
-      style={styles.welcomeIntro}
-    >
+    <View style={styles.welcomeIntro}>
+      <Image
+        accessibilityLabel="AnySkill service professionals"
+        source={require("../assets/images/Gemini_Generated_Image_hfulxhfulxhfulxh.jpeg")}
+        resizeMode="contain"
+        style={StyleSheet.absoluteFillObject}
+      />
       <View style={styles.welcomeIntroCopy}>
         <Text style={styles.welcomeIntroTitle}>Welcome to AnySkill</Text>
         <Text style={styles.welcomeIntroSubtitle}>Where skills meet opportunity. Find the help you need or offer your skills to others.</Text>
       </View>
-    </ImageBackground>
+    </View>
     <View style={styles.welcomeSearch}>
       <Text style={styles.welcomeSearchIcon}>⌕</Text>
       <TextInput accessibilityLabel="Search services" value={search} onChangeText={setSearch}
@@ -776,7 +776,6 @@ const styles = StyleSheet.create({
   welcomeMiddleContent: { gap: 12, paddingBottom: 12 },
   welcomeBrowseHeader: { alignSelf: "stretch", minWidth: 0, gap: 10, paddingBottom: 8 },
   welcomeIntro: { alignSelf: "stretch", minWidth: 0, aspectRatio: 2048 / 448, justifyContent: "flex-start", overflow: "hidden" },
-  welcomeIntroImage: { borderRadius: 0},
   welcomeIntroCopy: { alignSelf: "flex-start", maxWidth: "72%", paddingHorizontal: 12, paddingTop: 7, gap: 2 },
   welcomeIntroTitle: { color: "#FFFFFF", fontSize: 17, lineHeight: 20, fontWeight: "900", textShadowColor: "rgba(0,0,0,0.75)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   welcomeIntroSubtitle: { color: "#FFFFFF", fontSize: 10, lineHeight: 13, fontWeight: "600", textShadowColor: "rgba(0,0,0,0.75)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
