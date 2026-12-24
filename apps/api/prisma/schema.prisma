@@ -210,6 +210,8 @@ model User {
   payFastCardSetups           PayFastCardSetup[]
   paystackCardSetups         PaystackCardSetup[]
   walletAccount              ProviderWallet?
+  providerBankAccounts       ProviderBankAccount[]
+  providerWithdrawals        ProviderWalletWithdrawal[]
 
   @@index([identityVerification])
   @@map("users")
@@ -555,6 +557,51 @@ model JobEngagement {
   @@map("job_engagements")
 }
 
+model ProviderBankAccount {
+  id String @id @default(uuid()) @db.Uuid
+  providerId String @db.Uuid @map("provider_id")
+  bankCode String @map("bank_code") @db.VarChar(32)
+  bankName String @map("bank_name") @db.VarChar(120)
+  accountName String @map("account_name") @db.VarChar(160)
+  accountLastFour String @map("account_last_four") @db.VarChar(4)
+  accountFingerprint String @map("account_fingerprint") @db.VarChar(64)
+  encryptedRecipient String @map("encrypted_recipient") @db.Text
+  recipientIv String @map("recipient_iv") @db.VarChar(32)
+  recipientAuthTag String @map("recipient_auth_tag") @db.VarChar(32)
+  status String @default("ACTIVE") @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  provider User @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  withdrawals ProviderWalletWithdrawal[]
+  @@unique([providerId, accountFingerprint])
+  @@index([providerId, status, createdAt])
+  @@map("provider_bank_accounts")
+}
+
+model ProviderWalletWithdrawal {
+  id String @id @default(uuid()) @db.Uuid
+  walletId String @db.Uuid @map("wallet_id")
+  providerId String @db.Uuid @map("provider_id")
+  bankAccountId String @db.Uuid @map("bank_account_id")
+  reference String @unique @db.VarChar(100)
+  idempotencyKey String @unique @map("idempotency_key") @db.VarChar(180)
+  amount Decimal @db.Decimal(12, 2)
+  currency String @default("ZAR") @db.VarChar(3)
+  status String @default("PENDING") @db.VarChar(30)
+  transferCode String? @map("transfer_code") @db.VarChar(100)
+  failureReason String? @map("failure_reason") @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  completedAt DateTime? @map("completed_at")
+  failedAt DateTime? @map("failed_at")
+  wallet ProviderWallet @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  provider User @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  bankAccount ProviderBankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  @@index([providerId, createdAt])
+  @@index([status, updatedAt])
+  @@map("provider_wallet_withdrawals")
+}
+
 model ProviderWallet {
   id              String                       @id @default(uuid()) @db.Uuid
   providerId      String                       @unique @db.Uuid @map("provider_id")
@@ -565,6 +612,7 @@ model ProviderWallet {
   updatedAt       DateTime                     @updatedAt @map("updated_at")
   provider        User                         @relation(fields: [providerId], references: [id], onDelete: Cascade)
   transactions    ProviderWalletTransaction[]
+  withdrawals     ProviderWalletWithdrawal[]
   @@map("provider_wallets")
 }
 

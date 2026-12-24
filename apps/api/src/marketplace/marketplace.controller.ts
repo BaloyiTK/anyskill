@@ -1,7 +1,7 @@
 import {
   BadRequestException, Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query, StreamableFile, UseGuards,
 } from "@nestjs/common";
-import { IsBoolean, IsOptional, IsUUID } from "class-validator";
+import { IsBoolean, IsOptional, IsUUID, IsString, IsIn, MaxLength, Matches } from "class-validator";
 import { CurrentUser, AuthenticatedUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { MarketplaceAccessGuard, RequireIdentityFor } from "../identity/marketplace-access.guard";
@@ -19,6 +19,7 @@ import { StaffRole } from "@prisma/client";
 import { MediaService } from "./media.service";
 import { GooglePlacesService } from "./google-places.service";
 import { PaystackService } from "./paystack.service";
+import { ProviderPayoutService } from "./provider-payout.service";
 import { IsInt, IsNumber, IsString, Max, MaxLength, Min } from "class-validator";
 
 class StartPaystackCheckoutDto {
@@ -29,6 +30,20 @@ class ChargeSavedCardDto {
 }
 class StartPaystackCardSetupDto {
   @IsBoolean() accepted!: boolean;
+}
+class AddProviderBankAccountDto {
+  @IsString() @MaxLength(32) bankCode!: string;
+  @IsString() @MaxLength(120) bankName!: string;
+  @IsString() @MaxLength(160) accountName!: string;
+  @IsString() @Matches(/^\d{6,20}$/) accountNumber!: string;
+  @IsString() @IsIn(["identityNumber", "passportNumber", "businessRegistrationNumber"]) documentType!: string;
+  @IsString() @MaxLength(40) documentNumber!: string;
+  @IsOptional() @IsString() @IsIn(["personal", "business"]) accountType?: string;
+}
+class CreateProviderWithdrawalDto {
+  @IsString() @MaxLength(64) bankAccountId!: string;
+  @IsString() @Matches(/^\d{1,8}(\.\d{1,2})?$/) amount!: string;
+  @IsString() @MaxLength(180) idempotencyKey!: string;
 }
 
 class CreateMediaUploadDto {
@@ -56,7 +71,7 @@ class CursorQuery {
 @Controller()
 @UseGuards(JwtAuthGuard, MarketplaceRoleGuard)
 export class MarketplaceController {
-  constructor(private readonly marketplace: MarketplaceService, private readonly media: MediaService, private readonly paystack: PaystackService) {}
+  constructor(private readonly marketplace: MarketplaceService, private readonly media: MediaService, private readonly paystack: PaystackService, private readonly payouts: ProviderPayoutService) {}
 
   @Get("profile/location/home")
   getHomeLocation(@CurrentUser() user: AuthenticatedUser) { return this.marketplace.getHomeLocation(user.id); }
@@ -555,6 +570,36 @@ export class MarketplaceController {
   getProviderWallet(@CurrentUser() user: AuthenticatedUser) {
     return this.marketplace.getProviderWallet(user.id);
   }
+
+  @Get("marketplace/provider-payouts/banks")
+  @RequireMarketplaceRole("PROVIDER")
+  payoutBanks() { return this.payouts.listBanks(); }
+
+  @Get("marketplace/provider-payouts/bank-accounts")
+  @RequireMarketplaceRole("PROVIDER")
+  payoutBankAccounts(@CurrentUser() user: AuthenticatedUser) { return this.payouts.listBankAccounts(user.id); }
+
+  @Post("marketplace/provider-payouts/bank-accounts")
+  @RequireMarketplaceRole("PROVIDER")
+  addPayoutBankAccount(@CurrentUser() user: AuthenticatedUser, @Body() dto: AddProviderBankAccountDto) {
+    return this.payouts.addBankAccount(user.id, dto);
+  }
+
+  @Delete("marketplace/provider-payouts/bank-accounts/:bankAccountId")
+  @RequireMarketplaceRole("PROVIDER")
+  removePayoutBankAccount(@CurrentUser() user: AuthenticatedUser, @Param("bankAccountId", new ParseUUIDPipe()) id: string) {
+    return this.payouts.removeBankAccount(user.id, id);
+  }
+
+  @Post("marketplace/provider-payouts/withdrawals")
+  @RequireMarketplaceRole("PROVIDER")
+  requestPayout(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateProviderWithdrawalDto) {
+    return this.payouts.withdraw(user.id, dto);
+  }
+
+  @Get("marketplace/provider-payouts/withdrawals")
+  @RequireMarketplaceRole("PROVIDER")
+  payoutHistory(@CurrentUser() user: AuthenticatedUser) { return this.payouts.listWithdrawals(user.id); }
 
   @Get("marketplace/provider-earnings/today")
   @RequireMarketplaceRole("PROVIDER")

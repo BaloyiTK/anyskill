@@ -9,6 +9,7 @@ import {
 } from "@nestjs/common";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { PrismaService } from "../database/prisma.service";
+import { ProviderPayoutService } from "./provider-payout.service";
 
 type PaystackResponse<T> = { status: boolean; message?: string; data: T };
 type PaystackTransaction = {
@@ -32,7 +33,7 @@ type PaystackTransaction = {
 
 @Injectable()
 export class PaystackService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly payouts: ProviderPayoutService) {}
 
   private config() {
     const mode = (process.env.PAYSTACK_MODE ?? "test").trim().toLowerCase();
@@ -599,6 +600,7 @@ export class PaystackService {
       transaction?: { reference?: string };
       id?: number;
       status?: string;
+      transfer_code?: string;
     };
   }) {
     const config = this.config();
@@ -607,6 +609,10 @@ export class PaystackService {
     if (!this.safeEqual(signature, expected)) throw new ForbiddenException("Paystack webhook signature is invalid.");
     const data = event.data;
     if (!data) return { received: true };
+    if (event.event?.startsWith("transfer.")) {
+      await this.payouts.handleTransferWebhook(event.event, data);
+      return { received: true };
+    }
     if (event.event?.startsWith("refund.")) {
       const refundStatus = event.event.slice("refund.".length).toUpperCase().replace(/-/g, "_");
       const refundReference = data.refund_reference;

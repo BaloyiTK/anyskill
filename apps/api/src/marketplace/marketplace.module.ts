@@ -13,12 +13,13 @@ import { MediaService } from "./media.service";
 import { GooglePlacesService } from "./google-places.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
 import { PaystackService } from "./paystack.service";
+import { ProviderPayoutService } from "./provider-payout.service";
 import { PaystackPublicController } from "./paystack-public.controller";
 
 @Module({
   imports: [DatabaseModule, IdentityModule, MarketplaceRolesModule, PassportModule, MailModule],
   controllers: [MarketplaceController, PublicProviderDiscoveryController, PaystackPublicController],
-  providers: [MarketplaceService, MediaService, GooglePlacesService, LiveProviderMapService, PaystackService, JwtAuthGuard, MarketplaceRoleGuard, StaffAccessGuard],
+  providers: [MarketplaceService, MediaService, GooglePlacesService, LiveProviderMapService, PaystackService, ProviderPayoutService, JwtAuthGuard, MarketplaceRoleGuard, StaffAccessGuard],
   exports: [MediaService, MarketplaceService, LiveProviderMapService],
 })
 export class MarketplaceModule {}
