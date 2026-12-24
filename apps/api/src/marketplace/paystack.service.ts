@@ -233,34 +233,25 @@ export class PaystackService {
       where: { userId, status: "PENDING" },
       orderBy: { createdAt: "desc" },
     });
-    if (existing?.authorizationUrl) {
-      return {
-        checkoutUrl: existing.authorizationUrl,
-        accessCode: this.accessCodeFromAuthorizationUrl(existing.authorizationUrl),
-        publicKey: config.publicKey,
-        reference: existing.reference,
-        amount: "1.00",
-        mode: "PAYSTACK_TEST",
-        refund: "AUTOMATIC",
-      };
-    }
     if (existing) {
-      const initialized = await this.initializeTransaction({
-        email: user.email, amountCents: 100, reference: existing.reference,
-        callbackUrl: `${config.publicApiUrl}/api/v1/marketplace/payments/paystack/callback`,
-        metadata: { purpose: "CARD_VERIFICATION", cardSetupId: existing.id, userId },
-        channels: ["card"],
-      });
-      await this.prisma.paystackCardSetup.update({ where: { id: existing.id }, data: { authorizationUrl: initialized.authorization_url } });
-      return {
-        checkoutUrl: initialized.authorization_url,
-        accessCode: initialized.access_code,
-        publicKey: config.publicKey,
-        reference: existing.reference,
-        amount: "1.00",
-        mode: "PAYSTACK_TEST",
-        refund: "AUTOMATIC",
-      };
+      // Never blindly reopen a previously issued checkout URL. Paystack may have
+      // already completed or expired that session while its webhook was delayed.
+      const verified = await this.verifyTransaction(existing.reference);
+      if (verified.status === "success") {
+        await this.completeCardSetup(existing, verified);
+        const saved = await this.prisma.savedPaymentMethod.findFirst({
+          where: { userId, provider: "PAYSTACK", status: "ACTIVE" },
+          select: { id: true },
+        });
+        if (saved) throw new ConflictException("Your Paystack card is already saved. Refresh Payment methods.");
+      } else if (verified.status === "failed" || verified.status === "abandoned") {
+        await this.prisma.paystackCardSetup.updateMany({
+          where: { id: existing.id, status: "PENDING" },
+          data: { status: "FAILED", failedAt: new Date(), failureReason: "The previous Paystack card verification session failed or expired." },
+        });
+      } else {
+        throw new ConflictException("Your previous card verification is still processing. Please wait for Paystack to confirm its result before starting another session.");
+      }
     }
     const reference = this.newReference("CARD");
     const setup = await this.prisma.paystackCardSetup.create({
@@ -292,7 +283,7 @@ export class PaystackService {
   async verifyCardSetup(userId: string, reference: string) {
     const setup = await this.prisma.paystackCardSetup.findUnique({ where: { reference } });
     if (!setup || setup.userId !== userId) throw new NotFoundException("Card verification session not found.");
-    if (setup.status !== "PENDING") return this.getCardVerificationStatus(userId);
+    if (setup.status !== "PENDING" && setup.status !== "FAILED") return this.getCardVerificationStatus(userId);
     const transaction = await this.verifyTransaction(reference);
     if (transaction.status === "success") {
       await this.completeCardSetup(setup, transaction);
@@ -498,7 +489,7 @@ export class PaystackService {
   private async completeCardSetup(setup: {
     id: string; userId: string; reference: string; status: string; consentAt: Date;
   }, transaction: PaystackTransaction) {
-    if (setup.status !== "PENDING") return;
+    if (setup.status !== "PENDING" && setup.status !== "FAILED") return;
     if (transaction.status !== "success" || !Number.isInteger(transaction.amount) || transaction.amount <= 0 || !transaction.currency) {
       await this.prisma.paystackCardSetup.updateMany({
         where: { id: setup.id, status: "PENDING" },
@@ -525,7 +516,7 @@ export class PaystackService {
 
     if (!reusableAuthorization) {
       await this.prisma.paystackCardSetup.updateMany({
-        where: { id: setup.id, status: "PENDING" },
+        where: { id: setup.id, status: { in: ["PENDING", "FAILED"] } },
         data: {
           status: "REFUND_PENDING",
           externalPaymentId: String(transaction.id),
@@ -547,7 +538,7 @@ export class PaystackService {
     const tokenHash = createHash("sha256").update(`${setup.userId}:${signature!}`, "utf8").digest("hex");
     await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.paystackCardSetup.updateMany({
-        where: { id: setup.id, status: "PENDING" },
+        where: { id: setup.id, status: { in: ["PENDING", "FAILED"] } },
         data: {
           status: "REFUND_PENDING",
           externalPaymentId: String(transaction.id),
