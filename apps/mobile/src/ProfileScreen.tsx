@@ -79,6 +79,7 @@ type Props = {
   onConfirmDeleteProfile: () => void;
   busy: boolean;
   onStartVerification: () => void;
+  onOpenWallet: () => void;
 };
 
 const colors = {
@@ -89,7 +90,7 @@ const colors = {
 
 const statusLabel = (value: string) => value.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-export function ProfileScreen({ email, emailVerified, googleLinked, mode, providerStatus, seekerStatus, onModeChange, onConnectGoogle, onSignOut, onBeginDeleteProfile, showDeleteConfirmation, deleteConfirmation, onDeleteConfirmationChange, onCancelDeleteProfile, onConfirmDeleteProfile, busy, onStartVerification }: Props) {
+export function ProfileScreen({ email, emailVerified, googleLinked, mode, providerStatus, seekerStatus, onModeChange, onConnectGoogle, onSignOut, onBeginDeleteProfile, showDeleteConfirmation, deleteConfirmation, onDeleteConfirmationChange, onCancelDeleteProfile, onConfirmDeleteProfile, busy, onStartVerification, onOpenWallet }: Props) {
   const [profile, setProfile] = useState<OnboardingProfile | null>(null);
   const [supportVisible, setSupportVisible] = useState(false);
   const [identity, setIdentity] = useState<Identity | null>(null);
@@ -627,6 +628,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
         return parts.join("\n");
       }).join("\n\n") + (portfolioSkills.length ? `\n\n${portfolioCount} portfolio entries` : "") : "No skills have been added yet. Add your skills and supporting details here." },
       { id: "areas", title: "Service areas", summary: provider?.serviceAreas?.length ? provider.serviceAreas.join(", ") : location || "Not configured", detail: provider?.serviceAreas?.length ? provider.serviceAreas.join("\n") : "Your service locations will appear here when configured." },
+      { id: "wallet", title: "Wallet", summary: "View your available balance and transaction history", detail: "Open your Service Provider wallet." },
     ] : [
       { id: "payments", title: "Payment methods", summary: paymentMethods.length ? `${paymentMethods.length} saved card${paymentMethods.length === 1 ? "" : "s"}` : "No saved cards", detail: "Manage the Paystack card used when you approve completed service work." },
     ]),
@@ -649,11 +651,12 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
         const isIdentity = item.id === "identity";
         const isSkills = item.id === "skills";
         const isPayments = item.id === "payments";
+        const isWallet = item.id === "wallet";
         return (
           <View key={item.id} style={styles.rowCard}>
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: isExpanded }} onPress={() => setExpanded(isExpanded ? null : item.id)} style={styles.rowButton}>
+            <Pressable accessibilityRole="button" accessibilityState={isWallet ? undefined : { expanded: isExpanded }} onPress={() => isWallet ? onOpenWallet() : setExpanded(isExpanded ? null : item.id)} style={styles.rowButton}>
               <View style={styles.rowIconTile}>
-                <Text style={styles.rowIconGlyph}>{item.id === "personal" ? "◉" : item.id === "identity" ? "✓" : item.id === "skills" ? "✦" : item.id === "areas" ? "⌖" : "▣"}</Text>
+                <Text style={styles.rowIconGlyph}>{item.id === "personal" ? "◉" : item.id === "identity" ? "✓" : item.id === "skills" ? "✦" : item.id === "areas" ? "⌖" : item.id === "wallet" ? "R" : "▣"}</Text>
               </View>
               <View style={styles.rowCopy}>
                 <Text style={styles.rowTitle}>{item.title}</Text>
