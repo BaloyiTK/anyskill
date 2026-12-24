@@ -1,6 +1,9 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ComponentProps } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { WebView, type WebViewErrorEvent, type WebViewHttpErrorEvent, type WebViewMessageEvent } from "react-native-webview";
+import { WebView, type WebViewMessageEvent } from "react-native-webview";
+
+type WebViewErrorEvent = Parameters<NonNullable<ComponentProps<typeof WebView>["onError"]>>[0];
+type WebViewHttpErrorEvent = Parameters<NonNullable<ComponentProps<typeof WebView>["onHttpError"]>>[0];
 
 type Props = {
   url: string;
@@ -97,7 +100,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, minHeight: 0, backgroundColor: "#FFFFFF" },
   webView: { flex: 1, backgroundColor: "#FFFFFF" },
   loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: "#FFFFFF" },
-  loadingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: "#FFFFFF" },
+  loadingOverlay: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: "#FFFFFF" },
   loadingText: { color: "#657A80", fontSize: 14, textAlign: "center" },
   error: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12, backgroundColor: "#FFFFFF" },
   errorTitle: { color: "#12313A", fontSize: 17, fontWeight: "800", textAlign: "center" },
