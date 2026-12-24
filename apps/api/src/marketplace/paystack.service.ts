@@ -541,7 +541,10 @@ export class PaystackService {
     }
 
     const encrypted = this.encryptToken(authorizationCode!);
-    const tokenHash = createHash("sha256").update(signature!, "utf8").digest("hex");
+    // Paystack test authorizations can be shared across sandbox customers. Scope the
+    // deduplication key to the AnySkill account so one test card can be used by
+    // separate test accounts without sharing or overwriting their saved tokens.
+    const tokenHash = createHash("sha256").update(`${setup.userId}:${signature!}`, "utf8").digest("hex");
     await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.paystackCardSetup.updateMany({
         where: { id: setup.id, status: "PENDING" },
