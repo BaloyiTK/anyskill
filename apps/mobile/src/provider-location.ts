@@ -162,15 +162,51 @@ export async function getInitialProviderLocation(): Promise<Location.LocationObj
     throw new Error("Turn on your device's location services before going online.");
   }
 
-  const position = await Location.getCurrentPositionAsync({
-    accuracy: Location.Accuracy.High,
-    mayShowUserSettingsDialog: true,
+  // A single getCurrentPositionAsync call can return the first usable fix
+  // before Android has converged on an accurate GPS position. Keep listening
+  // for a fresh high-accuracy fix instead of failing immediately. This uses
+  // coordinates only; reverse geocoding and street names are not required.
+  return new Promise<Location.LocationObject>((resolve, reject) => {
+    let settled = false;
+    let subscription: Location.LocationSubscription | null = null;
+    const finish = (callback: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      subscription?.remove();
+      callback();
+    };
+    const timeout = setTimeout(() => {
+      finish(() => reject(new Error(
+        "AnySkill couldn't get a GPS fix accurate to 50 metres within 30 seconds. Move outdoors or to an area with a clearer GPS signal, then try again.",
+      )));
+    }, 30_000);
+
+    void Location.watchPositionAsync(
+      {
+        accuracy: Location.Accuracy.High,
+        timeInterval: 1_000,
+        distanceInterval: 0,
+        mayShowUserSettingsDialog: true,
+      },
+      (position) => {
+        const { latitude, longitude, accuracy } = position.coords;
+        if (
+          !Number.isFinite(latitude) ||
+          !Number.isFinite(longitude) ||
+          accuracy == null ||
+          !Number.isFinite(accuracy) ||
+          accuracy > MAX_ACCEPTED_ACCURACY_METRES
+        ) return;
+        finish(() => resolve(position));
+      },
+    ).then((nextSubscription) => {
+      if (settled) nextSubscription.remove();
+      else subscription = nextSubscription;
+    }).catch((error: unknown) => {
+      finish(() => reject(error instanceof Error ? error : new Error("Could not read the device GPS location.")));
+    });
   });
-  const accuracy = position.coords.accuracy;
-  if (accuracy == null || !Number.isFinite(accuracy) || accuracy > MAX_ACCEPTED_ACCURACY_METRES) {
-    throw new Error("GPS accuracy is not reliable enough yet. Move to an area with a clearer GPS signal and try again.");
-  }
-  return position;
 }
 
 export async function startProviderLocationUpdates(): Promise<void> {
