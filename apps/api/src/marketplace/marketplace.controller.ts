@@ -550,6 +550,12 @@ export class MarketplaceController {
     return this.marketplace.decideAdditionalHours(user.id, requestId, adjustmentId, dto);
   }
 
+  @Get("marketplace/provider-wallet")
+  @RequireMarketplaceRole("PROVIDER")
+  getProviderWallet(@CurrentUser() user: AuthenticatedUser) {
+    return this.marketplace.getProviderWallet(user.id);
+  }
+
   @Get("marketplace/provider-earnings/today")
   @RequireMarketplaceRole("PROVIDER")
   getProviderDailyEarnings(@CurrentUser() user: AuthenticatedUser) {
