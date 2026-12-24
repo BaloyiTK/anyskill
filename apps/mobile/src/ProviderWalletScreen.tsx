@@ -40,7 +40,8 @@ export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
         apiRequest<Withdrawal[]>("/marketplace/provider-payouts/withdrawals", {}, true),
       ]);
       setWallet(values[0]); setBanks(values[1]); setAccounts(values[2]); setHistory(values[3]);
-      if (!selected && values[2].length) setSelected(values[2][0].id);
+      const firstAccount = values[2][0];
+      if (!selected && firstAccount) setSelected(firstAccount.id);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load wallet."); }
     finally { setLoading(false); setRefreshing(false); }
   }, [selected]);
