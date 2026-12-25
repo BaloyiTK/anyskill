@@ -87,8 +87,8 @@ jobs:
           gpg --batch --yes --pinentry-mode loopback \
             --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" \
             --decrypt "$BACKUP_DIR/anyskill-postgres.dump.gpg" \
-            | sha256sum > "$BACKUP_DIR/decrypted.sha256"
-          sha256sum "$BACKUP_DIR/anyskill-postgres.dump" > "$BACKUP_DIR/original.sha256"
+            | sha256sum | awk '{print $1}' > "$BACKUP_DIR/decrypted.sha256"
+          sha256sum "$BACKUP_DIR/anyskill-postgres.dump" | awk '{print $1}' > "$BACKUP_DIR/original.sha256"
           diff -u "$BACKUP_DIR/original.sha256" "$BACKUP_DIR/decrypted.sha256"
 
       - name: Upload encrypted backup to Dropbox and verify
