@@ -200,10 +200,12 @@ export class ProviderPayoutService {
     const rows = await this.prisma.providerWalletWithdrawal.findMany({
       where: { status: { in: ["PENDING", "PROCESSING"] }, createdAt: { lte: olderThan } },
       orderBy: { updatedAt: "asc" },
-      take: 25,
+      take: 5,
       select: { id: true, reference: true, status: true },
     });
-    for (const row of rows) {
+    // Verify a small batch concurrently so a slow Paystack response cannot
+    // block the marketplace worker for minutes.
+    await Promise.all(rows.map(async (row) => {
       try {
         const verified = await this.request<{ reference: string; status: string; transfer_code?: string }>(
           "/transfer/verify/" + encodeURIComponent(row.reference),
@@ -228,7 +230,7 @@ export class ProviderPayoutService {
           data: { updatedAt: new Date() },
         }).catch((error) => this.logger.warn(`Could not reschedule withdrawal reconciliation ${row.reference}: ${String(error)}`));
       }
-    }
+    }));
   }
 
   private async reconcile(reference: string, expected: string) {
