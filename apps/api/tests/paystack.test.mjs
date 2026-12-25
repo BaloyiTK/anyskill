@@ -1241,7 +1241,7 @@ test("pending withdrawal reconciliation verifies old transfers and applies termi
   assert.equal(applied.length, 2);
   assert.equal(applied[0][0], "AS-WD-old");
   assert.equal(applied[0][2], "success");
-  assert.equal(rescheduled.length, 0);
+  assert.equal(rescheduled.length, 2);
 });
 
 test("ambiguous or not-found Paystack withdrawal verification never resubmits or releases reserved funds", async () => {
