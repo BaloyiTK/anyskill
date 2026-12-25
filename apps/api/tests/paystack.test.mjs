@@ -1223,7 +1223,7 @@ test("pending withdrawal reconciliation verifies old transfers and applies termi
   const prisma = {
     providerWalletWithdrawal: {
       findMany: async (args) => {
-        assert.equal(args.take, 25);
+        assert.equal(args.take, 5);
         assert.deepEqual(args.where.status.in, ["PENDING", "PROCESSING"]);
         return rows;
       },
