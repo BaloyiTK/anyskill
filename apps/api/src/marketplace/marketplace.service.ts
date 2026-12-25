@@ -19,6 +19,7 @@ import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
 import { MediaService } from "./media.service";
 import { GooglePlacesService } from "./google-places.service";
+import { ProviderPayoutService } from "./provider-payout.service";
 import {
   CreateServiceRequestDto,
   RegisterPushDeviceDto,
@@ -61,6 +62,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     private readonly mail: MailService,
     private readonly media: MediaService,
     private readonly googlePlaces: GooglePlacesService,
+    private readonly providerPayouts: ProviderPayoutService,
   ) {}
 
   onModuleInit() {
@@ -3274,6 +3276,8 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         where: { status: "SENDING", updatedAt: { lt: staleBefore }, attempts: { gte: 5 } },
         data: { status: "FAILED", lastError: "Email worker stopped after the maximum number of attempts." },
       });
+      // Verify old Paystack transfers to recover withdrawals whose webhook was lost.
+      await this.providerPayouts.reconcilePendingWithdrawals();
       await this.expireScheduledInvitations();
       await this.expandExpiredWaves();
       await this.retryExhaustedRequests();
