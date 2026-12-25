@@ -1,118 +1,71 @@
-# AnySkill payment collection and Provider settlement
+# AnySkill payment collection and Provider withdrawals
 
-**Decision status:** Product flow approved. PayGate Gateway integration and merchant capabilities are not yet verified or implemented.
+**Gateway decision:** Paystack. The implemented integration is restricted to Paystack Test Mode. Production payments and payouts must remain disabled until merchant capabilities, operational controls and end-to-end reconciliation have been verified.
 
-> **Implementation divergence / launch gate:** The current repository contains a PayFast **sandbox-only** checkout, saved-card tokenisation and ITN callback path. It does not implement the approved PayGate pre-authorisation/capture flow or live Provider payouts. Do not treat the PayFast sandbox implementation as a production payment integration or as an approved replacement for PayGate. Confirm the gateway decision and merchant capabilities before enabling real customer payments.
+> **Important limitation:** Paystack pre-authorisation is not enabled for this merchant (the merchant test returned HTTP 403, “Preauthorization is not active for this merchant”). AnySkill therefore does not currently place an authorisation hold or provide escrow. Do not tell users that funds are held when a job starts.
 
-## Product decisions
+## Implemented payment paths
 
-1. The Skill Seeker adds a debit or credit card during profile setup.
-2. PayGate, not AnySkill, collects and stores the sensitive card data through a supported hosted/tokenised card flow.
-3. AnySkill stores a reusable gateway token/reference and limited masked display metadata. It must never store or log the full card number (PAN) or CVV.
-4. The Seeker approves the Provider's estimate before work starts.
-5. After estimate approval, AnySkill pre-authorises the approved estimated amount against the saved card. The Provider may start only after the backend confirms a successful authorisation.
-6. The card is charged/captured only after the Seeker approves the Provider's completed work.
-7. If the Seeker rejects completion, capture is not triggered; the Provider follows the correction/resubmission workflow.
-8. Provider settlement is a separate AnySkill process after successful customer payment capture. Do not assume the gateway's merchant settlement automatically pays the Provider.
+### Card registration
 
-## End-to-end flow
+- The API creates a Paystack card-only verification transaction for ZAR 1.00.
+- The setup response includes Paystack's checkout/access details and the Test Mode public key for the app's Paystack flow.
+- On verified success, AnySkill stores the reusable Paystack authorisation token encrypted at rest and retains only masked card metadata for display.
+- AnySkill automatically requests a refund of the ZAR 1.00 verification charge.
+- Card setup depends on valid Test Mode keys, the token-encryption key, a verified account email and Paystack accepting the transaction.
+- A setup endpoint or UI being present does not prove the complete native registration flow works on every device. Verify setup, 3-D Secure where applicable, webhook delivery, token persistence and refund status before release.
 
-### A. Card setup during profile setup
+### Customer job payment
 
-- Present a PayGate-supported hosted/tokenised card setup experience.
-- Explain that the card will be saved for future AnySkill job payments and obtain explicit consent.
-- Use the gateway's supported customer/card verification or tokenisation operation.
-- Store the gateway customer ID and reusable payment-method token/reference, brand, masked last four digits, expiry metadata if provided, consent timestamp/version and status.
-- Support adding, replacing and removing a card. Replacing a card must not silently invalidate a payment already in progress. Prevent deletion of the only usable method while an active job authorisation depends on it, or require an explicit replacement first.
-- Never request card details through ordinary AnySkill API DTOs, analytics, logs, crash reports or database fields.
+- The current job checkout path initializes a Paystack ZAR transaction and returns Paystack's hosted checkout URL. This is not an in-app pre-authorisation.
+- A separate saved-card path can charge an active reusable card after the job is marked complete and the Customer approves completion.
+- The backend verifies Paystack transaction status and reference before recording payment success. Client redirects alone are not proof of payment.
+- A pending checkout prevents another payment attempt until its result is reconciled.
+- The Customer must have an active default saved card (or exactly one active card) for the automatic saved-card charge path. Otherwise the payment remains unresolved and the Customer must add/select a usable method.
+- The current flow charges after completion approval. It does not guarantee payment before work begins and does not protect the Provider with a pre-work funds hold.
 
-### B. Estimate approval and authorisation
+### Provider bank withdrawals
 
-1. Provider submits the estimate.
-2. Seeker approves the hours and total estimate.
-3. Backend creates an idempotent payment/authorisation attempt linked to the job engagement and exact estimate version.
-4. Backend requests pre-authorisation using the saved payment-method token.
-5. Backend validates the gateway response/notification and reconciles transaction status server-side.
-6. Only a confirmed authorised state permits the job to move to READY_TO_START/IN_PROGRESS and notifies the Provider.
-7. A declined, failed, expired or uncertain authorisation blocks work start. An uncertain result must be reconciled before retrying to avoid duplicate holds.
+- Provider bank-account details are validated through Paystack before a transfer recipient is created.
+- The Paystack recipient code is encrypted at rest. The full account number and identity-document number are not stored by this flow; only masked account details and a keyed fingerprint are retained.
+- A withdrawal reserves the amount from the wallet's available balance and records a pending ledger transaction before asking Paystack to submit the transfer.
+- A definitive Paystack rejection releases the reservation. A timeout, network failure or server error is ambiguous: funds remain reserved until the transfer can be verified.
+- Webhook events are checked against Paystack's server-side transfer verification endpoint before wallet balances are changed.
+- The marketplace worker periodically verifies older PENDING/PROCESSING withdrawals to recover missed webhooks and process restarts.
+- An unknown/not-found transfer verification result is not proof that no transfer was accepted. The system must not blindly submit a second transfer; keep the amount reserved for later reconciliation/manual investigation.
+- Transfer states include PENDING, PROCESSING, COMPLETED, FAILED and REVERSED. A later reversal restores the amount to the Provider's available balance.
 
-**Meaning of “hold”:** A pre-authorisation reserves some of the cardholder's available funds/credit subject to issuer and gateway rules. It is not a transfer of funds to AnySkill, escrow, or completed collection. Authorisations expire and may be released by the issuer/gateway.
+## Product and settlement rules
 
-### C. Additional hours
-
-- Each additional-hours request must include a reason, hours and calculated amount.
-- Seeker approval is required before extra work.
-- Before extra work starts, AnySkill must obtain a valid incremental authorisation or another supported authorisation for the revised total.
-- Do not assume an existing authorisation can be increased, extended or reused. Confirm the gateway's exact rules and expiry window.
-- If the original authorisation cannot cover the revised amount, pause the extra work until the revised payment assurance is confirmed.
-
-### D. Completion approval and capture
-
-1. Provider submits completion notes and evidence.
-2. Seeker approves or rejects.
-3. Rejection does not capture payment and returns the engagement for correction.
-4. Approval triggers capture of the authorised amount, subject to gateway limits and authorisation validity.
-5. Backend verifies the final transaction status through a signed notification and/or server-to-server query.
-6. Mark payment as CAPTURED/PAID only after authoritative confirmation. A browser/app return URL is not proof of payment.
-7. If capture fails or the authorisation has expired, mark the payment for retry/re-authorisation and notify the Seeker. Do not mark it paid or settle the Provider.
-
-### E. Provider settlement
-
-- Customer card capture and Provider payout are distinct financial events.
-- After capture and any configured risk/chargeback checks, create a Provider payable for the agreed Provider amount.
-- Calculate and record gross customer charge, gateway fees, AnySkill commission/fees, adjustments/refunds and Provider net payable as separate ledger entries.
-- AnySkill initiates Provider payout using a separately approved payout rail/process. PayGate Gateway card acquiring does not, by itself, establish that it supports arbitrary Provider bank payouts.
-- Track payout states such as PENDING, PROCESSING, PAID, FAILED and REVERSED; retain provider payout references and reconciliation evidence.
-- AnySkill's current product calculation is 90% of the approved final service amount for the Provider and 10% platform commission. There is no separate call-out or assessment fee: assessment is included, and the service amount is approved labour plus approved additional work. Record gateway fees separately rather than silently changing the agreed 90/10 split.
-- Payout timing, payout rail, minimum payout and refund/chargeback allocation remain open operational/product decisions.
-
-## Suggested payment state model
-
-Keep payment state separate from job/engagement state.
-
-- Payment method: SETUP_PENDING, ACTIVE, REQUIRES_UPDATE, REMOVED.
-- Authorisation: NOT_REQUIRED, PENDING, AUTHORISED, DECLINED, EXPIRED, VOID_PENDING, VOIDED, RECONCILIATION_REQUIRED.
-- Capture: NOT_READY, PENDING, CAPTURED, FAILED, REQUIRES_REAUTHORISATION, REFUND_PENDING, PARTIALLY_REFUNDED, REFUNDED.
-- Provider payable: NOT_ELIGIBLE, PENDING, PROCESSING, PAID, FAILED, REVERSED.
-
-Use immutable transaction/ledger records rather than overwriting financial history. Store gateway transaction IDs, idempotency keys, amount/currency, job and estimate version, timestamps, status transitions and redacted gateway response metadata. Never store CVV or full PAN.
+- Customer payment collection and Provider withdrawal are separate financial events.
+- The current product calculation is 90% of the approved final service amount for the Provider and 10% platform commission. Gateway fees must be recorded separately rather than silently changing that split.
+- There is no separate call-out or assessment fee; assessment is included, and the service amount is approved labour plus approved additional work.
+- Do not describe the wallet as a bank account or a guaranteed instant payout. Paystack transfer availability, limits, fees, settlement timing and recipient verification remain subject to the merchant's actual account configuration.
+- Do not describe the product as escrow, a guaranteed hold, or pre-authorised payment.
 
 ## Security and reliability requirements
 
-- Use PayGate-hosted/tokenised collection or a gateway-approved SDK that keeps raw card data out of AnySkill systems.
-- Confirm PCI DSS responsibilities and scope with PayGate/acquirer; tokenisation reduces exposure but does not automatically remove all compliance obligations.
-- Verify webhook/ITN signatures and transaction details; query the gateway server-to-server where supported.
-- Validate merchant ID, transaction reference, amount, currency, status and expected job/payment association.
-- Make authorisation, capture, void and refund operations idempotent.
-- Persist inbound notifications before processing; handle duplicates, retries and out-of-order events.
-- Never trust client-supplied payment status, redirect parameters or screenshots.
-- Encrypt gateway tokens at rest, restrict access, redact logs, audit all financial actions and apply POPIA-aligned retention/access controls.
-- Provide a reconciliation process for pending/unknown transactions and gateway-versus-ledger mismatches.
-- Do not automatically capture more than the Seeker-approved authorised amount.
+- Keep Paystack secret keys server-side. Never expose secret keys, raw card numbers or CVV to the app, logs, analytics or database.
+- Encrypt reusable card authorisation tokens and transfer recipient codes at rest; restrict access and redact gateway responses.
+- Enforce Test Mode using `PAYSTACK_MODE=test`, `sk_test_` and `pk_test_` credentials. Production keys must not be accepted by this implementation until a separately reviewed release changes the guard.
+- Verify webhook signatures, transaction/transfer references, amount, currency, status and expected user/job/withdrawal association.
+- Make all financial operations idempotent. Persist references before external calls and reconcile ambiguous outcomes instead of blindly retrying money movement.
+- Use compare-and-set state transitions and atomic wallet/ledger transactions so duplicate webhooks cannot credit or debit balances twice.
+- Keep an auditable record of payment, refund and withdrawal state transitions. Never treat a browser/app return URL as authoritative payment evidence.
 
-## PayGate Gateway verification required before implementation
+## Known gaps and release gates
 
-The product choice is PayGate Gateway (the gateway product, not the PayFast Aggregation product). The exact merchant integration must be confirmed with PayGate before selecting APIs or building against assumed capabilities.
+1. **No pre-authorisation / escrow:** Paystack pre-authorisation is not active for this merchant. Work-start payment assurance remains a product and risk gap.
+2. **Card setup verification:** Test the full card setup flow on physical Android and iOS devices, including 3-D Secure, webhook handling, saved-card reuse and the automatic ZAR 1.00 refund. The endpoint returning successfully is not sufficient.
+3. **Hosted checkout:** Job checkout currently returns a Paystack hosted checkout URL. A fully native job-payment experience is not implemented by this API path.
+4. **Merchant test limits:** Verify ZAR currency, test transfer funding, recipient validation and transfer status behavior with Paystack's current merchant configuration.
+5. **Production readiness:** No live-mode enablement is approved. Before considering it, complete a security review, reconciliation runbook, operational alerts, failure/reversal tests and end-to-end payment/payout tests with the merchant.
+6. **Financial reconciliation:** Regularly compare AnySkill wallet/ledger records with Paystack transactions, refunds and transfers. Ambiguous outcomes must be investigated without duplicate charges or transfers.
 
-Obtain written confirmation and sandbox credentials for:
+## Explicitly not implemented
 
-1. Saved-card/card-on-file tokenisation during profile setup and subsequent use of the token.
-2. Whether initial card setup can verify/tokenise a card without charging it, and what customer consent/3-D Secure steps are required.
-3. Merchant-initiated pre-authorisation using a stored credential after the Seeker approves an estimate.
-4. Separate delayed capture after completion approval, including capture deadlines and partial capture support.
-5. Incremental authorisation or re-authorisation for approved additional hours.
-6. Void/reversal of an uncaptured authorisation after cancellation, rejection, expiry or dispute.
-7. Signed asynchronous notifications and server-side transaction query/reconciliation.
-8. Whether PayGate offers a Provider payout product/API. If not, select a separate compliant payout rail.
-
-Do not assume PayWeb3 and PayHost provide the same saved-card, authorisation, capture or token lifecycle. Do not begin production implementation until the actual merchant product and supported flow are confirmed.
-
-## Implementation status
-
-- **Product workflow:** Documented and approved.
-- **Saved-card profile UI/API:** Not implemented.
-- **PayGate credentials, merchant product and sandbox:** Not configured/confirmed.
-- **Pre-authorisation and capture:** Not implemented.
-- **Additional authorisation, void/refund and reconciliation:** Not implemented.
-- **Provider payout/settlement:** Not implemented.
-- **Live payment testing:** Not performed.
+- PayGate or PayFast payment integration.
+- Pre-authorisation, incremental authorisation, delayed capture or escrow.
+- A guaranteed hold of Customer funds before work starts.
+- Live-mode payment or payout operation.
+- Automatic resubmission of an ambiguous Paystack transfer.
