@@ -1,0 +1,95 @@
+name: Temporary Backend Load Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_vus:
+        description: "Maximum concurrent virtual users (read-only health endpoint)"
+        required: true
+        type: choice
+        default: "10"
+        options:
+          - "10"
+          - "20"
+          - "30"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anyskill-temporary-backend-load-test
+  cancel-in-progress: false
+
+jobs:
+  health-load-test:
+    name: Read-only API health load test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm API is awake
+        env:
+          TARGET_URL: https://anyskill-api.onrender.com/api/v1/health
+        run: |
+          set -euo pipefail
+          echo "Checking $TARGET_URL"
+          for attempt in $(seq 1 18); do
+            code="$(curl --silent --show-error --output /tmp/health.json --write-out '%{http_code}' --max-time 10 "$TARGET_URL" || true)"
+            if [ "$code" = "200" ] && grep -q '"status"[[:space:]]*:[[:space:]]*"ok"' /tmp/health.json; then
+              cat /tmp/health.json
+              exit 0
+            fi
+            echo "Health check attempt $attempt returned HTTP ${code:-000}; waiting 5 seconds."
+            sleep 5
+          done
+          echo "API did not become healthy; load test will not run."
+          exit 1
+
+      - name: Run staged k6 traffic test
+        env:
+          TARGET_URL: https://anyskill-api.onrender.com/api/v1/health
+          MAX_VUS: ${{ inputs.max_vus }}
+        run: |
+          set -euo pipefail
+          docker run --rm -i \
+            -e TARGET_URL \
+            -e MAX_VUS \
+            grafana/k6:latest run - <<'K6'
+          import http from 'k6/http';
+          import { check, sleep } from 'k6';
+
+          const maxVus = Number(__ENV.MAX_VUS || '10');
+
+          export const options = {
+            stages: [
+              { duration: '15s', target: 5 },
+              { duration: '20s', target: 5 },
+              { duration: '15s', target: maxVus },
+              { duration: '20s', target: maxVus },
+              { duration: '10s', target: 0 },
+            ],
+            thresholds: {
+              http_req_failed: ['rate<0.01'],
+              http_req_duration: ['p(95)<2000'],
+              checks: ['rate>0.99'],
+            },
+          };
+
+          export default function () {
+            const response = http.get(__ENV.TARGET_URL, {
+              headers: { 'Cache-Control': 'no-cache' },
+              tags: { test: 'health-read-only' },
+              timeout: '10s',
+            });
+            check(response, {
+              'HTTP 200': (r) => r.status === 200,
+              'health status is ok': (r) => {
+                try {
+                  return r.json('status') === 'ok';
+                } catch (_) {
+                  return false;
+                }
+              },
+            });
+            sleep(1);
+          }
+          K6
