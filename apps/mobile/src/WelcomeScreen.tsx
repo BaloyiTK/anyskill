@@ -397,7 +397,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
         accessibilityLabel="AnySkill service professionals"
         source={require("../assets/images/Gemini_Generated_Image_hfulxhfulxhfulxh.jpeg")}
         resizeMode="contain"
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
       />
       <View style={styles.welcomeIntroCopy}>
         <Text style={styles.welcomeIntroTitle}>Welcome to AnySkill</Text>
