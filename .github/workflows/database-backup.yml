@@ -1,0 +1,181 @@
+name: AnySkill PostgreSQL Backup
+
+on:
+  schedule:
+    # 09:00 South Africa time (UTC+2), on the 22nd of each month.
+    - cron: "0 7 22 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anyskill-postgres-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Export, encrypt, and verify database backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Validate required secrets
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.ANYSKILL_DATABASE_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.ANYSKILL_BACKUP_PASSPHRASE }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          for name in DATABASE_URL BACKUP_ENCRYPTION_PASSPHRASE DROPBOX_APP_KEY DROPBOX_APP_SECRET DROPBOX_REFRESH_TOKEN; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing GitHub Actions secret for $name."
+              exit 1
+            fi
+          done
+
+      - name: Export PostgreSQL 17 and validate archive
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.ANYSKILL_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/anyskill-db-backup"
+
+          # Render/Prisma URLs may contain Prisma's schema parameter, which libpq
+          # does not understand. Remove only that parameter and require TLS.
+          DB_URL="$(python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
+          u = urlsplit(os.environ["DATABASE_URL"])
+          q = [(k, v) for k, v in parse_qsl(u.query, keep_blank_values=True) if k != "schema"]
+          if not any(k == "sslmode" for k, _ in q):
+              q.append(("sslmode", "require"))
+          print(urlunsplit((u.scheme, u.netloc, u.path, urlencode(q), u.fragment)))
+          PY
+          )"
+
+          BACKUP="$RUNNER_TEMP/anyskill-db-backup/anyskill-postgres.dump"
+          docker run --rm -e DATABASE_URL="$DB_URL" postgres:17-alpine \
+            pg_dump --no-password --format=custom --no-owner --no-acl "$DB_URL" > "$BACKUP"
+
+          test -s "$BACKUP"
+          docker run --rm -v "$RUNNER_TEMP/anyskill-db-backup:/backup:ro" postgres:17-alpine \
+            pg_restore --list /backup/anyskill-postgres.dump > "$RUNNER_TEMP/anyskill-db-backup/archive-list.txt"
+          test -s "$RUNNER_TEMP/anyskill-db-backup/archive-list.txt"
+          echo "PostgreSQL archive created and readable by pg_restore."
+
+      - name: Encrypt backup
+        shell: bash
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.ANYSKILL_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gnupg
+          BACKUP_DIR="$RUNNER_TEMP/anyskill-db-backup"
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" \
+            --symmetric --cipher-algo AES256 \
+            --output "$BACKUP_DIR/anyskill-postgres.dump.gpg" \
+            "$BACKUP_DIR/anyskill-postgres.dump"
+          test -s "$BACKUP_DIR/anyskill-postgres.dump.gpg"
+          # Verify the encrypted file can be decrypted and matches the original.
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" \
+            --decrypt "$BACKUP_DIR/anyskill-postgres.dump.gpg" \
+            | sha256sum > "$BACKUP_DIR/decrypted.sha256"
+          sha256sum "$BACKUP_DIR/anyskill-postgres.dump" > "$BACKUP_DIR/original.sha256"
+          diff -u "$BACKUP_DIR/original.sha256" "$BACKUP_DIR/decrypted.sha256"
+
+      - name: Upload encrypted backup to Dropbox and verify
+        shell: bash
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          BACKUP_DIR="$RUNNER_TEMP/anyskill-db-backup"
+          BACKUP_FILE="$BACKUP_DIR/anyskill-postgres.dump.gpg"
+          BACKUP_NAME="anyskill-postgres-$(date -u +%Y%m%dT%H%M%SZ).dump.gpg"
+          export BACKUP_FILE BACKUP_NAME
+
+          python3 - <<'PY'
+          import json, os, pathlib, requests, time
+
+          app_key = os.environ["DROPBOX_APP_KEY"]
+          app_secret = os.environ["DROPBOX_APP_SECRET"]
+          refresh_token = os.environ["DROPBOX_REFRESH_TOKEN"]
+          token_response = requests.post(
+              "https://api.dropbox.com/oauth2/token",
+              auth=(app_key, app_secret),
+              data={"grant_type": "refresh_token", "refresh_token": refresh_token},
+              timeout=30,
+          )
+          token_response.raise_for_status()
+          access_token = token_response.json()["access_token"]
+          headers = {"Authorization": f"Bearer {access_token}"}
+          path = "/AnySkill/Database Backups/" + os.environ["BACKUP_NAME"]
+          file_path = pathlib.Path(os.environ["BACKUP_FILE"])
+          size = file_path.stat().st_size
+          chunk_size = 8 * 1024 * 1024
+
+          with file_path.open("rb") as f:
+              first = f.read(chunk_size)
+              start = requests.post(
+                  "https://content.dropboxapi.com/2/files/upload_session/start",
+                  headers={**headers, "Dropbox-API-Arg": json.dumps({"close": False}),
+                           "Content-Type": "application/octet-stream"},
+                  data=first, timeout=120,
+              )
+              start.raise_for_status()
+              session_id = start.json()["session_id"]
+              offset = len(first)
+
+              while offset < size:
+                  chunk = f.read(chunk_size)
+                  final = offset + len(chunk) >= size
+                  if final:
+                      arg = {"cursor": {"session_id": session_id, "offset": offset},
+                             "commit": {"path": path, "mode": "add", "autorename": False,
+                                        "mute": True, "strict_conflict": True}}
+                      response = requests.post(
+                          "https://content.dropboxapi.com/2/files/upload_session/finish",
+                          headers={**headers, "Dropbox-API-Arg": json.dumps(arg),
+                                   "Content-Type": "application/octet-stream"},
+                          data=chunk, timeout=180,
+                      )
+                      response.raise_for_status()
+                      uploaded = response.json()
+                      break
+                  else:
+                      arg = {"cursor": {"session_id": session_id, "offset": offset},
+                             "close": False}
+                      response = requests.post(
+                          "https://content.dropboxapi.com/2/files/upload_session/append_v2",
+                          headers={**headers, "Dropbox-API-Arg": json.dumps(arg),
+                                   "Content-Type": "application/octet-stream"},
+                          data=chunk, timeout=180,
+                      )
+                      response.raise_for_status()
+                      offset += len(chunk)
+
+          metadata_response = requests.post(
+              "https://api.dropboxapi.com/2/files/get_metadata",
+              headers={**headers, "Content-Type": "application/json"},
+              json={"path": path}, timeout=30,
+          )
+          metadata_response.raise_for_status()
+          metadata = metadata_response.json()
+          if metadata.get("size") != size or metadata.get("size", 0) <= 0:
+              raise SystemExit("Dropbox verification failed: uploaded size does not match.")
+          print(f"Verified encrypted backup: {metadata.get('path_display', path)} ({size} bytes)")
+          PY
+
+      - name: Remove temporary backup files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/anyskill-db-backup"
