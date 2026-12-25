@@ -104,8 +104,9 @@ jobs:
           BACKUP_NAME="anyskill-postgres-$(date -u +%Y%m%dT%H%M%SZ).dump.gpg"
           export BACKUP_FILE BACKUP_NAME
 
+          python3 -m pip install --quiet --break-system-packages requests
           python3 - <<'PY'
-          import json, os, pathlib, requests, time
+          import json, os, pathlib, requests
 
           app_key = os.environ["DROPBOX_APP_KEY"]
           app_secret = os.environ["DROPBOX_APP_SECRET"]
@@ -136,6 +137,7 @@ jobs:
               session_id = start.json()["session_id"]
               offset = len(first)
 
+              finished = False
               while offset < size:
                   chunk = f.read(chunk_size)
                   final = offset + len(chunk) >= size
@@ -150,19 +152,31 @@ jobs:
                           data=chunk, timeout=180,
                       )
                       response.raise_for_status()
-                      uploaded = response.json()
+                      finished = True
                       break
-                  else:
-                      arg = {"cursor": {"session_id": session_id, "offset": offset},
-                             "close": False}
-                      response = requests.post(
-                          "https://content.dropboxapi.com/2/files/upload_session/append_v2",
-                          headers={**headers, "Dropbox-API-Arg": json.dumps(arg),
-                                   "Content-Type": "application/octet-stream"},
-                          data=chunk, timeout=180,
-                      )
-                      response.raise_for_status()
-                      offset += len(chunk)
+                  arg = {"cursor": {"session_id": session_id, "offset": offset},
+                         "close": False}
+                  response = requests.post(
+                      "https://content.dropboxapi.com/2/files/upload_session/append_v2",
+                      headers={**headers, "Dropbox-API-Arg": json.dumps(arg),
+                               "Content-Type": "application/octet-stream"},
+                      data=chunk, timeout=180,
+                  )
+                  response.raise_for_status()
+                  offset += len(chunk)
+
+              # Finish even when the entire backup fits in the first chunk.
+              if not finished:
+                  arg = {"cursor": {"session_id": session_id, "offset": offset},
+                         "commit": {"path": path, "mode": "add", "autorename": False,
+                                    "mute": True, "strict_conflict": True}}
+                  response = requests.post(
+                      "https://content.dropboxapi.com/2/files/upload_session/finish",
+                      headers={**headers, "Dropbox-API-Arg": json.dumps(arg),
+                               "Content-Type": "application/octet-stream"},
+                      data=b"", timeout=180,
+                  )
+                  response.raise_for_status()
 
           metadata_response = requests.post(
               "https://api.dropboxapi.com/2/files/get_metadata",
