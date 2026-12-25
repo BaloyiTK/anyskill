@@ -112,6 +112,8 @@ jobs:
         run: pnpm --filter @anyskill/api test:marketplace-incoming-actions
       - name: Test Paystack payment flows
         run: pnpm --filter @anyskill/api test:paystack
+      - name: Test live Provider map WebSocket limits and caching
+        run: pnpm --filter @anyskill/api test:live-provider-map
 
       - name: Test push device registration lifecycle
         run: pnpm --filter @anyskill/api test:notification-device-registration
