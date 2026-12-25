@@ -130,6 +130,9 @@ export class LiveProviderMapService {
     if (!this.discover) return [];
     const key = `${latitude}:${longitude}:${radiusKm}`;
     const now = Date.now();
+    for (const [cacheKey, entry] of this.discoveryCache) {
+      if (entry.expiresAt <= now) this.discoveryCache.delete(cacheKey);
+    }
     const cached = this.discoveryCache.get(key);
     if (cached && cached.expiresAt > now) return cached.promise;
 
