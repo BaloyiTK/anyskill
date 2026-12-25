@@ -1,9 +1,10 @@
-import { BadGatewayException, BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { BadGatewayException, BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { PrismaService } from "../database/prisma.service";
 
 @Injectable()
 export class ProviderPayoutService {
+  private readonly logger = new Logger(ProviderPayoutService.name);
   constructor(private readonly prisma: PrismaService) {}
   private config() {
     const secretKey = process.env.PAYSTACK_SECRET_KEY?.trim();
@@ -188,10 +189,62 @@ export class ProviderPayoutService {
     const status = event.slice("transfer.".length).toLowerCase();
     if (["success", "failed", "reversed"].includes(status)) await this.reconcile(data.reference, status);
   }
+  /**
+   * Recover withdrawals when the process stopped after reserving funds or when
+   * Paystack's transfer webhook was delayed/lost. Unknown/404/network outcomes
+   * are deliberately left pending: resubmitting an ambiguous transfer risks
+   * paying the Provider twice.
+   */
+  async reconcilePendingWithdrawals() {
+    const olderThan = new Date(Date.now() - 60_000);
+    const rows = await this.prisma.providerWalletWithdrawal.findMany({
+      where: { status: { in: ["PENDING", "PROCESSING"] }, createdAt: { lte: olderThan } },
+      orderBy: { updatedAt: "asc" },
+      take: 25,
+      select: { id: true, reference: true, status: true },
+    });
+    for (const row of rows) {
+      try {
+        const verified = await this.request<{ reference: string; status: string; transfer_code?: string }>(
+          "/transfer/verify/" + encodeURIComponent(row.reference),
+        );
+        if (verified.reference !== row.reference) {
+          this.logger.error(`Paystack returned a mismatched reference while reconciling withdrawal ${row.reference}.`);
+        } else {
+          const status = verified.status.toLowerCase();
+          if (["success", "failed", "reversed"].includes(status)) {
+            await this.applyVerifiedTransfer(row.reference, verified, status);
+          }
+        }
+      } catch (error) {
+        // In particular, a not-found response is not proof that Paystack never
+        // accepted the original transfer. Keep the reservation for safe review.
+        this.logger.warn(`Could not verify pending withdrawal ${row.reference}; it remains reserved: ${String(error)}`);
+      } finally {
+        // Rotate unresolved rows to the back of the bounded scan so older
+        // ambiguous references cannot starve newer withdrawals.
+        await this.prisma.providerWalletWithdrawal.updateMany({
+          where: { id: row.id, status: row.status },
+          data: { updatedAt: new Date() },
+        }).catch((error) => this.logger.warn(`Could not reschedule withdrawal reconciliation ${row.reference}: ${String(error)}`));
+      }
+    }
+  }
+
   private async reconcile(reference: string, expected: string) {
     const verified = await this.request<{ reference: string; status: string; transfer_code?: string }>(
       "/transfer/verify/" + encodeURIComponent(reference),
     );
+    if (verified.reference !== reference) throw new ForbiddenException("Paystack transfer reference mismatch.");
+    if (verified.status.toLowerCase() !== expected || !["success", "failed", "reversed"].includes(expected)) return;
+    await this.applyVerifiedTransfer(reference, verified, expected);
+  }
+
+  private async applyVerifiedTransfer(
+    reference: string,
+    verified: { reference: string; status: string; transfer_code?: string },
+    expected: string,
+  ) {
     if (verified.reference !== reference) throw new ForbiddenException("Paystack transfer reference mismatch.");
     const status = verified.status.toLowerCase();
     if (status !== expected || !["success", "failed", "reversed"].includes(status)) return;
