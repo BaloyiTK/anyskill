@@ -1212,3 +1212,63 @@ test("withdrawal validates Paystack configuration before reserving wallet funds"
     assert.equal(reservationCalls, 0);
   });
 });
+
+test("pending withdrawal reconciliation verifies old transfers and applies terminal Paystack status", async () => {
+  const rows = [
+    { id: "withdrawal-old", reference: "AS-WD-old", status: "PENDING" },
+    { id: "withdrawal-processing", reference: "AS-WD-processing", status: "PROCESSING" },
+  ];
+  const rescheduled = [];
+  const applied = [];
+  const prisma = {
+    providerWalletWithdrawal: {
+      findMany: async (args) => {
+        assert.equal(args.take, 25);
+        assert.deepEqual(args.where.status.in, ["PENDING", "PROCESSING"]);
+        return rows;
+      },
+      updateMany: async (args) => { rescheduled.push(args); return { count: 1 }; },
+    },
+  };
+  const service = new ProviderPayoutService(prisma);
+  service.request = async (path) => ({
+    reference: decodeURIComponent(path.split("/").at(-1)),
+    status: "success",
+    transfer_code: "TR_verified",
+  });
+  service.applyVerifiedTransfer = async (...args) => { applied.push(args); };
+  await service.reconcilePendingWithdrawals();
+  assert.equal(applied.length, 2);
+  assert.equal(applied[0][0], "AS-WD-old");
+  assert.equal(applied[0][2], "success");
+  assert.equal(rescheduled.length, 0);
+});
+
+test("ambiguous or not-found Paystack withdrawal verification never resubmits or releases reserved funds", async () => {
+  const row = { id: "withdrawal-ambiguous", reference: "AS-WD-ambiguous", status: "PROCESSING" };
+  const rescheduled = [];
+  let transferSubmissionCalls = 0;
+  const prisma = {
+    providerWalletWithdrawal: {
+      findMany: async () => [row],
+      updateMany: async (args) => { rescheduled.push(args); return { count: 1 }; },
+    },
+  };
+  const service = new ProviderPayoutService(prisma);
+  service.request = async () => { throw new Error("Paystack transfer not found"); };
+  service.applyVerifiedTransfer = async () => { throw new Error("Must not reconcile an unknown transfer"); };
+  // The recovery path performs verification only; it must never call /transfer.
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/transfer")) transferSubmissionCalls++;
+    throw new Error("Unexpected network call");
+  };
+  try {
+    await service.reconcilePendingWithdrawals();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(transferSubmissionCalls, 0);
+  assert.equal(rescheduled.length, 1);
+  assert.deepEqual(rescheduled[0].where, { id: row.id, status: row.status });
+});
