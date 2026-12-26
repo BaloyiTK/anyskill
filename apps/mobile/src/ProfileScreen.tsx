@@ -220,7 +220,8 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   }, [refresh]);
 
   const openServiceAreaPicker = () => {
-    setServiceAreaDraft((provider?.serviceAreas ?? []).filter((area) => ["Johannesburg", "Pretoria"].includes(area)));
+    const savedAreas = (provider?.serviceAreas ?? []).map((area) => String(area).normalize("NFKC").trim().toLocaleLowerCase("en-ZA"));
+    setServiceAreaDraft(["Johannesburg", "Pretoria"].filter((area) => savedAreas.some((saved) => saved.includes(area.toLocaleLowerCase("en-ZA")))));
     setWorkingRadiusDraft(String(provider?.maxTravelDistanceKm ?? 25));
     setServiceAreaError("");
     setServiceAreaPickerVisible(true);
