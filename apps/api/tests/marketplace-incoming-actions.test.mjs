@@ -2337,8 +2337,8 @@ test("incoming requests fetch only the newest ready selfie asset for each displa
     },
     providerProfile: { findUnique: async () => null },
     seekerReview: { groupBy: async () => [] },
-    $queryRaw: async (query) => {
-      selfieQuery = query;
+    $queryRaw: async (strings, ...values) => {
+      selfieQuery = { sql: strings, values };
       return [{ id: "selfie-newest", userId: "seeker-1" }];
     },
   }, {}, {}, {}, {}, {});
