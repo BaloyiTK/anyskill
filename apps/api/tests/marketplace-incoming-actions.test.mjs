@@ -1012,7 +1012,7 @@ test("matching ranks exact-skill Providers by completed jobs, experience, then d
     liveLongitude: 28,
     liveAccuracyM: 10,
     liveLocationUpdatedAt: new Date(),
-    user: { providerSkills: [{ category: "Plumber", details: { yearsOfExperience: years } }] },
+    user: { providerSkills: [{ category: "Plumber", details: { yearsOfExperience: years, maxTravelDistanceKm: 1 } }] },
   });
   const prisma = {
     $queryRaw: async () => [
