@@ -325,3 +325,28 @@ input,select,textarea{accent-color:#0f6cbd}
 .qualification-expiry-date{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-size:12px}
 .qualification-expiry-date span{color:#64748b}
 .qualification-review-evidence{font-size:12px}
+
+/* Accessible mobile navigation: keep labels readable instead of hiding them behind icons. */
+@media(max-width:720px){
+  .sidebar{width:184px;padding:14px 10px;align-items:stretch}
+  .sidebar-brand{margin:0 0 22px;justify-content:flex-start}
+  .sidebar-brand>span:last-child,.workspace-label,.nav-group-label{font-size:10px}
+  .nav-list{padding:0 2px 8px;max-height:calc(100vh - 190px)}
+  .nav-group-label{display:block;padding:12px 8px 5px}
+  .nav-item{min-height:42px;justify-content:flex-start;gap:10px;padding:9px 10px;font-size:11px;white-space:normal;text-align:left;line-height:1.25}
+  .nav-icon{width:20px;flex:0 0 20px;font-size:17px}
+  .nav-count{display:inline-flex;font-size:10px}
+  .help-card{display:none}
+  .staff-meta{display:none}
+  .logout-icon{display:inline-flex}
+  .staff-mini{justify-content:space-between}
+  .main-area{margin-left:184px;min-width:0}
+  .topbar{padding:0 12px}
+  .page-content{padding:18px 12px 32px}
+}
+@media(max-width:420px){
+  .sidebar{width:158px;padding:12px 7px}
+  .main-area{margin-left:158px}
+  .nav-item{font-size:10px;padding:8px 7px}
+  .nav-icon{width:18px;flex-basis:18px}
+}
