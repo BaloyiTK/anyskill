@@ -58,7 +58,6 @@ export class OnboardingService {
       }
       if (item.assessmentRequired !== undefined && typeof item.assessmentRequired !== "boolean") throw new BadRequestException("Assessment required must be Yes or No for each skill.");
       if (item.serviceModes !== undefined && (!Array.isArray(item.serviceModes) || item.serviceModes.length < 1 || item.serviceModes.length > 3 || item.serviceModes.some((mode) => !["ONSITE", "REMOTE", "EITHER"].includes(String(mode))))) throw new BadRequestException("Choose at least one valid service mode for each skill.");
-      if (item.maxTravelDistanceKm !== undefined && (!Number.isInteger(Number(item.maxTravelDistanceKm)) || Number(item.maxTravelDistanceKm) < 1 || Number(item.maxTravelDistanceKm) > 200)) throw new BadRequestException("Each skill travel distance must be between 1 and 200 km.");
       if (item.drivingServiceType !== undefined && item.drivingServiceType !== "" && !["PASSENGER_E_HAILING", "DELIVERY", "OTHER"].includes(String(item.drivingServiceType))) throw new BadRequestException("Choose a valid Driving service type.");
       for (const key of ["vehicleMake", "vehicleModel", "vehicleYear", "vehicleColour", "vehicleRegistration", "passengerCapacity"]) {
         if (item[key] !== undefined && (typeof item[key] !== "string" || item[key].length > 100)) throw new BadRequestException(`Driving field ${key} must be 100 characters or fewer.`);
@@ -190,9 +189,13 @@ export class OnboardingService {
 
   async save(userId: string, input: SectionInput) {
     this.validatePayload(input);
+    const skillsWithoutLegacyDistance = input.skills?.map((skill) => {
+      const { maxTravelDistanceKm: _legacyDistance, ...currentSkill } = skill as Record<string, unknown>;
+      return currentSkill;
+    });
     const data = {
       ...(input.profile !== undefined ? { profile: input.profile as Prisma.InputJsonValue } : {}),
-      ...(input.skills !== undefined ? { skills: input.skills as Prisma.InputJsonValue } : {}),
+      ...(skillsWithoutLegacyDistance !== undefined ? { skills: skillsWithoutLegacyDistance as Prisma.InputJsonValue } : {}),
       ...(input.portfolio !== undefined ? { portfolio: input.portfolio as Prisma.InputJsonValue } : {}),
       // Preserve the original submission marker when editing a submitted profile.
     };
@@ -200,37 +203,37 @@ export class OnboardingService {
       const existingDraft = await tx.onboardingDraft.findUnique({ where: { userId }, select: { submittedAt: true } });
       await tx.onboardingDraft.upsert({
         where: { userId },
-        create: { userId, profile: (input.profile ?? {}) as Prisma.InputJsonValue, skills: (input.skills ?? []) as Prisma.InputJsonValue, portfolio: (input.portfolio ?? []) as Prisma.InputJsonValue },
+        create: { userId, profile: (input.profile ?? {}) as Prisma.InputJsonValue, skills: (skillsWithoutLegacyDistance ?? []) as Prisma.InputJsonValue, portfolio: (input.portfolio ?? []) as Prisma.InputJsonValue },
         update: data,
       });
 
       // For an already-submitted profile, removing a skill in the manager also
       // removes its live review record and public category. Draft-only edits
       // never create or re-submit review records; explicit submission does that.
-      if (input.skills !== undefined && existingDraft?.submittedAt) {
-        const retainedCategories = (input.skills as Array<Record<string, unknown>>)
+      if (skillsWithoutLegacyDistance !== undefined && existingDraft?.submittedAt) {
+        const retainedCategories = (skillsWithoutLegacyDistance as Array<Record<string, unknown>>)
           .map((skill) => typeof skill.category === "string" ? skill.category.trim().toLocaleLowerCase("en-ZA") : "")
           .filter(Boolean);
         await tx.providerSkill.deleteMany({
           where: { userId, ...(retainedCategories.length ? { category: { notIn: retainedCategories } } : {}) },
         });
         // Pause state is independent of approval and is stored on the authoritative skill record.
-        for (const skill of input.skills as Array<Record<string, unknown>>) {
+        for (const skill of skillsWithoutLegacyDistance as Array<Record<string, unknown>>) {
           const category = typeof skill.category === "string" ? skill.category.trim().toLocaleLowerCase("en-ZA") : "";
           if (!category) continue;
           const currentSkill = await tx.providerSkill.findUnique({ where: { userId_category: { userId, category } }, select: { details: true } });
           const currentDetails = currentSkill?.details && typeof currentSkill.details === "object" && !Array.isArray(currentSkill.details)
             ? currentSkill.details as Record<string, unknown> : {};
+          const { maxTravelDistanceKm: _legacyDistance, ...currentWorkflowDetails } = currentDetails;
           const workflowDetails = {
-            ...currentDetails,
+            ...currentWorkflowDetails,
             ...(Array.isArray(skill.serviceModes) ? { serviceModes: skill.serviceModes } : {}),
-            ...(skill.maxTravelDistanceKm !== undefined ? { maxTravelDistanceKm: Number(skill.maxTravelDistanceKm) } : {}),
           };
           const update: Prisma.ProviderSkillUpdateManyMutationInput = {
             ...(typeof skill.isPaused === "boolean" ? { isPaused: skill.isPaused } : {}),
             ...(skill.hourlyRate !== undefined ? { hourlyRate: skill.hourlyRate === null || skill.hourlyRate === "" ? null : new Prisma.Decimal(String(skill.hourlyRate)) } : {}),
             ...(skill.perKilometreRate !== undefined ? { perKilometreRate: skill.perKilometreRate === null || skill.perKilometreRate === "" ? null : new Prisma.Decimal(String(skill.perKilometreRate)) } : {}),
-            ...(Array.isArray(skill.serviceModes) || skill.maxTravelDistanceKm !== undefined ? { details: workflowDetails as Prisma.InputJsonValue } : {}),
+            ...(Array.isArray(skill.serviceModes) || "maxTravelDistanceKm" in currentDetails ? { details: workflowDetails as Prisma.InputJsonValue } : {}),
             assessmentRequired: category === "driving" ? false : typeof skill.assessmentRequired === "boolean" ? skill.assessmentRequired : true,
             assessmentFee: new Prisma.Decimal(0),
           };
@@ -303,7 +306,7 @@ export class OnboardingService {
           .filter(Boolean)
       : [];
     const skillDetails: Prisma.JsonObject[] = Array.isArray(onboarding.skills)
-      ? (onboarding.skills as unknown[]).filter((item): item is Prisma.JsonObject => item !== null && typeof item === "object" && !Array.isArray(item))
+      ? (onboarding.skills as unknown[]).filter((item): item is Prisma.JsonObject => item !== null && typeof item === "object" && !Array.isArray(item)).map((item) => { const clean = { ...item }; delete clean.maxTravelDistanceKm; return clean; })
       : [];
     const publicName = [
       profileData.businessName,
@@ -399,6 +402,7 @@ export class OnboardingService {
           const perKilometreRate = isDrivingSkill && skill.perKilometreRate !== undefined && skill.perKilometreRate !== null && skill.perKilometreRate !== ""
             ? new Prisma.Decimal(String(skill.perKilometreRate)) : null;
           const reviewDetails = JSON.parse(JSON.stringify(skill)) as Record<string, unknown>;
+          delete reviewDetails.maxTravelDistanceKm;
           delete reviewDetails.isPaused;
           delete reviewDetails.hourlyRate;
           delete reviewDetails.perKilometreRate;
@@ -415,6 +419,7 @@ export class OnboardingService {
           }
           await tx.providerSkill.update({ where: { userId_category: { userId, category } }, data: { hourlyRate, perKilometreRate, assessmentRequired: isDrivingSkill ? false : skill.assessmentRequired !== false, assessmentFee: new Prisma.Decimal(0) } });
           const existingReviewDetails = JSON.parse(JSON.stringify(existingSkill.details ?? {})) as Record<string, unknown>;
+          delete existingReviewDetails.maxTravelDistanceKm;
           delete existingReviewDetails.isPaused;
           delete existingReviewDetails.hourlyRate;
           delete existingReviewDetails.perKilometreRate;
