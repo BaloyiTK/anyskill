@@ -12,7 +12,7 @@ import {
 } from "@nestjs/common";
 import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
-import { getLicenceExpiryReminders, hasExpiredRegulatoryEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
+import { getLicenceExpiryReminders, getSkillRegulatoryReview, hasExpiredRegulatoryEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
 import { skillSupportsDeliveryMode, skillTravelDistanceKm, isMatchingDrivingSubtype } from "./skill-workflow-policy";
 import { serviceContactPhone } from "./service-contact-policy";
 import { MailService } from "../mail/mail.service";
@@ -81,25 +81,49 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   }
 
   async listSkills(query: string) {
-    const approvedSkills = await this.prisma.providerSkill.findMany({
-      where: { status: "APPROVED", isPaused: false, user: { is: { providerRoleStatus: "ACTIVE", identityVerification: "VERIFIED" } } },
-      select: { category: true, details: true }, take: 4000,
+    const eligibleProviderWhere = {
+      status: "APPROVED" as const,
+      isPaused: false,
+      user: { is: { providerRoleStatus: "ACTIVE" as const, identityVerification: "VERIFIED" as const } },
+    };
+    // Aggregate ordinary skills in PostgreSQL instead of transferring thousands of
+    // individual provider-skill rows to the API for every search request.
+    const skillGroups = await this.prisma.providerSkill.groupBy({
+      by: ["category"],
+      where: eligibleProviderWhere,
+      _count: { _all: true },
     });
+    const regulatedCategories = skillGroups
+      .filter((group) => getSkillRegulatoryReview(group.category).reviewRequired)
+      .map((group) => group.category);
+    // Expiry is stored in the JSON evidence payload, so only regulated categories
+    // need their individual records loaded for the existing expiry rule.
+    const regulatedSkills = regulatedCategories.length
+      ? await this.prisma.providerSkill.findMany({
+          where: { ...eligibleProviderWhere, category: { in: regulatedCategories } },
+          select: { category: true, details: true },
+        })
+      : [];
+    const expiredCounts = new Map<string, number>();
+    for (const skillRecord of regulatedSkills) {
+      if (!hasExpiredRegulatoryEvidence(skillRecord.category, skillRecord.details)) continue;
+      const key = normalise(skillRecord.category.replace(/\s+/g, " "));
+      expiredCounts.set(key, (expiredCounts.get(key) ?? 0) + 1);
+    }
     const counts = new Map<string, number>();
-    for (const skillRecord of approvedSkills) {
-      if (hasExpiredRegulatoryEvidence(skillRecord.category, skillRecord.details)) continue;
-      const skill = skillRecord.category;
-      const canonical = skill.trim().replace(/\s+/g, " ");
+    for (const group of skillGroups) {
+      const canonical = group.category.trim().replace(/\s+/g, " ");
       if (!canonical) continue;
       const key = normalise(canonical);
-      counts.set(key, (counts.get(key) ?? 0) + 1);
+      const eligibleCount = Math.max(0, group._count._all - (expiredCounts.get(key) ?? 0));
+      counts.set(key, (counts.get(key) ?? 0) + eligibleCount);
     }
     const needle = normalise(query).replace(/[^\p{L}\p{N}]+/gu, "");
     const ranked = [...counts.entries()].map(([key, count]) => {
       const compact = key.replace(/[^\p{L}\p{N}]+/gu, "");
       const score = !needle ? 0 : compact === needle ? 100 : compact.startsWith(needle) || needle.startsWith(compact) ? 70 : compact.includes(needle) || needle.includes(compact) ? 50 : 0;
       return { name: key.replace(/(^|\s)\p{L}/gu, (letter) => letter.toLocaleUpperCase("en-ZA")), providerCount: count, score };
-    }).filter((skill) => !needle || skill.score > 0)
+    }).filter((skill) => (!needle || skill.score > 0) && skill.providerCount > 0)
       .sort((a, b) => b.score - a.score || b.providerCount - a.providerCount || a.name.localeCompare(b.name))
       .slice(0, 12);
     return { items: ranked.map(({ name, providerCount }) => ({ name, providerCount })) };

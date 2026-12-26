@@ -2276,3 +2276,44 @@ test("Seeker workspace snapshots are bounded while direct activity details remai
   assert.equal(queries[1].take, 1);
   assert.deepEqual(queries[1].where, { seekerId: "seeker-1", id: "request-123" });
 });
+
+
+test("skill search aggregates eligible provider counts in the database and checks expiry only for regulated skills", async () => {
+  const calls = [];
+  const prisma = {
+    providerSkill: {
+      groupBy: async (args) => {
+        calls.push(["groupBy", args]);
+        return [
+          { category: "Plumbing", _count: { _all: 8 } },
+          { category: "Driving", _count: { _all: 3 } },
+          { category: "Electrical", _count: { _all: 4 } },
+        ];
+      },
+      findMany: async (args) => {
+        calls.push(["findMany", args]);
+        return [
+          { category: "Driving", details: { licencesQualifications: [{ name: "Driver licence", expiryDate: "2020-01-01" }] } },
+          { category: "Driving", details: { licencesQualifications: [{ name: "Driver licence", expiryDate: "2099-01-01" }] } },
+          { category: "Driving", details: {} },
+          { category: "Electrical", details: { licencesQualifications: [{ name: "Trade certificate", expiryDate: "2020-01-01" }] } },
+          { category: "Electrical", details: {} },
+        ];
+      },
+    },
+  };
+  const service = new MarketplaceService(prisma, {}, {}, {}, {}, {});
+  const result = await service.listSkills("");
+
+  assert.deepEqual(result.items, [
+    { name: "Plumbing", providerCount: 8 },
+    { name: "Electrical", providerCount: 3 },
+    { name: "Driving", providerCount: 2 },
+  ]);
+  assert.equal(calls[0][0], "groupBy");
+  assert.deepEqual(calls[0][1].by, ["category"]);
+  assert.equal(calls[0][1]._count._all, true);
+  assert.deepEqual(calls[1][1].where.category.in, ["Driving", "Electrical"]);
+  assert.deepEqual(calls[1][1].select, { category: true, details: true });
+  assert.equal("take" in calls[0][1], false);
+});
