@@ -2318,3 +2318,37 @@ test("skill search aggregates eligible provider counts in the database and check
   assert.deepEqual(calls[1][1].select, { category: true, details: true });
   assert.equal("take" in calls[0][1], false);
 });
+
+
+test("incoming requests fetch only the newest ready selfie asset for each displayed Seeker", async () => {
+  let selfieQuery;
+  const service = new MarketplaceService({
+    serviceRequest: {
+      findMany: async () => [{
+        id: "request-1", seekerId: "seeker-1", title: "Repair a tap", skillCategory: "Plumbing",
+        description: "", imageUrls: [], requestImages: [], location: null, latitude: null, longitude: null,
+        pickupLocation: null, pickupLatitude: null, pickupLongitude: null,
+        destinationLocation: null, destinationLatitude: null, destinationLongitude: null,
+        tripDistanceKm: null, deliveryMode: "REMOTE", preferredStartAt: null, scheduledAt: null,
+        instructions: null, status: "OPEN", createdAt: new Date(),
+        seeker: { identityVerification: "VERIFIED", onboardingDraft: { profile: { firstName: "Sam" } } },
+        providerResponses: [], matches: [],
+      }],
+    },
+    providerProfile: { findUnique: async () => null },
+    seekerReview: { groupBy: async () => [] },
+    $queryRaw: async (query) => {
+      selfieQuery = query;
+      return [{ id: "selfie-newest", userId: "seeker-1" }];
+    },
+  }, {}, {}, {}, {}, {});
+  service.getRequestActivityStats = async () => ({ overallRequestCount: 1, requestCountsBySkill: [] });
+  service.getPublicServiceArea = async () => null;
+
+  const result = await service.listIncomingRequests("provider-1");
+
+  assert.match(selfieQuery.sql.join(""), /SELECT DISTINCT ON \(user_id\)/);
+  assert.match(selfieQuery.sql.join(""), /FROM media_assets/);
+  assert.match(selfieQuery.sql.join(""), /ORDER BY user_id, uploaded_at DESC, created_at DESC, id DESC/);
+  assert.equal(result.items[0].seeker.profilePhotoAssetId, "selfie-newest");
+});

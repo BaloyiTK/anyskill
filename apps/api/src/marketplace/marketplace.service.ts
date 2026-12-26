@@ -920,14 +920,17 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     // The image endpoint independently verifies that this Provider is matched
     // to an open request from the Seeker before returning the private selfie.
     const seekerSelfieAssetIds = new Map<string, string>();
-    const seekerSelfieAssets = seekerIds.length ? await this.prisma.mediaAsset.findMany({
-      where: { userId: { in: seekerIds }, purpose: "ID_SELFIE", status: "READY" },
-      orderBy: [{ uploadedAt: "desc" }, { createdAt: "desc" }],
-      select: { id: true, userId: true },
-    }) : [];
-    for (const asset of seekerSelfieAssets) {
-      if (!seekerSelfieAssetIds.has(asset.userId)) seekerSelfieAssetIds.set(asset.userId, asset.id);
-    }
+    const seekerSelfieAssets = seekerIds.length
+      ? await this.prisma.$queryRaw<Array<{ id: string; userId: string }>>`
+          SELECT DISTINCT ON (user_id) id, user_id AS "userId"
+          FROM media_assets
+          WHERE user_id IN (${Prisma.join(seekerIds)})
+            AND purpose = 'ID_SELFIE'
+            AND status = 'READY'
+          ORDER BY user_id, uploaded_at DESC, created_at DESC, id DESC
+        `
+      : [];
+    for (const asset of seekerSelfieAssets) seekerSelfieAssetIds.set(asset.userId, asset.id);
     const hasMore = requests.length > 20;
     const now = Date.now();
     const hasFreshProviderLocation = providerProfile?.liveLatitude != null
