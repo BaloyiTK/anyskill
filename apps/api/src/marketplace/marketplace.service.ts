@@ -13,7 +13,7 @@ import {
 import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
 import { getLicenceExpiryReminders, getSkillRegulatoryReview, hasExpiredRegulatoryEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
-import { skillSupportsDeliveryMode, skillTravelDistanceKm, isMatchingDrivingSubtype } from "./skill-workflow-policy";
+import { skillSupportsDeliveryMode, isMatchingDrivingSubtype } from "./skill-workflow-policy";
 import { serviceContactPhone } from "./service-contact-policy";
 import { MailService } from "../mail/mail.service";
 import { LiveProviderMapService } from "./live-provider-map.service";
@@ -3545,7 +3545,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       if (!matchingSkill) continue;
       const supportsRemote = skillSupportsDeliveryMode(matchingSkill.details, profile.deliveryModes, "REMOTE");
       const supportsOnsite = skillSupportsDeliveryMode(matchingSkill.details, profile.deliveryModes, "ONSITE");
-      const skillMaxTravelDistanceKm = skillTravelDistanceKm(matchingSkill.details, profile.maxTravelDistanceKm);
+
       let distance: number | null = null;
       let onsiteEligible = false;
       if ((request.deliveryMode === "ONSITE" || request.deliveryMode === "EITHER") && supportsOnsite) {
@@ -3553,7 +3553,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
           && rankingNow - profile.liveLocationUpdatedAt.getTime() <= LIVE_LOCATION_MAX_AGE_MS
           && profile.liveAccuracyM != null && profile.liveAccuracyM <= MAX_LIVE_LOCATION_ACCURACY_M;
         distance = fresh ? distanceFromSeeker(profile.liveLatitude!, profile.liveLongitude!) : null;
-        onsiteEligible = distance != null && distance <= Math.min(request.searchRadiusKm, skillMaxTravelDistanceKm);
+        onsiteEligible = distance != null && distance <= Math.min(request.searchRadiusKm, profile.maxTravelDistanceKm);
       }
       const remoteEligible = (request.deliveryMode === "REMOTE" && supportsRemote) || (request.deliveryMode === "EITHER" && supportsRemote);
       if (!onsiteEligible && !remoteEligible) continue;
