@@ -381,6 +381,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     });
     if (result.count !== 1) throw new NotFoundException("Create your Provider profile before sharing live location.");
     this.liveProviderMap.notifyChanged();
+    if (profile.isAvailable) {
+      try {
+        await this.rematchOpenRequestsForProvider(userId);
+      } catch (error) {
+        this.logger.error("Immediate rematch after Provider location update failed.", error);
+      }
+    }
     return { isAvailable: profile.isAvailable, liveLocationUpdatedAt: updatedAt, liveAccuracyM: input.accuracyM };
   }
 
@@ -484,14 +491,13 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       });
     });
     this.liveProviderMap.notifyChanged();
-    if (input.isAvailable) {
-      try {
-        await this.rematchOpenRequestsForProvider(userId);
-      } catch (error) {
-        // Going online must succeed even if matching is temporarily unavailable.
-        // The normal worker will recover due/exhausted requests on its next cycle.
-        this.logger.error("Immediate rematch after Provider availability failed.", error);
-      }
+    try {
+      // Every profile update may change eligibility or ranking. rankedProviders
+      // remains the authority on whether this Provider is currently eligible.
+      await this.rematchOpenRequestsForProvider(userId);
+    } catch (error) {
+      // Profile updates must succeed independently; the worker is the recovery path.
+      this.logger.error("Immediate rematch after Provider profile update failed.", error);
     }
     return updated;
   }
@@ -3611,11 +3617,22 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         return { notified: 0, wave: request.matchingWave, awaitingSeekerDecision: true };
       }
 
-      const alreadyMatched = await tx.requestMatch.findMany({
-        where: { requestId },
-        select: { providerId: true },
-      });
-      const seen = new Set(alreadyMatched.map((match) => match.providerId).filter((id): id is string => Boolean(id)));
+      const [alreadyMatched, explicitDeclines] = await Promise.all([
+        tx.requestMatch.findMany({
+          where: { requestId },
+          select: { providerId: true, status: true },
+        }),
+        tx.providerResponse.findMany({
+          where: { requestId, status: "DECLINED", providerId: { not: null } },
+          select: { providerId: true },
+        }),
+      ]);
+      // Expired/unanswered matches may be reconsidered after provider attributes
+      // change. Only an explicit Provider decline permanently excludes them.
+      const seen = new Set(explicitDeclines.map((response) => response.providerId).filter((id): id is string => Boolean(id)));
+      const previousMatchByProvider = new Map(alreadyMatched
+        .filter((match) => match.providerId)
+        .map((match) => [match.providerId as string, match])); 
       const compact = (value: string) => normalise(value).replace(/[^\p{L}\p{N}]+/gu, "");
 
       if (request.scheduledAt) {
@@ -3630,6 +3647,8 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         });
         for (const provider of ranked) {
           if (seen.has(provider.userId)) continue;
+          const previousMatch = previousMatchByProvider.get(provider.userId);
+          if (previousMatch && previousMatch.status !== "EXPIRED") continue;
           await tx.$queryRaw(Prisma.sql`SELECT id FROM users WHERE id = ${provider.userId}::uuid FOR UPDATE`);
           const [approvedSkills, activeMatch, pendingOffer, activeJob] = await Promise.all([
             tx.providerSkill.findMany({
@@ -3657,9 +3676,16 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
             && (!isPassengerEHailingSkill(skill.details) || isAnySkillEHailingEnabled()))) continue;
           if (activeMatch || pendingOffer || activeJob) continue;
 
-          await tx.requestMatch.create({
-            data: { requestId, providerId: provider.userId, score: provider.score, wave, status: "NOTIFIED" },
-          });
+          if (previousMatch) {
+            await tx.requestMatch.updateMany({
+              where: { requestId, providerId: provider.userId, status: "EXPIRED" },
+              data: { score: provider.score, wave, status: "NOTIFIED", notifiedAt: new Date() },
+            });
+          } else {
+            await tx.requestMatch.create({
+              data: { requestId, providerId: provider.userId, score: provider.score, wave, status: "NOTIFIED" },
+            });
+          }
           await tx.appNotification.create({
             data: {
               userId: provider.userId,
@@ -3685,6 +3711,8 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
 
       for (const provider of ranked) {
         if (seen.has(provider.userId)) continue;
+        const previousMatch = previousMatchByProvider.get(provider.userId);
+        if (previousMatch && previousMatch.status !== "EXPIRED") continue;
         // Serialize all matching decisions for this Provider across different
         // service requests, not merely within this request's worker cycle.
         await tx.$queryRaw(Prisma.sql`SELECT id FROM users WHERE id = ${provider.userId}::uuid FOR UPDATE`);
@@ -3719,9 +3747,16 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         if (!approvedSkills.some((skill) => compact(skill.category) === compact(request.skillCategory) && !hasExpiredRegulatoryEvidence(skill.category, skill.details) && (!isPassengerEHailingSkill(skill.details) || isAnySkillEHailingEnabled()))) continue;
         if (activeMatch || pendingOffer || activeJob) continue;
 
-        await tx.requestMatch.create({
-          data: { requestId, providerId: provider.userId, score: provider.score, wave, status: "NOTIFIED" },
-        });
+        if (previousMatch) {
+          await tx.requestMatch.updateMany({
+            where: { requestId, providerId: provider.userId, status: "EXPIRED" },
+            data: { score: provider.score, wave, status: "NOTIFIED", notifiedAt: new Date() },
+          });
+        } else {
+          await tx.requestMatch.create({
+            data: { requestId, providerId: provider.userId, score: provider.score, wave, status: "NOTIFIED" },
+          });
+        }
         await tx.appNotification.create({
           data: {
             userId: provider.userId,
