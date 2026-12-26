@@ -29,6 +29,8 @@ type ProfileSkill = {
   assessmentRequired?: boolean;
   assessmentFee?: string | number | null;
   serviceModes?: string[];
+  /** Legacy persisted field; stripped on save and never used for matching. */
+  maxTravelDistanceKm?: number | string;
   licencesQualifications?: Array<{ name: string; attachmentUrl: string; attachmentName?: string; hasExpiryDate?: boolean; expiryDate?: string }>;
   regulatoryReview?: { reviewRequired?: boolean };
   portfolio?: Array<{ title: string; description: string; links?: string[]; imageUrls?: string[]; linkTitle?: string; linkUrl?: string }>;
