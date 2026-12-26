@@ -356,6 +356,7 @@ test("matching skips busy Providers and requires an approved matching skill", as
     },
     providerResponse: {
       findFirst: async (args) => { calls.push(["offer-check", args]); return null; },
+      findMany: async () => [],
     },
     jobEngagement: { findFirst: async () => null },
     appNotification: { create: async (args) => { calls.push(["notification", args]); } },
@@ -2196,7 +2197,7 @@ test("Scheduled dispatch creates a match and push notification for every qualify
       findUnique: async () => request,
       update: async (args) => { calls.push(["request-update", args]); },
     },
-    providerResponse: { findFirst: async () => null },
+    providerResponse: { findFirst: async () => null, findMany: async () => [] },
     requestMatch: {
       findMany: async () => [],
       findFirst: async () => null,
