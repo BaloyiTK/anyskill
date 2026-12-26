@@ -93,7 +93,7 @@ export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
 
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content}
     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void load(true); }} />}>
-    <Pressable onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  Back to Home</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Back to Home" onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  Back to Home</Text></Pressable>
     <Text style={styles.kicker}>SERVICE PROVIDER</Text><Text style={styles.title}>My Wallet</Text>
     <Text style={styles.subtitle}>Your earnings from completed and paid services.</Text>
     {loading && !wallet ? <View style={styles.loading}><ActivityIndicator color="#176B55" /><Text style={styles.muted}>Loading wallet…</Text></View> :
@@ -102,37 +102,37 @@ export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
         <View style={styles.pendingRow}><Text style={styles.pendingLabel}>Pending balance</Text><Text style={styles.pendingValue}>{money(wallet?.pendingBalance || "0")}</Text></View>
       </View>}
     <View style={styles.testNotice}><Text style={styles.testNoticeText}>PAYSTACK TEST MODE — transfers are sandbox only. No real money is paid out.</Text></View>
-    {error ? <Text style={styles.error}>{error}</Text> : null}
-    {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+    {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+    {notice ? <Text accessibilityRole="status" style={styles.notice}>{notice}</Text> : null}
 
     <Text style={styles.sectionTitle}>Bank accounts</Text>
-    {accounts.map(a => <Pressable key={a.id} style={styles.account} onPress={() => setSelected(a.id)}>
+    {accounts.map(a => <Pressable key={a.id} accessibilityRole="radio" accessibilityLabel={`${a.bankName}, ${a.accountName}, account ending ${a.accountLastFour}`} accessibilityState={{ selected: selected === a.id }} style={styles.account} onPress={() => setSelected(a.id)}>
       <View style={[styles.radio, selected === a.id && styles.radioOn]} />
       <View style={{ flex: 1 }}><Text style={styles.rowTitle}>{a.bankName}</Text><Text style={styles.muted}>{a.accountName} · •••• {a.accountLastFour}</Text></View>
       {selected === a.id ? <Text style={styles.selected}>Selected</Text> : null}
     </Pressable>)}
-    <Pressable style={styles.outline} onPress={() => setShowAdd(v => !v)}><Text style={styles.outlineText}>{showAdd ? "Close" : "+ Add bank account"}</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: showAdd }} style={styles.outline} onPress={() => setShowAdd(v => !v)}><Text style={styles.outlineText}>{showAdd ? "Close" : "+ Add bank account"}</Text></Pressable>
     {showAdd ? <View style={styles.form}>
       <Text style={styles.rowTitle}>Verify bank account</Text>
       <Text style={styles.field}>Choose bank</Text>
       <View style={styles.bankList}>{banks.map(b => <Pressable key={b.code} onPress={() => setBankCode(b.code)} style={[styles.bankChip, bankCode === b.code && styles.bankChipOn]}><Text style={styles.bankText}>{b.name}</Text></Pressable>)}</View>
-      <Text style={styles.field}>Account holder name</Text><TextInput value={accountName} onChangeText={setAccountName} style={styles.input} placeholder="Name on account" />
-      <Text style={styles.field}>Account number</Text><TextInput value={accountNumber} onChangeText={setAccountNumber} style={styles.input} keyboardType="number-pad" placeholder="Bank account number" />
+      <Text style={styles.field}>Account holder name</Text><TextInput accessibilityLabel="Account holder name" value={accountName} onChangeText={setAccountName} style={styles.input} placeholder="Name on account" />
+      <Text style={styles.field}>Account number</Text><TextInput accessibilityLabel="Bank account number" value={accountNumber} onChangeText={setAccountNumber} style={styles.input} keyboardType="number-pad" placeholder="Bank account number" />
       <Text style={styles.field}>Verification document</Text>
       <View style={styles.bankList}>
         <Pressable onPress={() => setDocumentType("identityNumber")} style={[styles.bankChip, documentType === "identityNumber" && styles.bankChipOn]}><Text style={styles.bankText}>SA ID</Text></Pressable>
         <Pressable onPress={() => setDocumentType("passportNumber")} style={[styles.bankChip, documentType === "passportNumber" && styles.bankChipOn]}><Text style={styles.bankText}>Passport</Text></Pressable>
         <Pressable onPress={() => setDocumentType("businessRegistrationNumber")} style={[styles.bankChip, documentType === "businessRegistrationNumber" && styles.bankChipOn]}><Text style={styles.bankText}>Business reg.</Text></Pressable>
       </View>
-      <TextInput value={documentNumber} onChangeText={setDocumentNumber} style={styles.input} placeholder="ID / passport / registration number" secureTextEntry autoCapitalize="characters" />
+      <TextInput accessibilityLabel="Verification document number" value={documentNumber} onChangeText={setDocumentNumber} style={styles.input} placeholder="ID / passport / registration number" secureTextEntry autoCapitalize="characters" />
       <Text style={styles.privacy}>This verification number is sent to Paystack only for bank validation; AnySkill does not store it.</Text>
-      <Pressable disabled={busy} style={styles.primary} onPress={() => { void addBank(); }}><Text style={styles.primaryText}>{busy ? "Verifying…" : "Verify and save bank"}</Text></Pressable>
+      <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }} style={styles.primary} onPress={() => { void addBank(); }}><Text style={styles.primaryText}>{busy ? "Verifying…" : "Verify and save bank"}</Text></Pressable>
     </View> : null}
 
     <Text style={styles.sectionTitle}>Withdraw funds</Text>
     {accounts.length ? <>
-      <Text style={styles.field}>Amount (ZAR)</Text><TextInput value={amount} onChangeText={setAmount} style={styles.input} keyboardType="decimal-pad" placeholder="0.00" />
-      <Pressable disabled={busy || !selected || Number(wallet?.availableBalance || 0) <= 0} style={styles.primary} onPress={() => { void withdraw(); }}>
+      <Text style={styles.field}>Amount (ZAR)</Text><TextInput accessibilityLabel="Withdrawal amount in South African rand" value={amount} onChangeText={setAmount} style={styles.input} keyboardType="decimal-pad" placeholder="0.00" />
+      <Pressable accessibilityRole="button" disabled={busy || !selected || Number(wallet?.availableBalance || 0) <= 0} accessibilityState={{ disabled: busy || !selected || Number(wallet?.availableBalance || 0) <= 0 }} style={styles.primary} onPress={() => { void withdraw(); }}>
         <Text style={styles.primaryText}>{busy ? "Submitting…" : "Request withdrawal"}</Text>
       </Pressable>
     </> : <Text style={styles.muted}>Add and verify a bank account to enable withdrawals.</Text>}
