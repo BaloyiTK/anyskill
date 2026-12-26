@@ -1872,9 +1872,9 @@ export function ProviderJobScreen(p: Props) {
       const payment = result.paymentInitiation;
       setNotice(approved
         ? payment?.status === "PENDING_CONFIRMATION"
-          ? `Completion approved. A charge of R ${Number(payment.amount ?? result.finalAmountDue ?? 0).toFixed(2)} was initiated against your saved PayFast card. PayFast confirmation is pending; the Service Provider's 90% payout follows successful confirmation.`
+          ? `Completion approved. A charge of R ${Number(payment.amount ?? result.finalAmountDue ?? 0).toFixed(2)} was initiated against your saved Paystack card. Paystack confirmation is pending; the Service Provider's 90% payout follows successful confirmation.`
           : payment?.status === "PAYMENT_METHOD_REQUIRED" || payment?.status === "PAYMENT_METHOD_SELECTION_REQUIRED"
-            ? `Completion approved and Service Provider earnings recorded, but payment was not started: ${payment.message ?? "Set a default saved PayFast card in your profile."}`
+            ? `Completion approved and Service Provider earnings recorded, but payment was not started: ${payment.message ?? "Set a default saved Paystack card in your profile."}`
             : payment?.status === "FAILED"
               ? `Completion approved, but the saved-card charge could not be started: ${payment.message ?? "Please update your PayFast payment method and retry."}`
               : `Completion approved. Payment of R ${Number(result.finalAmountDue ?? 0).toFixed(2)} is still pending. The Service Provider's 90% share (R ${Number(result.providerPayoutAmount ?? 0).toFixed(2)}) and AnySkill's 10% commission (R ${Number(result.platformCommissionAmount ?? 0).toFixed(2)}) are recorded, but no debit or payout is confirmed yet.`
@@ -1894,7 +1894,7 @@ export function ProviderJobScreen(p: Props) {
     try {
       await apiRequest("/marketplace/payment-methods/" + paymentMethodId, { method: "DELETE" }, true);
       await loadSavedPaymentMethods();
-      setNotice("Saved card removed from AnySkill and its PayFast token cancellation was requested.");
+      setNotice("Saved card removed from AnySkill and its Paystack token cancellation was requested.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not remove the saved card."); }
     finally { jobActionInProgressRef.current = false;
       setJobActionBusy(false); }
@@ -1919,14 +1919,14 @@ export function ProviderJobScreen(p: Props) {
     setJobActionBusy(true); setError(""); setNotice("");
     try {
       const result = await apiRequest<{ success: boolean; status: string; amount?: string; merchantPaymentId?: string }>(
-        `/marketplace/requests/${requestId}/payment/payfast/saved-card`,
+        `/marketplace/requests/${requestId}/payment/paystack/saved-card`,
         { method: "POST", body: JSON.stringify({ paymentMethodId: method.id }) },
         true,
       );
       setNotice(result.status === "PENDING_CONFIRMATION"
-        ? `Payment of R ${Number(result.amount ?? journeyScreen?.finalAmountDue ?? 0).toFixed(2)} was submitted to PayFast. Confirmation is pending; do not retry while it is being confirmed.`
+        ? `Payment of R ${Number(result.amount ?? journeyScreen?.finalAmountDue ?? 0).toFixed(2)} was submitted to Paystack. Confirmation is pending; do not retry while it is being confirmed.`
         : result.status === "COMPLETE"
-          ? "PayFast confirmed the payment."
+          ? "Paystack confirmed the payment."
           : "Payment status updated. Refresh to confirm the latest result.");
       await loadMyRequests();
     } catch (e) {
@@ -3978,16 +3978,16 @@ export function ProviderJobScreen(p: Props) {
           {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", padding: 17, marginTop: 14 }}>
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>JOB PAYMENT</Text>
             <Text style={{ color: "#172820", fontSize: 20, fontWeight: "900", marginTop: 8 }}>R {Number(journeyScreen.finalAmountDue ?? 0).toFixed(2)}</Text>
-            {journeyScreen.paymentStatus === "PAYFAST_PAID" || journeyScreen.paymentStatus === "SIMULATED_PAID" ? <>
+            {journeyScreen.paymentStatus === "PAYSTACK_PAID" || journeyScreen.paymentStatus === "SIMULATED_PAID" ? <>
               <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800", marginTop: 7 }}>Payment confirmed</Text>
               <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 4 }}>The Service Provider's 90% payout is tracked separately and is not marked as transferred until settlement is confirmed.</Text>
-            </> : journeyScreen.paymentStatus === "PAYFAST_PENDING" ? <>
+            </> : journeyScreen.paymentStatus === "PAYSTACK_PENDING" ? <>
               <Text style={{ color: "#9A6700", fontSize: 12, fontWeight: "800", marginTop: 7 }}>Payment confirmation pending</Text>
-              <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 4 }}>PayFast is still confirming this payment. Do not start another charge.</Text>
+              <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 4 }}>Paystack is still confirming this payment. Do not start another charge.</Text>
               <Secondary label={jobActionBusy ? "Refreshing..." : "Refresh payment status"} onPress={() => void refreshPaymentStatus()} />
             </> : <>
               <Text style={{ color: "#9A6700", fontSize: 12, fontWeight: "800", marginTop: 7 }}>Payment not yet confirmed</Text>
-              <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 4 }}>The job is complete, but payment still needs to be collected. You can retry with your saved PayFast card.</Text>
+              <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 4 }}>The job is complete, but payment still needs to be collected. You can retry with your saved Paystack card.</Text>
               <Primary label={jobActionBusy ? "Starting payment..." : "Retry payment"} onPress={() => void retryCompletedJobPayment(journeyScreen.requestId)} disabled={jobActionBusy} />
               {savedPaymentMethods.filter((method) => method.status === "ACTIVE").length > 1 && !savedPaymentMethods.some((method) => method.status === "ACTIVE" && method.isDefault)
                 ? <Text style={{ color: "#66756D", fontSize: 11, marginTop: 8 }}>Choose a default card in Profile before retrying.</Text>
