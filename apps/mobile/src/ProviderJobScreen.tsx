@@ -1876,7 +1876,7 @@ export function ProviderJobScreen(p: Props) {
           : payment?.status === "PAYMENT_METHOD_REQUIRED" || payment?.status === "PAYMENT_METHOD_SELECTION_REQUIRED"
             ? `Completion approved and Service Provider earnings recorded, but payment was not started: ${payment.message ?? "Set a default saved Paystack card in your profile."}`
             : payment?.status === "FAILED"
-              ? `Completion approved, but the saved-card charge could not be started: ${payment.message ?? "Please update your PayFast payment method and retry."}`
+              ? `Completion approved, but the saved-card charge could not be started: ${payment.message ?? "Please update your Paystack payment method and retry."}`
               : `Completion approved. Payment of R ${Number(result.finalAmountDue ?? 0).toFixed(2)} is still pending. The Service Provider's 90% share (R ${Number(result.providerPayoutAmount ?? 0).toFixed(2)}) and AnySkill's 10% commission (R ${Number(result.platformCommissionAmount ?? 0).toFixed(2)}) are recorded, but no debit or payout is confirmed yet.`
         : "Corrections requested. The Service Provider can update the work and resubmit.");
       setCompletionReviewNote("");
