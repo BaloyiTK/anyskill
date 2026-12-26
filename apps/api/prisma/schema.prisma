@@ -553,6 +553,8 @@ model JobEngagement {
   paystackCheckouts      PaystackCheckout[]
   @@index([seekerId, status, createdAt])
   @@index([providerId, status, createdAt])
+  @@index([providerId, updatedAt])
+  @@index([providerId, createdAt, id])
   @@index([providerId, paymentStatus, paymentSimulatedAt])
   @@map("job_engagements")
 }
@@ -813,6 +815,7 @@ model JobDispute {
   messages       JobDisputeMessage[]
   @@index([status, createdAt])
   @@index([openedById, createdAt])
+  @@index([engagementId, createdAt])
   @@map("job_disputes")
 }
 model JobDisputeMessage {
@@ -841,6 +844,7 @@ model JobCostAdjustment {
   createdAt       DateTime              @default(now()) @map("created_at")
   engagement      JobEngagement         @relation(fields: [engagementId], references: [id], onDelete: Cascade)
   @@index([engagementId, status, createdAt])
+  @@index([engagementId, createdAt])
   @@map("job_cost_adjustments")
 }
 
