@@ -18,7 +18,7 @@ SET skills = (
     ),
     '[]'::jsonb
   )
-  FROM jsonb_array_elements(skills) AS skill
+  FROM jsonb_array_elements(skills) AS elements(skill)
 ),
 updated_at = NOW()
 WHERE jsonb_typeof(skills) = 'array'
