@@ -115,14 +115,14 @@ export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
     {showAdd ? <View style={styles.form}>
       <Text style={styles.rowTitle}>Verify bank account</Text>
       <Text style={styles.field}>Choose bank</Text>
-      <View style={styles.bankList}>{banks.map(b => <Pressable key={b.code} onPress={() => setBankCode(b.code)} style={[styles.bankChip, bankCode === b.code && styles.bankChipOn]}><Text style={styles.bankText}>{b.name}</Text></Pressable>)}</View>
+      <View style={styles.bankList}>{banks.map(b => <Pressable key={b.code} accessibilityRole="radio" accessibilityLabel={b.name} accessibilityState={{ selected: bankCode === b.code }} onPress={() => setBankCode(b.code)} style={[styles.bankChip, bankCode === b.code && styles.bankChipOn]}><Text style={styles.bankText}>{b.name}</Text></Pressable>)}</View>
       <Text style={styles.field}>Account holder name</Text><TextInput accessibilityLabel="Account holder name" value={accountName} onChangeText={setAccountName} style={styles.input} placeholder="Name on account" />
       <Text style={styles.field}>Account number</Text><TextInput accessibilityLabel="Bank account number" value={accountNumber} onChangeText={setAccountNumber} style={styles.input} keyboardType="number-pad" placeholder="Bank account number" />
       <Text style={styles.field}>Verification document</Text>
       <View style={styles.bankList}>
-        <Pressable onPress={() => setDocumentType("identityNumber")} style={[styles.bankChip, documentType === "identityNumber" && styles.bankChipOn]}><Text style={styles.bankText}>SA ID</Text></Pressable>
-        <Pressable onPress={() => setDocumentType("passportNumber")} style={[styles.bankChip, documentType === "passportNumber" && styles.bankChipOn]}><Text style={styles.bankText}>Passport</Text></Pressable>
-        <Pressable onPress={() => setDocumentType("businessRegistrationNumber")} style={[styles.bankChip, documentType === "businessRegistrationNumber" && styles.bankChipOn]}><Text style={styles.bankText}>Business reg.</Text></Pressable>
+        <Pressable accessibilityRole="radio" accessibilityLabel="South African ID" accessibilityState={{ selected: documentType === "identityNumber" }} onPress={() => setDocumentType("identityNumber")} style={[styles.bankChip, documentType === "identityNumber" && styles.bankChipOn]}><Text style={styles.bankText}>SA ID</Text></Pressable>
+        <Pressable accessibilityRole="radio" accessibilityLabel="Passport" accessibilityState={{ selected: documentType === "passportNumber" }} onPress={() => setDocumentType("passportNumber")} style={[styles.bankChip, documentType === "passportNumber" && styles.bankChipOn]}><Text style={styles.bankText}>Passport</Text></Pressable>
+        <Pressable accessibilityRole="radio" accessibilityLabel="Business registration number" accessibilityState={{ selected: documentType === "businessRegistrationNumber" }} onPress={() => setDocumentType("businessRegistrationNumber")} style={[styles.bankChip, documentType === "businessRegistrationNumber" && styles.bankChipOn]}><Text style={styles.bankText}>Business reg.</Text></Pressable>
       </View>
       <TextInput accessibilityLabel="Verification document number" value={documentNumber} onChangeText={setDocumentNumber} style={styles.input} placeholder="ID / passport / registration number" secureTextEntry autoCapitalize="characters" />
       <Text style={styles.privacy}>This verification number is sent to Paystack only for bank validation; AnySkill does not store it.</Text>
