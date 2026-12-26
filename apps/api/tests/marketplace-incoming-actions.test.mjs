@@ -2293,6 +2293,7 @@ test("skill search aggregates eligible provider counts in the database and check
       findMany: async (args) => {
         calls.push(["findMany", args]);
         return [
+          { category: "Plumbing", details: { licencesQualifications: [{ name: "PIRB registration", expiryDate: "2020-01-01" }] } },
           { category: "Driving", details: { licencesQualifications: [{ name: "Driver licence", expiryDate: "2020-01-01" }] } },
           { category: "Driving", details: { licencesQualifications: [{ name: "Driver licence", expiryDate: "2099-01-01" }] } },
           { category: "Driving", details: {} },
@@ -2306,14 +2307,14 @@ test("skill search aggregates eligible provider counts in the database and check
   const result = await service.listSkills("");
 
   assert.deepEqual(result.items, [
-    { name: "Plumbing", providerCount: 8 },
+    { name: "Plumbing", providerCount: 7 },
     { name: "Electrical", providerCount: 3 },
     { name: "Driving", providerCount: 2 },
   ]);
   assert.equal(calls[0][0], "groupBy");
   assert.deepEqual(calls[0][1].by, ["category"]);
   assert.equal(calls[0][1]._count._all, true);
-  assert.deepEqual(calls[1][1].where.category.in, ["Driving", "Electrical"]);
+  assert.deepEqual(calls[1][1].where.category.in, ["Plumbing", "Driving", "Electrical"]);
   assert.deepEqual(calls[1][1].select, { category: true, details: true });
   assert.equal("take" in calls[0][1], false);
 });
