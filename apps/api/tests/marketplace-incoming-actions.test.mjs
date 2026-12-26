@@ -2254,3 +2254,25 @@ test("Only the first Provider can accept a scheduled request while the Customer 
     (error) => error.getStatus?.() === 409 && /already accepted/.test(error.message),
   );
 });
+
+
+test("Seeker workspace snapshots are bounded while direct activity details remain addressable", async () => {
+  const queries = [];
+  const prisma = {
+    serviceRequest: {
+      findMany: async (query) => { queries.push(query); return []; },
+    },
+  };
+  const service = new MarketplaceService(prisma, {}, {}, {}, {}, {});
+
+  const workspaceSnapshot = await service.listMyRequests("seeker-1");
+  assert.deepEqual(workspaceSnapshot, []);
+  assert.equal(queries[0].take, 20);
+  assert.deepEqual(queries[0].where, { seekerId: "seeker-1" });
+  assert.deepEqual(queries[0].orderBy, { createdAt: "desc" });
+
+  const activityDetail = await service.listMyRequests("seeker-1", "request-123");
+  assert.deepEqual(activityDetail, []);
+  assert.equal(queries[1].take, 1);
+  assert.deepEqual(queries[1].where, { seekerId: "seeker-1", id: "request-123" });
+});

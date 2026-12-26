@@ -37,6 +37,9 @@ const WAVE_SIZE = 1;
 const NO_MATCH_SCHEDULING_DELAY_MS = 5 * 60 * 1000;
 const LIVE_LOCATION_MAX_AGE_MS = 30_000;
 const MAX_LIVE_LOCATION_ACCURACY_M = 50;
+// Full request snapshots are for restoring the current workspace, not browsing history.
+// Historical requests are loaded separately through the cursor-paginated activities endpoint.
+const SEEKER_REQUEST_SNAPSHOT_LIMIT = 20;
 
 @Injectable()
 export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
@@ -1178,6 +1181,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     const requests = await this.prisma.serviceRequest.findMany({
       where: { seekerId, ...(requestId ? { id: requestId } : {}) },
       orderBy: { createdAt: "desc" },
+      take: requestId ? 1 : SEEKER_REQUEST_SNAPSHOT_LIMIT,
       include: {
         jobEngagement: { include: { review: true, seekerReview: true, adjustments: { orderBy: { createdAt: "desc" } }, completionSubmissions: { where: { status: "PENDING" }, include: { evidenceAssets: { select: { id: true, contentType: true, originalName: true, sizeBytes: true } } }, orderBy: { submittedAt: "desc" }, take: 1 }, disputes: { orderBy: { createdAt: "desc" }, take: 1, include: { messages: { orderBy: { createdAt: "asc" }, include: { author: { select: { id: true } }, evidenceAssets: { select: { id: true, originalName: true, contentType: true, sizeBytes: true } } } } } } } },
         _count: { select: { matches: true } },
