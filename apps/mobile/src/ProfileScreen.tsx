@@ -29,7 +29,6 @@ type ProfileSkill = {
   assessmentRequired?: boolean;
   assessmentFee?: string | number | null;
   serviceModes?: string[];
-  maxTravelDistanceKm?: number | string;
   licencesQualifications?: Array<{ name: string; attachmentUrl: string; attachmentName?: string; hasExpiryDate?: boolean; expiryDate?: string }>;
   regulatoryReview?: { reviewRequired?: boolean };
   portfolio?: Array<{ title: string; description: string; links?: string[]; imageUrls?: string[]; linkTitle?: string; linkUrl?: string }>;
@@ -287,7 +286,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
     }
     return documents;
   };
-  const cloneSkills = () => skills.map((skill) => ({ ...skill, serviceModes: skill.serviceModes?.length ? [...skill.serviceModes] : (provider?.deliveryModes?.length ? [...provider.deliveryModes] : ["ONSITE"]), maxTravelDistanceKm: skill.maxTravelDistanceKm ?? provider?.maxTravelDistanceKm ?? 25, licencesQualifications: skill.category.trim().toLocaleLowerCase() === "driving" ? withDrivingDocuments(skill.licencesQualifications ?? [], skill.drivingServiceType) : (skill.licencesQualifications ?? []).map((item) => ({ ...item })), portfolio: skill.category.trim().toLocaleLowerCase() === "driving" ? [] : (skill.portfolio ?? []).map((item) => ({ ...item, links: [...(item.links ?? [])], imageUrls: [...(item.imageUrls ?? [])] })) }));
+  const cloneSkills = () => skills.map((skill) => { const { maxTravelDistanceKm: _legacyDistance, ...currentSkill } = skill; return ({ ...currentSkill, serviceModes: skill.serviceModes?.length ? [...skill.serviceModes] : (provider?.deliveryModes?.length ? [...provider.deliveryModes] : ["ONSITE"]), licencesQualifications: skill.category.trim().toLocaleLowerCase() === "driving" ? withDrivingDocuments(skill.licencesQualifications ?? [], skill.drivingServiceType) : (skill.licencesQualifications ?? []).map((item) => ({ ...item })), portfolio: skill.category.trim().toLocaleLowerCase() === "driving" ? [] : (skill.portfolio ?? []).map((item) => ({ ...item, links: [...(item.links ?? [])], imageUrls: [...(item.imageUrls ?? [])] })) }); });
   const openSkillDrawer = (index: number, drawerMode: "view" | "edit") => {
     setSkillDraft(cloneSkills()); setSelectedSkillIndex(index); setRemovedSkillName(""); setSkillDrawerMode(drawerMode);
     setSkillSearch(""); setSkillError(""); setSkillMessage(""); setEditingSkills(drawerMode === "edit"); setSkillDrawerVisible(true);
@@ -403,17 +402,19 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const addSkill = (category: string) => {
     const normalized = category.trim();
     if (!normalized || skillDraft.length >= 5 || skillDraft.some((skill) => skill.category?.trim().toLowerCase() === normalized.toLowerCase())) return;
-    setSkillDraft((current) => [...current, { category: normalized, description: "", yearsOfExperience: "", hourlyRate: "", perKilometreRate: "", assessmentRequired: normalized.toLocaleLowerCase() === "driving" ? false : true, assessmentFee: "0", serviceModes: provider?.deliveryModes?.length ? [...provider.deliveryModes] : ["ONSITE"], maxTravelDistanceKm: provider?.maxTravelDistanceKm ?? 25, licencesQualifications: normalized.toLocaleLowerCase() === "driving" ? withDrivingDocuments() : [], portfolio: [] }]);
+    setSkillDraft((current) => [...current, { category: normalized, description: "", yearsOfExperience: "", hourlyRate: "", perKilometreRate: "", assessmentRequired: normalized.toLocaleLowerCase() === "driving" ? false : true, assessmentFee: "0", serviceModes: provider?.deliveryModes?.length ? [...provider.deliveryModes] : ["ONSITE"], licencesQualifications: normalized.toLocaleLowerCase() === "driving" ? withDrivingDocuments() : [], portfolio: [] }]);
     setSkillSearch(""); setSkillError("");
   };
-  const cleanedSkillDraft = () => skillDraft.map((skill) => ({
-    ...skill,
+  const cleanedSkillDraft = () => skillDraft.map((skill) => {
+    const { maxTravelDistanceKm: _legacyDistance, ...currentSkill } = skill;
+    return ({
+    ...currentSkill,
     category: String(skill.category ?? "").trim(),
     description: String(skill.description ?? "").trim(),
     yearsOfExperience: String(skill.yearsOfExperience ?? "").trim(),
     licencesQualifications: (skill.licencesQualifications ?? []).filter((item) => item.name.trim() || item.attachmentUrl.trim()),
     portfolio: (skill.portfolio ?? []).filter((item) => item.title.trim() || item.description.trim() || item.linkUrl?.trim() || item.links?.length || item.imageUrls?.length),
-  })).filter((skill) => skill.category);
+  }); }).filter((skill) => skill.category);
   const persistSkillDraft = async () => {
     const cleaned = cleanedSkillDraft();
     if (cleaned.length > 5) throw new Error("You can add a maximum of 5 skills.");
@@ -1053,10 +1054,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                     </Pressable>;
                   })}
                 </View>
-                {(skill.serviceModes ?? ["ONSITE"]).some((mode) => mode === "ONSITE" || mode === "EITHER") ? <>
-                  <Text style={styles.fieldLabel}>Maximum travel distance for this skill (km)</Text>
-                  {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.maxTravelDistanceKm ?? provider?.maxTravelDistanceKm ?? 25} km</Text> : <TextInput value={String(skill.maxTravelDistanceKm ?? provider?.maxTravelDistanceKm ?? 25)} onChangeText={(value) => updateSkill(selectedSkillIndex, { maxTravelDistanceKm: value })} keyboardType="number-pad" placeholder="25" style={styles.skillSearchInput}/>}
-                </> : null}
                 <Text style={styles.fieldLabel}>Years of experience</Text>
                 {isReadOnly ? <Text style={styles.drawerReadValue}>{String(skill.yearsOfExperience || "Not provided")}</Text> : <TextInput value={String(skill.yearsOfExperience ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { yearsOfExperience: value })} placeholder="e.g. 3 years" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>}
                 <View style={styles.subsectionHeader}><Text style={styles.subsectionTitle}>Qualifications & licences</Text>{!isReadOnly ? <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: [...(skill.licencesQualifications ?? []), { name: "", attachmentUrl: "", expiryDate: "" }] })}><Text style={styles.inlineAdd}>＋ Add</Text></Pressable> : null}</View>
