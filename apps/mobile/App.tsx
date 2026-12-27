@@ -354,6 +354,7 @@ export default function App() {
   const [newPassword, setNewPassword] = useState("");
   const [resetToken, setResetToken] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showRegistrationPassword, setShowRegistrationPassword] = useState(false);
   const [account, setAccount] = useState<AccountSummary | null>(null);
   const [roleSummary, setRoleSummary] = useState<MarketplaceRoleSummary | null>(null);
   const [providerApplicationName, setProviderApplicationName] = useState("");
@@ -2135,7 +2136,7 @@ export default function App() {
                   style={s.loginInput}
                 />
               </View>
-              {email.trim().length > 0 && !registrationEmailValid && <Text style={s.registerFieldHint}>Enter a valid email address.</Text>}
+              {email.trim().length > 0 && !registrationEmailValid && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.registerFieldHint}>Enter a valid email address.</Text>}
             </View>
             <Pressable accessibilityRole="button" onPress={() => { void register(); }} disabled={busy || !registrationEmailValid} style={[s.loginPrimary, (busy || !registrationEmailValid) && s.disabled]}>
               <Text style={s.loginPrimaryText}>{busy ? "Please wait..." : "Send verification code"}</Text>
@@ -2267,7 +2268,8 @@ export default function App() {
             <Text style={s.kicker}>EMAIL VERIFIED</Text>
             <Text style={s.formTitle}>Finish your account</Text>
             <Text style={s.subtitle}>Your email is verified. Set a password to finish registration. Your profile can be completed later in steps.</Text>
-            <Field label="Create password" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secureTextEntry textContentType="newPassword" autoComplete="new-password" />
+            <Field label="Create password" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secureTextEntry={!showRegistrationPassword} textContentType="newPassword" autoComplete="new-password" />
+            <TextButton label={showRegistrationPassword ? "Hide password" : "Show password"} onPress={() => setShowRegistrationPassword((visible) => !visible)} />
             <Primary label="Complete registration" onPress={completeRegistration} disabled={busy || password.length < 12 || !registrationToken} />
           </View>}
 
@@ -2288,7 +2290,7 @@ export default function App() {
             <Text style={s.kicker}>ACCOUNT RECOVERY</Text>
             <Text style={s.formTitle}>Reset your password</Text>
             <Text style={s.subtitle}>Enter your account email. If an account exists, we will send a six-digit reset code.</Text>
-            <Field label="Email address" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" />
+            <Field label="Email address" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" textContentType="emailAddress" autoComplete="email" />
             <Primary label="Send reset code" onPress={requestPasswordReset} disabled={busy || !email.trim()} />
             <TextButton label="Back to sign in" onPress={() => goTo("login")} />
           </View>}
@@ -2660,8 +2662,8 @@ export default function App() {
               onOpenWallet={() => { setWalletReturnTab("account"); setScreen("provider-wallet"); feedback(); }}
             />}
 
-          {message ? <View style={s.successNotice}><Text style={s.successText}>{message}</Text></View> : null}
-          {error ? <View style={s.errorNotice}><Text style={s.errorText}>{error}</Text></View> : null}
+          {message ? <View accessibilityRole="status" accessibilityLiveRegion="polite" style={s.successNotice}><Text style={s.successText}>{message}</Text></View> : null}
+          {error ? <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={s.errorNotice}><Text style={s.errorText}>{error}</Text></View> : null}
           {busy ? <ActivityIndicator color={C.primary} style={s.loader} /> : null}
           </View>
         </ScreenContentContainer>
@@ -2791,7 +2793,7 @@ function formatStatus(status: string) {
 function Field(p: {
   label: string; value: string; onChangeText: (v: string) => void; placeholder: string;
   secureTextEntry?: boolean; keyboardType?: "default" | "email-address" | "phone-pad";
-  textContentType?: "password" | "newPassword"; autoComplete?: "current-password" | "new-password";
+  textContentType?: "password" | "newPassword" | "emailAddress"; autoComplete?: "current-password" | "new-password" | "email";
 }) {
   return <View style={s.field}>
     <Text style={s.fieldLabel}>{p.label}</Text>
