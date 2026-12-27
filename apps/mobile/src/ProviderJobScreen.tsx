@@ -3111,6 +3111,8 @@ export function ProviderJobScreen(p: Props) {
             <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled>
               {skillSuggestions.length ? skillSuggestions.slice(0, 20).map((skill) => <Pressable
                 key={skill.name}
+                accessibilityRole="button"
+                accessibilityLabel={"Select service " + displaySkillName(skill.name)}
                 onPress={() => { setCategory(skill.name); setSkillQuery(displaySkillName(skill.name)); setSkillDropdownOpen(false); }}
                 style={{ paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
               >
@@ -3118,7 +3120,7 @@ export function ProviderJobScreen(p: Props) {
                 <Text style={{ color: "#718078", fontSize: 10 }}>{skill.providerCount} {skill.providerCount === 1 ? "Service Provider" : "Service Providers"}</Text>
               </Pressable>) : <Text style={{ color: "#718078", fontSize: 12, padding: 14 }}>{skillQuery.trim().length >= 2 ? "No matching services found." : "Start typing to search services."}</Text>}
               {skillQuery.trim().length >= 2 && !skillSuggestions.some((skill) => skill.name.toLowerCase() === skillQuery.trim().toLowerCase()) ?
-                <Pressable onPress={() => { setSkillDropdownOpen(false); void addSkill(); }} disabled={skillBusy} style={{ paddingHorizontal: 14, paddingVertical: 12, backgroundColor: "#F3F8F4" }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={"Use custom service " + skillQuery.trim()} onPress={() => { setSkillDropdownOpen(false); void addSkill(); }} disabled={skillBusy} style={{ paddingHorizontal: 14, paddingVertical: 12, backgroundColor: "#F3F8F4" }}>
                   <Text style={s.addSkillText}>{skillBusy ? "Checking skill..." : `＋ Use “${skillQuery.trim()}”`}</Text>
                 </Pressable> : null}
             </ScrollView>
@@ -3128,14 +3130,14 @@ export function ProviderJobScreen(p: Props) {
         {category ? <Text style={s.selectedSkill}>Selected: {displaySkillName(category)}</Text> : null}
 
         <Text style={s.label}>{isDrivingRequest ? "Driver special note (optional)" : "Describe the work"}</Text>
-        <TextInput value={description} onChangeText={setDescription} maxLength={5000} placeholder={isDrivingRequest ? "Add any important instructions for the Driver (optional)" : "e.g. Repair a leaking kitchen tap"} multiline style={[s.input, s.multiline]} />
+        <TextInput accessibilityLabel={isDrivingRequest ? "Driver special note" : "Describe the work"} value={description} onChangeText={setDescription} maxLength={5000} placeholder={isDrivingRequest ? "Add any important instructions for the Driver (optional)" : "e.g. Repair a leaking kitchen tap"} multiline style={[s.input, s.multiline]} />
 
         <Text style={s.label}>Related images (optional)</Text>
         <Text style={s.helper}>Add up to 5 photos to help Service Providers understand the work. JPEG, PNG or WebP · max 10 MB each.</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9, marginTop: 8 }}>
           {requestImageAssets.map((asset) => <View key={asset.id} style={{ width: 76 }}>
             <Image source={{ uri: asset.uri }} style={{ width: 76, height: 76, borderRadius: 10, backgroundColor: "#EAF0EC" }} />
-            <Pressable accessibilityRole="button" onPress={() => setRequestImageAssets((items) => items.filter((item) => item.id !== asset.id))} style={{ position: "absolute", top: -6, right: -6, width: 23, height: 23, borderRadius: 12, backgroundColor: "#15251E", alignItems: "center", justifyContent: "center" }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={"Remove request image " + asset.name} hitSlop={8} onPress={() => setRequestImageAssets((items) => items.filter((item) => item.id !== asset.id))} style={{ position: "absolute", top: -6, right: -6, width: 32, height: 32, borderRadius: 12, backgroundColor: "#15251E", alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>×</Text>
             </Pressable>
             <Text numberOfLines={1} style={{ color: "#66756D", fontSize: 9, marginTop: 4 }}>{asset.name}</Text>
@@ -3146,23 +3148,23 @@ export function ProviderJobScreen(p: Props) {
         {isDrivingRequest ? <>
           <Text style={s.label}>What type of Driving service do you need?</Text>
           <View style={s.choiceRow}>
-            {([{ value: "PASSENGER_E_HAILING", label: "Passenger" }, { value: "DELIVERY", label: "Delivery" }, { value: "OTHER", label: "Other" }] as const).map((item) => <Pressable key={item.value} onPress={() => setDrivingServiceType(item.value)} style={[s.choice, drivingServiceType === item.value && s.choiceActive]}><Text style={[s.choiceText, drivingServiceType === item.value && s.choiceTextActive]}>{item.label}</Text></Pressable>)}
+            {([{ value: "PASSENGER_E_HAILING", label: "Passenger" }, { value: "DELIVERY", label: "Delivery" }, { value: "OTHER", label: "Other" }] as const).map((item) => <Pressable key={item.value} accessibilityRole="radio" accessibilityState={{ selected: drivingServiceType === item.value }} onPress={() => setDrivingServiceType(item.value)} style={[s.choice, drivingServiceType === item.value && s.choiceActive]}><Text style={[s.choiceText, drivingServiceType === item.value && s.choiceTextActive]}>{item.label}</Text></Pressable>)}
           </View>
         </> : null}
         {isDrivingRequest ? <View style={{ marginTop: 12, backgroundColor: "#E8EDE9", padding: 10 }}>
           {pickupCoordinates ? <MapPinPicker latitude={pickupCoordinates.latitude} longitude={pickupCoordinates.longitude} selectedLatitude={pickupCoordinates.latitude} selectedLongitude={pickupCoordinates.longitude} onSelect={() => undefined} readOnly showCoordinates={false} /> : requestLatitude != null && requestLongitude != null ? <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={null} selectedLongitude={null} onSelect={() => undefined} readOnly showCoordinates={false} showCenterMarker /> : <View style={{ height: 180, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#53665B", fontWeight: "800" }}>Loading Google Maps pickup view…</Text></View>}
           <Text style={s.label}>Pickup address</Text>
-          <TextInput value={pickupSearch} onChangeText={(value) => { setPickupSearch(value); setPickupCoordinates(null); setPickupAddress(""); }} placeholder={locationBusy && !pickupCoordinates ? "Getting your current location..." : "Search for a pickup address"} style={s.input}/>
+          <TextInput accessibilityLabel="Pickup address search" value={pickupSearch} onChangeText={(value) => { setPickupSearch(value); setPickupCoordinates(null); setPickupAddress(""); }} placeholder={locationBusy && !pickupCoordinates ? "Getting your current location..." : "Search for a pickup address"} style={s.input}/>
           <Secondary label={locationBusy ? "Getting current location..." : "Use my current location"} onPress={() => void useCurrentPickupLocation()} disabled={locationBusy} />
           {pickupSuggestions.length ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 10, marginTop: 4, overflow: "hidden" }}>
-            {pickupSuggestions.map((item) => <Pressable key={item.placeId} onPress={() => void selectTripAddress(item.placeId, "pickup")} style={{ padding: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}><Text style={s.body}>{item.label}</Text></Pressable>)}
+            {pickupSuggestions.map((item) => <Pressable key={item.placeId} accessibilityRole="button" accessibilityLabel={"Select pickup address " + item.label} onPress={() => void selectTripAddress(item.placeId, "pickup")} style={{ padding: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}><Text style={s.body}>{item.label}</Text></Pressable>)}
           </View> : null}
           {pickupAddress ? <Text style={s.selectedSkill}>✓ {pickupAddress}</Text> : null}
           <Text style={[s.label, { marginTop: 18 }]}>Destination address</Text>
           <Text style={s.helper}>Where is the trip ending?</Text>
-          <TextInput value={destinationSearch} onChangeText={(value) => { setDestinationSearch(value); setDestinationCoordinates(null); setDestinationAddress(""); }} placeholder="Start typing the destination address" style={s.input}/>
+          <TextInput accessibilityLabel="Destination address search" value={destinationSearch} onChangeText={(value) => { setDestinationSearch(value); setDestinationCoordinates(null); setDestinationAddress(""); }} placeholder="Start typing the destination address" style={s.input}/>
           {destinationSuggestions.length ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 10, marginTop: 4, overflow: "hidden" }}>
-            {destinationSuggestions.map((item) => <Pressable key={item.placeId} onPress={() => void selectTripAddress(item.placeId, "destination")} style={{ padding: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}><Text style={s.body}>{item.label}</Text></Pressable>)}
+            {destinationSuggestions.map((item) => <Pressable key={item.placeId} accessibilityRole="button" accessibilityLabel={"Select destination address " + item.label} onPress={() => void selectTripAddress(item.placeId, "destination")} style={{ padding: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}><Text style={s.body}>{item.label}</Text></Pressable>)}
           </View> : null}
           {destinationAddress ? <Text style={s.selectedSkill}>✓ {destinationAddress}</Text> : null}
           <Text style={s.helper}>Google Maps calculates the driving distance between these selected addresses.</Text>
@@ -3177,7 +3179,7 @@ export function ProviderJobScreen(p: Props) {
             <Text style={[s.body, { marginTop: 7 }]}>{location || (locationBusy ? "Finding your current location..." : "Current location unavailable")}</Text>
             <Secondary label={editingLocation ? "Cancel" : "Change location"} onPress={() => { setEditingLocation((value) => !value); setAddressSearch(""); }} />
             {editingLocation ? <>
-              <TextInput value={addressSearch} onChangeText={setAddressSearch} maxLength={300} placeholder="Search another address or suburb" style={[s.input, { marginTop: 10 }]} />
+              <TextInput accessibilityLabel="Search another service address" value={addressSearch} onChangeText={setAddressSearch} maxLength={300} placeholder="Search another address or suburb" style={[s.input, { marginTop: 10 }]} />
               <Primary label={locationBusy ? "Searching..." : "Use this address"} onPress={() => void searchJobAddress()} disabled={locationBusy || !addressSearch.trim()} />
               <Secondary label="Use my current location" onPress={() => { setEditingLocation(false); void useCurrentJobLocation(); }} disabled={locationBusy} />
             </> : null}
@@ -3188,7 +3190,7 @@ export function ProviderJobScreen(p: Props) {
           <Text style={s.label}>Service Provider search radius</Text>
           <Text style={s.helper}>Choose how far away Service Providers may be from the service location.</Text>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-            {[5, 10, 20, 50].map((radius) => <Pressable key={radius} accessibilityRole="button" accessibilityState={{ selected: searchRadiusKm === radius }} onPress={() => setSearchRadiusKm(radius)} style={{ flex: 1, minHeight: 44, borderRadius: 11, borderWidth: 1.5, borderColor: searchRadiusKm === radius ? "#176B55" : "#DCE7DF", backgroundColor: searchRadiusKm === radius ? "#EAF4EE" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
+            {[5, 10, 20, 50].map((radius) => <Pressable key={radius} accessibilityRole="button" accessibilityState={{ selected: searchRadiusKm === radius }} onPress={() => setSearchRadiusKm(radius)} style={{ flex: 1, minHeight: 48, borderRadius: 11, borderWidth: 1.5, borderColor: searchRadiusKm === radius ? "#176B55" : "#DCE7DF", backgroundColor: searchRadiusKm === radius ? "#EAF4EE" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: searchRadiusKm === radius ? "#176B55" : "#53645A", fontSize: 12, fontWeight: "900" }}>{radius} km</Text>
             </Pressable>)}
           </View>
@@ -3215,7 +3217,7 @@ export function ProviderJobScreen(p: Props) {
         <View style={s.offerCard}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={s.offerTitle}>Service</Text>
-            <Pressable onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
           </View>
           <Text style={s.body}>{displaySkillName(category)}</Text>
           {description.trim() ? <Text style={s.helper}>{isDrivingRequest ? `Driver special note: ${description.trim()}` : description.trim()}</Text> : isDrivingRequest ? <Text style={s.helper}>No special note added.</Text> : null}
