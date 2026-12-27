@@ -436,7 +436,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
     />
     <View style={styles.welcomeAuthFooter}>
       <View style={styles.welcomeJoinSection}>
-        <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.welcomeProviderButton}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Join as a Service Provider" accessibilityHint="Create an account to offer your skills and earn money" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.welcomeProviderButton}>
           <View style={styles.welcomeProviderIcon}><WelcomeActionIcon name="briefcase" /></View>
           <View style={styles.welcomeRoleCopy}>
             <Text style={styles.welcomeProviderButtonText}>Join as a Service Provider</Text>
@@ -444,7 +444,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
           </View>
           <Text style={styles.welcomeProviderArrow}>›</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("seeker") : onSignUp()} style={styles.welcomeCustomerButton}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Join as a Customer" accessibilityHint="Create an account to find trusted service providers" onPress={() => onSelectRole ? onSelectRole("seeker") : onSignUp()} style={styles.welcomeCustomerButton}>
           <View style={styles.welcomeCustomerIcon}><WelcomeActionIcon name="user-round" /></View>
           <View style={styles.welcomeRoleCopy}>
             <Text style={styles.welcomeCustomerButtonText}>Join as a Customer</Text>
@@ -781,7 +781,7 @@ const styles = StyleSheet.create({
   welcomeIntroSubtitle: { color: "#FFFFFF", fontSize: 11, lineHeight: 13, fontWeight: "600", textShadowColor: "rgba(0,0,0,0.75)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   welcomeCategoryScroll: { flexGrow: 0, marginHorizontal: "1%" },
   welcomeCategoryBar: { flexDirection: "row", flexWrap: "nowrap", gap: 6, paddingRight: 0 },
-  welcomeCategoryChip: { minHeight: 30, justifyContent: "center", paddingHorizontal: 10, borderRadius: 0, borderWidth: 1, borderColor: "#D5DEE7", backgroundColor: "#FFFFFF" },
+  welcomeCategoryChip: { minHeight: 44, justifyContent: "center", paddingHorizontal: 10, borderRadius: 0, borderWidth: 1, borderColor: "#D5DEE7", backgroundColor: "#FFFFFF" },
   welcomeCategoryChipSelected: { borderColor: "#123B59", backgroundColor: "#123B59" },
   welcomeCategoryText: { color: "#40536A", fontSize: 11, fontWeight: "800" },
   welcomeCategoryTextSelected: { color: "#FFFFFF" },
@@ -791,8 +791,8 @@ const styles = StyleSheet.create({
   welcomeHeroSubtitle: { color: "#D5E8DD", fontSize: 12, lineHeight: 18, marginTop: 8 },
   welcomeSearch: { alignSelf: "stretch", minWidth: 0, marginHorizontal: "1%", flexGrow: 0, flexShrink: 1, minHeight: 48, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: "#DCE4E9", borderRadius: 0, backgroundColor: "#FFFFFF", overflow: "hidden" },
   welcomeSearchIcon: { color: "#1B5E20", fontSize: 23, lineHeight: 26 },
-  welcomeSearchInput: { flex: 1, flexBasis: 0, minWidth: 0, minHeight: 44, paddingHorizontal: 0, paddingVertical: 0, color: "#0B2545", fontSize: 13 },
-  welcomeClearSearch: { color: "#607080", fontSize: 22, paddingHorizontal: 3 },
+  welcomeSearchInput: { flex: 1, flexBasis: 0, minWidth: 0, minHeight: 48, paddingHorizontal: 0, paddingVertical: 0, color: "#0B2545", fontSize: 16 },
+  welcomeClearSearch: { color: "#607080", fontSize: 22, minWidth: 44, minHeight: 44, textAlign: "center", textAlignVertical: "center" },
   welcomeMoreHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 },
   welcomeMoreTitle: { color: "#0B2545", fontSize: 13, fontWeight: "900" },
   welcomeSkillsGrid: { justifyContent: "space-between", marginHorizontal: "1%", marginBottom: 6 },
