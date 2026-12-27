@@ -1785,7 +1785,7 @@ export function ProviderJobScreen(p: Props) {
             <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900" }}>{message.author.id === providerId ? (p.mode === "provider" ? "You" : "Service Provider") : (p.mode === "provider" ? "Customer" : "You")}</Text>
             <Text style={{ color: "#26372E", fontSize: 12, lineHeight: 18, marginTop: 4 }}>{message.body}</Text>
             <Text style={{ color: "#87948B", fontSize: 9, marginTop: 5 }}>{new Date(message.createdAt).toLocaleString()}</Text>
-            {message.evidenceAssets?.map((asset, index) => <Pressable key={asset.id} accessibilityRole="button" onPress={async () => {
+            {message.evidenceAssets?.map((asset, index) => <Pressable key={asset.id} accessibilityRole="button" accessibilityLabel={"View dispute evidence " + (index + 1) + ": " + asset.originalName} onPress={async () => {
               try {
                 const result = await apiRequest<{url:string}>("/marketplace/media/" + asset.id + "/url", {}, true);
                 await Linking.openURL(result.url);
@@ -1801,8 +1801,8 @@ export function ProviderJobScreen(p: Props) {
             <Text style={{ color: "#26372E", fontSize: 12, lineHeight: 18, marginTop: 4 }}>{dispute.resolutionNote}</Text>
           </View> : null}
           {isActive ? <>
-            <TextInput value={disputeReplyDraft} onChangeText={setDisputeReplyDraft} placeholder="Add your response (at least 10 characters)..." multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 12, color: "#15251E" }} />
-            <Pressable accessibilityRole="button" onPress={() => void pickDisputeEvidence()} disabled={uploadingDisputeEvidence || jobActionBusy || disputeEvidenceAssets.length >= 8} style={{ minHeight: 42, borderWidth: 1, borderColor: "#176B55", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 9, opacity: uploadingDisputeEvidence || jobActionBusy ? 0.5 : 1 }}>
+            <TextInput accessibilityLabel="Write a dispute response" value={disputeReplyDraft} onChangeText={setDisputeReplyDraft} placeholder="Add your response (at least 10 characters)..." multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 12, color: "#15251E" }} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Attach dispute evidence" accessibilityState={{ disabled: uploadingDisputeEvidence || jobActionBusy || disputeEvidenceAssets.length >= 8 }} onPress={() => void pickDisputeEvidence()} disabled={uploadingDisputeEvidence || jobActionBusy || disputeEvidenceAssets.length >= 8} style={{ minHeight: 42, borderWidth: 1, borderColor: "#176B55", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 9, opacity: uploadingDisputeEvidence || jobActionBusy ? 0.5 : 1 }}>
               <Text style={{ color: "#176B55", fontWeight: "900", fontSize: 12 }}>{uploadingDisputeEvidence ? "Uploading evidence…" : "Attach evidence"}</Text>
             </Pressable>
             {disputeEvidenceAssets.map((asset) => <View key={asset.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 7 }}>
@@ -1811,7 +1811,7 @@ export function ProviderJobScreen(p: Props) {
                 <Text style={{ color: "#B42318", fontWeight: "900", padding: 6 }}>Remove</Text>
               </Pressable>
             </View>)}
-            <Pressable accessibilityRole="button" disabled={jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10} onPress={() => void replyToJobDispute(requestId, dispute.id)} style={{ backgroundColor: "#176B55", borderRadius: 11, minHeight: 46, alignItems: "center", justifyContent: "center", marginTop: 11, opacity: jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10 ? 0.5 : 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Send dispute response" accessibilityState={{ disabled: jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10, busy: jobActionBusy }} disabled={jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10} onPress={() => void replyToJobDispute(requestId, dispute.id)} style={{ backgroundColor: "#176B55", borderRadius: 11, minHeight: 46, alignItems: "center", justifyContent: "center", marginTop: 11, opacity: jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10 ? 0.5 : 1 }}>
               <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Sending…" : "Send response"}</Text>
             </Pressable>
           </> : null}
@@ -4047,17 +4047,17 @@ export function ProviderJobScreen(p: Props) {
           <View style={{ alignSelf: "center", width: 42, height: 5, borderRadius: 3, backgroundColor: "#D6E0D9", marginBottom: 17 }} />
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
             <View><Text style={{ color: "#15251E", fontSize: 20, fontWeight: "900" }}>Contact {p.mode === "provider" ? "Customer" : "Service Provider"}</Text><Text style={{ color: "#66756D", fontSize: 12, marginTop: 4 }}>This conversation belongs to the active service.</Text></View>
-            <Pressable onPress={() => setContactDrawerOpen(false)}><Text style={{ color: "#176B55", fontWeight: "900" }}>Close</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close contact options" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setContactDrawerOpen(false)}><Text style={{ color: "#176B55", fontWeight: "900" }}>Close</Text></Pressable>
           </View>
           <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
-            <Pressable onPress={() => { const phone = p.mode === "provider" ? myJobs.find((item) => item.request.id === activeProviderJobId)?.seeker?.phone : journeyScreen?.phone; if (phone) void Linking.openURL("tel:" + phone).catch(() => setError("Could not open the phone dialler.")); else setError("A phone number is not available for this contact."); }} style={{ flex: 1, backgroundColor: "#EAF4EE", borderRadius: 13, padding: 13, alignItems: "center" }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={"Call " + (p.mode === "provider" ? "Customer" : "Service Provider")} onPress={() => { const phone = p.mode === "provider" ? myJobs.find((item) => item.request.id === activeProviderJobId)?.seeker?.phone : journeyScreen?.phone; if (phone) void Linking.openURL("tel:" + phone).catch(() => setError("Could not open the phone dialler.")); else setError("A phone number is not available for this contact."); }} style={{ flex: 1, backgroundColor: "#EAF4EE", borderRadius: 13, padding: 13, alignItems: "center" }}>
               <Text style={{ color: "#176B55", fontWeight: "900" }}>Call</Text>
             </Pressable>
 
           </View>
           <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900", marginTop: 18, marginBottom: 9 }}>Service chat</Text>
           {serviceChatHasOlder ? (
-            <Pressable accessibilityRole="button" disabled={serviceChatOlderLoading} onPress={() => void loadOlderServiceChatMessages()} style={{ alignSelf: "center", paddingVertical: 8, paddingHorizontal: 12 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Load earlier service chat messages" accessibilityState={{ disabled: serviceChatOlderLoading, busy: serviceChatOlderLoading }} disabled={serviceChatOlderLoading} onPress={() => void loadOlderServiceChatMessages()} style={{ alignSelf: "center", paddingVertical: 8, paddingHorizontal: 12 }}>
               <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>{serviceChatOlderLoading ? "Loading earlier messages..." : "Load earlier messages"}</Text>
             </Pressable>
           ) : null}
