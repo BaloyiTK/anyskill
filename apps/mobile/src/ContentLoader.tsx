@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from "react";
-import { Animated, StyleSheet, View, type ViewStyle } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Animated, StyleSheet, View, type ViewStyle } from "react-native";
 
 type ContentLoaderProps = {
   rows?: number;
