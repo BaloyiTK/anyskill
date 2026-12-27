@@ -660,8 +660,10 @@ export default function App() {
         return false;
       }
       if (screen === "request-details") {
-        // RequestDetailsScreen owns this route's native back handling.
-        return false;
+        setSelectedActivityRequestId(null);
+        setActiveTab("activities");
+        setScreen("dashboard", { preserveCurrent: true });
+        return true;
       }
       if (screen === "provider-wallet") {
         setActiveTab(walletReturnTab);
