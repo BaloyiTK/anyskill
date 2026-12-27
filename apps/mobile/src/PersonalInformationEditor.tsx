@@ -143,13 +143,13 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
   const field = (label: string, value: string, change: (value: string) => void, keyboardType?: "default" | "phone-pad" | "number-pad") => (
     <View style={{ gap: 5 }}>
       <Text style={{ color: ink, fontSize: 12, fontWeight: "800" }}>{label}</Text>
-      <TextInput value={value} onChangeText={(next) => { change(next); setError(""); }} keyboardType={keyboardType ?? "default"} placeholder={label} placeholderTextColor="#93A099" style={inputStyle} />
+      <TextInput accessibilityLabel={label} value={value} onChangeText={(next) => { change(next); setError(""); }} keyboardType={keyboardType ?? "default"} placeholder={label} placeholderTextColor="#93A099" style={inputStyle} />
     </View>
   );
   const dropdown = (label: string, value: string, placeholder: string, open: () => void, busy = false) => (
     <View style={{ gap: 5 }}>
       <Text style={{ color: ink, fontSize: 12, fontWeight: "800" }}>{label}</Text>
-      <Pressable accessibilityRole="button" onPress={open} style={selectStyle}>
+      <Pressable accessibilityRole="button" accessibilityLabel={value ? label + ", " + value : label + ", " + placeholder} accessibilityState={{ expanded: busy }} onPress={open} style={selectStyle}>
         <Text style={{ color: value ? ink : muted, fontSize: 14, flex: 1 }}>{busy ? "Loading..." : value || placeholder}</Text>
         <Text style={{ color: primary, fontSize: 17, fontWeight: "900" }}>▾</Text>
       </Pressable>
@@ -165,7 +165,7 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
       </View>
     </View>
   </Modal>;
-  const option = (label: string, onPress: () => void, key: string) => <Pressable key={key} onPress={onPress} style={{ minHeight: 48, paddingHorizontal: 14, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "#EDF1F2" }}><Text style={{ color: ink, fontSize: 11 }}>{label}</Text></Pressable>;
+  const option = (label: string, onPress: () => void, key: string, selected = false) => <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={{ minHeight: 48, paddingHorizontal: 14, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "#EDF1F2" }}><Text style={{ color: ink, fontSize: 14 }}>{label}</Text></Pressable>;
 
   return <View style={{ gap: 10 }}>
     <Text style={groupHeading}>Personal details</Text>
@@ -175,10 +175,10 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
       <Text style={{ color: ink, fontSize: 12, fontWeight: "800" }}>Contact number</Text>
       <View style={{ flexDirection: "row", gap: 7 }}>
         <Pressable accessibilityRole="button" onPress={() => setShowPhoneCountries((value) => !value)} style={{ minWidth: 92, minHeight: 48, paddingHorizontal: 10, borderWidth: 1, borderColor: border, borderRadius: 9, backgroundColor: "#FFFFFF", justifyContent: "center" }}><Text style={{ color: ink, fontSize: 14 }}>{phoneDialCode} ▾</Text></Pressable>
-        <TextInput value={phone} onChangeText={(value) => { setPhone(value); setError(""); }} keyboardType="phone-pad" placeholder="Phone number" placeholderTextColor="#93A099" style={[inputStyle, { flex: 1 }]} />
+        <TextInput accessibilityLabel="Contact number" autoComplete="tel" textContentType="telephoneNumber" value={phone} onChangeText={(value) => { setPhone(value); setError(""); }} keyboardType="phone-pad" placeholder="Phone number" placeholderTextColor="#93A099" style={[inputStyle, { flex: 1 }]} />
       </View>
       {showPhoneCountries ? optionPanel(<>
-        <TextInput value={phoneCountrySearch} onChangeText={setPhoneCountrySearch} placeholder="Search calling code or country" style={searchStyle}/>
+        <TextInput accessibilityLabel="Search calling code or country" value={phoneCountrySearch} onChangeText={setPhoneCountrySearch} placeholder="Search calling code or country" style={searchStyle}/>
         {countries.filter((item) => (item.name + " " + item.dialCode).toLowerCase().includes(phoneCountrySearch.toLowerCase())).slice(0, 12).map((item) => option(`${item.name} (${item.dialCode})`, () => { setPhoneDialCode(item.dialCode); setShowPhoneCountries(false); setPhoneCountrySearch(""); }, item.code))}
       </>) : null}
     </View>
@@ -186,7 +186,7 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
     <Text style={{ color: muted, fontSize: 10, lineHeight: 15 }}>Search and select your home address. The fields below will be populated automatically and can be edited.</Text>
     <View style={{ gap: 5 }}>
       <Text style={{ color: ink, fontSize: 12, fontWeight: "800" }}>Search home address</Text>
-      <TextInput value={addressQuery} onChangeText={searchAddress} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={inputStyle}/>
+      <TextInput accessibilityLabel="Search home address" value={addressQuery} onChangeText={searchAddress} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={inputStyle}/>
       {addressBusy ? <ActivityIndicator color={primary}/> : null}
       {suggestions.length ? optionPanel(suggestions.map((item, index) => option(item.label, () => void selectAddress(item), item.placeId + index))) : null}
     </View>
@@ -196,18 +196,18 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
     {field("City", city, setCity)}
     {regionBusy || regions.length > 0 ? dropdown("Province / State", province, "Select province / state", () => setShowRegions((value) => !value), regionBusy) : field("Province / State", province, setProvince)}
     {showRegions ? optionPanel(<>
-      <TextInput value={regionSearch} onChangeText={setRegionSearch} placeholder="Search province / state" style={searchStyle}/>
+      <TextInput accessibilityLabel="Search province or state" value={regionSearch} onChangeText={setRegionSearch} placeholder="Search province / state" style={searchStyle}/>
       {regions.filter((item) => item.toLowerCase().includes(regionSearch.toLowerCase())).slice(0, 14).map((item) => option(item, () => { setProvince(item); setShowRegions(false); setRegionSearch(""); }, item))}
       {!regionBusy && regions.length === 0 ? <Text style={{ color: muted, fontSize: 12, padding: 10 }}>No regions available for this country. You can enter the province manually.</Text> : null}
     </>) : null}
     {field("Postal code", postalCode, setPostalCode)}
     {dropdown("Country", country, "Select country", () => setShowCountries((value) => !value))}
     {showCountries ? optionPanel(<>
-      <TextInput value={countrySearch} onChangeText={setCountrySearch} placeholder="Search country" style={searchStyle}/>
+      <TextInput accessibilityLabel="Search country" value={countrySearch} onChangeText={setCountrySearch} placeholder="Search country" style={searchStyle}/>
       {countries.filter((item) => item.name.toLowerCase().includes(countrySearch.toLowerCase())).slice(0, 14).map((item) => option(item.name, () => { setCountry(item.name); setCountryCode(item.code); setProvince(""); setShowCountries(false); setCountrySearch(""); }, item.code))}
     </>) : null}
-    {!!error ? <Text style={{ color: "#B33B3B", fontSize: 10 }}>{error}</Text> : null}
-    {!!notice ? <Text style={{ color: "#23764D", fontSize: 10, fontWeight: "700" }}>{notice}</Text> : null}
+    {!!error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: "#B33B3B", fontSize: 12 }}>{error}</Text> : null}
+    {!!notice ? <Text accessibilityRole="status" accessibilityLiveRegion="polite" style={{ color: "#23764D", fontSize: 12, fontWeight: "700" }}>{notice}</Text> : null}
     <Pressable accessibilityRole="button" disabled={saving} onPress={() => void save()} style={{ alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingHorizontal: 16, borderRadius: 9, backgroundColor: primary, opacity: saving ? 0.6 : 1 }}>
       <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "800" }}>{saving ? "Saving..." : "Save changes"}</Text>
     </Pressable>
@@ -216,5 +216,5 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
 
 const inputStyle = { minHeight: 48, borderWidth: 1, borderColor: border, borderRadius: 9, paddingHorizontal: 11, color: ink, fontSize: 14, backgroundColor: "#FFFFFF" } as const;
 const selectStyle = { minHeight: 48, borderWidth: 1, borderColor: border, borderRadius: 9, paddingHorizontal: 11, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, backgroundColor: "#FFFFFF" };
-const searchStyle = { minHeight: 48, paddingHorizontal: 14, color: ink, fontSize: 11, borderBottomWidth: 1, borderBottomColor: border } as const;
+const searchStyle = { minHeight: 48, paddingHorizontal: 14, color: ink, fontSize: 16, borderBottomWidth: 1, borderBottomColor: border } as const;
 const groupHeading = { color: ink, fontSize: 11, fontWeight: "900" as const, marginTop: 4 };
