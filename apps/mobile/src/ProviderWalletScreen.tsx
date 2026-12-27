@@ -158,7 +158,7 @@ export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  screen:{flex:1,backgroundColor:"#fff"},content:{padding:18,paddingBottom:36},back:{paddingVertical:9,marginBottom:18},backText:{color:"#176B55",fontWeight:"800"},
+  screen:{flex:1,backgroundColor:"#fff"},content:{padding:18,paddingBottom:36},back:{minHeight:48,justifyContent:"center",paddingVertical:12,paddingHorizontal:4,marginBottom:18},backText:{color:"#176B55",fontWeight:"800"},
   kicker:{color:"#66756D",fontSize: 11,fontWeight:"900",letterSpacing:1.2},title:{color:"#15251E",fontSize:28,fontWeight:"900",marginTop:5},
   subtitle:{color:"#66756D",fontSize:12,marginTop:5},balanceCard:{backgroundColor:"#176B55",borderRadius:15,padding:20,marginTop:22},
   balanceLabel:{color:"#D9EEE6",fontSize: 11,fontWeight:"900"},balance:{color:"#fff",fontSize:34,fontWeight:"900",marginTop:9},
@@ -170,9 +170,9 @@ const styles = StyleSheet.create({
   account:{flexDirection:"row",alignItems:"center",gap:10,paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#E1E8E3"},
   radio:{width:17,height:17,borderRadius:9,borderWidth:1,borderColor:"#9AABA0"},radioOn:{backgroundColor:"#176B55",borderColor:"#176B55"},
   rowTitle:{color:"#15251E",fontSize:12,fontWeight:"800"},selected:{color:"#176B55",fontSize: 11,fontWeight:"800"},
-  outline:{borderWidth:1,borderColor:"#176B55",borderRadius:8,padding:12,alignItems:"center",marginTop:12},outlineText:{color:"#176B55",fontWeight:"800",fontSize:12},
+  outline:{borderWidth:1,borderColor:"#176B55",borderRadius:8,minHeight:48,paddingHorizontal:12,alignItems:"center",justifyContent:"center",marginTop:12},outlineText:{color:"#176B55",fontWeight:"800",fontSize:12},
   form:{borderWidth:1,borderColor:"#E1E8E3",borderRadius:10,padding:13,marginTop:12},field:{color:"#15251E",fontSize:11,fontWeight:"800",marginTop:10},
-  bankList:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:7},bankChip:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:7,minHeight:44,justifyContent:"center",paddingHorizontal:12,paddingVertical:9},bankChipOn:{backgroundColor:"#E8F4ED",borderColor:"#176B55"},
+  bankList:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:7},bankChip:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:7,minHeight:48,justifyContent:"center",paddingHorizontal:12,paddingVertical:9},bankChipOn:{backgroundColor:"#E8F4ED",borderColor:"#176B55"},
   bankText:{color:"#176B55",fontSize: 11},input:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:8,minHeight:48,paddingHorizontal:12,paddingVertical:10,fontSize:16,marginTop:6,color:"#15251E"},
   privacy:{color:"#66756D",fontSize: 11,lineHeight:15,marginTop:9},primary:{backgroundColor:"#176B55",borderRadius:8,padding:13,alignItems:"center",marginTop:12},
   primaryText:{color:"#fff",fontWeight:"900",fontSize:12},history:{flexDirection:"row",alignItems:"center",gap:10,paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#E1E8E3"},
