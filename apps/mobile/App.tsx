@@ -118,8 +118,8 @@ async function configureIncomingRequestNotifications() {
   }
 }
 
-type Screen = "welcome" | "register" | "login" | "verify-email" | "verify-otp" | "complete-registration" | "forgot-password" | "reset-password-otp" | "reset-password" | "dashboard" | "provider-job" | "seeker-request" | "request-details" | "onboarding" | "profile-check" | "service-check" | "provider-wallet";
-const SCREEN_ROUTES: Screen[] = ["welcome", "register", "login", "verify-email", "verify-otp", "complete-registration", "forgot-password", "reset-password-otp", "reset-password", "dashboard", "provider-job", "seeker-request", "request-details", "onboarding", "profile-check", "service-check", "provider-wallet"];
+type Screen = "startup" | "welcome" | "register" | "login" | "verify-email" | "verify-otp" | "complete-registration" | "forgot-password" | "reset-password-otp" | "reset-password" | "dashboard" | "provider-job" | "seeker-request" | "request-details" | "onboarding" | "profile-check" | "service-check" | "provider-wallet";
+const SCREEN_ROUTES: Screen[] = ["startup", "welcome", "register", "login", "verify-email", "verify-otp", "complete-registration", "forgot-password", "reset-password-otp", "reset-password", "dashboard", "provider-job", "seeker-request", "request-details", "onboarding", "profile-check", "service-check", "provider-wallet"];
 type RootStackParamList = Record<Screen, undefined>;
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
@@ -346,7 +346,7 @@ export default function App() {
     };
   }, [retryApiConnection]);
   const [navigationRevision, setNavigationRevision] = useState(0);
-  const [screen, setScreenState] = useState<Screen>("welcome");
+  const [screen, setScreenState] = useState<Screen>("startup");
   const setScreen = useCallback((nextScreen: Screen, options?: { preserveCurrent?: boolean }) => {
     setScreenState(nextScreen);
     setNavigationRevision((revision) => revision + 1);
@@ -1325,7 +1325,11 @@ export default function App() {
       try {
         const hasSession = await hasStoredAuthSession();
         console.info("[AnySkill startup] Stored session check completed", { hasSession });
-        if (!active || !hasSession) return;
+        if (!active) return;
+        if (!hasSession) {
+          setScreen("welcome");
+          return;
+        }
         // A temporarily unreachable API must not leave the native launch
         // overlay spinning forever.
         await Promise.race([
@@ -2083,6 +2087,10 @@ export default function App() {
         {platformHeader}
         <ScreenContentContainer plain={screen === "welcome"} style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
           <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={screen === "welcome" || screen === "request-details" ? { flex: 1, minWidth: 0, minHeight: 0 } : { flexGrow: 1 }}>
+          {screen === "startup" && <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 22, backgroundColor: "#FFFFFF" }}>
+            <Image source={require("./assets/branding/anyskill-logo.png")} style={s.startupLogo} resizeMode="contain" accessibilityLabel="AnySkill logo" />
+            <StartupLoader />
+          </View>}
           {screen === "profile-check" && <View style={s.form}>
             {error ? (
               <>
@@ -2789,7 +2797,7 @@ export default function App() {
       }}
     >
       <RootStack.Navigator
-        initialRouteName="welcome"
+        initialRouteName="startup"
         screenOptions={{
           headerShown: false,
           animation: "slide_from_right",
