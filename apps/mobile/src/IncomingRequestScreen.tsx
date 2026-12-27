@@ -320,7 +320,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               <Text style={styles.subheading}>A service opportunity is waiting for your response.</Text>
             </View>
             {request?.responseDeadlineAt ? (
-              <View style={styles.timerBlock} accessibilityLabel={expired ? "Response time expired" : `Response time remaining ${Math.floor(secondsRemaining / 60)} minutes ${secondsRemaining % 60} seconds`} accessibilityLiveRegion="polite">
+              <View style={styles.timerBlock} accessibilityLabel={expired ? "Response time expired" : `Response time remaining ${Math.floor(secondsRemaining / 60)} minutes ${secondsRemaining % 60} seconds`} accessibilityLiveRegion="none">
                 <View style={styles.timerRing}>
                   {Array.from({ length: 12 }, (_, index) => (
                     <View key={index} style={[styles.timerSegmentTrack, { transform: [{ rotate: String(index * 30) + "deg" }] }]}>
