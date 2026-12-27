@@ -171,8 +171,8 @@ export function MapPinPicker(p: Props) {
         ) : null}
       </MapView>
       <View style={styles.zoom}>
-        <Pressable accessibilityLabel="Zoom in" onPress={() => changeZoom(1)} style={styles.zoomButton}><Text style={styles.zoomText}>+</Text></Pressable>
-        <Pressable accessibilityLabel="Zoom out" onPress={() => changeZoom(-1)} style={styles.zoomButton}><Text style={styles.zoomText}>−</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Zoom in" accessibilityState={{ disabled: zoom >= 19 }} disabled={zoom >= 19} onPress={() => changeZoom(1)} style={styles.zoomButton}><Text style={styles.zoomText}>+</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Zoom out" accessibilityState={{ disabled: zoom <= 3 }} disabled={zoom <= 3} onPress={() => changeZoom(-1)} style={styles.zoomButton}><Text style={styles.zoomText}>−</Text></Pressable>
       </View>
     </View>
     <Text style={styles.help}>{p.liveLatitude != null ? `${mapProviderName} · Car icon: Driver's live location. Pin: service destination.` : p.routeCoordinates?.length ? `${mapProviderName} · Green line: driving route. Pin: service destination.` : p.readOnly ? `${mapProviderName} · Blue dot: your current location. Pin: the job location.` : `${mapProviderName} · Tap the map to place the job-location pin. Use + / − to change zoom.`}</Text>
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   carFrontLightLeft: { position: "absolute", top: 2, left: 3, width: 4, height: 2, borderRadius: 1, backgroundColor: "#F7F2D5" },
   carFrontLightRight: { position: "absolute", top: 2, right: 3, width: 4, height: 2, borderRadius: 1, backgroundColor: "#F7F2D5" },
   zoom: { position: "absolute", right: 9, top: 9, gap: 5 },
-  zoomButton: { width: 34, height: 34, borderRadius: 8, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 3 },
+  zoomButton: { width: 48, height: 48, borderRadius: 10, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 3 },
   zoomText: { color: "#17231F", fontSize: 22, fontWeight: "700", lineHeight: 25 },
   help: { color: "#68766F", fontSize: 11, lineHeight: 16, marginTop: 6 },
   coords: { color: "#176B5B", fontSize: 11, fontWeight: "700", marginTop: 5 },
