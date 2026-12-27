@@ -397,7 +397,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
         accessibilityLabel="AnySkill service professionals"
         source={require("../assets/images/Gemini_Generated_Image_hfulxhfulxhfulxh.jpeg")}
         resizeMode="contain"
-        style={StyleSheet.absoluteFill}
+        style={styles.welcomeBannerImage}
       />
       <View style={styles.welcomeIntroCopy}>
         <Text style={styles.welcomeIntroTitle}>Welcome to AnySkill</Text>
@@ -776,7 +776,8 @@ const styles = StyleSheet.create({
   welcomeMiddle: { flex: 1, minHeight: 0 },
   welcomeMiddleContent: { gap: 12, paddingBottom: 12 },
   welcomeBrowseHeader: { alignSelf: "stretch", minWidth: 0, gap: 10, paddingBottom: 8 },
-  welcomeBannerContainer: { alignSelf: "stretch", width: "100%", minWidth: 0, aspectRatio: 2048 / 448, overflow: "hidden", backgroundColor: "#123B59", justifyContent: "flex-start" },
+  welcomeBannerContainer: { position: "relative", alignSelf: "stretch", width: "100%", minWidth: 0, overflow: "hidden", backgroundColor: "#123B59" },
+  welcomeBannerImage: { width: "100%", aspectRatio: 2048 / 448 },
   welcomeIntroCopy: { position: "absolute", top: 0, left: 0, width: "78%", maxWidth: 340, gap: 3, paddingHorizontal: 12, paddingTop: 7 },
   welcomeIntroTitle: { color: "#FFFFFF", fontSize: 17, lineHeight: 20, fontWeight: "900", textShadowColor: "rgba(0,0,0,0.8)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   welcomeIntroSubtitle: { color: "#FFFFFF", fontSize: 11, lineHeight: 13, fontWeight: "600", textShadowColor: "rgba(0,0,0,0.8)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
