@@ -146,18 +146,18 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
     <View style={{ flexDirection: "row", borderBottomWidth: 1, borderBottomColor: C.border, marginBottom: 2 }}>
       {(["past","upcoming"] as const).map((tab) => {
         const selected = activityTab === tab, count = tab === "upcoming" ? upcomingRows.length : pastRows.length;
-        return <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => setActivityTab(tab)} style={{ flex: 1, alignItems: "center", paddingVertical: 13, borderBottomWidth: selected ? 2 : 0, borderBottomColor: C.primary }}>
+        return <Pressable key={tab} accessibilityRole="tab" accessibilityLabel={tab === "past" ? "Past activities" : `Upcoming activities, ${count}`} accessibilityState={{ selected }} onPress={() => setActivityTab(tab)} style={{ flex: 1, alignItems: "center", justifyContent: "center", minHeight: 48, paddingVertical: 13, borderBottomWidth: selected ? 2 : 0, borderBottomColor: C.primary }}>
           <Text style={{ color: selected ? C.ink : C.muted, fontSize: 13, fontWeight: selected ? "900" : "700" }}>{tab === "past" ? "Past" : `Upcoming${count ? `  ${count}` : ""}`}</Text>
         </Pressable>;
       })}
     </View>
     {loading ? <ContentLoader variant="section" rows={4} /> : null}
-    {error ? <View style={{ paddingVertical: 14 }}><Text accessibilityRole="alert" style={{ color: C.danger, fontSize: 12 }}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void load()} style={{ alignSelf: "flex-start", paddingVertical: 10 }}><Text style={{ color: C.primary, fontSize: 13, fontWeight: "700" }}>Try again</Text></Pressable></View> : null}
+    {error ? <View style={{ paddingVertical: 14 }}><Text accessibilityRole="alert" style={{ color: C.danger, fontSize: 12 }}>{error}</Text><Pressable accessibilityRole="button" accessibilityLabel="Retry loading activities" onPress={() => void load()} style={{ alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }}><Text style={{ color: C.primary, fontSize: 13, fontWeight: "700" }}>Try again</Text></Pressable></View> : null}
     {!loading && !error && visibleRows.length === 0 ? <View style={{ paddingVertical: 34, borderBottomWidth: 1, borderBottomColor: C.border }}>
       <Text style={{ color: C.ink, fontSize: 16, fontWeight: "800" }}>{activityTab === "upcoming" ? "Nothing upcoming" : "No past activities"}</Text>
       <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 6 }}>{activityTab === "upcoming" ? "New requests and active services will appear here." : "Completed and cancelled services will appear here."}</Text>
     </View> : null}
-    {!loading && !error ? visibleRows.map((job) => {
+    {!loading && (!error || items.length > 0) ? visibleRows.map((job) => {
       const isCancelled = job.rawStatus === "CANCELLED", isCompleted = job.rawStatus === "COMPLETED", isInProgress = job.rawStatus === "IN_PROGRESS";
       const statusColor = isCancelled ? "#C62828" : isCompleted ? "#16834A" : isInProgress ? "#C56A12" : C.primary;
       return <Pressable key={job.id} accessibilityRole="button" accessibilityLabel={`${job.title}, ${job.location}, ${job.status}. View details.`} onPress={() => onOpenJob(job.id)} style={{ paddingVertical: 17, borderBottomWidth: 1, borderBottomColor: C.border }}>
@@ -178,8 +178,9 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
     }) : null}
     {!loading && !error && loadMoreError ? <View style={{ paddingVertical: 12 }}>
       <Text accessibilityRole="alert" style={{ color: C.danger, fontSize: 12 }}>{loadMoreError}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Retry loading more activities" disabled={loadingMore} onPress={() => void loadMore()} style={{ minHeight: 48, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 8 }}><Text style={{ color: C.primary, fontSize: 13, fontWeight: "800" }}>Try again</Text></Pressable>
     </View> : null}
-    {!loading && !error && nextCursor ? <Pressable accessibilityRole="button" disabled={loadingMore} onPress={() => void loadMore()} style={{ alignItems: "center", paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: C.border }}>
+    {!loading && !error && nextCursor ? <Pressable accessibilityRole="button" accessibilityLabel={loadingMore ? "Loading more activities" : "Load more activities"} accessibilityState={{ disabled: loadingMore, busy: loadingMore }} disabled={loadingMore} onPress={() => void loadMore()} style={{ alignItems: "center", justifyContent: "center", minHeight: 48, paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: C.border }}>
       <Text style={{ color: C.primary, fontSize: 13, fontWeight: "800" }}>{loadingMore ? "Loading more…" : loadMoreError ? "Try loading more" : "Load more activities"}</Text>
     </Pressable> : null}
   </View>;
