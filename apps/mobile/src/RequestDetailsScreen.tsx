@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, Text, View } from "react-native";
+import { BackHandler, Pressable, ScrollView, Text, View } from "react-native";
+import { ContentLoader } from "./ContentLoader";
 import { apiRequest } from "./api";
 
 type Mode = "seeker" | "provider";
@@ -188,10 +189,7 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
       {!loading && status ? <Text style={{ color: status === "COMPLETED" ? C.green : status === "CANCELLED" ? C.danger : C.primary, fontSize: 11, fontWeight: "700" }}>{titleCase(status)}</Text> : null}
     </View>
 
-    {loading ? <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>
-      <ActivityIndicator color={C.primary} />
-      <Text style={{ color: C.muted, fontSize: 13, marginTop: 12 }}>Loading request details...</Text>
-    </View> : error ? <View style={{ flex: 1, justifyContent: "center", padding: 22 }}>
+    {loading ? <ContentLoader variant="page" rows={3} label="Loading request details" /> : error ? <View style={{ flex: 1, justifyContent: "center", padding: 22 }}>
       <Text accessibilityRole="alert" style={{ color: C.danger, fontSize: 14, lineHeight: 21 }}>{error}</Text>
       <Pressable accessibilityRole="button" onPress={() => void load()} style={{ alignSelf: "flex-start", paddingVertical: 12 }}>
         <Text style={{ color: C.primary, fontSize: 14, fontWeight: "700" }}>Try again</Text>
