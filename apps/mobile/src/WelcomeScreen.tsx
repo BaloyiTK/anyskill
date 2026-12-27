@@ -397,12 +397,12 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
         accessibilityLabel="AnySkill service professionals"
         source={require("../assets/images/Gemini_Generated_Image_hfulxhfulxhfulxh.jpeg")}
         resizeMode="contain"
-        style={styles.welcomeBannerImage}
+        style={StyleSheet.absoluteFill}
       />
-    </View>
-    <View style={styles.welcomeIntroCopy}>
-      <Text style={styles.welcomeIntroTitle}>Welcome to AnySkill</Text>
-      <Text style={styles.welcomeIntroSubtitle}>Where skills meet opportunity. Find the help you need or offer your skills to others.</Text>
+      <View style={styles.welcomeIntroCopy}>
+        <Text style={styles.welcomeIntroTitle}>Welcome to AnySkill</Text>
+        <Text style={styles.welcomeIntroSubtitle}>Where skills meet opportunity. Find the help you need or offer your skills to others.</Text>
+      </View>
     </View>
     <View style={styles.welcomeSearch}>
       <Text style={styles.welcomeSearchIcon}>⌕</Text>
@@ -776,11 +776,10 @@ const styles = StyleSheet.create({
   welcomeMiddle: { flex: 1, minHeight: 0 },
   welcomeMiddleContent: { gap: 12, paddingBottom: 12 },
   welcomeBrowseHeader: { alignSelf: "stretch", minWidth: 0, gap: 10, paddingBottom: 8 },
-  welcomeBannerContainer: { alignSelf: "stretch", width: "100%", minWidth: 0, aspectRatio: 2048 / 448, overflow: "hidden", backgroundColor: "#EAF3FF" },
-  welcomeBannerImage: { width: "100%", height: "100%" },
-  welcomeIntroCopy: { alignSelf: "stretch", minWidth: 0, gap: 3, paddingHorizontal: 2, paddingTop: 2 },
-  welcomeIntroTitle: { color: "#0B2545", fontSize: 17, lineHeight: 21, fontWeight: "900" },
-  welcomeIntroSubtitle: { color: "#607080", fontSize: 11, lineHeight: 14, fontWeight: "600" },
+  welcomeBannerContainer: { alignSelf: "stretch", width: "100%", minWidth: 0, aspectRatio: 2048 / 448, overflow: "hidden", backgroundColor: "#123B59", justifyContent: "flex-start" },
+  welcomeIntroCopy: { position: "absolute", top: 0, left: 0, width: "78%", maxWidth: 340, gap: 3, paddingHorizontal: 12, paddingTop: 7 },
+  welcomeIntroTitle: { color: "#FFFFFF", fontSize: 17, lineHeight: 20, fontWeight: "900", textShadowColor: "rgba(0,0,0,0.8)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  welcomeIntroSubtitle: { color: "#FFFFFF", fontSize: 11, lineHeight: 13, fontWeight: "600", textShadowColor: "rgba(0,0,0,0.8)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   welcomeCategoryScroll: { flexGrow: 0, marginHorizontal: "1%" },
   welcomeCategoryBar: { flexDirection: "row", flexWrap: "nowrap", gap: 6, paddingRight: 0 },
   welcomeCategoryChip: { minHeight: 44, justifyContent: "center", paddingHorizontal: 10, borderRadius: 0, borderWidth: 1, borderColor: "#D5DEE7", backgroundColor: "#FFFFFF" },
