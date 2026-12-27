@@ -45,12 +45,12 @@ export function DatePickerField({ value = "", onChange, disabled = false, placeh
           <View style={styles.modal}>
             <View style={styles.header}>
               <Text style={styles.title}>Select expiry date</Text>
-              <Pressable accessibilityRole="button" onPress={() => setVisible(false)}><Text style={styles.close}>×</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close date picker" onPress={() => setVisible(false)} style={styles.sheetAction}><Text style={styles.close}>×</Text></Pressable>
             </View>
             <View style={styles.monthHeader}>
-              <Pressable accessibilityRole="button" onPress={() => changeMonth(-1)} style={styles.nav}><Text style={styles.navText}>‹</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => changeMonth(-1)} style={styles.nav}><Text style={styles.navText}>‹</Text></Pressable>
               <Text style={styles.monthTitle}>{monthNames[month.getMonth()]} {month.getFullYear()}</Text>
-              <Pressable accessibilityRole="button" onPress={() => changeMonth(1)} style={styles.nav}><Text style={styles.navText}>›</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={() => changeMonth(1)} style={styles.nav}><Text style={styles.navText}>›</Text></Pressable>
             </View>
             <View style={styles.grid}>
               {weekDays.map((day) => <View key={day} style={styles.cell}><Text style={styles.weekDay}>{day}</Text></View>)}
@@ -58,12 +58,12 @@ export function DatePickerField({ value = "", onChange, disabled = false, placeh
                 if (day === null) return <View key={`blank-${index}`} style={styles.cell} />;
                 const date = toIsoDate(new Date(month.getFullYear(), month.getMonth(), day));
                 const selected = date === value;
-                return <Pressable key={date} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => { onChange(date); setVisible(false); }} style={[styles.cell, styles.dayCell, selected && styles.selectedDay]}><Text style={[styles.dayText, selected && styles.selectedDayText]}>{day}</Text></Pressable>;
+                return <Pressable key={date} accessibilityRole="button" accessibilityLabel={new Date(date + "T12:00:00").toLocaleDateString(undefined, { dateStyle: "full" })} accessibilityState={{ selected }} onPress={() => { onChange(date); setVisible(false); }} style={[styles.cell, styles.dayCell, selected && styles.selectedDay]}><Text style={[styles.dayText, selected && styles.selectedDayText]}>{day}</Text></Pressable>;
               })}
             </View>
             <View style={styles.footer}>
-              <Pressable accessibilityRole="button" onPress={() => { onChange(""); setVisible(false); }}><Text style={styles.clear}>No expiry date</Text></Pressable>
-              <Pressable accessibilityRole="button" onPress={() => setVisible(false)}><Text style={styles.cancel}>Cancel</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="No expiry date" onPress={() => { onChange(""); setVisible(false); }} style={styles.sheetAction}><Text style={styles.clear}>No expiry date</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Cancel date selection" onPress={() => setVisible(false)} style={styles.sheetAction}><Text style={styles.cancel}>Cancel</Text></Pressable>
             </View>
           </View>
         </View>
@@ -82,13 +82,14 @@ const styles = StyleSheet.create({
   modal: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 30, gap: 16 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   title: { color: "#12313A", fontSize: 16, fontWeight: "900" },
+  sheetAction: { minHeight: 48, justifyContent: "center", paddingHorizontal: 8 },
   close: { color: "#657A80", fontSize: 26, lineHeight: 28, paddingHorizontal: 4 },
   monthHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   monthTitle: { color: "#12313A", fontSize: 14, fontWeight: "800" },
-  nav: { width: 36, height: 36, borderRadius: 8, backgroundColor: "#EEF5F7", alignItems: "center", justifyContent: "center" },
+  nav: { width: 48, height: 48, borderRadius: 8, backgroundColor: "#EEF5F7", alignItems: "center", justifyContent: "center" },
   navText: { color: "#075B78", fontSize: 24, lineHeight: 26 },
   grid: { flexDirection: "row", flexWrap: "wrap" },
-  cell: { width: "14.2857%", height: 40, alignItems: "center", justifyContent: "center" },
+  cell: { width: "14.2857%", minHeight: 48, alignItems: "center", justifyContent: "center" },
   weekDay: { color: "#657A80", fontSize: 11, fontWeight: "800" },
   dayCell: { borderRadius: 9 },
   selectedDay: { backgroundColor: "#075B78" },
