@@ -949,10 +949,10 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
             {removedSkillName ? <View style={styles.drawerFields}><Text style={styles.drawerReadValue}>This will remove {removedSkillName} from your Service Provider profile when you save the change.</Text></View> : null}
             {skillDrawerMode === "add" && selectedSkillIndex === null ? <>
               <Text style={styles.fieldLabel}>Choose a skill</Text>
-              <TextInput value={skillSearch} onChangeText={setSkillSearch} placeholder="Search or type a skill" placeholderTextColor="#82949A" style={styles.skillSearchInput} autoCorrect={false}/>
+              <TextInput accessibilityLabel="Search or type a skill" value={skillSearch} onChangeText={setSkillSearch} placeholder="Search or type a skill" placeholderTextColor="#82949A" style={styles.skillSearchInput} autoCorrect={false}/>
               {skillSearch.trim() ? <View style={styles.skillSuggestions}>
-                {skillCatalogue.filter((name) => name.toLowerCase().includes(skillSearch.trim().toLowerCase()) && !skillDraft.some((item) => item.category?.trim().toLowerCase() === name.toLowerCase())).slice(0, 8).map((name) => <Pressable key={name} onPress={() => { addSkill(name); setSelectedSkillIndex(skillDraft.length); }} style={styles.skillSuggestion}><Text style={styles.skillSuggestionText}>{name}</Text><Text style={styles.skillAddIcon}>＋</Text></Pressable>)}
-                {!skillCatalogue.some((name) => name.toLowerCase() === skillSearch.trim().toLowerCase()) && !skillDraft.some((item) => item.category?.trim().toLowerCase() === skillSearch.trim().toLowerCase()) ? <Pressable onPress={() => { addSkill(skillSearch); setSelectedSkillIndex(skillDraft.length); }} style={styles.skillSuggestion}><Text style={styles.skillSuggestionText}>Add “{skillSearch.trim()}”</Text><Text style={styles.skillAddIcon}>＋</Text></Pressable> : null}
+                {skillCatalogue.filter((name) => name.toLowerCase().includes(skillSearch.trim().toLowerCase()) && !skillDraft.some((item) => item.category?.trim().toLowerCase() === name.toLowerCase())).slice(0, 8).map((name) => <Pressable key={name} accessibilityRole="button" accessibilityLabel={"Add skill " + name} onPress={() => { addSkill(name); setSelectedSkillIndex(skillDraft.length); }} style={styles.skillSuggestion}><Text style={styles.skillSuggestionText}>{name}</Text><Text style={styles.skillAddIcon}>＋</Text></Pressable>)}
+                {!skillCatalogue.some((name) => name.toLowerCase() === skillSearch.trim().toLowerCase()) && !skillDraft.some((item) => item.category?.trim().toLowerCase() === skillSearch.trim().toLowerCase()) ? <Pressable accessibilityRole="button" accessibilityLabel={"Add skill " + skillSearch.trim()} onPress={() => { addSkill(skillSearch); setSelectedSkillIndex(skillDraft.length); }} style={styles.skillSuggestion}><Text style={styles.skillSuggestionText}>Add “{skillSearch.trim()}”</Text><Text style={styles.skillAddIcon}>＋</Text></Pressable> : null}
               </View> : null}
               {skillDraft.length < 5 ? <Text style={styles.skillLimitHint}>Select a skill to open its details for completion.</Text> : <Text style={styles.skillLimitHint}>You have reached the 5-skill limit.</Text>}
             </> : null}
@@ -993,11 +993,11 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                     {isReadOnly
                       ? <Text style={styles.drawerReadValue}>{String(field.value ?? "").trim() || "Not provided"}</Text>
                       : <>
-                        <Pressable disabled={field.key === "model" && !skill.vehicleMake} onPress={() => { setDrivingVehiclePicker(drivingVehiclePicker === field.key ? null : field.key as "make" | "model" | "year" | "colour" | "capacity"); setDrivingVehicleSearch(""); }} style={[styles.skillSearchInput, { minHeight: 44, justifyContent: "center", opacity: field.key === "model" && !skill.vehicleMake ? 0.55 : 1 }]}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={field.label + ": " + (field.value || field.placeholder)} accessibilityState={{ expanded: drivingVehiclePicker === field.key, disabled: field.key === "model" && !skill.vehicleMake }} disabled={field.key === "model" && !skill.vehicleMake} onPress={() => { setDrivingVehiclePicker(drivingVehiclePicker === field.key ? null : field.key as "make" | "model" | "year" | "colour" | "capacity"); setDrivingVehicleSearch(""); }} style={[styles.skillSearchInput, { minHeight: 44, justifyContent: "center", opacity: field.key === "model" && !skill.vehicleMake ? 0.55 : 1 }]}>
                           <Text style={{ color: field.value ? "#18343B" : "#82949A", fontSize: 13 }}>{field.value || field.placeholder}</Text>
                         </Pressable>
                         {drivingVehiclePicker === field.key ? <View style={{ borderWidth: 1, borderColor: "#DCE5E8", backgroundColor: "#FFFFFF", maxHeight: 220 }}>
-                          {field.key === "make" || field.key === "model" ? <TextInput value={drivingVehicleSearch} onChangeText={setDrivingVehicleSearch} placeholder={field.key === "make" ? "Search vehicle makes..." : "Search vehicle models..."} placeholderTextColor="#82949A" style={styles.skillSearchInput}/> : null}
+                          {field.key === "make" || field.key === "model" ? <TextInput accessibilityLabel={field.key === "make" ? "Search vehicle makes" : "Search vehicle models"} value={drivingVehicleSearch} onChangeText={setDrivingVehicleSearch} placeholder={field.key === "make" ? "Search vehicle makes..." : "Search vehicle models..."} placeholderTextColor="#82949A" style={styles.skillSearchInput}/> : null}
                           <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
                             {(field.key === "make"
                               ? VEHICLE_CATALOGUE.makes.filter((name) => name.toLowerCase().includes(drivingVehicleSearch.trim().toLowerCase())).slice(0, 100)
@@ -1008,7 +1008,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                                   : field.key === "colour"
                                     ? ["White","Black","Silver","Grey","Red","Blue","Brown","Beige","Green","Yellow","Orange","Gold","Maroon","Purple","Other"]
                                     : Array.from({ length: 8 }, (_, index) => String(index + 1))
-                            ).map((option) => <Pressable key={option} onPress={() => {
+                            ).map((option) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: String(field.value ?? "") === option }} onPress={() => {
                               const patch: Partial<ProfileSkill> = field.key === "make" ? { vehicleMake: option, vehicleModel: "" }
                                 : field.key === "model" ? { vehicleModel: option }
                                 : field.key === "year" ? { vehicleYear: option }
@@ -1028,18 +1028,18 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                     <Text style={styles.fieldLabel}>Vehicle registration number</Text>
                     {isReadOnly
                       ? <Text style={styles.drawerReadValue}>{String(skill.vehicleRegistration ?? "").trim() || "Not provided"}</Text>
-                      : <TextInput value={String(skill.vehicleRegistration ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { vehicleRegistration: value })} placeholder="e.g. ABC 123 GP" placeholderTextColor="#82949A" autoCapitalize="characters" style={styles.skillSearchInput}/>}
+                      : <TextInput accessibilityLabel="Vehicle registration number" value={String(skill.vehicleRegistration ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { vehicleRegistration: value })} placeholder="e.g. ABC 123 GP" placeholderTextColor="#82949A" autoCapitalize="characters" style={styles.skillSearchInput}/>}
                   </View>
                   <Text style={styles.fieldLabel}>Rate per kilometre (ZAR)</Text>
-                  {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.perKilometreRate != null && String(skill.perKilometreRate).trim() ? `R${skill.perKilometreRate} / km` : "Not configured"}</Text> : <TextInput value={String(skill.perKilometreRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { perKilometreRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 8.50" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
+                  {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.perKilometreRate != null && String(skill.perKilometreRate).trim() ? `R${skill.perKilometreRate} / km` : "Not configured"}</Text> : <TextInput accessibilityLabel="Rate per kilometre in South African rand" value={String(skill.perKilometreRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { perKilometreRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 8.50" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
                   <Text style={styles.drawerReadMuted}>Your rate is multiplied by the Google Maps trip distance.</Text>
                 </> : <>
                   <Text style={styles.fieldLabel}>Hourly rate (ZAR)</Text>
-                  {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.hourlyRate != null && String(skill.hourlyRate).trim() ? `R${skill.hourlyRate} / hour` : "Not configured"}</Text> : <TextInput value={String(skill.hourlyRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
+                  {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.hourlyRate != null && String(skill.hourlyRate).trim() ? `R${skill.hourlyRate} / hour` : "Not configured"}</Text> : <TextInput accessibilityLabel="Hourly rate in South African rand" value={String(skill.hourlyRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
                   <Text style={styles.drawerReadMuted}>This rate applies only to {skill.category} and is used as the default when you send an offer.</Text>
                   <Text style={styles.fieldLabel}>Assessment</Text>
                   {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.assessmentRequired === false ? "Not required" : "Required"}</Text> : <View style={{ flexDirection: "row", gap: 7 }}>
-                    {[{ value: true, label: "Required" }, { value: false, label: "Not required" }].map((choice) => <Pressable key={String(choice.value)} onPress={() => updateSkill(selectedSkillIndex, { assessmentRequired: choice.value })} style={{ flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: skill.assessmentRequired === choice.value ? "#075B78" : "#DCE5EF", backgroundColor: skill.assessmentRequired === choice.value ? "#EAF3FF" : "#FFFFFF" }}><Text style={{ color: skill.assessmentRequired === choice.value ? "#075B78" : "#5D6D80", fontSize: 10, fontWeight: "800" }}>{choice.label}</Text></Pressable>)}
+                    {[{ value: true, label: "Required" }, { value: false, label: "Not required" }].map((choice) => <Pressable key={String(choice.value)} accessibilityRole="radio" accessibilityState={{ selected: skill.assessmentRequired === choice.value }} onPress={() => updateSkill(selectedSkillIndex, { assessmentRequired: choice.value })} style={{ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: skill.assessmentRequired === choice.value ? "#075B78" : "#DCE5EF", backgroundColor: skill.assessmentRequired === choice.value ? "#EAF3FF" : "#FFFFFF" }}><Text style={{ color: skill.assessmentRequired === choice.value ? "#075B78" : "#5D6D80", fontSize: 10, fontWeight: "800" }}>{choice.label}</Text></Pressable>)}
                   </View>}
                   <Text style={styles.drawerReadMuted}>This setting applies only to this skill. No call-out or assessment fee applies.</Text>
                 </>}
@@ -1062,7 +1062,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 {(skill.licencesQualifications ?? []).length ? (skill.licencesQualifications ?? []).map((qualification, qIndex) => <View key={qIndex} style={styles.nestedEditor}>
                   {isReadOnly ? <><Text style={styles.drawerReadValue}>{qualification.name || "Qualification"}</Text><Text style={styles.drawerReadMuted}>{qualification.attachmentName || (qualification.attachmentUrl ? "Uploaded securely" : "Awaiting upload")}</Text>{qualification.attachmentUrl && qualificationPreviews[qualification.attachmentUrl] ? <Image source={qualificationPreviews[qualification.attachmentUrl]} resizeMode="contain" style={styles.identityPreviewImage} accessibilityLabel="Qualification attachment preview" /> : qualification.attachmentUrl ? <Text style={styles.drawerReadMuted}>Attachment preview unavailable.</Text> : null}{qualification.expiryDate ? <Text style={styles.drawerReadMuted}>Expires: {qualification.expiryDate}</Text> : null}{qualificationExpiryMessage(qualification.expiryDate) ? <Text style={[styles.drawerReadMuted, { color: "#B33B3B" }]}>{qualificationExpiryMessage(qualification.expiryDate)}</Text> : null}</> : <>
                     {skill.category.trim().toLocaleLowerCase() === "driving" ? <Text style={styles.drawerReadValue}>{qualification.name}{qualification.name.toLocaleLowerCase() === "medical certificate" ? " (optional)" : " (required)"}</Text> : <TextInput value={qualification.name} onChangeText={(value) => updateQualification(selectedSkillIndex, qIndex, { name: value })} placeholder="Qualification or licence name" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>} 
-                    <Pressable disabled={savingSkills} onPress={() => void uploadQualification(selectedSkillIndex, qIndex)} style={[styles.detailAction, savingSkills && styles.skillDisabled]}><Text style={styles.detailActionText}>{qualification.attachmentUrl ? "Replace supporting document" : "Attach supporting document"}</Text></Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel={qualification.attachmentUrl ? "Replace supporting document for " + (qualification.name || "qualification") : "Attach supporting document for " + (qualification.name || "qualification")} accessibilityState={{ disabled: savingSkills }} disabled={savingSkills} onPress={() => void uploadQualification(selectedSkillIndex, qIndex)} style={[styles.detailAction, savingSkills && styles.skillDisabled]}><Text style={styles.detailActionText}>{qualification.attachmentUrl ? "Replace supporting document" : "Attach supporting document"}</Text></Pressable>
                     <Text style={styles.drawerReadMuted}>{qualification.attachmentName ?? (qualification.attachmentUrl ? "Uploaded securely" : "No document attached")}</Text>
                       {qualification.attachmentUrl && qualificationPreviews[qualification.attachmentUrl] ? <Image source={qualificationPreviews[qualification.attachmentUrl]} resizeMode="contain" style={styles.identityPreviewImage} accessibilityLabel="Qualification attachment preview" /> : qualification.attachmentUrl ? <Text style={styles.drawerReadMuted}>Attachment preview unavailable.</Text> : null}
                      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: qualification.hasExpiryDate ?? Boolean(qualification.expiryDate) }} onPress={() => { const hasExpiryDate = !(qualification.hasExpiryDate ?? Boolean(qualification.expiryDate)); updateQualification(selectedSkillIndex, qIndex, { hasExpiryDate, ...(hasExpiryDate ? {} : { expiryDate: "" }) }); }} style={styles.detailAction}>
@@ -1073,7 +1073,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                       <DatePickerField value={qualification.expiryDate ?? ""} onChange={(value) => updateQualification(selectedSkillIndex, qIndex, { expiryDate: value })} />
                       {qualificationExpiryMessage(qualification.expiryDate) ? <Text style={[styles.drawerReadMuted, { color: "#B33B3B" }]}>{qualificationExpiryMessage(qualification.expiryDate)}</Text> : null}
                     </> : qualification.attachmentUrl ? <Text style={styles.drawerReadMuted}>No expiry date declared. The administrator will verify this against the uploaded document.</Text> : null}
-                    {skill.category.trim().toLocaleLowerCase() !== "driving" || !["driver licence", "driving licence", "driver's licence", "prdp", "professional driving permit"].includes(qualification.name.trim().toLocaleLowerCase("en-ZA")) ? <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: (skill.licencesQualifications ?? []).filter((_, itemIndex) => itemIndex !== qIndex) })}><Text style={styles.skillRemove}>Remove qualification</Text></Pressable> : null}
+                    {skill.category.trim().toLocaleLowerCase() !== "driving" || !["driver licence", "driving licence", "driver's licence", "prdp", "professional driving permit"].includes(qualification.name.trim().toLocaleLowerCase("en-ZA")) ? <Pressable accessibilityRole="button" accessibilityLabel={"Remove " + (qualification.name || "qualification")} hitSlop={8} onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: (skill.licencesQualifications ?? []).filter((_, itemIndex) => itemIndex !== qIndex) })}><Text style={styles.skillRemove}>Remove qualification</Text></Pressable> : null}
                   </>}
                 </View>) : <Text style={styles.drawerReadMuted}>No qualifications or licences added.</Text>}
                 {skill.category.trim().toLocaleLowerCase() !== "driving" ? <>
@@ -1083,7 +1083,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                     <TextInput value={work.title} onChangeText={(value) => updatePortfolio(selectedSkillIndex, pIndex, { title: value })} placeholder="Project / work title" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>
                     <TextInput value={work.description} onChangeText={(value) => updatePortfolio(selectedSkillIndex, pIndex, { description: value })} placeholder="What did you do?" placeholderTextColor="#82949A" style={[styles.skillSearchInput, styles.skillMultiline]} multiline/>
                     <TextInput value={work.linkUrl ?? work.links?.[0] ?? ""} onChangeText={(value) => updatePortfolio(selectedSkillIndex, pIndex, { linkUrl: value, links: value ? [value, ...(work.links ?? []).slice(1)] : [] })} placeholder="Portfolio link (optional)" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>
-                    <Pressable onPress={() => updateSkill(selectedSkillIndex, { portfolio: (skill.portfolio ?? []).filter((_, itemIndex) => itemIndex !== pIndex) })}><Text style={styles.skillRemove}>Remove portfolio item</Text></Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel={"Remove portfolio item " + (work.title || String(pIndex + 1))} hitSlop={8} onPress={() => updateSkill(selectedSkillIndex, { portfolio: (skill.portfolio ?? []).filter((_, itemIndex) => itemIndex !== pIndex) })}><Text style={styles.skillRemove}>Remove portfolio item</Text></Pressable>
                   </>}
                 </View>) : <Text style={styles.drawerReadMuted}>No portfolio items added.</Text>}
                 </> : null}
@@ -1112,7 +1112,7 @@ const styles = StyleSheet.create({
   avatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   avatarText: { color: colors.primary, fontSize: 17, fontWeight: "900" },
   heroCopy: { flex: 1 },
-  customerModeSwitch: { alignSelf: "flex-end", minHeight: 38, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 13, borderRadius: 10, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface },
+  customerModeSwitch: { alignSelf: "flex-end", minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 13, borderRadius: 10, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface },
   customerModeSwitchText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
   customerModeSwitchArrow: { color: colors.primary, fontSize: 14, fontWeight: "900" },
   eyebrow: { color: "#C7E7F0", fontSize: 11, fontWeight: "900", letterSpacing: 1.1 },
@@ -1121,7 +1121,7 @@ const styles = StyleSheet.create({
   approvedBadge: { backgroundColor: "rgba(255,255,255,0.16)", borderRadius: 20, paddingHorizontal: 9, paddingVertical: 6, maxWidth: 86 },
   approvedText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800", textAlign: "center" },
   modeSwitch: { flexDirection: "row", backgroundColor: "#E7EFF1", padding: 4, borderRadius: 13, gap: 4 },
-  modeButton: { flex: 1, minHeight: 42, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  modeButton: { flex: 1, minHeight: 48, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   modeSelected: { backgroundColor: colors.surface, shadowColor: "#12313A", shadowOpacity: 0.08, shadowRadius: 5, elevation: 1 },
   modeText: { color: colors.muted, fontSize: 12, fontWeight: "800" },
   modeTextSelected: { color: colors.primary },
@@ -1186,7 +1186,7 @@ const styles = StyleSheet.create({
   paymentConsentBoxChecked: { borderColor: colors.primary, backgroundColor: colors.primary },
   paymentConsentTick: { color: "#FFFFFF", fontSize: 13, lineHeight: 15, fontWeight: "900" },
   paymentConsentText: { flex: 1, color: colors.ink, fontSize: 11, lineHeight: 15 },
-  paymentAddButton: { minHeight: 46, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, backgroundColor: colors.primary },
+  paymentAddButton: { minHeight: 48, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, backgroundColor: colors.primary },
   paymentAddButtonDisabled: { opacity: 0.45 },
   paymentAddButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
   paymentModalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(5, 23, 31, 0.52)" },
@@ -1210,22 +1210,22 @@ const styles = StyleSheet.create({
   paymentSecureText: { color: colors.ink, fontSize: 11, lineHeight: 16 },
   paymentContinueButton: { backgroundColor: colors.primary, borderRadius: 11, minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 },
   paymentContinueText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
-  paymentCancelButton: { minHeight: 40, alignItems: "center", justifyContent: "center" },
+  paymentCancelButton: { minHeight: 48, alignItems: "center", justifyContent: "center" },
   paymentCancelText: { color: colors.muted, fontSize: 11, fontWeight: "800" },
   paymentFormFootnote: { color: colors.muted, fontSize: 11, lineHeight: 14, textAlign: "center" },
   paymentCard: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 11, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" },
   paymentCardCopy: { flex: 1, minWidth: 115, gap: 4 },
   paymentCardTitle: { color: colors.ink, fontSize: 11, fontWeight: "900" },
   paymentCardHint: { color: colors.muted, fontSize: 11 },
-  paymentAction: { backgroundColor: "#EAF3F8", borderRadius: 8, paddingHorizontal: 9, paddingVertical: 7 },
+  paymentAction: { minHeight: 44, justifyContent: "center", backgroundColor: "#EAF3F8", borderRadius: 8, paddingHorizontal: 9, paddingVertical: 7 },
   paymentActionText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
-  paymentRemove: { paddingHorizontal: 7, paddingVertical: 7 },
+  paymentRemove: { minHeight: 44, justifyContent: "center", paddingHorizontal: 7, paddingVertical: 7 },
   paymentRemoveText: { color: "#B33B3B", fontSize: 11, fontWeight: "800" },
-  paymentRefresh: { alignSelf: "flex-start", paddingVertical: 7 },
+  paymentRefresh: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingVertical: 7 },
   paymentRefreshText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
   skillManager: { gap: 9 },
   assessmentChoices: { flexDirection: "row", gap: 8 },
-  assessmentChoice: { flex: 1, minHeight: 42, borderWidth: 1, borderColor: colors.border, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, backgroundColor: "#FFFFFF" },
+  assessmentChoice: { flex: 1, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, backgroundColor: "#FFFFFF" },
   assessmentChoiceSelected: { borderColor: colors.primary, backgroundColor: "#EAF3F8" },
   assessmentChoiceText: { color: colors.muted, fontSize: 11, fontWeight: "800", textAlign: "center" },
   assessmentChoiceTextSelected: { color: colors.primary },
@@ -1259,7 +1259,7 @@ const styles = StyleSheet.create({
   profileSkillCopy: { flex: 1, gap: 5 },
   profileSkillName: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   skillIconActions: { flexDirection: "row", alignItems: "center", gap: 6 },
-  skillIconButton: { width: 31, height: 31, borderRadius: 9, backgroundColor: "#EEF5F7", alignItems: "center", justifyContent: "center" },
+  skillIconButton: { width: 40, height: 40, borderRadius: 9, backgroundColor: "#EEF5F7", alignItems: "center", justifyContent: "center" },
   skillViewIcon: { color: colors.primary, fontSize: 16, fontWeight: "800" },
   skillPauseIcon: { color: colors.primary, fontSize: 14, fontWeight: "900" },
   skillPausedButton: { backgroundColor: "#FFF2E5" },
@@ -1282,11 +1282,11 @@ const styles = StyleSheet.create({
   drawerReadMuted: { color: colors.muted, fontSize: 11, lineHeight: 17 },
   drawerActions: { paddingHorizontal: 18, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" },
   skillRemove: { color: "#B33B3B", fontSize: 11, fontWeight: "800", padding: 7 },
-  skillRemoveButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#FDECEC", borderWidth: 1, borderColor: "#F4CACA", alignItems: "center", justifyContent: "center" },
+  skillRemoveButton: { width: 40, height: 40, borderRadius: 15, backgroundColor: "#FDECEC", borderWidth: 1, borderColor: "#F4CACA", alignItems: "center", justifyContent: "center" },
   skillRemoveIcon: { color: "#B33B3B", fontSize: 22, lineHeight: 24, fontWeight: "500" },
-  skillSearchInput: { minHeight: 43, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 11, color: colors.ink, fontSize: 12, backgroundColor: "#FFFFFF" },
+  skillSearchInput: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 11, color: colors.ink, fontSize: 16, backgroundColor: "#FFFFFF" },
   skillSuggestions: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: "hidden" },
-  skillSuggestion: { minHeight: 39, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 11, borderBottomWidth: 1, borderBottomColor: colors.border },
+  skillSuggestion: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 11, borderBottomWidth: 1, borderBottomColor: colors.border },
   skillSuggestionText: { color: colors.ink, fontSize: 11, fontWeight: "600" },
   skillAddIcon: { color: colors.primary, fontSize: 16, fontWeight: "900" },
   skillError: { color: "#B33B3B", fontSize: 11 },
@@ -1326,21 +1326,21 @@ const styles = StyleSheet.create({
   accountSettingHint: { color: colors.muted, fontSize: 11 },
   accountSettingDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   deleteConfirmPanel: { marginTop: 10, padding: 12, borderWidth: 1, borderColor: "#E8CACA", borderRadius: 11, backgroundColor: "#FFF8F8", gap: 8 },
-  deleteConfirmationInput: { minHeight: 44, borderWidth: 1, borderColor: "#E2CACA", borderRadius: 9, paddingHorizontal: 11, color: colors.ink, backgroundColor: "#FFFFFF", fontSize: 13 },
-  deleteConfirmButton: { minHeight: 44, borderRadius: 9, backgroundColor: "#B33B3B", alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  deleteConfirmationInput: { minHeight: 48, borderWidth: 1, borderColor: "#E2CACA", borderRadius: 9, paddingHorizontal: 11, color: colors.ink, backgroundColor: "#FFFFFF", fontSize: 13 },
+  deleteConfirmButton: { minHeight: 48, borderRadius: 9, backgroundColor: "#B33B3B", alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
   deleteConfirmButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
-  deleteCancelButton: { minHeight: 36, alignItems: "center", justifyContent: "center" },
+  deleteCancelButton: { minHeight: 48, alignItems: "center", justifyContent: "center" },
   deleteCancelButtonText: { color: colors.muted, fontSize: 11, fontWeight: "800" },
   serviceAreaSettings: { gap: 10 },
-  serviceAreaDropdown: { minHeight: 46, borderWidth: 1, borderColor: colors.border, borderRadius: 11, backgroundColor: "#FFFFFF", paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  serviceAreaDropdown: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 11, backgroundColor: "#FFFFFF", paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   serviceAreaDropdownText: { color: colors.ink, fontSize: 12, fontWeight: "700", flex: 1 },
   serviceAreaDropdownChevron: { color: colors.primary, fontSize: 20, fontWeight: "900", marginLeft: 8 },
   serviceAreaModalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(5, 23, 31, 0.52)" },
   serviceAreaSafeArea: { flex: 1, justifyContent: "flex-end" },
   serviceAreaModal: { maxHeight: "92%", backgroundColor: colors.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingBottom: 12, overflow: "hidden" },
   serviceAreaRadius: { paddingHorizontal: 16, paddingTop: 16, gap: 7 },
-  serviceAreaRadiusInputRow: { minHeight: 46, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 12 },
-  serviceAreaRadiusInput: { flex: 1, color: colors.ink, fontSize: 14, fontWeight: "800", paddingVertical: 9 },
+  serviceAreaRadiusInputRow: { minHeight: 48, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 12 },
+  serviceAreaRadiusInput: { flex: 1, color: colors.ink, fontSize: 16, fontWeight: "800", paddingVertical: 9 },
   serviceAreaRadiusUnit: { color: colors.muted, fontSize: 12, fontWeight: "800" },
   serviceAreaOption: { minHeight: 54, marginHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   serviceAreaOptionText: { color: colors.ink, fontSize: 13, fontWeight: "700" },
