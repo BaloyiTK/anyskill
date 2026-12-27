@@ -759,7 +759,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                     <View style={styles.skillIconActions}>
                       <Pressable accessibilityRole="button" accessibilityLabel={`View ${skill.category}`} onPress={() => openSkillDrawer(index, "view")} hitSlop={4} style={styles.skillIconButton}><Text style={styles.skillViewIcon}>👁</Text></Pressable>
                       <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${skill.category}`} onPress={() => openSkillDrawer(index, "edit")} hitSlop={4} style={styles.skillIconButton}><Text style={styles.skillEditIcon}>✎</Text></Pressable>
-                      <Pressable accessibilityRole="button" accessibilityLabel={`${skill.isPaused ? "Resume" : "Pause"} ${skill.category}`} accessibilityState={{ disabled: savingSkills || reviewStatus !== "APPROVED" }} disabled={savingSkills || reviewStatus !== "APPROVED"} onPress={() => void toggleSkillPaused(index)} style={[styles.skillIconButton, skill.isPaused && styles.skillPausedButton, reviewStatus !== "APPROVED" && styles.skillDisabled]}><Text style={styles.skillPauseIcon}>{skill.isPaused ? "▶" : "Ⅱ"}</Text></Pressable>
+                      <Pressable accessibilityRole="button" accessibilityLabel={`${skill.isPaused ? "Resume" : "Pause"} ${skill.category}`} accessibilityState={{ disabled: savingSkills || reviewStatus !== "APPROVED" }} disabled={savingSkills || reviewStatus !== "APPROVED"} onPress={() => void toggleSkillPaused(index)} hitSlop={4} style={[styles.skillIconButton, skill.isPaused && styles.skillPausedButton, reviewStatus !== "APPROVED" && styles.skillDisabled]}><Text style={styles.skillPauseIcon}>{skill.isPaused ? "▶" : "Ⅱ"}</Text></Pressable>
                       <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${skill.category}`} accessibilityHint="Deletes this skill after confirmation" disabled={savingSkills} onPress={() => removeSkill(index)} hitSlop={4} style={styles.skillRemoveButton}><Text style={styles.skillRemoveIcon}>×</Text></Pressable>
                     </View>
                   </View>;
@@ -1326,7 +1326,7 @@ const styles = StyleSheet.create({
   accountSettingHint: { color: colors.muted, fontSize: 11 },
   accountSettingDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   deleteConfirmPanel: { marginTop: 10, padding: 12, borderWidth: 1, borderColor: "#E8CACA", borderRadius: 11, backgroundColor: "#FFF8F8", gap: 8 },
-  deleteConfirmationInput: { minHeight: 48, borderWidth: 1, borderColor: "#E2CACA", borderRadius: 9, paddingHorizontal: 11, color: colors.ink, backgroundColor: "#FFFFFF", fontSize: 13 },
+  deleteConfirmationInput: { minHeight: 48, borderWidth: 1, borderColor: "#E2CACA", borderRadius: 9, paddingHorizontal: 11, color: colors.ink, backgroundColor: "#FFFFFF", fontSize: 16 },
   deleteConfirmButton: { minHeight: 48, borderRadius: 9, backgroundColor: "#B33B3B", alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
   deleteConfirmButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
   deleteCancelButton: { minHeight: 48, alignItems: "center", justifyContent: "center" },
