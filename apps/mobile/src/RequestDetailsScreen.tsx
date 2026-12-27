@@ -181,7 +181,7 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
 
   return <View style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
     <View style={{ minHeight: 54, flexDirection: "row", alignItems: "center", paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: "#EEF1EF" }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back to Activities" hitSlop={10} onPress={onBack} style={{ width: 38, height: 42, justifyContent: "center" }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back to Activities" hitSlop={10} onPress={onBack} style={{ width: 48, height: 48, justifyContent: "center" }}>
         <Text style={{ color: C.ink, fontSize: 29, lineHeight: 32 }}>‹</Text>
       </Pressable>
       <Text style={{ color: C.ink, fontSize: 16, fontWeight: "700" }}>Request details</Text>
@@ -191,13 +191,13 @@ export function RequestDetailsScreen({ mode, requestId, onBack }: { mode: Mode; 
 
     {loading ? <ContentLoader variant="page" rows={3} label="Loading request details" /> : error ? <View style={{ flex: 1, justifyContent: "center", padding: 22 }}>
       <Text accessibilityRole="alert" style={{ color: C.danger, fontSize: 14, lineHeight: 21 }}>{error}</Text>
-      <Pressable accessibilityRole="button" onPress={() => void load()} style={{ alignSelf: "flex-start", paddingVertical: 12 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Retry loading request details" onPress={() => void load()} style={{ alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingHorizontal: 12, marginTop: 8 }}>
         <Text style={{ color: C.primary, fontSize: 14, fontWeight: "700" }}>Try again</Text>
       </Pressable>
     </View> : request ? <ScrollView contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
       <View style={{ paddingHorizontal: 18, paddingVertical: 19 }}>
         <Text style={{ color: C.muted, fontSize: 11, letterSpacing: 0.5 }}>REQUEST DETAILS</Text>
-        <Text style={{ color: C.ink, fontSize: 21, fontWeight: "700", marginTop: 5 }}>{request.skillCategory || request.title || "Service request"}</Text>
+        <Text accessibilityRole="header" style={{ color: C.ink, fontSize: 21, fontWeight: "700", marginTop: 5 }}>{request.skillCategory || request.title || "Service request"}</Text>
         <Text style={{ color: C.muted, fontSize: 12, marginTop: 5 }}>{request.id}</Text>
         {dateTime(request.createdAt) ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 3 }}>{dateTime(request.createdAt)}</Text> : null}
       </View>
