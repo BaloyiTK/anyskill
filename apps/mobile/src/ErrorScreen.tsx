@@ -110,7 +110,7 @@ export function ErrorScreen({
         </View>
 
         <Text style={styles.eyebrow}>{content.eyebrow}</Text>
-        <Text style={styles.title}>{content.title}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{content.title}</Text>
         <Text style={styles.description}>{content.description}</Text>
 
         <View style={styles.statusPanel}>
@@ -140,6 +140,8 @@ export function ErrorScreen({
         {onRetry ? (
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={content.action}
+            accessibilityHint="Attempts to restore the AnySkill screen"
             accessibilityState={{ disabled: retrying }}
             disabled={retrying}
             onPress={onRetry}
@@ -150,7 +152,7 @@ export function ErrorScreen({
         ) : null}
 
         {onSecondaryAction && secondaryActionLabel ? (
-          <Pressable accessibilityRole="button" onPress={onSecondaryAction} style={styles.secondaryButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel={secondaryActionLabel} onPress={onSecondaryAction} style={styles.secondaryButton}>
             <Text style={styles.secondaryText}>{secondaryActionLabel}</Text>
           </Pressable>
         ) : null}
@@ -250,7 +252,7 @@ const styles = StyleSheet.create({
   primaryPressed: { backgroundColor: "#125441" },
   disabled: { opacity: 0.65 },
   primaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },
-  secondaryButton: { minHeight: 46, justifyContent: "center", paddingHorizontal: 18, marginTop: 8 },
+  secondaryButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 18, marginTop: 8 },
   secondaryText: { color: "#176B55", fontSize: 13, fontWeight: "800" },
   footer: { color: "#94A199", fontSize: 9, fontWeight: "800", letterSpacing: 1.5, marginTop: 20 },
 });
