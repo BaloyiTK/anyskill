@@ -146,10 +146,10 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
       <TextInput accessibilityLabel={label} value={value} onChangeText={(next) => { change(next); setError(""); }} keyboardType={keyboardType ?? "default"} placeholder={label} placeholderTextColor="#93A099" style={inputStyle} />
     </View>
   );
-  const dropdown = (label: string, value: string, placeholder: string, open: () => void, busy = false) => (
+  const dropdown = (label: string, value: string, placeholder: string, open: () => void, busy = false, expanded = false) => (
     <View style={{ gap: 5 }}>
       <Text style={{ color: ink, fontSize: 12, fontWeight: "800" }}>{label}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={value ? label + ", " + value : label + ", " + placeholder} accessibilityState={{ expanded: busy }} onPress={open} style={selectStyle}>
+      <Pressable accessibilityRole="button" accessibilityLabel={value ? label + ", " + value : label + ", " + placeholder} accessibilityState={{ expanded }} onPress={open} style={selectStyle}>
         <Text style={{ color: value ? ink : muted, fontSize: 14, flex: 1 }}>{busy ? "Loading..." : value || placeholder}</Text>
         <Text style={{ color: primary, fontSize: 17, fontWeight: "900" }}>▾</Text>
       </Pressable>
@@ -174,12 +174,12 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
     <View style={{ gap: 5 }}>
       <Text style={{ color: ink, fontSize: 12, fontWeight: "800" }}>Contact number</Text>
       <View style={{ flexDirection: "row", gap: 7 }}>
-        <Pressable accessibilityRole="button" onPress={() => setShowPhoneCountries((value) => !value)} style={{ minWidth: 92, minHeight: 48, paddingHorizontal: 10, borderWidth: 1, borderColor: border, borderRadius: 9, backgroundColor: "#FFFFFF", justifyContent: "center" }}><Text style={{ color: ink, fontSize: 14 }}>{phoneDialCode} ▾</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={"Calling code " + phoneDialCode + ". Choose country"} accessibilityState={{ expanded: showPhoneCountries }} onPress={() => setShowPhoneCountries((value) => !value)} style={{ minWidth: 92, minHeight: 48, paddingHorizontal: 10, borderWidth: 1, borderColor: border, borderRadius: 9, backgroundColor: "#FFFFFF", justifyContent: "center" }}><Text style={{ color: ink, fontSize: 14 }}>{phoneDialCode} ▾</Text></Pressable>
         <TextInput accessibilityLabel="Contact number" autoComplete="tel" textContentType="telephoneNumber" value={phone} onChangeText={(value) => { setPhone(value); setError(""); }} keyboardType="phone-pad" placeholder="Phone number" placeholderTextColor="#93A099" style={[inputStyle, { flex: 1 }]} />
       </View>
       {showPhoneCountries ? optionPanel(<>
         <TextInput accessibilityLabel="Search calling code or country" value={phoneCountrySearch} onChangeText={setPhoneCountrySearch} placeholder="Search calling code or country" style={searchStyle}/>
-        {countries.filter((item) => (item.name + " " + item.dialCode).toLowerCase().includes(phoneCountrySearch.toLowerCase())).slice(0, 12).map((item) => option(`${item.name} (${item.dialCode})`, () => { setPhoneDialCode(item.dialCode); setShowPhoneCountries(false); setPhoneCountrySearch(""); }, item.code))}
+        {countries.filter((item) => (item.name + " " + item.dialCode).toLowerCase().includes(phoneCountrySearch.toLowerCase())).slice(0, 12).map((item) => option(`${item.name} (${item.dialCode})`, () => { setPhoneDialCode(item.dialCode); setShowPhoneCountries(false); setPhoneCountrySearch(""); }, item.code, item.dialCode === phoneDialCode && item.code === countryCode))}
       </>) : null}
     </View>
     <Text style={groupHeading}>Home address</Text>
@@ -194,17 +194,17 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
     {field("Street name", address, setAddress)}
     {field("Suburb / District", suburb, setSuburb)}
     {field("City", city, setCity)}
-    {regionBusy || regions.length > 0 ? dropdown("Province / State", province, "Select province / state", () => setShowRegions((value) => !value), regionBusy) : field("Province / State", province, setProvince)}
+    {regionBusy || regions.length > 0 ? dropdown("Province / State", province, "Select province / state", () => setShowRegions((value) => !value), regionBusy, showRegions) : field("Province / State", province, setProvince)}
     {showRegions ? optionPanel(<>
       <TextInput accessibilityLabel="Search province or state" value={regionSearch} onChangeText={setRegionSearch} placeholder="Search province / state" style={searchStyle}/>
-      {regions.filter((item) => item.toLowerCase().includes(regionSearch.toLowerCase())).slice(0, 14).map((item) => option(item, () => { setProvince(item); setShowRegions(false); setRegionSearch(""); }, item))}
+      {regions.filter((item) => item.toLowerCase().includes(regionSearch.toLowerCase())).slice(0, 14).map((item) => option(item, () => { setProvince(item); setShowRegions(false); setRegionSearch(""); }, item, item === province))}
       {!regionBusy && regions.length === 0 ? <Text style={{ color: muted, fontSize: 12, padding: 10 }}>No regions available for this country. You can enter the province manually.</Text> : null}
     </>) : null}
     {field("Postal code", postalCode, setPostalCode)}
-    {dropdown("Country", country, "Select country", () => setShowCountries((value) => !value))}
+    {dropdown("Country", country, "Select country", () => setShowCountries((value) => !value), false, showCountries)}
     {showCountries ? optionPanel(<>
       <TextInput accessibilityLabel="Search country" value={countrySearch} onChangeText={setCountrySearch} placeholder="Search country" style={searchStyle}/>
-      {countries.filter((item) => item.name.toLowerCase().includes(countrySearch.toLowerCase())).slice(0, 14).map((item) => option(item.name, () => { setCountry(item.name); setCountryCode(item.code); setProvince(""); setShowCountries(false); setCountrySearch(""); }, item.code))}
+      {countries.filter((item) => item.name.toLowerCase().includes(countrySearch.toLowerCase())).slice(0, 14).map((item) => option(item.name, () => { setCountry(item.name); setCountryCode(item.code); setProvince(""); setShowCountries(false); setCountrySearch(""); }, item.code, item.code === countryCode))}
     </>) : null}
     {!!error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: "#B33B3B", fontSize: 12 }}>{error}</Text> : null}
     {!!notice ? <Text accessibilityRole="status" accessibilityLiveRegion="polite" style={{ color: "#23764D", fontSize: 12, fontWeight: "700" }}>{notice}</Text> : null}
