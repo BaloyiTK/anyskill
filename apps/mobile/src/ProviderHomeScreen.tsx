@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { ContentLoader } from "./ContentLoader";
+import { ContentLoader, SkeletonBlock } from "./ContentLoader";
 import { apiRequest } from "./api";
 import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderLocationUpdates } from "./provider-location";
 
@@ -359,9 +359,9 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
       <View style={styles.availabilitySection}>
         <View style={styles.availabilityCopy}>
           {loading ? (
-            <View style={styles.availabilitySkeleton} accessibilityLabel="Loading availability">
-              <View style={styles.skeletonTitle} />
-              <View style={styles.skeletonHint} />
+            <View accessibilityLabel="Loading availability" style={styles.availabilitySkeleton}>
+              <SkeletonBlock width={132} height={13} />
+              <SkeletonBlock width={190} height={10} />
             </View>
           ) : (
             <>
@@ -382,7 +382,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
           )}
         </View>
         {loading ? (
-          <View style={styles.skeletonToggle} />
+          <SkeletonBlock width={52} height={30} radius={18} />
         ) : canToggle ? (
           <Pressable
             accessibilityRole="switch"
@@ -522,9 +522,6 @@ const styles = StyleSheet.create({
   availabilitySection: { minHeight: 68, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 4, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border },
   availabilityCopy: { flex: 1, minWidth: 0 },
   availabilitySkeleton: { gap: 8, paddingVertical: 2 },
-  skeletonTitle: { width: 132, height: 13, borderRadius: 7, backgroundColor: "#E8EDF2" },
-  skeletonHint: { width: 190, maxWidth: "90%", height: 10, borderRadius: 6, backgroundColor: "#EEF1F4" },
-  skeletonToggle: { width: 52, height: 30, borderRadius: 18, backgroundColor: "#E8EDF2" },
   availabilityTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   availabilityTitle: { fontSize: 15, fontWeight: "900" },
   onlineText: { color: C.online },
