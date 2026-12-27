@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { apiRequest } from "./api";
 
 type ProfileDetails = {
@@ -155,7 +155,16 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
       </Pressable>
     </View>
   );
-  const optionPanel = (children: ReactNode) => <View style={{ borderWidth: 1, borderColor: border, borderRadius: 9, backgroundColor: "#FFFFFF", overflow: "hidden" }}>{children}</View>;
+  const closeOptionSheets = () => { setShowCountries(false); setShowPhoneCountries(false); setShowRegions(false); };
+  const optionPanel = (children: ReactNode) => <Modal transparent visible animationType="slide" statusBarTranslucent onRequestClose={closeOptionSheets}>
+    <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(8, 24, 30, 0.42)" }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close selection" onPress={closeOptionSheets} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }} />
+      <View style={{ maxHeight: "78%", minHeight: 220, backgroundColor: "#FFFFFF", borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 12, paddingHorizontal: 18, paddingBottom: 24 }}>
+        <View style={{ width: 38, height: 4, borderRadius: 2, backgroundColor: "#CBD5D8", alignSelf: "center", marginBottom: 14 }} />
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+      </View>
+    </View>
+  </Modal>;
   const option = (label: string, onPress: () => void, key: string) => <Pressable key={key} onPress={onPress} style={{ minHeight: 40, paddingHorizontal: 11, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "#EDF1F2" }}><Text style={{ color: ink, fontSize: 11 }}>{label}</Text></Pressable>;
 
   return <View style={{ gap: 10 }}>
@@ -185,13 +194,12 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
     {field("Street name", address, setAddress)}
     {field("Suburb / District", suburb, setSuburb)}
     {field("City", city, setCity)}
-    {dropdown("Province / State", province, "Select province / state", () => setShowRegions((value) => !value), regionBusy)}
+    {regionBusy || regions.length > 0 ? dropdown("Province / State", province, "Select province / state", () => setShowRegions((value) => !value), regionBusy) : field("Province / State", province, setProvince)}
     {showRegions ? optionPanel(<>
       <TextInput value={regionSearch} onChangeText={setRegionSearch} placeholder="Search province / state" style={searchStyle}/>
       {regions.filter((item) => item.toLowerCase().includes(regionSearch.toLowerCase())).slice(0, 14).map((item) => option(item, () => { setProvince(item); setShowRegions(false); setRegionSearch(""); }, item))}
-      {!regionBusy && regions.length === 0 ? <Text style={{ color: muted, fontSize: 10, padding: 10 }}>No region list available. Enter the province manually below.</Text> : null}
+      {!regionBusy && regions.length === 0 ? <Text style={{ color: muted, fontSize: 12, padding: 10 }}>No regions available for this country. You can enter the province manually.</Text> : null}
     </>) : null}
-    {field("Province / State (manual entry)", province, setProvince)}
     {field("Postal code", postalCode, setPostalCode)}
     {dropdown("Country", country, "Select country", () => setShowCountries((value) => !value))}
     {showCountries ? optionPanel(<>
