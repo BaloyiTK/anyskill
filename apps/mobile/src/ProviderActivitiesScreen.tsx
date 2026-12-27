@@ -203,6 +203,8 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
             {active ? (
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={assessmentStage ? "Continue assessment" : isDrivingJob ? "Continue driving trip" : "Continue service"}
+                accessibilityHint="Opens the active request."
                 onPress={() => onOpenJob(job.request.id)}
                 style={{ backgroundColor: C.primary, borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 14 }}
               >
