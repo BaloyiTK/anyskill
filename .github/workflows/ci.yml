@@ -135,6 +135,8 @@ jobs:
 
       - name: Verify native Expo configuration
         run: node scripts/check-expo-config.mjs /tmp/anyskill-expo-config.json
+      - name: Test mobile marketplace cache
+        run: node --experimental-strip-types --test apps/mobile/src/marketplace-cache.test.mjs
       - name: Export mobile app for web
         run: pnpm --filter @anyskill/mobile exec expo export --platform web --output-dir /tmp/anyskill-web-export
 
