@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest } from "./api";
 
 type Wallet = { currency: string; availableBalance: string; pendingBalance: string; transactions: Array<{ id: string; type: string; status: string; amount: string; currency: string; description: string; createdAt: string }> };
@@ -91,8 +91,9 @@ export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
     finally { setBusy(false); }
   };
 
-  return <ScrollView style={styles.screen} contentContainerStyle={styles.content}
-    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void load(true); }} />}>
+  return <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void load(true); }} />}>
     <Pressable accessibilityRole="button" accessibilityLabel="Back to Home" onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  Back to Home</Text></Pressable>
     <Text style={styles.kicker}>SERVICE PROVIDER</Text><Text style={styles.title}>My Wallet</Text>
     <Text style={styles.subtitle}>Your earnings from completed and paid services.</Text>
@@ -152,7 +153,8 @@ export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
         <Text style={styles.status}>{t.status}</Text></View>
         <Text style={[styles.rowTitle, outgoing && styles.outgoing]}>{outgoing ? "−" : "+"}{money(t.amount, t.currency)}</Text></View>;
     })}
-  </ScrollView>;
+    </ScrollView>
+  </KeyboardAvoidingView>;
 }
 
 const styles = StyleSheet.create({
@@ -170,8 +172,8 @@ const styles = StyleSheet.create({
   rowTitle:{color:"#15251E",fontSize:12,fontWeight:"800"},selected:{color:"#176B55",fontSize: 11,fontWeight:"800"},
   outline:{borderWidth:1,borderColor:"#176B55",borderRadius:8,padding:12,alignItems:"center",marginTop:12},outlineText:{color:"#176B55",fontWeight:"800",fontSize:12},
   form:{borderWidth:1,borderColor:"#E1E8E3",borderRadius:10,padding:13,marginTop:12},field:{color:"#15251E",fontSize:11,fontWeight:"800",marginTop:10},
-  bankList:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:7},bankChip:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:7,padding:8},bankChipOn:{backgroundColor:"#E8F4ED",borderColor:"#176B55"},
-  bankText:{color:"#176B55",fontSize: 11},input:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:8,padding:10,fontSize:13,marginTop:6,color:"#15251E"},
+  bankList:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:7},bankChip:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:7,minHeight:44,justifyContent:"center",paddingHorizontal:12,paddingVertical:9},bankChipOn:{backgroundColor:"#E8F4ED",borderColor:"#176B55"},
+  bankText:{color:"#176B55",fontSize: 11},input:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:8,minHeight:48,paddingHorizontal:12,paddingVertical:10,fontSize:16,marginTop:6,color:"#15251E"},
   privacy:{color:"#66756D",fontSize: 11,lineHeight:15,marginTop:9},primary:{backgroundColor:"#176B55",borderRadius:8,padding:13,alignItems:"center",marginTop:12},
   primaryText:{color:"#fff",fontWeight:"900",fontSize:12},history:{flexDirection:"row",alignItems:"center",gap:10,paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#E1E8E3"},
   status:{color:"#176B55",fontSize: 11,fontWeight:"800",marginTop:4},outgoing:{color:"#15251E"},
