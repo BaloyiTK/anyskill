@@ -36,7 +36,7 @@ type DailyEarnings = {
   earningsBasis: "COMPLETED_JOBS" | string;
 };
 
-type Props = { onManageProfile: () => void; verified: boolean };
+type Props = { onManageProfile: () => void; verified: boolean; onContentLayout?: () => void };
 
 function getSkillGlyph(category: string): string {
   const value = category.trim().toLocaleLowerCase("en-ZA");
@@ -84,7 +84,7 @@ const C = {
   danger: "#B42318",
 };
 
-export function ProviderHomeScreen({ onManageProfile }: Props) {
+export function ProviderHomeScreen({ onManageProfile, onContentLayout }: Props) {
   const [profile, setProfile] = useState<ProviderProfile | null>(null);
   const [hasPausedSkills, setHasPausedSkills] = useState(false);
   const [dailyEarnings, setDailyEarnings] = useState<DailyEarnings | null>(null);
@@ -319,7 +319,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
 
   if (showEarningsDetails) {
     return (
-      <View style={styles.root}>
+      <View onLayout={onContentLayout} style={styles.root}>
         <View style={styles.earningsDetails}>
           <View style={styles.earningsDetailsHeader}>
             <Pressable accessibilityRole="button" accessibilityLabel="Back from earnings details" onPress={() => setShowEarningsDetails(false)} style={styles.earningsBackButton}>
@@ -348,7 +348,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   }
 
   return (
-    <View style={styles.root}>
+    <View onLayout={onContentLayout} style={styles.root}>
       <View style={styles.welcomeRow}>
         <View style={styles.welcomeCopy}>
           <Text style={styles.title} numberOfLines={1}>
