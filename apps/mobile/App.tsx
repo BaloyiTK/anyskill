@@ -12,7 +12,7 @@ import * as SplashScreen from "expo-splash-screen";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import {
-  ActivityIndicator, Animated, AppState, BackHandler, Easing, Image, type ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable,
+  ActivityIndicator, AppState, BackHandler, Image, type ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -204,41 +204,6 @@ const C = {
   primary: "#176B55", border: "#E1E8E3", soft: "#E8F4ED",
   warning: "#FFF6E4", warningInk: "#78551A", danger: "#A12D2D",
 };
-
-function StartupLoader() {
-  const rotation = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.timing(rotation, {
-        toValue: 1,
-        duration: 900,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
-    );
-    animation.start();
-    return () => animation.stop();
-  }, [rotation]);
-
-  return (
-    <Animated.View
-      accessibilityLabel="Loading"
-      style={[
-        s.startupSpinner,
-        {
-          transform: [{
-            rotate: rotation.interpolate({
-              inputRange: [0, 1],
-              outputRange: ["0deg", "360deg"],
-            }),
-          }],
-        },
-      ]}
-    />
-  );
-}
-
 
 type RenderErrorBoundaryProps = { screen: string; children: ReactNode };
 type RenderErrorBoundaryState = { error: Error | null; componentStack: string };
@@ -1315,12 +1280,6 @@ export default function App() {
     let restorationActive = true;
     const isCurrentRestoration = () => active && restorationActive;
     let startupTimeout: ReturnType<typeof setTimeout> | undefined;
-    const startupStartedAt = Date.now();
-    const minimumStartupDurationMs = 900;
-
-    // Keep the branded startup screen visible briefly even when there is no
-    // saved session and SecureStore returns immediately. Session restoration
-    // can extend this naturally for signed-in users.
     const restoreStartupSession = async () => {
       try {
         const hasSession = await hasStoredAuthSession();
@@ -1359,13 +1318,6 @@ export default function App() {
         }
       } finally {
         if (startupTimeout) clearTimeout(startupTimeout);
-        const remainingStartupTime = Math.max(
-          0,
-          minimumStartupDurationMs - (Date.now() - startupStartedAt),
-        );
-        if (remainingStartupTime > 0) {
-          await new Promise((resolve) => setTimeout(resolve, remainingStartupTime));
-        }
         if (active) setStartupChecking(false);
       }
     };
@@ -2087,10 +2039,7 @@ export default function App() {
         {platformHeader}
         <ScreenContentContainer plain={screen === "welcome"} style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
           <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={screen === "welcome" || screen === "request-details" ? { flex: 1, minWidth: 0, minHeight: 0 } : { flexGrow: 1 }}>
-          {screen === "startup" && <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 22, backgroundColor: "#FFFFFF" }}>
-            <Image source={require("./assets/branding/anyskill-logo.png")} style={s.startupLogo} resizeMode="contain" accessibilityLabel="AnySkill logo" />
-            <StartupLoader />
-          </View>}
+          {screen === "startup" && <View style={{ flex: 1, backgroundColor: "#FFFFFF" }} />}
           {screen === "profile-check" && <View style={s.form}>
             {error ? (
               <>
@@ -2762,18 +2711,7 @@ export default function App() {
           />
         </View>
       )}
-      {Platform.OS === "web" && startupChecking && <View pointerEvents="auto" style={s.startupOverlay}>
-        <SafeAreaView style={s.startupScreen}>
-          <StatusBar barStyle="dark-content" />
-          <Image
-            source={require("./assets/branding/anyskill-logo.png")}
-            style={s.startupLogo}
-            resizeMode="contain"
-            accessibilityLabel="AnySkill logo"
-          />
-          <StartupLoader />
-        </SafeAreaView>
-      </View>}
+      
       </>
       </RenderErrorBoundary>
       </SafeAreaView>
@@ -2902,10 +2840,6 @@ function ModeCard(p: { title: string; description: string; selected: boolean; on
 
 const s = StyleSheet.create({
   flex: { flex: 1 }, safe: { flex: 1, backgroundColor: C.bg },
-  startupScreen: { flex: 1, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", paddingHorizontal: 28 },
-  startupOverlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000, elevation: 1000, backgroundColor: "#FFFFFF" },
-  startupLogo: { width: 280, height: 280 },
-  startupSpinner: { width: 28, height: 28, marginTop: -4, borderWidth: 3, borderRadius: 14, borderColor: "#0077C8", borderTopColor: "transparent" },
   content: { flexGrow: 1, paddingHorizontal: 10, paddingTop: 0, paddingBottom: 32 },
   brandRow: { width: "100%", alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingTop: 14, paddingLeft: 12, paddingRight: 12 },
   providerHomeHeader: { backgroundColor: "#FFFFFF", marginBottom: 0 },
