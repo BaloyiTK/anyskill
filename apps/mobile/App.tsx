@@ -1,4 +1,6 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NavigationContainer, createNavigationContainerRef, useIsFocused } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { ContentLoader } from "./src/ContentLoader";
 import { ErrorScreen } from "./src/ErrorScreen";
 import type { ComponentRef, ErrorInfo, ReactNode } from "react";
@@ -117,6 +119,16 @@ async function configureIncomingRequestNotifications() {
 }
 
 type Screen = "welcome" | "register" | "login" | "verify-email" | "verify-otp" | "complete-registration" | "forgot-password" | "reset-password-otp" | "reset-password" | "dashboard" | "provider-job" | "seeker-request" | "request-details" | "onboarding" | "profile-check" | "service-check" | "provider-wallet";
+const SCREEN_ROUTES: Screen[] = ["welcome", "register", "login", "verify-email", "verify-otp", "complete-registration", "forgot-password", "reset-password-otp", "reset-password", "dashboard", "provider-job", "seeker-request", "request-details", "onboarding", "profile-check", "service-check", "provider-wallet"];
+type RootStackParamList = Record<Screen, undefined>;
+const RootStack = createNativeStackNavigator<RootStackParamList>();
+const navigationRef = createNavigationContainerRef<RootStackParamList>();
+
+function FocusedNativeRoute({ children }: { children: ReactNode }) {
+  const focused = useIsFocused();
+  return focused ? <>{children}</> : null;
+}
+
 type UserMode = "seeker" | "provider";
 type AppTab = "home" | "activities" | "notifications" | "account";
 type Tokens = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number };
@@ -337,6 +349,15 @@ export default function App() {
   const setScreen = useCallback((nextScreen: Screen, options?: { preserveCurrent?: boolean }) => {
     setScreenState(nextScreen);
     setNavigationRevision((revision) => revision + 1);
+    if (Platform.OS !== "web" && navigationRef.isReady() && navigationRef.getCurrentRoute()?.name !== nextScreen) {
+      const currentRoute = navigationRef.getCurrentRoute()?.name as Screen | undefined;
+      const authenticationRoutes: Screen[] = ["welcome", "register", "login", "verify-email", "verify-otp", "complete-registration", "forgot-password", "reset-password-otp", "reset-password", "onboarding", "profile-check", "service-check"];
+      if (nextScreen === "welcome" || (nextScreen === "dashboard" && currentRoute && authenticationRoutes.includes(currentRoute))) {
+        navigationRef.resetRoot({ index: 0, routes: [{ name: nextScreen }] });
+      } else {
+        navigationRef.navigate(nextScreen);
+      }
+    }
   }, []);
   const [activeTab, setActiveTab] = useState<AppTab>("home");
   const [walletReturnTab, setWalletReturnTab] = useState<AppTab>("home");
@@ -2050,7 +2071,7 @@ export default function App() {
     </View>
   );
 
-  return (
+  const renderAppShell = () => (
     <SafeAreaProvider>
       <SafeAreaView style={s.safe}>
       <RenderErrorBoundary key={screen} screen={screen === "dashboard" ? `${screen} / ${mode} / ${activeTab}` : screen}>
@@ -2747,6 +2768,40 @@ export default function App() {
       </RenderErrorBoundary>
       </SafeAreaView>
     </SafeAreaProvider>
+  );
+
+  if (Platform.OS === "web") return renderAppShell();
+
+  return (
+    <NavigationContainer
+      ref={navigationRef}
+      onReady={() => {
+        if (navigationRef.getCurrentRoute()?.name !== screen) {
+          navigationRef.resetRoot({ index: 0, routes: [{ name: screen }] });
+        }
+      }}
+      onStateChange={() => {
+        const routeName = navigationRef.getCurrentRoute()?.name as Screen | undefined;
+        if (routeName && routeName !== screen) setScreenState(routeName);
+      }}
+    >
+      <RootStack.Navigator
+        initialRouteName="welcome"
+        screenOptions={{
+          headerShown: false,
+          animation: "slide_from_right",
+          gestureEnabled: true,
+          fullScreenGestureEnabled: true,
+          contentStyle: { backgroundColor: "#FFFFFF" },
+        }}
+      >
+        {SCREEN_ROUTES.map((routeName) => (
+          <RootStack.Screen name={routeName} key={routeName}>
+            {() => <FocusedNativeRoute>{renderAppShell()}</FocusedNativeRoute>}
+          </RootStack.Screen>
+        ))}
+      </RootStack.Navigator>
+    </NavigationContainer>
   );
 }
 
