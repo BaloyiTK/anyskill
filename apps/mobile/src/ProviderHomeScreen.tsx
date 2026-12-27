@@ -100,7 +100,9 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
   profileRef.current = profile;
 
   const refresh = useCallback(async () => {
-    setLoading(true);
+    // Keep the dashboard mounted and interactive during focus/background refreshes.
+    // Only show skeletons when there is no profile data to display yet.
+    if (!profileRef.current) setLoading(true);
     setError("");
     try {
       const [providerProfile, onboarding] = await Promise.all([
@@ -390,10 +392,12 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
             accessibilityState={{ checked: isOnline, disabled: saving }}
             disabled={saving}
             onPress={() => { void setAvailability(!isOnline); }}
-            style={[styles.toggleTrack, isOnline && styles.toggleTrackOn, saving && styles.toggleDisabled]}
+            style={[styles.toggleTouchTarget, saving && styles.toggleDisabled]}
           >
+            <View style={[styles.toggleTrack, isOnline && styles.toggleTrackOn]}>
             <View style={[styles.toggleThumb, isOnline && styles.toggleThumbOn]}>
               {saving ? <ActivityIndicator size="small" color={C.primary} /> : null}
+            </View>
             </View>
           </Pressable>
         ) : profile && activeSkills.length === 0 ? (hasPausedSkills ? (
@@ -530,6 +534,7 @@ const styles = StyleSheet.create({
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   onlineDot: { backgroundColor: C.online },
   offlineDot: { backgroundColor: C.offline },
+  toggleTouchTarget: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
   toggleTrack: { width: 52, height: 30, borderRadius: 18, backgroundColor: "#C9D4E2", padding: 3, justifyContent: "center" },
   toggleTrackOn: { backgroundColor: C.online },
   toggleDisabled: { opacity: 0.6 },
