@@ -38,6 +38,7 @@ export function MapPinPicker(p: Props) {
   const lastFittedRouteKey = useRef<string | null>(null);
   const [liveHeading, setLiveHeading] = useState(0);
   const [zoom, setZoom] = useState(p.readOnly ? 11 : 14);
+  const [mapCenter, setMapCenter] = useState({ latitude: p.latitude, longitude: p.longitude });
   const region = useMemo(() => regionFor(p.latitude, p.longitude, zoom), [p.latitude, p.longitude, zoom]);
   const mapProviderName = "Google Maps";
 
@@ -136,6 +137,7 @@ export function MapPinPicker(p: Props) {
         showsScale
         zoomEnabled
         scrollEnabled
+        onRegionChangeComplete={(nextRegion) => setMapCenter({ latitude: nextRegion.latitude, longitude: nextRegion.longitude })}
         onPress={(event) => {
           if (!p.readOnly) {
             const { latitude, longitude } = event.nativeEvent.coordinate;
@@ -175,6 +177,15 @@ export function MapPinPicker(p: Props) {
         <Pressable accessibilityRole="button" accessibilityLabel="Zoom out" accessibilityState={{ disabled: zoom <= 3 }} disabled={zoom <= 3} onPress={() => changeZoom(-1)} style={styles.zoomButton}><Text style={styles.zoomText}>−</Text></Pressable>
       </View>
     </View>
+    {!p.readOnly ? <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Select the center of the map as the job location"
+      accessibilityHint="Moves the selected location to the current center of the map. You can pan the map first."
+      onPress={() => p.onSelect(mapCenter.latitude, mapCenter.longitude)}
+      style={styles.selectCenterButton}
+    >
+      <Text style={styles.selectCenterButtonText}>Use map center as location</Text>
+    </Pressable> : null}
     <Text style={styles.help}>{p.liveLatitude != null ? `${mapProviderName} · Car icon: Driver's live location. Pin: service destination.` : p.routeCoordinates?.length ? `${mapProviderName} · Green line: driving route. Pin: service destination.` : p.readOnly ? `${mapProviderName} · Blue dot: your current location. Pin: the job location.` : `${mapProviderName} · Tap the map to place the job-location pin. Use + / − to change zoom.`}</Text>
     {p.showCoordinates === false ? null : p.selectedLatitude != null && p.selectedLongitude != null
       ? <Text style={styles.coords}>Selected pin: {p.selectedLatitude.toFixed(6)}, {p.selectedLongitude.toFixed(6)}</Text>
@@ -195,6 +206,8 @@ const styles = StyleSheet.create({
   zoom: { position: "absolute", right: 9, top: 9, gap: 5 },
   zoomButton: { width: 48, height: 48, borderRadius: 10, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 3 },
   zoomText: { color: "#17231F", fontSize: 22, fontWeight: "700", lineHeight: 25 },
+  selectCenterButton: { minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#176B55", borderRadius: 10, backgroundColor: "#FFFFFF", marginTop: 8, paddingHorizontal: 12 },
+  selectCenterButtonText: { color: "#176B55", fontSize: 12, fontWeight: "800" },
   help: { color: "#68766F", fontSize: 11, lineHeight: 16, marginTop: 6 },
   coords: { color: "#176B5B", fontSize: 11, fontWeight: "700", marginTop: 5 },
 });
