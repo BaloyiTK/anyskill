@@ -62,17 +62,20 @@ export function JobActivitiesScreen({ mode, refreshKey, onOpenJob }: Props) {
   const [error, setError] = useState("");
   const [activityTab, setActivityTab] = useState<"upcoming" | "past">("past");
   const loadVersion = useRef(0);
+  const loadedEndpoint = useRef<string | null>(null);
   const loadMoreInFlightRef = useRef<number | null>(null);
   const activityEndpoint = mode === "provider" ? "/marketplace/my-jobs/activities" : "/marketplace/my-requests/activities";
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
     loadMoreInFlightRef.current = null;
     setLoadingMore(false);
-    setLoading(true); setError(""); setLoadMoreError(""); setNextCursor(null);
+    if (loadedEndpoint.current !== activityEndpoint) setLoading(true);
+    setError(""); setLoadMoreError(""); setNextCursor(null);
     try {
       const result = await apiRequest<ActivityPage>(activityEndpoint, { cache: "no-store" }, true);
       if (version !== loadVersion.current) return;
       setItems(sortActivityItems(result.items));
+      loadedEndpoint.current = activityEndpoint;
       setNextCursor(result.nextCursor);
     } catch (cause) {
       if (version === loadVersion.current) setError(cause instanceof Error ? cause.message : "Could not load job activities.");
