@@ -69,7 +69,8 @@ export default function WelcomeMap({
           key={marker.id}
           identifier={marker.id}
           coordinate={marker.coordinates}
-          accessibilityLabel={marker.skills.map(skillDisplayNameForSeekerMap).join(", ") + ". " + marker.distanceKm.toFixed(1) + " kilometres away"}
+          accessibilityLabel={marker.skills.map(skillDisplayNameForSeekerMap).join(", ") + ". " + marker.distanceKm.toFixed(1) + " kilometres away" + (marker.id === selectedMarkerId ? ". Selected provider" : "")}
+          accessibilityHint="Double tap to view this provider."
           anchor={{ x: 0.5, y: 0.5 }}
           zIndex={marker.id === selectedMarkerId ? 100 : 1}
           onPress={() => onSelectMarker(marker.id)}
