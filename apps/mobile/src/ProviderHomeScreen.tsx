@@ -405,7 +405,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
             <Text style={styles.setupButtonText}>Reactivate skills</Text>
           </Pressable>
         ) : null) : (
-          <Pressable accessibilityRole="button" onPress={onManageProfile} style={styles.setupButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Set up Service Provider profile" onPress={onManageProfile} style={styles.setupButton}>
             <Text style={styles.setupButtonText}>Set up</Text>
           </Pressable>
         )}
