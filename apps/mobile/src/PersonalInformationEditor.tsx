@@ -142,15 +142,15 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
 
   const field = (label: string, value: string, change: (value: string) => void, keyboardType?: "default" | "phone-pad" | "number-pad") => (
     <View style={{ gap: 5 }}>
-      <Text style={{ color: ink, fontSize: 10, fontWeight: "800" }}>{label}</Text>
+      <Text style={{ color: ink, fontSize: 12, fontWeight: "800" }}>{label}</Text>
       <TextInput value={value} onChangeText={(next) => { change(next); setError(""); }} keyboardType={keyboardType ?? "default"} placeholder={label} placeholderTextColor="#93A099" style={inputStyle} />
     </View>
   );
   const dropdown = (label: string, value: string, placeholder: string, open: () => void, busy = false) => (
     <View style={{ gap: 5 }}>
-      <Text style={{ color: ink, fontSize: 10, fontWeight: "800" }}>{label}</Text>
+      <Text style={{ color: ink, fontSize: 12, fontWeight: "800" }}>{label}</Text>
       <Pressable accessibilityRole="button" onPress={open} style={selectStyle}>
-        <Text style={{ color: value ? ink : muted, fontSize: 12, flex: 1 }}>{busy ? "Loading..." : value || placeholder}</Text>
+        <Text style={{ color: value ? ink : muted, fontSize: 14, flex: 1 }}>{busy ? "Loading..." : value || placeholder}</Text>
         <Text style={{ color: primary, fontSize: 17, fontWeight: "900" }}>▾</Text>
       </Pressable>
     </View>
@@ -165,16 +165,16 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
       </View>
     </View>
   </Modal>;
-  const option = (label: string, onPress: () => void, key: string) => <Pressable key={key} onPress={onPress} style={{ minHeight: 40, paddingHorizontal: 11, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "#EDF1F2" }}><Text style={{ color: ink, fontSize: 11 }}>{label}</Text></Pressable>;
+  const option = (label: string, onPress: () => void, key: string) => <Pressable key={key} onPress={onPress} style={{ minHeight: 48, paddingHorizontal: 14, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "#EDF1F2" }}><Text style={{ color: ink, fontSize: 11 }}>{label}</Text></Pressable>;
 
   return <View style={{ gap: 10 }}>
     <Text style={groupHeading}>Personal details</Text>
     {field("First name", firstName, setFirstName)}
     {field("Last name", lastName, setLastName)}
     <View style={{ gap: 5 }}>
-      <Text style={{ color: ink, fontSize: 10, fontWeight: "800" }}>Contact number</Text>
+      <Text style={{ color: ink, fontSize: 12, fontWeight: "800" }}>Contact number</Text>
       <View style={{ flexDirection: "row", gap: 7 }}>
-        <Pressable accessibilityRole="button" onPress={() => setShowPhoneCountries((value) => !value)} style={{ minWidth: 92, minHeight: 44, paddingHorizontal: 10, borderWidth: 1, borderColor: border, borderRadius: 9, backgroundColor: "#FFFFFF", justifyContent: "center" }}><Text style={{ color: ink, fontSize: 12 }}>{phoneDialCode} ▾</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setShowPhoneCountries((value) => !value)} style={{ minWidth: 92, minHeight: 48, paddingHorizontal: 10, borderWidth: 1, borderColor: border, borderRadius: 9, backgroundColor: "#FFFFFF", justifyContent: "center" }}><Text style={{ color: ink, fontSize: 14 }}>{phoneDialCode} ▾</Text></Pressable>
         <TextInput value={phone} onChangeText={(value) => { setPhone(value); setError(""); }} keyboardType="phone-pad" placeholder="Phone number" placeholderTextColor="#93A099" style={[inputStyle, { flex: 1 }]} />
       </View>
       {showPhoneCountries ? optionPanel(<>
@@ -185,7 +185,7 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
     <Text style={groupHeading}>Home address</Text>
     <Text style={{ color: muted, fontSize: 10, lineHeight: 15 }}>Search and select your home address. The fields below will be populated automatically and can be edited.</Text>
     <View style={{ gap: 5 }}>
-      <Text style={{ color: ink, fontSize: 10, fontWeight: "800" }}>Search home address</Text>
+      <Text style={{ color: ink, fontSize: 12, fontWeight: "800" }}>Search home address</Text>
       <TextInput value={addressQuery} onChangeText={searchAddress} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={inputStyle}/>
       {addressBusy ? <ActivityIndicator color={primary}/> : null}
       {suggestions.length ? optionPanel(suggestions.map((item, index) => option(item.label, () => void selectAddress(item), item.placeId + index))) : null}
@@ -208,13 +208,13 @@ export function PersonalInformationEditor({ initial, onSaved }: { initial: Profi
     </>) : null}
     {!!error ? <Text style={{ color: "#B33B3B", fontSize: 10 }}>{error}</Text> : null}
     {!!notice ? <Text style={{ color: "#23764D", fontSize: 10, fontWeight: "700" }}>{notice}</Text> : null}
-    <Pressable accessibilityRole="button" disabled={saving} onPress={() => void save()} style={{ alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: 14, borderRadius: 9, backgroundColor: primary, opacity: saving ? 0.6 : 1 }}>
-      <Text style={{ color: "#FFFFFF", fontSize: 10, fontWeight: "800" }}>{saving ? "Saving..." : "Save changes"}</Text>
+    <Pressable accessibilityRole="button" disabled={saving} onPress={() => void save()} style={{ alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingHorizontal: 16, borderRadius: 9, backgroundColor: primary, opacity: saving ? 0.6 : 1 }}>
+      <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "800" }}>{saving ? "Saving..." : "Save changes"}</Text>
     </Pressable>
   </View>;
 }
 
-const inputStyle = { minHeight: 44, borderWidth: 1, borderColor: border, borderRadius: 9, paddingHorizontal: 11, color: ink, fontSize: 12, backgroundColor: "#FFFFFF" } as const;
-const selectStyle = { minHeight: 44, borderWidth: 1, borderColor: border, borderRadius: 9, paddingHorizontal: 11, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, backgroundColor: "#FFFFFF" };
-const searchStyle = { minHeight: 40, paddingHorizontal: 11, color: ink, fontSize: 11, borderBottomWidth: 1, borderBottomColor: border } as const;
+const inputStyle = { minHeight: 48, borderWidth: 1, borderColor: border, borderRadius: 9, paddingHorizontal: 11, color: ink, fontSize: 14, backgroundColor: "#FFFFFF" } as const;
+const selectStyle = { minHeight: 48, borderWidth: 1, borderColor: border, borderRadius: 9, paddingHorizontal: 11, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, backgroundColor: "#FFFFFF" };
+const searchStyle = { minHeight: 48, paddingHorizontal: 14, color: ink, fontSize: 11, borderBottomWidth: 1, borderBottomColor: border } as const;
 const groupHeading = { color: ink, fontSize: 11, fontWeight: "900" as const, marginTop: 4 };
