@@ -674,6 +674,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
   const uploadSkillEvidence = async (purpose: "PROVIDER_QUALIFICATION" | "PROVIDER_PORTFOLIO_IMAGE", onUploaded: (assetId: string, fileName: string, uri: string) => void) => {
     if (assetUploadInProgressRef.current) return;
     assetUploadInProgressRef.current = true;
+    let busyStarted = false;
     try {
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9 });
       if (picked.canceled || !picked.assets[0]) return;
@@ -687,7 +688,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         .find((value) => value && ["image/jpeg", "image/png", "image/webp"].includes(value));
       if (!contentType || !Number.isFinite(file.size) || file.size < 1) throw new Error("Choose a valid JPEG, PNG or WebP image.");
       if (file.size > 10 * 1024 * 1024) throw new Error("The selected image must be 10 MB or smaller.");
-      setBusy(true); setError(""); setMessage("");
+      setBusy(true); busyStarted = true; setError(""); setMessage("");
       const reservation = await apiRequest<{ assetId: string; cloudName: string; apiKey: string; timestamp: number; signature: string; publicId: string; assetFolder: string; maxBytes: number }>("/identity-verification/uploads", {
         method: "POST", body: JSON.stringify({ fileName, contentType, sizeBytes: file.size, purpose }),
       }, true);
@@ -705,7 +706,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
       setError(e instanceof Error ? e.message : "Could not upload this file.");
     } finally {
       assetUploadInProgressRef.current = false;
-      setBusy(false);
+      if (busyStarted) setBusy(false);
     }
   };
 
@@ -1277,27 +1278,27 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
                 {skillReview.reviewedAt ? <Text style={st.skillReviewMeta}>Reviewed {new Date(skillReview.reviewedAt).toLocaleDateString()}</Text> : null}
               </View> : <Text style={st.status}>Not yet submitted for skill review.</Text>}
               <Text style={st.label}>Find a skill or add your own</Text>
-              <View style={st.searchField}><Text style={st.searchGlyph}>⌕</Text><TextInput value={skill.category} onChangeText={(value) => { const regulatoryReview = regulatoryReviewForCategory(value, skill.drivingServiceType ? { drivingServiceType: skill.drivingServiceType } : undefined); updateSkill({ category: value, assessmentRequired: value.trim().toLocaleLowerCase() === "driving" ? false : skill.category.trim().toLocaleLowerCase() === "driving" ? true : skill.assessmentRequired, ...(value.trim().toLocaleLowerCase() === "driving" ? { portfolio: [], licencesQualifications: withDrivingDocuments(skill.licencesQualifications) } : {}), ...(regulatoryReview ? { regulatoryReview } : {}) }); setSkillSearch(value); }} placeholder="Search skills, e.g. Electrical" placeholderTextColor="#93A099" style={st.searchFieldInput}/></View>
-              {skillSearch.trim() ? <View style={st.optionPanel}>{SKILL_CATALOGUE.filter((name) => name.toLowerCase().includes(skillSearch.toLowerCase()) && !skills.some((item, index) => index !== selectedSkillIndex && item.category.trim().toLowerCase() === name.toLowerCase())).slice(0, 6).map((name) => <Pressable key={name} style={st.option} onPress={() => { const regulatoryReview = regulatoryReviewForCategory(name, skill.drivingServiceType ? { drivingServiceType: skill.drivingServiceType } : undefined); updateSkill({ category: name, assessmentRequired: name.toLocaleLowerCase() === "driving" ? false : skill.category.trim().toLocaleLowerCase() === "driving" ? true : skill.assessmentRequired, ...(name.toLocaleLowerCase() === "driving" ? { portfolio: [], licencesQualifications: withDrivingDocuments(skill.licencesQualifications) } : {}), ...(regulatoryReview ? { regulatoryReview } : {}) }); setSkillSearch(""); }}><Text style={st.optionText}>{name}</Text></Pressable>)}<Text style={st.optionHint}>Not listed? Keep your own skill name.</Text></View> : null}
+              <View style={st.searchField}><Text style={st.searchGlyph}>⌕</Text><TextInput accessibilityLabel="Search or enter a skill category" value={skill.category} onChangeText={(value) => { const regulatoryReview = regulatoryReviewForCategory(value, skill.drivingServiceType ? { drivingServiceType: skill.drivingServiceType } : undefined); updateSkill({ category: value, assessmentRequired: value.trim().toLocaleLowerCase() === "driving" ? false : skill.category.trim().toLocaleLowerCase() === "driving" ? true : skill.assessmentRequired, ...(value.trim().toLocaleLowerCase() === "driving" ? { portfolio: [], licencesQualifications: withDrivingDocuments(skill.licencesQualifications) } : {}), ...(regulatoryReview ? { regulatoryReview } : {}) }); setSkillSearch(value); }} placeholder="Search skills, e.g. Electrical" placeholderTextColor="#93A099" style={st.searchFieldInput}/></View>
+              {skillSearch.trim() ? <View style={st.optionPanel}>{SKILL_CATALOGUE.filter((name) => name.toLowerCase().includes(skillSearch.toLowerCase()) && !skills.some((item, index) => index !== selectedSkillIndex && item.category.trim().toLowerCase() === name.toLowerCase())).slice(0, 6).map((name) => <Pressable key={name} accessibilityRole="button" accessibilityLabel={"Select skill " + name} style={st.option} onPress={() => { const regulatoryReview = regulatoryReviewForCategory(name, skill.drivingServiceType ? { drivingServiceType: skill.drivingServiceType } : undefined); updateSkill({ category: name, assessmentRequired: name.toLocaleLowerCase() === "driving" ? false : skill.category.trim().toLocaleLowerCase() === "driving" ? true : skill.assessmentRequired, ...(name.toLocaleLowerCase() === "driving" ? { portfolio: [], licencesQualifications: withDrivingDocuments(skill.licencesQualifications) } : {}), ...(regulatoryReview ? { regulatoryReview } : {}) }); setSkillSearch(""); }}><Text style={st.optionText}>{name}</Text></Pressable>)}<Text style={st.optionHint}>Not listed? Keep your own skill name.</Text></View> : null}
               {Field("Skill overview / description", skill.description, (value) => updateSkill({ description: value }), true)}
               {isProvider && skill.category.trim().toLocaleLowerCase() !== "driving" ? <>
                 <Text style={st.label}>Hourly rate (ZAR)</Text>
-                <TextInput value={skill.hourlyRate} onChangeText={(value) => updateSkill({ hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" placeholderTextColor="#93A099" style={st.searchFieldInput}/>
+                <TextInput accessibilityLabel="Hourly rate in South African rand" value={skill.hourlyRate} onChangeText={(value) => updateSkill({ hourlyRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 350.00" keyboardType="decimal-pad" placeholderTextColor="#93A099" style={st.searchFieldInput}/>
                 <Text style={st.help}>Set the hourly rate for this skill. You can change it later under Profile → My Skills.</Text>
               </> : null}
               {isProvider && skill.category.trim().toLocaleLowerCase() === "driving" ? <>
                 <Text style={st.label}>Your rate per kilometre (ZAR)</Text>
-                <TextInput value={skill.perKilometreRate} onChangeText={(value) => updateSkill({ perKilometreRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 8.50" keyboardType="decimal-pad" placeholderTextColor="#93A099" style={st.searchFieldInput}/>
+                <TextInput accessibilityLabel="Rate per kilometre in South African rand" value={skill.perKilometreRate} onChangeText={(value) => updateSkill({ perKilometreRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 8.50" keyboardType="decimal-pad" placeholderTextColor="#93A099" style={st.searchFieldInput}/>
                 <Text style={st.help}>Set the amount you charge for each kilometre travelled.</Text>
               </> : null}
               {isProvider ? <>
                 <Text style={st.label}>Service modes for this skill</Text>
                 <View style={{ flexDirection: "row", gap: 6 }}>
-                  {(["ONSITE", "REMOTE", "EITHER"] as const).map((mode) => <Pressable key={mode} onPress={() => { const current = skill.serviceModes ?? ["ONSITE"]; const selected = current.includes(mode); const next = selected ? current.filter((item) => item !== mode) : [...current.filter((item) => item !== "EITHER" && mode !== "EITHER"), mode]; updateSkill({ serviceModes: next.length ? next : [mode] }); }} style={{ flex: 1, minHeight: 40, borderWidth: 1, borderColor: (skill.serviceModes ?? ["ONSITE"]).includes(mode) ? colors.primary : colors.border, backgroundColor: (skill.serviceModes ?? ["ONSITE"]).includes(mode) ? colors.soft : "#FFFFFF", alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.ink, fontSize: 10, fontWeight: "800" }}>{mode === "ONSITE" ? "On-site" : mode === "REMOTE" ? "Remote" : "Either"}</Text></Pressable>)}
+                  {(["ONSITE", "REMOTE", "EITHER"] as const).map((mode) => <Pressable key={mode} accessibilityRole="checkbox" accessibilityLabel={mode === "ONSITE" ? "On-site service" : mode === "REMOTE" ? "Remote service" : "Either service mode"} accessibilityState={{ checked: (skill.serviceModes ?? ["ONSITE"]).includes(mode) }} onPress={() => { const current = skill.serviceModes ?? ["ONSITE"]; const selected = current.includes(mode); const next = selected ? current.filter((item) => item !== mode) : [...current.filter((item) => item !== "EITHER" && mode !== "EITHER"), mode]; updateSkill({ serviceModes: next.length ? next : [mode] }); }} style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: (skill.serviceModes ?? ["ONSITE"]).includes(mode) ? colors.primary : colors.border, backgroundColor: (skill.serviceModes ?? ["ONSITE"]).includes(mode) ? colors.soft : "#FFFFFF", alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.ink, fontSize: 10, fontWeight: "800" }}>{mode === "ONSITE" ? "On-site" : mode === "REMOTE" ? "Remote" : "Either"}</Text></Pressable>)}
                 </View>
                 {(skill.serviceModes ?? ["ONSITE"]).some((mode) => mode === "ONSITE" || mode === "EITHER") ? <>
                   <Text style={st.label}>Maximum travel distance for this skill (km)</Text>
-                  <TextInput value={String(skill.maxTravelDistanceKm ?? 25)} onChangeText={(value) => updateSkill({ maxTravelDistanceKm: Number(value.replace(/[^0-9]/g, "")) })} keyboardType="number-pad" placeholder="25" placeholderTextColor="#93A099" style={st.searchFieldInput}/>
+                  <TextInput accessibilityLabel="Maximum travel distance in kilometres for this skill" value={String(skill.maxTravelDistanceKm ?? 25)} onChangeText={(value) => updateSkill({ maxTravelDistanceKm: Number(value.replace(/[^0-9]/g, "")) })} keyboardType="number-pad" placeholder="25" placeholderTextColor="#93A099" style={st.searchFieldInput}/>
                 </> : null}
               </> : null}
               {isProvider && skill.category.trim().toLocaleLowerCase() !== "driving" ? <>
@@ -1306,7 +1307,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
                 <Text style={st.assessmentSettingTitle}>Required before work begins</Text>
                 <Text style={st.assessmentSettingHint}>Choose whether this skill needs a work assessment before the final price is submitted.</Text>
                 <View style={{ flexDirection: "row", gap: 7, marginTop: 8 }}>
-                  {[{ value: true, label: "Required" }, { value: false, label: "Not required" }].map((choice) => <Pressable key={String(choice.value)} onPress={() => updateSkill({ assessmentRequired: choice.value })} style={{ flex: 1, minHeight: 38, borderWidth: 1, borderColor: skill.assessmentRequired === choice.value ? colors.primary : colors.border, backgroundColor: skill.assessmentRequired === choice.value ? colors.soft : "#FFFFFF", alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.ink, fontSize: 10, fontWeight: "800" }}>{choice.label}</Text></Pressable>)}
+                  {[{ value: true, label: "Required" }, { value: false, label: "Not required" }].map((choice) => <Pressable key={String(choice.value)} accessibilityRole="radio" accessibilityState={{ selected: skill.assessmentRequired === choice.value }} onPress={() => updateSkill({ assessmentRequired: choice.value })} style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: skill.assessmentRequired === choice.value ? colors.primary : colors.border, backgroundColor: skill.assessmentRequired === choice.value ? colors.soft : "#FFFFFF", alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.ink, fontSize: 10, fontWeight: "800" }}>{choice.label}</Text></Pressable>)}
                 </View>
               </View>
               </> : null}
@@ -1320,7 +1321,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
                 {skill.category.trim().toLocaleLowerCase() === "driving" ? <Text style={st.label}>{qualification.name}{qualification.name.toLocaleLowerCase() === "medical certificate" ? " (optional)" : " (required)"}</Text> : Field("Qualification name", qualification.name, (value) => updateSkill({ licencesQualifications: skill.licencesQualifications.map((item, i) => i === index ? { ...item, name: value } : item) }))}
                 <Text style={st.label}>Expiry date (if applicable)</Text>
                 <DatePickerField value={qualification.expiryDate ?? ""} disabled={busy} onChange={(value) => updateSkill({ licencesQualifications: skill.licencesQualifications.map((item, i) => i === index ? { ...item, expiryDate: value } : item) })} />
-                <Pressable disabled={busy} style={st.uploadTile} onPress={() => void uploadSkillEvidence("PROVIDER_QUALIFICATION", (assetId, fileName, uri) => { setQualificationPreviews((current) => ({ ...current, [assetId]: { uri } })); updateSkill({ licencesQualifications: skill.licencesQualifications.map((item, i) => i === index ? { ...item, attachmentUrl: assetId, attachmentName: fileName } : item) }); })}>
+                <Pressable accessibilityRole="button" accessibilityLabel={qualification.attachmentUrl ? "Replace qualification document" : "Attach qualification document"} accessibilityState={{ disabled: busy }} disabled={busy} style={st.uploadTile} onPress={() => void uploadSkillEvidence("PROVIDER_QUALIFICATION", (assetId, fileName, uri) => { setQualificationPreviews((current) => ({ ...current, [assetId]: { uri } })); updateSkill({ licencesQualifications: skill.licencesQualifications.map((item, i) => i === index ? { ...item, attachmentUrl: assetId, attachmentName: fileName } : item) }); })}>
                   <Text style={st.uploadTileIcon}>↥</Text><View style={st.uploadTileCopy}><Text style={st.uploadTileTitle}>{qualification.attachmentUrl ? "Replace attachment" : "Attach document"}</Text><Text style={st.uploadTileHint}>{qualification.attachmentName ?? (qualification.attachmentUrl ? "Uploaded securely" : "Choose an image from your device")}</Text></View>
                   <Text style={st.uploadTileAction}>{qualification.attachmentUrl ? "Change" : "Browse files"}</Text>
                 </Pressable>
@@ -1355,7 +1356,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
                   {Field("Portfolio link", portfolioItem.linkUrl ?? "", (value) => updatePortfolio({ linkUrl: value, links: value.trim() ? [value.trim()] : [] }))}
                   <Text style={st.label}>Additional images (optional)</Text>
                   <View style={st.portfolioImages}>{portfolioItem.imageUrls.map((imageId, imageIndex) => <View key={imageId + imageIndex} style={st.portfolioImageItem}>{portfolioItem.imagePreviews?.[imageIndex] ? <Image source={{ uri: portfolioItem.imagePreviews[imageIndex] }} style={st.portfolioImagePreview}/> : <View style={st.portfolioImagePlaceholder}><Text style={st.uploadedFileIcon}>▧</Text></View>}<Text numberOfLines={1} style={st.uploadedFileText}>Image {imageIndex + 1}</Text></View>)}</View>
-                  <Pressable disabled={busy} style={st.uploadTile} onPress={() => void uploadSkillEvidence("PROVIDER_PORTFOLIO_IMAGE", (assetId, _fileName, uri) => updatePortfolio({ imageUrls: [...portfolioItem.imageUrls, assetId], imagePreviews: [...(portfolioItem.imagePreviews ?? []), uri] }))}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Add portfolio images" accessibilityState={{ disabled: busy }} disabled={busy} style={st.uploadTile} onPress={() => void uploadSkillEvidence("PROVIDER_PORTFOLIO_IMAGE", (assetId, _fileName, uri) => updatePortfolio({ imageUrls: [...portfolioItem.imageUrls, assetId], imagePreviews: [...(portfolioItem.imagePreviews ?? []), uri] }))}>
                     <Text style={st.uploadTileIcon}>＋</Text><View style={st.uploadTileCopy}><Text style={st.uploadTileTitle}>Add images</Text><Text style={st.uploadTileHint}>Choose images from your device</Text></View><Text style={st.uploadTileAction}>Browse</Text>
                   </Pressable>
                 </>;
@@ -1388,7 +1389,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
 }
 
 function Action(p: { label: string; onPress: () => void; disabled?: boolean }) {
-  return <Pressable onPress={p.onPress} disabled={p.disabled} style={[st.action, p.disabled && { opacity: 0.45 }]}><Text style={st.actionText}>{p.label}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={p.label} accessibilityState={{ disabled: Boolean(p.disabled) }} onPress={p.onPress} disabled={p.disabled} style={[st.action, p.disabled && { opacity: 0.45 }]}><Text style={st.actionText}>{p.label}</Text></Pressable>;
 }
 function Choice(p: { label: string; description: string; selected: boolean; onPress: () => void; required?: boolean; compact?: boolean }) {
   return <Pressable accessibilityRole="radio" accessibilityState={{ selected: p.selected }} onPress={p.onPress} style={[st.choice, p.selected && st.choiceSelected, p.compact && st.choiceCompact]}>
@@ -1474,19 +1475,19 @@ const st = StyleSheet.create({
   selectInput: { minHeight: 54, borderWidth: 1, borderColor: "#DCE5EF", borderRadius: 13, backgroundColor: "#FFFFFF", paddingHorizontal: 15, justifyContent: "center", marginBottom: 13 },
   selectText: { color: colors.ink, fontSize: 14, fontWeight: "600" },
   optionPanel: { borderWidth: 1, borderColor: "#DCE5EF", borderRadius: 13, backgroundColor: "#FFFFFF", marginBottom: 15, maxHeight: 230, overflow: "hidden" },
-  searchInput: { minHeight: 46, borderBottomWidth: 1, borderBottomColor: "#E8EDF3", paddingHorizontal: 13, color: colors.ink },
+  searchInput: { minHeight: 48, borderBottomWidth: 1, borderBottomColor: "#E8EDF3", paddingHorizontal: 13, color: colors.ink },
   option: { minHeight: 48, paddingHorizontal: 14, paddingVertical: 12, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "#F0F3F7" },
   optionText: { color: colors.ink, fontSize: 13 }, optionHint: { color: colors.muted, padding: 13, fontSize: 12 },
   saveButtons: { width: "100%", marginTop: 10, paddingBottom: 8, flexDirection: "row", alignItems: "center", gap: 10 }, saveButtonSlot: { flex: 1 },
   searchField: { minHeight: 52, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#DCE5EF", borderRadius: 14, backgroundColor: "#FFFFFF", paddingHorizontal: 13, marginBottom: 14 },
   searchGlyph: { color: colors.muted, fontSize: 23, marginRight: 9 },
-  searchFieldInput: { flex: 1, minHeight: 50, color: colors.ink, fontSize: 14 },
+  searchFieldInput: { flex: 1, minHeight: 50, color: colors.ink, fontSize: 16 },
   assessmentSetting: { borderWidth: 1, borderColor: "#DCE5EF", borderRadius: 12, padding: 12, marginBottom: 15, backgroundColor: "#F8FAFC" },
   regulatoryEvidence: { color: colors.ink, fontSize: 12, lineHeight: 18, marginBottom: 5 },
   assessmentSettingTitle: { color: colors.ink, fontSize: 12, fontWeight: "900" },
   assessmentSettingHint: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 4 },
   experienceOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 },
-  experienceOption: { borderWidth: 1, borderColor: "#DCE5EF", borderRadius: 22, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: "#FFFFFF" },
+  experienceOption: { minHeight: 48, justifyContent: "center", borderWidth: 1, borderColor: "#DCE5EF", borderRadius: 22, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: "#FFFFFF" },
   experienceOptionSelected: { borderColor: colors.primary, backgroundColor: colors.soft },
   experienceOptionText: { color: colors.muted, fontSize: 11, fontWeight: "800" },
   experienceOptionTextSelected: { color: colors.primary },
