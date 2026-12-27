@@ -9,7 +9,7 @@ import * as Notifications from "expo-notifications";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import {
-  ActivityIndicator, Animated, AppState, Easing, Image, type ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable,
+  ActivityIndicator, Animated, AppState, BackHandler, Easing, Image, type ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -648,6 +648,48 @@ export default function App() {
       console.warn("[AnySkill verification] Could not refresh profile/identity status in the background.", e);
     });
   };
+
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (screen === "dashboard") {
+        if (activeTab !== "home") {
+          setActiveTab("home");
+          return true;
+        }
+        return false;
+      }
+      if (screen === "request-details") {
+        // RequestDetailsScreen owns this route's native back handling.
+        return false;
+      }
+      if (screen === "provider-wallet") {
+        setActiveTab(walletReturnTab);
+        setScreen("dashboard", { preserveCurrent: true });
+        return true;
+      }
+      if (screen === "provider-job" || screen === "seeker-request" || screen === "onboarding") {
+        setActiveTab("home");
+        setScreen("dashboard", { preserveCurrent: true });
+        return true;
+      }
+      if (screen === "verify-email" || screen === "verify-otp" || screen === "complete-registration") {
+        setScreen("register");
+        return true;
+      }
+      if (screen === "forgot-password" || screen === "reset-password-otp" || screen === "reset-password") {
+        setScreen("login");
+        return true;
+      }
+      if (screen === "register" || screen === "login" || screen === "profile-check" || screen === "service-check") {
+        setScreen("welcome");
+        return true;
+      }
+      // Let Android close the app from the welcome screen or dashboard home.
+      return false;
+    });
+    return () => subscription.remove();
+  }, [screen, activeTab, walletReturnTab, setScreen]);
 
   const prepareAcceptedProviderOffer = async (requestId: string) => {
     // Prepare destination data before switching. Keep the incoming request
