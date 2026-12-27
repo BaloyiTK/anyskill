@@ -1223,48 +1223,46 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               <Pressable style={st.selectInput} onPress={() => { setVehiclePicker(vehiclePicker === "make" ? null : "make"); setVehicleSearch(""); }}>
                 <Text style={st.selectText}>{skill.vehicleMake || "Select vehicle make"}</Text>
               </Pressable>
-              {vehiclePicker === "make" ? <View style={st.optionPanel}>
+              <MobileSelectionSheet visible={vehiclePicker === "make"} onClose={() => { setVehiclePicker(null); setVehicleSearch(""); }}>
+                <Text style={st.sectionHeading}>Choose vehicle make</Text>
                 <TextInput value={vehicleSearch} onChangeText={setVehicleSearch} placeholder="Search all makes..." placeholderTextColor="#93A099" style={st.searchInput}/>
-                <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                  {VEHICLE_CATALOGUE.makes.filter((name) => name.toLowerCase().includes(vehicleSearch.trim().toLowerCase())).slice(0, 100).map((name) => <Pressable key={name} style={st.option} onPress={() => { updateSkill({ vehicleMake: name, vehicleModel: "" }); setVehiclePicker(null); setVehicleSearch(""); }}><Text style={st.optionText}>{name}</Text></Pressable>)}
-                  <Pressable style={st.option} onPress={() => { updateSkill({ vehicleMake: "", vehicleModel: "" }); setVehiclePicker(null); setVehicleSearch(""); }}><Text style={st.optionText}>Not listed — enter manually</Text></Pressable>
-                </ScrollView>
-              </View> : null}
+                {VEHICLE_CATALOGUE.makes.filter((name) => name.toLowerCase().includes(vehicleSearch.trim().toLowerCase())).slice(0, 100).map((name) => <Pressable key={name} style={st.option} onPress={() => { updateSkill({ vehicleMake: name, vehicleModel: "" }); setVehiclePicker(null); setVehicleSearch(""); }}><Text style={st.optionText}>{name}</Text></Pressable>)}
+                <Pressable style={st.option} onPress={() => { updateSkill({ vehicleMake: "", vehicleModel: "" }); setVehiclePicker(null); setVehicleSearch(""); }}><Text style={st.optionText}>Not listed — enter manually</Text></Pressable>
+              </MobileSelectionSheet>
               {Field("Or enter make manually", skill.vehicleMake ?? "", (value) => updateSkill({ vehicleMake: value, vehicleModel: "" }))}
               <Text style={st.label}>Vehicle model</Text>
               <Pressable style={st.selectInput} disabled={!skill.vehicleMake} onPress={() => { setVehiclePicker(vehiclePicker === "model" ? null : "model"); setVehicleSearch(""); }}>
                 <Text style={[st.selectText, !skill.vehicleMake && { color: colors.muted }]}>{skill.vehicleModel || (skill.vehicleMake ? "Select vehicle model" : "Select a make first")}</Text>
               </Pressable>
-              {vehiclePicker === "model" ? <View style={st.optionPanel}>
+              <MobileSelectionSheet visible={vehiclePicker === "model"} onClose={() => { setVehiclePicker(null); setVehicleSearch(""); }}>
+                <Text style={st.sectionHeading}>Choose vehicle model</Text>
                 <TextInput value={vehicleSearch} onChangeText={setVehicleSearch} placeholder="Search models for this make..." placeholderTextColor="#93A099" style={st.searchInput}/>
-                <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                  {(VEHICLE_CATALOGUE.modelsByMake[skill.vehicleMake as keyof typeof VEHICLE_CATALOGUE.modelsByMake] ?? []).filter((name) => name.toLowerCase().includes(vehicleSearch.trim().toLowerCase())).slice(0, 100).map((name) => <Pressable key={name} style={st.option} onPress={() => { updateSkill({ vehicleModel: name }); setVehiclePicker(null); setVehicleSearch(""); }}><Text style={st.optionText}>{name}</Text></Pressable>)}
-                  <Pressable style={st.option} onPress={() => { updateSkill({ vehicleModel: "" }); setVehiclePicker(null); setVehicleSearch(""); }}><Text style={st.optionText}>Not listed — enter manually</Text></Pressable>
-                </ScrollView>
-              </View> : null}
+                {(VEHICLE_CATALOGUE.modelsByMake[skill.vehicleMake as keyof typeof VEHICLE_CATALOGUE.modelsByMake] ?? []).filter((name) => name.toLowerCase().includes(vehicleSearch.trim().toLowerCase())).slice(0, 100).map((name) => <Pressable key={name} style={st.option} onPress={() => { updateSkill({ vehicleModel: name }); setVehiclePicker(null); setVehicleSearch(""); }}><Text style={st.optionText}>{name}</Text></Pressable>)}
+                <Pressable style={st.option} onPress={() => { updateSkill({ vehicleModel: "" }); setVehiclePicker(null); setVehicleSearch(""); }}><Text style={st.optionText}>Not listed — enter manually</Text></Pressable>
+              </MobileSelectionSheet>
               {Field("Or enter model manually", skill.vehicleModel ?? "", (value) => updateSkill({ vehicleModel: value }))}
               <Text style={st.label}>Vehicle year</Text>
               <Pressable style={st.selectInput} onPress={() => { setVehiclePicker(vehiclePicker === "year" ? null : "year"); setVehicleSearch(""); }}>
                 <Text style={st.selectText}>{skill.vehicleYear || `Select year (2010–${new Date().getFullYear()})`}</Text>
               </Pressable>
-              {vehiclePicker === "year" ? <View style={st.optionPanel}>
-                <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                  {Array.from({ length: new Date().getFullYear() - 2009 }, (_, index) => String(new Date().getFullYear() - index)).map((year) => <Pressable key={year} style={st.option} onPress={() => { updateSkill({ vehicleYear: year }); setVehiclePicker(null); }}><Text style={st.optionText}>{year}</Text></Pressable>)}
-                </ScrollView>
-              </View> : null}
+              <MobileSelectionSheet visible={vehiclePicker === "year"} onClose={() => setVehiclePicker(null)}>
+                <Text style={st.sectionHeading}>Choose vehicle year</Text>
+                {Array.from({ length: new Date().getFullYear() - 2009 }, (_, index) => String(new Date().getFullYear() - index)).map((year) => <Pressable key={year} style={st.option} onPress={() => { updateSkill({ vehicleYear: year }); setVehiclePicker(null); }}><Text style={st.optionText}>{year}</Text></Pressable>)}
+              </MobileSelectionSheet>
               <Text style={st.label}>Vehicle colour</Text>
               <Pressable style={[st.selectInput, { flexDirection: "row", alignItems: "center", gap: 10 }]} onPress={() => { setVehiclePicker(vehiclePicker === "colour" ? null : "colour"); setVehicleSearch(""); }}>
                 <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: ({"White":"#FFFFFF","Black":"#111111","Silver":"#C0C0C0","Grey":"#808080","Red":"#D32F2F","Blue":"#1565C0","Brown":"#795548","Beige":"#D8C3A5","Green":"#2E7D32","Yellow":"#FDD835","Orange":"#EF6C00","Gold":"#D4AF37","Maroon":"#800000","Purple":"#7B1FA2"} as Record<string,string>)[skill.vehicleColour ?? ""] ?? "#E5E7EB", borderWidth: 1, borderColor: "#AAB4C0" }}/>
                 <Text style={st.selectText}>{skill.vehicleColour || "Select vehicle colour"}</Text>
               </Pressable>
-              {vehiclePicker === "colour" ? <View style={st.optionPanel}>
+              <MobileSelectionSheet visible={vehiclePicker === "colour"} onClose={() => setVehiclePicker(null)}>
+                <Text style={st.sectionHeading}>Choose vehicle colour</Text>
                 {["White","Black","Silver","Grey","Red","Blue","Brown","Beige","Green","Yellow","Orange","Gold","Maroon","Purple","Other"].map((name) => {
                   const swatch = ({"White":"#FFFFFF","Black":"#111111","Silver":"#C0C0C0","Grey":"#808080","Red":"#D32F2F","Blue":"#1565C0","Brown":"#795548","Beige":"#D8C3A5","Green":"#2E7D32","Yellow":"#FDD835","Orange":"#EF6C00","Gold":"#D4AF37","Maroon":"#800000","Purple":"#7B1FA2"} as Record<string,string>)[name] ?? "#E5E7EB";
                   return <Pressable key={name} style={[st.option, { flexDirection: "row", alignItems: "center", gap: 10 }]} onPress={() => { updateSkill({ vehicleColour: name }); setVehiclePicker(null); }}>
                     <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: swatch, borderWidth: 1, borderColor: "#AAB4C0" }}/><Text style={st.optionText}>{name}</Text>
                   </Pressable>;
                 })}
-              </View> : null}
+              </MobileSelectionSheet>
               {Field("Vehicle registration number", skill.vehicleRegistration ?? "", (value) => updateSkill({ vehicleRegistration: value }))}
               {skill.drivingServiceType === "PASSENGER_E_HAILING" ? Field("Passenger capacity (excluding driver)", skill.passengerCapacity ?? "", (value) => updateSkill({ passengerCapacity: value })) : null}
               <Text style={st.help}>Vehicle catalogue includes global make/model data; availability may differ in South Africa. Use manual entry if your vehicle is not listed. Select a model year from 2010 onward. Attach the relevant driver, permit and vehicle documents in Licences & qualifications below. The exact requirements depend on the service and vehicle class.</Text>
