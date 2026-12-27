@@ -81,10 +81,10 @@ export function SupportScreen({ onBack }: Props) {
       </View>)}
       {["RESOLVED", "CLOSED"].includes(selected.status) ? <Text style={styles.muted}>This request has been resolved. Create a new request if you need more help.</Text> : <>
         <TextInput value={reply} onChangeText={setReply} placeholder="Write a reply…" multiline maxLength={4000} textAlignVertical="top" accessibilityLabel="Write a reply" style={styles.textArea} />
-        <Pressable disabled={busy || !reply.trim()} onPress={() => void sendReply()} style={[styles.primaryButton, (busy || !reply.trim()) && styles.disabled]}><Text style={styles.primaryText}>{busy ? "Sending…" : "Send reply"}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Send support reply" accessibilityState={{ disabled: busy || !reply.trim(), busy }} disabled={busy || !reply.trim()} onPress={() => void sendReply()} style={[styles.primaryButton, (busy || !reply.trim()) && styles.disabled]}><Text style={styles.primaryText}>{busy ? "Sending…" : "Send reply"}</Text></Pressable>
       </>}
     </ScrollView> : <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-      <Pressable accessibilityRole="button" onPress={() => setCreating(!creating)} style={styles.primaryButton}><Text style={styles.primaryText}>{creating ? "Cancel new request" : "＋  Create support request"}</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={creating ? "Cancel new support request" : "Create support request"} onPress={() => setCreating(!creating)} style={styles.primaryButton}><Text style={styles.primaryText}>{creating ? "Cancel new request" : "＋  Create support request"}</Text></Pressable>
       {creating ? <View style={styles.ticketCard}>
         <Text style={styles.fieldLabel}>What do you need help with?</Text>
         <TextInput value={subject} onChangeText={setSubject} placeholder="Brief subject (at least 5 characters)" maxLength={160} accessibilityLabel="Support request subject" style={styles.input} />
@@ -92,17 +92,17 @@ export function SupportScreen({ onBack }: Props) {
         <View style={styles.categories}>{categories.map(item => <Pressable key={item} accessibilityRole="radio" accessibilityState={{ selected: category === item }} onPress={() => setCategory(item)} style={[styles.category, category === item && styles.categorySelected]}><Text style={[styles.categoryText, category === item && styles.categoryTextSelected]}>{statusLabel(item)}</Text></Pressable>)}</View>
         <Text style={styles.fieldLabel}>Describe the issue</Text>
         <TextInput value={message} onChangeText={setMessage} placeholder="Include the details that will help us assist you…" multiline maxLength={4000} textAlignVertical="top" accessibilityLabel="Describe your support issue" style={[styles.textArea, { minHeight: 120 }]} />
-        <Pressable disabled={busy || subject.trim().length < 5 || message.trim().length < 5} onPress={() => void createTicket()} style={[styles.primaryButton, (busy || subject.trim().length < 5 || message.trim().length < 5) && styles.disabled]}><Text style={styles.primaryText}>{busy ? "Submitting…" : "Submit request"}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Submit support request" accessibilityState={{ disabled: busy || subject.trim().length < 5 || message.trim().length < 5, busy }} disabled={busy || subject.trim().length < 5 || message.trim().length < 5} onPress={() => void createTicket()} style={[styles.primaryButton, (busy || subject.trim().length < 5 || message.trim().length < 5) && styles.disabled]}><Text style={styles.primaryText}>{busy ? "Submitting…" : "Submit request"}</Text></Pressable>
       </View> : null}
       <Text style={styles.sectionTitle}>Your requests</Text>
-      {tickets.length ? tickets.map(ticket => <Pressable key={ticket.id} onPress={() => void openTicket(ticket.id)} style={styles.ticketRow}>
+      {tickets.length ? tickets.map(ticket => <Pressable key={ticket.id} accessibilityRole="button" accessibilityLabel={"Support request: " + ticket.subject + ". " + statusLabel(ticket.status) + ". Updated " + new Date(ticket.updatedAt).toLocaleDateString()} onPress={() => void openTicket(ticket.id)} style={styles.ticketRow}>
         <View style={{ flex: 1 }}><Text style={styles.ticketTitle}>{ticket.subject}</Text><Text style={styles.muted}>{ticket.category} · Updated {new Date(ticket.updatedAt).toLocaleDateString()}</Text></View>
         <View style={styles.status}><Text style={styles.statusText}>{statusLabel(ticket.status)}</Text></View>
         <Text style={styles.chevron}>›</Text>
       </Pressable>) : <Text style={styles.muted}>You have not submitted a support request yet.</Text>}
-      <Pressable onPress={() => void loadTickets()} style={styles.refresh}><Text style={styles.refreshText}>Refresh requests</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Refresh support requests" onPress={() => void loadTickets()} style={styles.refresh}><Text style={styles.refreshText}>Refresh requests</Text></Pressable>
     </ScrollView>}
-    {!!error && <View style={styles.error}><Text style={styles.errorText}>{error}</Text><Pressable onPress={() => void loadTickets()}><Text style={styles.refreshText}>Try again</Text></Pressable></View>}
+    {!!error && <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}><Text style={styles.errorText}>{error}</Text><Pressable accessibilityRole="button" accessibilityLabel="Retry loading support requests" onPress={() => void loadTickets()} style={{ minHeight: 48, justifyContent: "center" }}><Text style={styles.refreshText}>Try again</Text></Pressable></View>}
     {busy && selected ? <View style={styles.busyOverlay}><ActivityIndicator color="#176B55" /></View> : null}
   </KeyboardAvoidingView>
   </SafeAreaView>;
