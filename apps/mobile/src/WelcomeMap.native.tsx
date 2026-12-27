@@ -42,6 +42,7 @@ export default function WelcomeMap({
   return <MapView
     ref={mapRef}
     style={StyleSheet.absoluteFill}
+    accessibilityLabel="Map of nearby Service Providers"
     initialRegion={region}
     provider={PROVIDER_GOOGLE}
     mapType="standard"
@@ -68,6 +69,7 @@ export default function WelcomeMap({
           key={marker.id}
           identifier={marker.id}
           coordinate={marker.coordinates}
+          accessibilityLabel={marker.skills.map(skillDisplayNameForSeekerMap).join(", ") + ". " + marker.distanceKm.toFixed(1) + " kilometres away"}
           anchor={{ x: 0.5, y: 0.5 }}
           zIndex={marker.id === selectedMarkerId ? 100 : 1}
           onPress={() => onSelectMarker(marker.id)}
