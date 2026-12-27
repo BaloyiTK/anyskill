@@ -52,10 +52,10 @@ export function PaystackCheckout({ url, onResult }: Props) {
   return (
     <View style={styles.container}>
       {loadError ? (
-        <View style={styles.error}>
+        <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}>
           <Text style={styles.errorTitle}>Secure card form unavailable</Text>
           <Text style={styles.errorText}>{loadError}</Text>
-          <Pressable accessibilityRole="button" onPress={retry} style={styles.retryButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Retry loading secure card form" onPress={retry} style={styles.retryButton}>
             <Text style={styles.retryText}>Retry loading Paystack</Text>
           </Pressable>
         </View>
@@ -107,6 +107,6 @@ const styles = StyleSheet.create({
   error: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12, backgroundColor: "#FFFFFF" },
   errorTitle: { color: "#12313A", fontSize: 17, fontWeight: "800", textAlign: "center" },
   errorText: { color: "#A12D2D", fontSize: 12, lineHeight: 18, textAlign: "center" },
-  retryButton: { backgroundColor: "#075B78", borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
+  retryButton: { minHeight: 48, alignItems: "center", justifyContent: "center", backgroundColor: "#075B78", borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
   retryText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
 });
