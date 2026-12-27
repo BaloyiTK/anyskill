@@ -322,7 +322,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
       <View style={styles.root}>
         <View style={styles.earningsDetails}>
           <View style={styles.earningsDetailsHeader}>
-            <Pressable accessibilityRole="button" onPress={() => setShowEarningsDetails(false)} style={styles.earningsBackButton}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Back from earnings details" onPress={() => setShowEarningsDetails(false)} style={styles.earningsBackButton}>
               <Text style={styles.earningsBackArrow}>‹</Text>
               <Text style={styles.earningsBackText}>Back</Text>
             </Pressable>
@@ -401,7 +401,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
             </View>
           </Pressable>
         ) : profile && activeSkills.length === 0 ? (hasPausedSkills ? (
-          <Pressable accessibilityRole="button" onPress={onManageProfile} style={styles.setupButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Reactivate skills in profile" onPress={onManageProfile} style={styles.setupButton}>
             <Text style={styles.setupButtonText}>Reactivate skills</Text>
           </Pressable>
         ) : null) : (
@@ -454,7 +454,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
               <Text style={styles.overallRating}>★ {profile.ratings.overall.toFixed(1)} · {profile.ratings.overallReviewCount} {profile.ratings.overallReviewCount === 1 ? "review" : "reviews"} overall</Text>
             ) : null}
           </View>
-          <Pressable accessibilityRole="button" onPress={onManageProfile} hitSlop={8} style={styles.manageButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Manage active skills" onPress={onManageProfile} hitSlop={8} style={styles.manageButton}>
             <Text style={styles.manageButtonText}>Manage</Text>
             <Text style={styles.manageArrow}>›</Text>
           </Pressable>
@@ -484,7 +484,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
           <View style={styles.emptySkills}>
             <Text style={styles.emptySkillsTitle}>{hasPausedSkills ? "Your skills are paused" : "No active skills yet"}</Text>
             <Text style={styles.emptySkillsText}>{hasPausedSkills ? "Reactivate at least one approved skill to start receiving service requests." : "Add approved skills to start receiving relevant service requests."}</Text>
-            <Pressable accessibilityRole="button" onPress={onManageProfile} style={styles.emptySkillsAction}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Manage or reactivate skills" onPress={onManageProfile} style={styles.emptySkillsAction}>
               <Text style={styles.manageButtonText}>{hasPausedSkills ? "Reactivate skills" : "Manage skills"}</Text>
               <Text style={styles.manageArrow}>›</Text>
             </Pressable>
@@ -495,7 +495,7 @@ export function ProviderHomeScreen({ onManageProfile }: Props) {
       <View style={styles.serviceAreaSection}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Service area</Text>
-          <Pressable accessibilityRole="button" onPress={onManageProfile} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Edit service areas and travel distance" onPress={onManageProfile} hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }}>
             <Text style={styles.manageButtonText}>Edit</Text>
           </Pressable>
         </View>
@@ -540,13 +540,13 @@ const styles = StyleSheet.create({
   toggleDisabled: { opacity: 0.6 },
   toggleThumb: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#000000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   toggleThumbOn: { alignSelf: "flex-end" },
-  setupButton: { minHeight: 36, justifyContent: "center", paddingHorizontal: 12, borderRadius: 10, backgroundColor: C.primary },
+  setupButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 12, borderRadius: 10, backgroundColor: C.primary },
   setupButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
   setupHint: { color: C.muted, fontSize: 11, lineHeight: 17, marginTop: 8, paddingHorizontal: 3 },
   earningsSection: { marginTop: 0, paddingHorizontal: 4, paddingTop: 15, paddingBottom: 15, backgroundColor: C.background, borderBottomWidth: 1, borderBottomColor: C.border },
   earningsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 },
   earningsActions: { alignItems: "flex-end", gap: 5 },
-  walletButton: { minHeight: 30, justifyContent: "center", paddingHorizontal: 12, borderRadius: 8, backgroundColor: C.primary },
+  walletButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 12, borderRadius: 8, backgroundColor: C.primary },
   walletButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
   earningsCopy: { flex: 1 },
   earningsTitle: { color: C.navy, fontSize: 17, lineHeight: 21, fontWeight: "900", letterSpacing: -0.3 },
@@ -557,7 +557,7 @@ const styles = StyleSheet.create({
   viewEarningsArrow: { color: C.primary, fontSize: 20, lineHeight: 22 },
   earningsDetails: { marginTop: 12, paddingHorizontal: 4, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.border },
   earningsDetailsHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 22 },
-  earningsBackButton: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 34 },
+  earningsBackButton: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 48, paddingHorizontal: 4 },
   earningsBackArrow: { color: C.primary, fontSize: 24, lineHeight: 25 },
   earningsBackText: { color: C.primary, fontSize: 12, fontWeight: "800" },
   earningsDetailsTitle: { color: C.navy, fontSize: 17, fontWeight: "900" },
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
   skillsSection: { marginTop: 16, paddingHorizontal: 4, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.border },
   sectionSubtitle: { color: C.muted, fontSize: 11, lineHeight: 15, marginTop: 3 },
   overallRating: { color: C.primary, fontSize: 11, lineHeight: 15, fontWeight: "800", marginTop: 3 },
-  manageButton: { flexDirection: "row", alignItems: "center", gap: 3, minHeight: 34 },
+  manageButton: { flexDirection: "row", alignItems: "center", gap: 3, minHeight: 48, paddingHorizontal: 4 },
   manageButtonText: { color: C.primary, fontSize: 11, fontWeight: "800" },
   manageArrow: { color: C.primary, fontSize: 19, lineHeight: 21 },
   skillsLoader: { marginTop: 16 },
@@ -590,7 +590,7 @@ const styles = StyleSheet.create({
   emptySkills: { paddingVertical: 15, borderTopWidth: 1, borderColor: C.border },
   emptySkillsTitle: { color: C.navy, fontSize: 13, fontWeight: "800" },
   emptySkillsText: { color: C.muted, fontSize: 11, lineHeight: 17, marginTop: 5 },
-  emptySkillsAction: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 5, marginTop: 8, minHeight: 30 },
+  emptySkillsAction: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 5, marginTop: 8, minHeight: 48, paddingHorizontal: 4 },
   serviceAreaSection: { marginTop: 16, paddingHorizontal: 4 },
   serviceAreaRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, borderTopWidth: 1, borderColor: C.border },
   serviceAreaIcon: { width: 24, height: 28, alignItems: "center", justifyContent: "center" },
