@@ -145,10 +145,11 @@ export function writeServiceChatCache(requestId: string, messages: CachedChatMes
     return leftTime - rightTime;
   });
   chatEntries.delete(requestId);
+  const now = Date.now();
   chatEntries.set(requestId, {
     value: orderedMessages,
-    updatedAt: Date.now(),
-    expiresAt: Date.now() + CHAT_CACHE_TTL_MS,
+    updatedAt: now,
+    expiresAt: now + CHAT_CACHE_TTL_MS,
   });
   chatStats.writes += 1;
   while (chatEntries.size > MAX_CACHED_CHATS) {
@@ -208,8 +209,8 @@ export async function fetchMarketplaceData<K extends CacheKey>(
 }
 
 export function invalidateMarketplaceCache(key?: CacheKey): void {
-  marketplaceStats.invalidations += 1;
   if (key) {
+    marketplaceStats.invalidations += 1;
     keyGenerations.set(key, (keyGenerations.get(key) ?? 0) + 1);
     entries.delete(key);
     inFlight.delete(key);
