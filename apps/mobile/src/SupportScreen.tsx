@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   textArea: { borderWidth: 1, borderColor: "#D6E1DA", backgroundColor: "#FFFFFF", borderRadius: 8, padding: 12, minHeight: 96, fontSize: 16, textAlignVertical: "top", color: "#15251E" },
   fieldLabel: { color: "#15251E", fontWeight: "700", fontSize: 13 },
   categories: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
-  category: { borderWidth: 1, borderColor: "#D6E1DA", borderRadius: 20, minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
+  category: { borderWidth: 1, borderColor: "#D6E1DA", borderRadius: 20, minHeight: 48, justifyContent: "center", paddingHorizontal: 12 },
   categorySelected: { borderColor: "#176B55", backgroundColor: "#E8F4ED" },
   categoryText: { color: "#66756D", fontSize: 11, fontWeight: "600" },
   categoryTextSelected: { color: "#176B55" },
