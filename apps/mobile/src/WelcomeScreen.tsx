@@ -27,6 +27,7 @@ type Props = {
   profileComplete?: boolean;
   accountPendingReview?: boolean;
   onSelectRole?: (role: "provider" | "seeker") => void;
+  onContentLayout?: () => void;
 };
 
 const DEFAULT_CENTER = { latitude: -26.2041, longitude: 28.0473 };
@@ -484,7 +485,7 @@ function WelcomeActionIcon({ name }: { name: "briefcase" | "user-round" | "user-
   </View>;
 }
 
-export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRequestSkill, canRequestSkill = false, profileComplete = false, accountPendingReview = false, onSelectRole, onSelectSkill }: Props) {
+export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRequestSkill, canRequestSkill = false, profileComplete = false, accountPendingReview = false, onSelectRole, onSelectSkill, onContentLayout }: Props) {
   const [coordinates, setCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [areaLabel, setAreaLabel] = useState("Detecting your location…");
   const [manualLocation, setManualLocation] = useState("");
@@ -667,7 +668,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
   if (showAuthActions) return <WelcomeLanding onSignIn={onSignIn} onSignUp={onSignUp} {...(onSelectSkill ? { onSelectSkill } : {})} {...(onSelectRole ? { onSelectRole } : {})} />;
 
-  return <View style={[styles.container, !showAuthActions && styles.seekerHomeContainer]}>
+  return <View onLayout={onContentLayout} style={[styles.container, !showAuthActions && styles.seekerHomeContainer]}>
     <Text style={styles.heading}>Find help nearby.</Text>
     <View style={styles.locationSearchRow}><Text style={styles.locationSearchIcon}>⌕</Text>
       <TextInput
