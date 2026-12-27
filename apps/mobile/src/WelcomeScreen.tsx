@@ -414,7 +414,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
       </Pressable> : null}
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.welcomeCategoryScroll} contentContainerStyle={styles.welcomeCategoryBar} keyboardShouldPersistTaps="handled">
-      {WELCOME_CATEGORY_OPTIONS.map((category) => <Pressable key={category} accessibilityRole="button" accessibilityState={{ selected: selectedCategory === category }} onPress={() => setSelectedCategory(category)} style={[styles.welcomeCategoryChip, selectedCategory === category && styles.welcomeCategoryChipSelected]}>
+      {WELCOME_CATEGORY_OPTIONS.map((category) => <Pressable key={category} accessibilityRole="button" accessibilityLabel={category} accessibilityState={{ selected: selectedCategory === category }} onPress={() => setSelectedCategory(category)} style={[styles.welcomeCategoryChip, selectedCategory === category && styles.welcomeCategoryChipSelected]}>
         <Text style={[styles.welcomeCategoryText, selectedCategory === category && styles.welcomeCategoryTextSelected]}>{category}</Text>
       </Pressable>)}
     </ScrollView>
@@ -672,6 +672,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
     <View style={styles.locationSearchRow}><Text style={styles.locationSearchIcon}>⌕</Text>
       <TextInput
         accessibilityLabel="Search for a location"
+        accessibilityLabel="Search suburb, city or address"
         value={manualLocation}
         onChangeText={(value) => {
           if (!value.trim() && manualLocation.trim()) setPlacesSessionToken(Crypto.randomUUID());
@@ -688,6 +689,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
       {locationSuggestions.map((suggestion, index) => <Pressable
         key={suggestion.placeId || String(index)}
         accessibilityRole="button"
+        accessibilityLabel={`Select location ${suggestion.label}`}
         onPress={() => selectLocation(suggestion)}
         style={styles.locationSuggestion}
       >
@@ -738,7 +740,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
 
     {!showAuthActions ? <>
-      {!profileComplete ? <Pressable accessibilityRole="button" onPress={() => onRequestSkill?.()} style={[styles.requestSkillButton, styles.seekerRequestSkillButton]}>
+      {!profileComplete ? <Pressable accessibilityRole="button" accessibilityLabel="Complete your profile" onPress={() => onRequestSkill?.()} style={[styles.requestSkillButton, styles.seekerRequestSkillButton]}>
         <View style={styles.incompleteProfileDot} />
         <View style={styles.requestSkillCopy}>
           <Text style={styles.requestSkillTitle}>Complete your profile</Text>
@@ -748,7 +750,7 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
       </Pressable> : accountPendingReview ? <View accessibilityRole="text" style={styles.pendingReview}>
         <View style={styles.pendingReviewDot} />
         <Text style={styles.pendingReviewText}>Account Pending Review</Text>
-      </View> : canRequestSkill ? <Pressable accessibilityRole="button" onPress={() => onRequestSkill?.()} style={styles.requestSkillButton}>
+      </View> : canRequestSkill ? <Pressable accessibilityRole="button" accessibilityLabel="Request a skill provider" onPress={() => onRequestSkill?.()} style={styles.requestSkillButton}>
         <Text style={styles.requestSkillIcon}>＋</Text>
         <View style={styles.requestSkillCopy}>
           <Text style={styles.requestSkillTitle}>Request a skill provider</Text>
@@ -760,8 +762,8 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
 
     {showAuthActions ? <>
       <View style={styles.roleActions}>
-        <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.roleButton}><Text style={styles.roleIcon}>🧰</Text><Text style={styles.roleButtonText}>I'm a Service Provider</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={() => onSelectRole ? onSelectRole("seeker") : onSignUp()} style={styles.roleButton}><Text style={styles.roleIcon}>⌕</Text><Text style={styles.roleButtonText}>I'm a Customer</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Continue as a Service Provider" onPress={() => onSelectRole ? onSelectRole("provider") : onSignUp()} style={styles.roleButton}><Text style={styles.roleIcon}>🧰</Text><Text style={styles.roleButtonText}>I'm a Service Provider</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Continue as a Customer" onPress={() => onSelectRole ? onSelectRole("seeker") : onSignUp()} style={styles.roleButton}><Text style={styles.roleIcon}>⌕</Text><Text style={styles.roleButtonText}>I'm a Customer</Text></Pressable>
       </View>
       <Text style={styles.footer}>Connecting people through skills and opportunity.</Text>
       <View style={styles.signInRow}><Text style={styles.signInPrompt}>Already have an account?</Text><Text onPress={onSignIn} style={styles.signInLink}> Sign in</Text></View>
