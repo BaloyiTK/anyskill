@@ -161,7 +161,6 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
   const refresh = useCallback(async () => {
     const requestVersion = ++refreshVersionRef.current;
     const isLatestRequest = () => requestVersion === refreshVersionRef.current;
-    setLoading(true);
     setError("");
     setPaymentError("");
     try {
