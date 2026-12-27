@@ -4115,10 +4115,10 @@ function RatingScreen(p: {
 }
 
 function Primary(p: { label: string; onPress: () => void; disabled?: boolean }) {
-  return <Pressable onPress={p.onPress} disabled={p.disabled} style={[s.primary, p.disabled && { opacity: 0.45 }]}><Text style={s.primaryText}>{p.label}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={p.label} accessibilityState={{ disabled: Boolean(p.disabled) }} onPress={p.onPress} disabled={p.disabled} style={[s.primary, p.disabled && { opacity: 0.45 }]}><Text style={s.primaryText}>{p.label}</Text></Pressable>;
 }
 function Secondary(p: { label: string; onPress: () => void; disabled?: boolean }) {
-  return <Pressable onPress={p.onPress} disabled={p.disabled} style={[s.secondary, p.disabled && { opacity: 0.45 }]}><Text style={s.secondaryText}>{p.label}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={p.label} accessibilityState={{ disabled: Boolean(p.disabled) }} onPress={p.onPress} disabled={p.disabled} style={[s.secondary, p.disabled && { opacity: 0.45 }]}><Text style={s.secondaryText}>{p.label}</Text></Pressable>;
 }
 
 const s = StyleSheet.create({
@@ -4147,7 +4147,7 @@ const s = StyleSheet.create({
   offerTitle: { color: C.ink, fontSize: 13, fontWeight: "800" },
   helper: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 8, marginBottom: 14 },
   label: { color: C.ink, fontSize: 12, fontWeight: "800", marginTop: 13, marginBottom: 6 },
-  input: { backgroundColor: "#FBFCFB", borderWidth: 1, borderColor: C.border, borderRadius: 13, minHeight: 52, paddingHorizontal: 14, color: C.ink, fontSize: 14 },
+  input: { backgroundColor: "#FBFCFB", borderWidth: 1, borderColor: C.border, borderRadius: 13, minHeight: 52, paddingHorizontal: 14, color: C.ink, fontSize: 16 },
   multiline: { minHeight: 110, paddingTop: 12, textAlignVertical: "top" },
   choiceRow: { flexDirection: "row", gap: 7, marginTop: 6, marginBottom: 12 },
   choice: { flex: 1, borderWidth: 1, borderColor: C.border, borderRadius: 10, padding: 10, alignItems: "center", backgroundColor: C.surface },
