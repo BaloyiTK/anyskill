@@ -320,7 +320,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               <Text style={styles.subheading}>A service opportunity is waiting for your response.</Text>
             </View>
             {request?.responseDeadlineAt ? (
-              <View style={styles.timerBlock}>
+              <View style={styles.timerBlock} accessibilityLabel={expired ? "Response time expired" : `Response time remaining ${Math.floor(secondsRemaining / 60)} minutes ${secondsRemaining % 60} seconds`} accessibilityLiveRegion="polite">
                 <View style={styles.timerRing}>
                   {Array.from({ length: 12 }, (_, index) => (
                     <View key={index} style={[styles.timerSegmentTrack, { transform: [{ rotate: String(index * 30) + "deg" }] }]}>
@@ -469,7 +469,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               <Text style={styles.acceptedText}>Request accepted. Your workspace is being prepared.</Text>
               {error ? <>
                 <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
-                <Pressable accessibilityRole="button" onPress={() => void retryAcceptedNavigation()} disabled={Boolean(action)} style={styles.retry}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Retry opening the accepted request workspace" accessibilityState={{ disabled: Boolean(action), busy: Boolean(action) }} onPress={() => void retryAcceptedNavigation()} disabled={Boolean(action)} style={styles.retry}>
                   <Text style={styles.retryText}>{action ? "PLEASE WAIT…" : "RETRY"}</Text>
                 </Pressable>
               </> : null}
@@ -479,7 +479,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
           {error && !accepted ? (
             <View style={styles.errorArea}>
               <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
-              <Pressable accessibilityRole="button" onPress={() => setRefreshTrigger((value) => value + 1)} style={styles.retry}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Retry loading this incoming request" onPress={() => setRefreshTrigger((value) => value + 1)} style={styles.retry}>
                 <Text style={styles.retryText}>RETRY</Text>
               </Pressable>
             </View>
@@ -490,8 +490,8 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
         {request && !accepted ? (
           <View style={[styles.actionFooter, { paddingBottom: Math.max(insets.bottom, 0) + 28 }]}>
             <View style={styles.actions}>
-              <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("accept")} style={[styles.accept, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.acceptText}>{action === "accept" ? "ACCEPTING…" : "ACCEPT"}</Text></Pressable>
-              <Pressable accessibilityRole="button" disabled={Boolean(action) || expired} onPress={() => void respond("decline")} style={[styles.decline, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.declineText}>{action === "decline" ? "DECLINING…" : "DECLINE"}</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={action === "accept" ? "Accepting incoming request" : "Accept incoming request"} accessibilityHint="Accept this service request and open its workspace." accessibilityState={{ disabled: Boolean(action) || expired, busy: action === "accept" }} disabled={Boolean(action) || expired} onPress={() => void respond("accept")} style={[styles.accept, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.acceptText}>{action === "accept" ? "ACCEPTING…" : "ACCEPT"}</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={action === "decline" ? "Declining incoming request" : "Decline incoming request"} accessibilityHint="Decline this service request." accessibilityState={{ disabled: Boolean(action) || expired, busy: action === "decline" }} disabled={Boolean(action) || expired} onPress={() => void respond("decline")} style={[styles.decline, (Boolean(action) || expired) && styles.disabled]}><Text style={styles.declineText}>{action === "decline" ? "DECLINING…" : "DECLINE"}</Text></Pressable>
             </View>
           </View>
         ) : null}
@@ -598,7 +598,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   errorArea: { alignItems: "center", marginTop: 14 },
   error: { color: "#B42318", fontSize: 12, lineHeight: 18, textAlign: "center" },
-  retry: { paddingHorizontal: 24, paddingVertical: 10, marginTop: 8, borderRadius: 9, borderWidth: 1, borderColor: "#176B48" },
+  retry: { minHeight: 48, paddingHorizontal: 24, paddingVertical: 10, marginTop: 8, alignItems: "center", justifyContent: "center", borderRadius: 9, borderWidth: 1, borderColor: "#176B48" },
   retryText: { color: "#176B48", fontSize: 11, fontWeight: "900", letterSpacing: 1 },
   emptyState: { alignItems: "center", paddingVertical: 40 },
   emptyTitle: { color: "#17251E", fontSize: 18, fontWeight: "900" },
