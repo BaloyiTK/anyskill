@@ -316,6 +316,7 @@ function ScreenContentContainer({
 
 export default function App() {
   const [startupChecking, setStartupChecking] = useState(true);
+  const [navigationReady, setNavigationReady] = useState(false);
   const [connectionIssue, setConnectionIssue] = useState<ApiConnectionIssue | null>(null);
   const [connectionRetrying, setConnectionRetrying] = useState(false);
   const retryApiConnection = useCallback(async () => {
@@ -1295,10 +1296,11 @@ export default function App() {
   }, [startupChecking, account?.id]);
 
   useEffect(() => {
-    if (Platform.OS === "web" || startupChecking) return;
-    // Hide only after React has committed the destination screen.
+    if (Platform.OS === "web" || startupChecking || !navigationReady) return;
+    // Keep the native splash visible until both session restoration and the
+    // navigation container have committed the restored destination route.
     void SplashScreen.hideAsync().catch(() => undefined);
-  }, [startupChecking]);
+  }, [startupChecking, navigationReady]);
 
   useEffect(() => {
     if (otpResendSeconds <= 0) return;
@@ -2779,6 +2781,7 @@ export default function App() {
         if (navigationRef.getCurrentRoute()?.name !== screen) {
           navigationRef.resetRoot({ index: 0, routes: [{ name: screen }] });
         }
+        setNavigationReady(true);
       }}
       onStateChange={() => {
         const routeName = navigationRef.getCurrentRoute()?.name as Screen | undefined;
