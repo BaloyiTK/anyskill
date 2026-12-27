@@ -671,7 +671,6 @@ export function WelcomeScreen({ onSignIn, onSignUp, showAuthActions = true, onRe
     <Text style={styles.heading}>Find help nearby.</Text>
     <View style={styles.locationSearchRow}><Text style={styles.locationSearchIcon}>⌕</Text>
       <TextInput
-        accessibilityLabel="Search for a location"
         accessibilityLabel="Search suburb, city or address"
         value={manualLocation}
         onChangeText={(value) => {
