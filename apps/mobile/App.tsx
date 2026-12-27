@@ -314,6 +314,9 @@ export default function App() {
   const [navigationRevision, setNavigationRevision] = useState(0);
   const [screen, setScreenState] = useState<Screen>("startup");
   const setScreen = useCallback((nextScreen: Screen, options?: { preserveCurrent?: boolean }) => {
+    // A previous route's layout must never satisfy the splash gate for the
+    // next route. Wait for the newly selected screen to complete its own layout.
+    setAppContentLaidOut(false);
     setScreenState(nextScreen);
     setNavigationRevision((revision) => revision + 1);
     if (Platform.OS !== "web" && navigationRef.isReady() && navigationRef.getCurrentRoute()?.name !== nextScreen) {
@@ -2744,7 +2747,10 @@ export default function App() {
       }}
       onStateChange={() => {
         const routeName = navigationRef.getCurrentRoute()?.name as Screen | undefined;
-        if (routeName && routeName !== screen) setScreenState(routeName);
+        if (routeName && routeName !== screen) {
+          setAppContentLaidOut(false);
+          setScreenState(routeName);
+        }
       }}
     >
       <RootStack.Navigator
