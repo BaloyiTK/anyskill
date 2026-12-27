@@ -757,10 +757,10 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                       <View style={[styles.skillStatusBadge, statusStyle]}><Text style={[styles.skillStatusText, statusTextStyle]}>{statusLabel(reviewStatus)}</Text></View>
                     </View>
                     <View style={styles.skillIconActions}>
-                      <Pressable accessibilityRole="button" accessibilityLabel={`View ${skill.category}`} onPress={() => openSkillDrawer(index, "view")} style={styles.skillIconButton}><Text style={styles.skillViewIcon}>👁</Text></Pressable>
-                      <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${skill.category}`} onPress={() => openSkillDrawer(index, "edit")} style={styles.skillIconButton}><Text style={styles.skillEditIcon}>✎</Text></Pressable>
+                      <Pressable accessibilityRole="button" accessibilityLabel={`View ${skill.category}`} onPress={() => openSkillDrawer(index, "view")} hitSlop={4} style={styles.skillIconButton}><Text style={styles.skillViewIcon}>👁</Text></Pressable>
+                      <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${skill.category}`} onPress={() => openSkillDrawer(index, "edit")} hitSlop={4} style={styles.skillIconButton}><Text style={styles.skillEditIcon}>✎</Text></Pressable>
                       <Pressable accessibilityRole="button" accessibilityLabel={`${skill.isPaused ? "Resume" : "Pause"} ${skill.category}`} accessibilityState={{ disabled: savingSkills || reviewStatus !== "APPROVED" }} disabled={savingSkills || reviewStatus !== "APPROVED"} onPress={() => void toggleSkillPaused(index)} style={[styles.skillIconButton, skill.isPaused && styles.skillPausedButton, reviewStatus !== "APPROVED" && styles.skillDisabled]}><Text style={styles.skillPauseIcon}>{skill.isPaused ? "▶" : "Ⅱ"}</Text></Pressable>
-                      <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${skill.category}`} accessibilityHint="Deletes this skill after confirmation" disabled={savingSkills} onPress={() => removeSkill(index)} style={styles.skillRemoveButton}><Text style={styles.skillRemoveIcon}>×</Text></Pressable>
+                      <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${skill.category}`} accessibilityHint="Deletes this skill after confirmation" disabled={savingSkills} onPress={() => removeSkill(index)} hitSlop={4} style={styles.skillRemoveButton}><Text style={styles.skillRemoveIcon}>×</Text></Pressable>
                     </View>
                   </View>;
                 }) : <Text style={styles.skillLimitHint}>No skills added yet. Add your first skill to your Service Provider profile.</Text>}
@@ -1217,11 +1217,11 @@ const styles = StyleSheet.create({
   paymentCardCopy: { flex: 1, minWidth: 115, gap: 4 },
   paymentCardTitle: { color: colors.ink, fontSize: 11, fontWeight: "900" },
   paymentCardHint: { color: colors.muted, fontSize: 11 },
-  paymentAction: { minHeight: 44, justifyContent: "center", backgroundColor: "#EAF3F8", borderRadius: 8, paddingHorizontal: 9, paddingVertical: 7 },
+  paymentAction: { minHeight: 48, justifyContent: "center", backgroundColor: "#EAF3F8", borderRadius: 8, paddingHorizontal: 9, paddingVertical: 7 },
   paymentActionText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
-  paymentRemove: { minHeight: 44, justifyContent: "center", paddingHorizontal: 7, paddingVertical: 7 },
+  paymentRemove: { minHeight: 48, justifyContent: "center", paddingHorizontal: 7, paddingVertical: 7 },
   paymentRemoveText: { color: "#B33B3B", fontSize: 11, fontWeight: "800" },
-  paymentRefresh: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingVertical: 7 },
+  paymentRefresh: { alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingVertical: 7 },
   paymentRefreshText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
   skillManager: { gap: 9 },
   assessmentChoices: { flexDirection: "row", gap: 8 },
