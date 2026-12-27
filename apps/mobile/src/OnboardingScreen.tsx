@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import * as ImagePicker from "expo-image-picker";
 import * as Crypto from "expo-crypto";
 import { File, UploadType } from "expo-file-system";
@@ -6,7 +6,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 type CountryOption = { name: string; code: string; dialCode: string };
 type AddressSuggestion = { placeId: string; label: string };
 type PlaceAddressDetails = { placeId: string; label: string; street: string; houseNumber: string; suburb: string; city: string; province: string; country: string; postcode: string; latitude: number; longitude: number };
-import { ActivityIndicator, Alert, Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Modal, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
 import { VEHICLE_CATALOGUE } from "./vehicle-catalogue";
 import { DatePickerField } from "./DatePickerField";
@@ -70,6 +70,20 @@ const regulatoryReviewForCategory = (category: string, details?: { drivingServic
   return match ? { reviewRequired: true, authority: match.authority, scopeNote: match.scopeNote, evidenceToCheck: match.evidenceToCheck } : { reviewRequired: false, authority: "", scopeNote: "", evidenceToCheck: [] };
 };
 const colors = { ink: "#0B2545", muted: "#5D6D80", primary: "#0066CC", green: "#4CAF50", forest: "#1B5E20", border: "#DCE5EF", surface: "#FFFFFF", bg: "#F6F8FA", hero: "#0B2545", soft: "#EAF3FF" };
+
+function MobileSelectionSheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
+  return (
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+      <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(5, 23, 31, 0.46)" }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close selection" onPress={onClose} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }} />
+        <View style={{ maxHeight: "82%", minHeight: 230, backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12, paddingHorizontal: 18, paddingBottom: 26 }}>
+          <View style={{ width: 38, height: 4, borderRadius: 2, backgroundColor: "#CBD5D8", alignSelf: "center", marginBottom: 14 }} />
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
 
 export function OnboardingScreen(p: { identityStatus: string; initialMode: MarketplaceRole; seekerRoleStatus: string; onBack: () => void; onStartVerification: () => void; onIdentityUpdated?: () => void | Promise<unknown>; onComplete: () => void | Promise<void> }) {
   const [alsoProvider, setAlsoProvider] = useState(false);
@@ -1019,13 +1033,14 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           </View>
           <View style={st.phoneField}><TextInput value={phone} onChangeText={(value) => { setProfileDirty(true); setPhone(value); }} keyboardType="phone-pad" placeholder="Phone number" placeholderTextColor="#93A099" style={st.input} /></View>
         </View>
-        {showPhoneCountries && <View style={st.optionPanel}>
+        <MobileSelectionSheet visible={showPhoneCountries} onClose={() => { setShowPhoneCountries(false); setPhoneCountrySearch(""); }}>
+          <Text style={st.sectionHeading}>Choose calling code</Text>
           <TextInput value={phoneCountrySearch} onChangeText={setPhoneCountrySearch} placeholder="Search calling code or country" style={st.searchInput} />
-          {countries.filter((item) => (item.name + " " + item.dialCode).toLowerCase().includes(phoneCountrySearch.toLowerCase())).slice(0, 12).map((item) =>
+          {countries.filter((item) => (item.name + " " + item.dialCode).toLowerCase().includes(phoneCountrySearch.toLowerCase())).slice(0, 100).map((item) =>
             <Pressable key={item.code} style={st.option} onPress={() => { setProfileDirty(true); setPhoneDialCode(item.dialCode); setShowPhoneCountries(false); setPhoneCountrySearch(""); }}>
               <Text style={st.optionText}>{item.name} ({item.dialCode})</Text>
             </Pressable>)}
-        </View>}
+        </MobileSelectionSheet>
         <Text style={st.sectionHeading}>Home Address</Text>
         <Text style={st.label}>Search home address<Text style={st.requiredStar}> *</Text></Text>
         <TextInput value={homeAddressSearchQuery} onChangeText={(value) => void searchHomeAddress(value)} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
@@ -1042,24 +1057,26 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         {regionsBusy || regions.length > 0 ? <>
           <Text style={st.label}>Province / State</Text>
           <Pressable accessibilityRole="button" style={st.selectInput} onPress={() => setShowRegions((value) => !value)}><Text style={st.selectText}>{regionsBusy ? "Loading regions..." : province || "Select province / state"} ▾</Text></Pressable>
-          {showRegions && <View style={st.optionPanel}>
+          <MobileSelectionSheet visible={showRegions} onClose={() => { setShowRegions(false); setRegionSearch(""); }}>
+            <Text style={st.sectionHeading}>Choose province / state</Text>
             <TextInput value={regionSearch} onChangeText={setRegionSearch} placeholder="Search province / state" style={st.searchInput} />
-            {regions.filter((item) => item.toLowerCase().includes(regionSearch.toLowerCase())).slice(0, 14).map((item) =>
+            {regions.filter((item) => item.toLowerCase().includes(regionSearch.toLowerCase())).map((item) =>
               <Pressable key={item} style={st.option} onPress={() => { setProfileDirty(true); setProvince(item); setShowRegions(false); setRegionSearch(""); }}>
                 <Text style={st.optionText}>{item}</Text>
               </Pressable>)}
-          </View>}
+          </MobileSelectionSheet>
         </> : Field("Province / State", province, setProvince)}
         {Field("Postal code", postalCode, setPostalCode)}
         <Text style={st.label}>Country</Text>
         <Pressable style={st.selectInput} onPress={() => setShowCountries((value) => !value)}><Text style={st.selectText}>{country} ▾</Text></Pressable>
-        {showCountries && <View style={st.optionPanel}>
+        <MobileSelectionSheet visible={showCountries} onClose={() => { setShowCountries(false); setCountrySearch(""); }}>
+          <Text style={st.sectionHeading}>Choose country</Text>
           <TextInput value={countrySearch} onChangeText={setCountrySearch} placeholder="Search country" style={st.searchInput} />
-          {countries.filter((item) => item.name.toLowerCase().includes(countrySearch.toLowerCase())).slice(0, 14).map((item) =>
+          {countries.filter((item) => item.name.toLowerCase().includes(countrySearch.toLowerCase())).map((item) =>
             <Pressable key={item.code} style={st.option} onPress={() => { setProfileDirty(true); setCountry(item.name); setCountryCode(item.code); setProvince(""); setShowCountries(false); setCountrySearch(""); }}>
               <Text style={st.optionText}>{item.name}</Text>
             </Pressable>)}
-        </View>}
+        </MobileSelectionSheet>
         </>}
         <Text style={st.status}>Section: {status("profile")}</Text>
       </>}
