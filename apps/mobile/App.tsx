@@ -2668,7 +2668,7 @@ export default function App() {
               onOpenWallet={() => { setWalletReturnTab("account"); setScreen("provider-wallet"); feedback(); }}
             />}
 
-          {message ? <View accessibilityRole="status" accessibilityLiveRegion="polite" style={s.successNotice}><Text style={s.successText}>{message}</Text></View> : null}
+          {message ? <View accessibilityLiveRegion="polite" style={s.successNotice}><Text style={s.successText}>{message}</Text></View> : null}
           {error ? <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={s.errorNotice}><Text style={s.errorText}>{error}</Text></View> : null}
           {busy ? <ActivityIndicator color={C.primary} style={s.loader} /> : null}
           </View>
