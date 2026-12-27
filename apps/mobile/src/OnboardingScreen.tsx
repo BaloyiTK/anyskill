@@ -1013,10 +1013,10 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           <Text style={st.sectionHeading}>Business address</Text>
           <Text style={st.help}>Search for the business address, then select the correct suggestion. The address details below will be populated automatically and can be edited if needed.</Text>
           <Text style={st.label}>Search business address<Text style={st.requiredStar}> *</Text></Text>
-          <TextInput value={businessAddressSearchQuery} onChangeText={(value) => void searchBusinessAddress(value)} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
+          <TextInput accessibilityLabel="Search business address" value={businessAddressSearchQuery} onChangeText={(value) => void searchBusinessAddress(value)} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
           {businessAddressSearchBusy && <ActivityIndicator color={colors.primary} />}
           {businessAddressSuggestions.length > 0 && <View style={st.optionPanel}>
-            {businessAddressSuggestions.map((item, index) => <Pressable key={item.label + index} style={st.option} onPress={() => selectBusinessAddress(item)}>
+            {businessAddressSuggestions.map((item, index) => <Pressable key={item.label + index} accessibilityRole="button" accessibilityLabel={`Select business address ${item.label}`} style={st.option} onPress={() => selectBusinessAddress(item)}>
               <Text style={st.optionText}>{item.label}</Text>
             </Pressable>)}
           </View>}
@@ -1034,11 +1034,11 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           <View style={st.codeField}>
             <Pressable accessibilityRole="button" accessibilityLabel={`Calling code ${phoneDialCode}`} style={st.selectInput} onPress={() => setShowPhoneCountries((value) => !value)}><Text style={st.selectText}>{phoneDialCode} ▾</Text></Pressable>
           </View>
-          <View style={st.phoneField}><TextInput value={phone} onChangeText={(value) => { setProfileDirty(true); setPhone(value); }} keyboardType="phone-pad" placeholder="Phone number" placeholderTextColor="#93A099" style={st.input} /></View>
+          <View style={st.phoneField}><TextInput accessibilityLabel="Contact number" autoComplete="tel" textContentType="telephoneNumber" value={phone} onChangeText={(value) => { setProfileDirty(true); setPhone(value); }} keyboardType="phone-pad" placeholder="Phone number" placeholderTextColor="#93A099" style={st.input} /></View>
         </View>
         <MobileSelectionSheet visible={showPhoneCountries} onClose={() => { setShowPhoneCountries(false); setPhoneCountrySearch(""); }}>
           <Text style={st.sectionHeading}>Choose calling code</Text>
-          <TextInput value={phoneCountrySearch} onChangeText={setPhoneCountrySearch} placeholder="Search calling code or country" style={st.searchInput} />
+          <TextInput accessibilityLabel="Search calling code or country" value={phoneCountrySearch} onChangeText={setPhoneCountrySearch} placeholder="Search calling code or country" style={st.searchInput} />
           {countries.filter((item) => (item.name + " " + item.dialCode).toLowerCase().includes(phoneCountrySearch.toLowerCase())).slice(0, 100).map((item) =>
             <Pressable key={item.code} style={st.option} onPress={() => { setProfileDirty(true); setPhoneDialCode(item.dialCode); setShowPhoneCountries(false); setPhoneCountrySearch(""); }}>
               <Text style={st.optionText}>{item.name} ({item.dialCode})</Text>
@@ -1046,10 +1046,10 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         </MobileSelectionSheet>
         <Text style={st.sectionHeading}>Home Address</Text>
         <Text style={st.label}>Search home address<Text style={st.requiredStar}> *</Text></Text>
-        <TextInput value={homeAddressSearchQuery} onChangeText={(value) => void searchHomeAddress(value)} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
+        <TextInput accessibilityLabel="Search home address" value={homeAddressSearchQuery} onChangeText={(value) => void searchHomeAddress(value)} placeholder="Type street, building, suburb or postcode" placeholderTextColor="#93A099" style={st.input} />
         {addressSearchBusy && <ActivityIndicator color={colors.primary} />}
         {addressSuggestions.length > 0 && <View style={st.optionPanel}>
-          {addressSuggestions.map((item, index) => <Pressable key={item.label + index} style={st.option} onPress={() => selectAddress(item)}>
+          {addressSuggestions.map((item, index) => <Pressable key={item.label + index} accessibilityRole="button" accessibilityLabel={`Select home address ${item.label}`} style={st.option} onPress={() => selectAddress(item)}>
             <Text style={st.optionText}>{item.label}</Text>
           </Pressable>)}
         </View>}
@@ -1062,7 +1062,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           <Pressable accessibilityRole="button" accessibilityLabel={province ? `Province ${province}` : "Choose province or state"} style={st.selectInput} onPress={() => setShowRegions((value) => !value)}><Text style={st.selectText}>{regionsBusy ? "Loading regions..." : province || "Select province / state"} ▾</Text></Pressable>
           <MobileSelectionSheet visible={showRegions} onClose={() => { setShowRegions(false); setRegionSearch(""); }}>
             <Text style={st.sectionHeading}>Choose province / state</Text>
-            <TextInput value={regionSearch} onChangeText={setRegionSearch} placeholder="Search province / state" style={st.searchInput} />
+            <TextInput accessibilityLabel="Search province or state" value={regionSearch} onChangeText={setRegionSearch} placeholder="Search province / state" style={st.searchInput} />
             {regions.filter((item) => item.toLowerCase().includes(regionSearch.toLowerCase())).map((item) =>
               <Pressable key={item} style={st.option} onPress={() => { setProfileDirty(true); setProvince(item); setShowRegions(false); setRegionSearch(""); }}>
                 <Text style={st.optionText}>{item}</Text>
@@ -1074,7 +1074,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         <Pressable accessibilityRole="button" accessibilityLabel={`Country ${country}. Change country`} style={st.selectInput} onPress={() => setShowCountries((value) => !value)}><Text style={st.selectText}>{country} ▾</Text></Pressable>
         <MobileSelectionSheet visible={showCountries} onClose={() => { setShowCountries(false); setCountrySearch(""); }}>
           <Text style={st.sectionHeading}>Choose country</Text>
-          <TextInput value={countrySearch} onChangeText={setCountrySearch} placeholder="Search country" style={st.searchInput} />
+          <TextInput accessibilityLabel="Search country" value={countrySearch} onChangeText={setCountrySearch} placeholder="Search country" style={st.searchInput} />
           {countries.filter((item) => item.name.toLowerCase().includes(countrySearch.toLowerCase())).map((item) =>
             <Pressable key={item.code} style={st.option} onPress={() => { setProfileDirty(true); setCountry(item.name); setCountryCode(item.code); setProvince(""); setShowCountries(false); setCountrySearch(""); }}>
               <Text style={st.optionText}>{item.name}</Text>
@@ -1186,7 +1186,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
           <Action label="＋ Add skill" onPress={() => { const existingEmpty = skills.findIndex((skill) => !skill.category.trim()); const index = existingEmpty >= 0 ? existingEmpty : skills.length; if (existingEmpty < 0) setSkills((all) => [...all, emptySkill()]); setSelectedSkillIndex(index); setSkillSearch(""); setSkillFormOpen(true); setError(""); setMessage(""); }} disabled={busy}/>
           <Text style={st.status}>Section: {status("skills")}</Text>
         </> : <>
-          <Pressable onPress={() => { setSkillFormOpen(false); setSkillSearch(""); setError(""); }} style={st.skillFormBack}><Text style={st.skillFormBackText}>‹ Back to submitted skills</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back to submitted skills" onPress={() => { setSkillFormOpen(false); setSkillSearch(""); setError(""); }} style={st.skillFormBack}><Text style={st.skillFormBackText}>‹ Back to submitted skills</Text></Pressable>
           <Text style={st.help}>Enter the details for this skill. Your existing skills remain saved separately.</Text>
         {skills[selectedSkillIndex] ? (() => {
           const skill = skills[selectedSkillIndex];
@@ -1250,7 +1250,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               </Pressable>
               <MobileSelectionSheet visible={vehiclePicker === "year"} onClose={() => setVehiclePicker(null)}>
                 <Text style={st.sectionHeading}>Choose vehicle year</Text>
-                {Array.from({ length: new Date().getFullYear() - 2009 }, (_, index) => String(new Date().getFullYear() - index)).map((year) => <Pressable key={year} style={st.option} onPress={() => { updateSkill({ vehicleYear: year }); setVehiclePicker(null); }}><Text style={st.optionText}>{year}</Text></Pressable>)}
+                {Array.from({ length: new Date().getFullYear() - 2009 }, (_, index) => String(new Date().getFullYear() - index)).map((year) => <Pressable key={year} accessibilityRole="button" accessibilityLabel={`Select vehicle year ${year}`} accessibilityState={{ selected: skill.vehicleYear === year }} style={st.option} onPress={() => { updateSkill({ vehicleYear: year }); setVehiclePicker(null); }}><Text style={st.optionText}>{year}</Text></Pressable>)}
               </MobileSelectionSheet>
               <Text style={st.label}>Vehicle colour</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={skill.vehicleColour ? `Vehicle colour ${skill.vehicleColour}` : "Choose vehicle colour"} style={[st.selectInput, { flexDirection: "row", alignItems: "center", gap: 10 }]} onPress={() => { setVehiclePicker(vehiclePicker === "colour" ? null : "colour"); setVehicleSearch(""); }}>
@@ -1261,7 +1261,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
                 <Text style={st.sectionHeading}>Choose vehicle colour</Text>
                 {["White","Black","Silver","Grey","Red","Blue","Brown","Beige","Green","Yellow","Orange","Gold","Maroon","Purple","Other"].map((name) => {
                   const swatch = ({"White":"#FFFFFF","Black":"#111111","Silver":"#C0C0C0","Grey":"#808080","Red":"#D32F2F","Blue":"#1565C0","Brown":"#795548","Beige":"#D8C3A5","Green":"#2E7D32","Yellow":"#FDD835","Orange":"#EF6C00","Gold":"#D4AF37","Maroon":"#800000","Purple":"#7B1FA2"} as Record<string,string>)[name] ?? "#E5E7EB";
-                  return <Pressable key={name} style={[st.option, { flexDirection: "row", alignItems: "center", gap: 10 }]} onPress={() => { updateSkill({ vehicleColour: name }); setVehiclePicker(null); }}>
+                  return <Pressable key={name} accessibilityRole="button" accessibilityLabel={`Select vehicle colour ${name}`} accessibilityState={{ selected: skill.vehicleColour === name }} style={[st.option, { flexDirection: "row", alignItems: "center", gap: 10 }]} onPress={() => { updateSkill({ vehicleColour: name }); setVehiclePicker(null); }}>
                     <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: swatch, borderWidth: 1, borderColor: "#AAB4C0" }}/><Text style={st.optionText}>{name}</Text>
                   </Pressable>;
                 })}
@@ -1271,7 +1271,7 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
               <Text style={st.help}>Vehicle catalogue includes global make/model data; availability may differ in South Africa. Use manual entry if your vehicle is not listed. Select a model year from 2010 onward. Attach the relevant driver, permit and vehicle documents in Licences & qualifications below. The exact requirements depend on the service and vehicle class.</Text>
             </View> : null}
             <View style={st.card}>
-              <View style={st.inlineFields}><Text style={st.sectionHeading}>Your skills</Text>{skills.length > 1 ? <Pressable onPress={() => { setSkills((all) => all.filter((_, index) => index !== selectedSkillIndex)); setSelectedSkillIndex(Math.max(0, selectedSkillIndex - 1)); }}><Text style={st.error}>Remove skill</Text></Pressable> : null}</View>
+              <View style={st.inlineFields}><Text style={st.sectionHeading}>Your skills</Text>{skills.length > 1 ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove skill ${skills[selectedSkillIndex]?.category || ""}`} onPress={() => { setSkills((all) => all.filter((_, index) => index !== selectedSkillIndex)); setSelectedSkillIndex(Math.max(0, selectedSkillIndex - 1)); }}><Text style={st.error}>Remove skill</Text></Pressable> : null}</View>
               {skillReview ? <View style={st.skillReviewCard}>
                 <Text style={st.skillReviewTitle}>Skill review: {skillReview.status === "APPROVED" ? "Approved" : skillReview.status === "REJECTED" ? "Changes required" : "Pending review"}</Text>
                 {skillReview.decisionReason ? <Text style={st.skillReviewReason}>{skillReview.decisionReason}</Text> : null}
