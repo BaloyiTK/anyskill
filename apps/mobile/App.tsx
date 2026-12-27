@@ -6,6 +6,7 @@ import { exchangeCodeAsync, ResponseType } from "expo-auth-session";
 import { useAuthRequest } from "expo-auth-session/providers/google";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import * as Notifications from "expo-notifications";
+import * as SplashScreen from "expo-splash-screen";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import {
@@ -30,6 +31,9 @@ import { stopProviderLocationUpdates } from "./src/provider-location";
 import { clearMarketplaceCache, invalidateMarketplaceCache, readMarketplaceCache, writeMarketplaceCache } from "./src/marketplace-cache";
 
 if (Platform.OS !== "web") {
+  // Keep the native splash visible until the first screen and restored session are ready.
+  void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
       const data = notification.request.content.data as { type?: string };
@@ -1268,6 +1272,12 @@ export default function App() {
     pendingNotificationResponse.current = null;
     handleNotificationResponse(response);
   }, [startupChecking, account?.id]);
+
+  useEffect(() => {
+    if (Platform.OS === "web" || startupChecking) return;
+    // Hide only after React has committed the destination screen.
+    void SplashScreen.hideAsync().catch(() => undefined);
+  }, [startupChecking]);
 
   useEffect(() => {
     if (otpResendSeconds <= 0) return;
@@ -2721,7 +2731,7 @@ export default function App() {
           />
         </View>
       )}
-      {startupChecking && <View pointerEvents="auto" style={s.startupOverlay}>
+      {Platform.OS === "web" && startupChecking && <View pointerEvents="auto" style={s.startupOverlay}>
         <SafeAreaView style={s.startupScreen}>
           <StatusBar barStyle="dark-content" />
           <Image
