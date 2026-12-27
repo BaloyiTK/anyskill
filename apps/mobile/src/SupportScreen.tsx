@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest } from "./api";
@@ -20,10 +20,15 @@ export function SupportScreen({ onBack }: Props) {
   const [message, setMessage] = useState("");
   const [reply, setReply] = useState("");
   const [creating, setCreating] = useState(false);
+  const hasLoadedTickets = useRef(false);
 
   const loadTickets = useCallback(async () => {
-    setLoading(true); setError("");
-    try { setTickets(await apiRequest<Ticket[]>("/support/tickets", {}, true)); }
+    if (!hasLoadedTickets.current) setLoading(true);
+    setError("");
+    try {
+      setTickets(await apiRequest<Ticket[]>("/support/tickets", {}, true));
+      hasLoadedTickets.current = true;
+    }
     catch (e) { setError(e instanceof Error ? e.message : "Your support requests could not be loaded."); }
     finally { setLoading(false); }
   }, []);
@@ -63,7 +68,7 @@ export function SupportScreen({ onBack }: Props) {
       <Text style={styles.title}>Help & support</Text>
       <Text style={styles.subtitle}>Contact the AnySkill support team and track your requests.</Text>
     </View>
-    {loading ? <View style={styles.center}><ActivityIndicator color="#176B55" /><Text style={styles.muted}>Loading your requests…</Text></View> : selected ? <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    {loading && !hasLoadedTickets.current && !selected ? <View style={styles.center}><ActivityIndicator color="#176B55" /><Text style={styles.muted}>Loading your requests…</Text></View> : selected ? <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.ticketCard}>
         <Text style={styles.ticketTitle}>{selected.subject}</Text>
         <Text style={styles.muted}>{selected.category} · {statusLabel(selected.status)} · {selected.priority}</Text>
