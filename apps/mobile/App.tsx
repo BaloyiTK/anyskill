@@ -549,9 +549,10 @@ export default function App() {
     }
 
     setActiveTab("home");
-    setScreen("dashboard");
 
-    // Restore persisted marketplace activity only after onboarding approval.
+    // Keep the native splash visible while the selected marketplace workspace
+    // restores its initial activity. The dashboard is mounted only after the
+    // provider/seeker startup data has been fetched and cached.
     try {
       const roles = rolesSnapshot ?? await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
       if (!isCurrent()) return;
@@ -618,10 +619,15 @@ export default function App() {
       }
     } catch (e) {
       if (!isCurrent()) return;
-      // Keep Home visible if activity restoration is temporarily unavailable.
-      // A failed lookup is not treated as an empty list or a reason to block login.
-      console.warn("[AnySkill marketplace] Could not restore active service in the background.", e);
+      // If activity restoration is unavailable, still let the signed-in user
+      // reach Home; cached activity remains available and the screen can retry.
+      console.warn("[AnySkill marketplace] Could not restore active service during startup.", e);
     }
+    if (!isCurrent()) return;
+    // This is the first point at which the normal Provider/Seeker dashboard is
+    // allowed to mount, so native splash can transition straight into content.
+    setActiveTab("home");
+    setScreen("dashboard");
   };
 
   const refreshOnboardingApproval = async () => {
