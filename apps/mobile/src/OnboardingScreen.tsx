@@ -6,7 +6,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 type CountryOption = { name: string; code: string; dialCode: string };
 type AddressSuggestion = { placeId: string; label: string };
 type PlaceAddressDetails = { placeId: string; label: string; street: string; houseNumber: string; suburb: string; city: string; province: string; country: string; postcode: string; latitude: number; longitude: number };
-import { ActivityIndicator, Alert, Image, Modal, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
 import { VEHICLE_CATALOGUE } from "./vehicle-catalogue";
 import { DatePickerField } from "./DatePickerField";
@@ -74,12 +74,14 @@ const colors = { ink: "#0B2545", muted: "#5D6D80", primary: "#0066CC", green: "#
 function MobileSelectionSheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(5, 23, 31, 0.46)" }}>
+      <View style={{ flex: 1, backgroundColor: "rgba(5, 23, 31, 0.46)" }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close selection" onPress={onClose} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }} />
-        <View style={{ maxHeight: "82%", minHeight: 230, backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12, paddingHorizontal: 18, paddingBottom: 26 }}>
-          <View style={{ width: 38, height: 4, borderRadius: 2, backgroundColor: "#CBD5D8", alignSelf: "center", marginBottom: 14 }} />
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
-        </View>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end" }}>
+          <View style={{ maxHeight: "82%", minHeight: 230, backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12, paddingHorizontal: 18, paddingBottom: Platform.OS === "ios" ? 34 : 26 }}>
+            <View style={{ width: 38, height: 4, borderRadius: 2, backgroundColor: "#CBD5D8", alignSelf: "center", marginBottom: 14 }} />
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+          </View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
