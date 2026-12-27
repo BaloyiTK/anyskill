@@ -1039,17 +1039,17 @@ export function OnboardingScreen(p: { identityStatus: string; initialMode: Marke
         {Field("Street name", address, setAddress)}
         {Field("Suburb / District", suburb, setSuburb)}
         {Field("City", city, setCity)}
-        <Text style={st.label}>Province / State</Text>
-        <Pressable style={st.selectInput} onPress={() => setShowRegions((value) => !value)}><Text style={st.selectText}>{regionsBusy ? "Loading regions..." : province || "Select province / state"} ▾</Text></Pressable>
-        {showRegions && <View style={st.optionPanel}>
-          <TextInput value={regionSearch} onChangeText={setRegionSearch} placeholder="Search province / state" style={st.searchInput} />
-          {regions.filter((item) => item.toLowerCase().includes(regionSearch.toLowerCase())).slice(0, 14).map((item) =>
-            <Pressable key={item} style={st.option} onPress={() => { setProfileDirty(true); setProvince(item); setShowRegions(false); setRegionSearch(""); }}>
-              <Text style={st.optionText}>{item}</Text>
-            </Pressable>)}
-          {!regionsBusy && regions.length === 0 && <Text style={st.optionHint}>No region list available for this country. You can type it below.</Text>}
-        </View>}
-        {Field("Province / State (manual entry)", province, setProvince)}
+        {regionsBusy || regions.length > 0 ? <>
+          <Text style={st.label}>Province / State</Text>
+          <Pressable accessibilityRole="button" style={st.selectInput} onPress={() => setShowRegions((value) => !value)}><Text style={st.selectText}>{regionsBusy ? "Loading regions..." : province || "Select province / state"} ▾</Text></Pressable>
+          {showRegions && <View style={st.optionPanel}>
+            <TextInput value={regionSearch} onChangeText={setRegionSearch} placeholder="Search province / state" style={st.searchInput} />
+            {regions.filter((item) => item.toLowerCase().includes(regionSearch.toLowerCase())).slice(0, 14).map((item) =>
+              <Pressable key={item} style={st.option} onPress={() => { setProfileDirty(true); setProvince(item); setShowRegions(false); setRegionSearch(""); }}>
+                <Text style={st.optionText}>{item}</Text>
+              </Pressable>)}
+          </View>}
+        </> : Field("Province / State", province, setProvince)}
         {Field("Postal code", postalCode, setPostalCode)}
         <Text style={st.label}>Country</Text>
         <Pressable style={st.selectInput} onPress={() => setShowCountries((value) => !value)}><Text style={st.selectText}>{country} ▾</Text></Pressable>
@@ -1458,7 +1458,7 @@ const st = StyleSheet.create({
   selectText: { color: colors.ink, fontSize: 14, fontWeight: "600" },
   optionPanel: { borderWidth: 1, borderColor: "#DCE5EF", borderRadius: 13, backgroundColor: "#FFFFFF", marginBottom: 15, maxHeight: 230, overflow: "hidden" },
   searchInput: { minHeight: 46, borderBottomWidth: 1, borderBottomColor: "#E8EDF3", paddingHorizontal: 13, color: colors.ink },
-  option: { paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#F0F3F7" },
+  option: { minHeight: 48, paddingHorizontal: 14, paddingVertical: 12, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "#F0F3F7" },
   optionText: { color: colors.ink, fontSize: 13 }, optionHint: { color: colors.muted, padding: 13, fontSize: 12 },
   saveButtons: { width: "100%", marginTop: 10, paddingBottom: 8, flexDirection: "row", alignItems: "center", gap: 10 }, saveButtonSlot: { flex: 1 },
   searchField: { minHeight: 52, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#DCE5EF", borderRadius: 14, backgroundColor: "#FFFFFF", paddingHorizontal: 13, marginBottom: 14 },
