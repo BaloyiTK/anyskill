@@ -396,7 +396,7 @@ function WelcomeLanding({ onSignIn, onSignUp, onSelectRole, onSelectSkill }: Pic
       <Image
         accessibilityLabel="AnySkill service professionals"
         source={require("../assets/images/Gemini_Generated_Image_hfulxhfulxhfulxh.jpeg")}
-        resizeMode="contain"
+        resizeMode="cover"
         style={StyleSheet.absoluteFill}
       />
       <View style={styles.welcomeIntroCopy}>
@@ -776,10 +776,10 @@ const styles = StyleSheet.create({
   welcomeMiddle: { flex: 1, minHeight: 0 },
   welcomeMiddleContent: { gap: 12, paddingBottom: 12 },
   welcomeBrowseHeader: { alignSelf: "stretch", minWidth: 0, gap: 10, paddingBottom: 8 },
-  welcomeIntro: { alignSelf: "stretch", minWidth: 0, aspectRatio: 2048 / 448, justifyContent: "flex-start", overflow: "hidden" },
-  welcomeIntroCopy: { alignSelf: "flex-start", maxWidth: "72%", paddingHorizontal: 12, paddingTop: 7, gap: 2 },
-  welcomeIntroTitle: { color: "#FFFFFF", fontSize: 17, lineHeight: 20, fontWeight: "900", textShadowColor: "rgba(0,0,0,0.75)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
-  welcomeIntroSubtitle: { color: "#FFFFFF", fontSize: 11, lineHeight: 13, fontWeight: "600", textShadowColor: "rgba(0,0,0,0.75)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  welcomeIntro: { alignSelf: "stretch", minWidth: 0, aspectRatio: 16 / 5, minHeight: 112, maxHeight: 150, justifyContent: "flex-start", overflow: "hidden", backgroundColor: "#123B59" },
+  welcomeIntroCopy: { alignSelf: "flex-start", width: "78%", maxWidth: 340, paddingHorizontal: 16, paddingTop: 12, gap: 3 },
+  welcomeIntroTitle: { color: "#FFFFFF", fontSize: 19, lineHeight: 23, fontWeight: "900", textShadowColor: "rgba(0,0,0,0.85)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
+  welcomeIntroSubtitle: { color: "#FFFFFF", fontSize: 12, lineHeight: 16, fontWeight: "700", textShadowColor: "rgba(0,0,0,0.9)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
   welcomeCategoryScroll: { flexGrow: 0, marginHorizontal: "1%" },
   welcomeCategoryBar: { flexDirection: "row", flexWrap: "nowrap", gap: 6, paddingRight: 0 },
   welcomeCategoryChip: { minHeight: 44, justifyContent: "center", paddingHorizontal: 10, borderRadius: 0, borderWidth: 1, borderColor: "#D5DEE7", backgroundColor: "#FFFFFF" },
