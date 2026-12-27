@@ -74,7 +74,8 @@ export default function WelcomeMap({
         element = document.createElement("div");
         element.setAttribute("role", "button");
         element.setAttribute("tabindex", "0");
-        element.setAttribute("aria-label", `${marker.skills.map(skillDisplayNameForSeekerMap).join(", ")} — ${marker.distanceKm.toFixed(1)} km away`);
+        element.setAttribute("aria-pressed", String(selected));
+        element.setAttribute("aria-label", `${marker.skills.map(skillDisplayNameForSeekerMap).join(", ")} — ${marker.distanceKm.toFixed(1)} km away${selected ? " — selected" : ""}`);
         element.title = `${marker.skills.join(", ")} — ${marker.distanceKm.toFixed(1)} km away`;
         Object.assign(element.style, {
           position: "absolute",
