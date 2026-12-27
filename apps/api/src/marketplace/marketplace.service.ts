@@ -930,7 +930,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       ? await this.prisma.$queryRaw<Array<{ id: string; userId: string }>>`
           SELECT DISTINCT ON (user_id) id, user_id AS "userId"
           FROM media_assets
-          WHERE user_id IN (${Prisma.join(seekerIds)})
+          WHERE user_id IN (${Prisma.join(seekerIds.map((id) => Prisma.sql`${id}::uuid`))})
             AND purpose = 'ID_SELFIE'
             AND status = 'READY'
           ORDER BY user_id, uploaded_at DESC, created_at DESC, id DESC
