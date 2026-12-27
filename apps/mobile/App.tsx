@@ -2795,25 +2795,25 @@ function Field(p: {
 }) {
   return <View style={s.field}>
     <Text style={s.fieldLabel}>{p.label}</Text>
-    <TextInput value={p.value} onChangeText={p.onChangeText} placeholder={p.placeholder}
+    <TextInput accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} placeholder={p.placeholder}
       placeholderTextColor="#93A099" secureTextEntry={p.secureTextEntry}
       keyboardType={p.keyboardType ?? "default"} textContentType={p.textContentType} autoComplete={p.autoComplete} autoCapitalize="none" autoCorrect={false} style={s.input} />
   </View>;
 }
 
 function Primary(p: { label: string; onPress: () => void; disabled?: boolean }) {
-  return <Pressable onPress={p.onPress} disabled={p.disabled} style={[s.primary, p.disabled && s.disabled]}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={p.label} accessibilityState={{ disabled: Boolean(p.disabled) }} onPress={p.onPress} disabled={p.disabled} style={[s.primary, p.disabled && s.disabled]}>
     <Text style={s.primaryText}>{p.label}</Text>
   </Pressable>;
 }
 function Secondary(p: { label: string; onPress: () => void }) {
-  return <Pressable onPress={p.onPress} style={s.secondary}><Text style={s.secondaryText}>{p.label}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={p.label} onPress={p.onPress} style={s.secondary}><Text style={s.secondaryText}>{p.label}</Text></Pressable>;
 }
 function TextButton(p: { label: string; onPress: () => void }) {
-  return <Pressable onPress={p.onPress} style={s.textButton}><Text style={s.textButtonText}>{p.label}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={p.label} onPress={p.onPress} style={s.textButton}><Text style={s.textButtonText}>{p.label}</Text></Pressable>;
 }
 function ModeCard(p: { title: string; description: string; selected: boolean; onPress: () => void }) {
-  return <Pressable onPress={p.onPress} style={[s.modeCard, p.selected && s.modeCardSelected]}>
+  return <Pressable accessibilityRole="radio" accessibilityLabel={p.title} accessibilityHint={p.description} accessibilityState={{ selected: p.selected }} onPress={p.onPress} style={[s.modeCard, p.selected && s.modeCardSelected]}>
     <View style={s.modeCardTop}>
       <Text style={s.modeTitle}>{p.title}</Text>
       <View style={[s.radio, p.selected && s.radioSelected]} />
@@ -2922,7 +2922,7 @@ const s = StyleSheet.create({
   otpBoxFilled: { borderColor: C.primary, backgroundColor: "#F1F8F3" },
   otpDigit: { color: C.ink, fontSize: 25, fontWeight: "800", fontVariant: ["tabular-nums"] },
   otpInputOverlay: { ...StyleSheet.absoluteFill, width: "100%", height: "100%", opacity: 0, color: "transparent", backgroundColor: "transparent" },
-  input: { minHeight: 54, borderWidth: 1, borderColor: C.border, borderRadius: 14, paddingHorizontal: 15, color: C.ink, backgroundColor: "#FBFCFB", fontSize: 15 },
+  input: { minHeight: 54, borderWidth: 1, borderColor: C.border, borderRadius: 14, paddingHorizontal: 15, color: C.ink, backgroundColor: "#FBFCFB", fontSize: 16 },
   helper: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 7, marginBottom: 14 },
   primary: { minHeight: 55, borderRadius: 15, backgroundColor: C.primary, alignItems: "center", justifyContent: "center", marginTop: 9, paddingHorizontal: 18, shadowColor: "#124331", shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   primaryText: { color: "#FFF", fontSize: 14, fontWeight: "900", letterSpacing: 0.1 }, disabled: { opacity: 0.45, shadowOpacity: 0 },
