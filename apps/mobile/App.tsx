@@ -317,7 +317,7 @@ export default function App() {
     setNavigationRevision((revision) => revision + 1);
     if (Platform.OS !== "web" && navigationRef.isReady() && navigationRef.getCurrentRoute()?.name !== nextScreen) {
       const currentRoute = navigationRef.getCurrentRoute()?.name as Screen | undefined;
-      const authenticationRoutes: Screen[] = ["welcome", "register", "login", "verify-email", "verify-otp", "complete-registration", "forgot-password", "reset-password-otp", "reset-password", "onboarding", "profile-check", "service-check"];
+      const authenticationRoutes: Screen[] = ["startup", "welcome", "register", "login", "verify-email", "verify-otp", "complete-registration", "forgot-password", "reset-password-otp", "reset-password", "onboarding", "profile-check", "service-check"];
       if (nextScreen === "welcome" || (nextScreen === "dashboard" && currentRoute && authenticationRoutes.includes(currentRoute))) {
         navigationRef.resetRoot({ index: 0, routes: [{ name: nextScreen }] });
       } else {
