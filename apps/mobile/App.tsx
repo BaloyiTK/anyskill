@@ -282,6 +282,7 @@ function ScreenContentContainer({
 export default function App() {
   const [startupChecking, setStartupChecking] = useState(true);
   const [navigationReady, setNavigationReady] = useState(false);
+  const [appContentLaidOut, setAppContentLaidOut] = useState(false);
   const [connectionIssue, setConnectionIssue] = useState<ApiConnectionIssue | null>(null);
   const [connectionRetrying, setConnectionRetrying] = useState(false);
   const retryApiConnection = useCallback(async () => {
@@ -1267,13 +1268,13 @@ export default function App() {
   }, [startupChecking, account?.id]);
 
   useEffect(() => {
-    if (Platform.OS === "web" || startupChecking || !navigationReady || screen === "startup") return;
+    if (Platform.OS === "web" || startupChecking || !navigationReady || !appContentLaidOut || screen === "startup") return;
     // Do not expose the blank startup route between the native splash and the
     // restored destination. Wait until React Navigation reports that exact
     // destination as its active route before releasing the native splash.
     if (!navigationRef.isReady() || navigationRef.getCurrentRoute()?.name !== screen) return;
     void SplashScreen.hideAsync().catch(() => undefined);
-  }, [startupChecking, navigationReady, screen]);
+  }, [startupChecking, navigationReady, appContentLaidOut, screen]);
 
   useEffect(() => {
     if (otpResendSeconds <= 0) return;
@@ -2040,13 +2041,17 @@ export default function App() {
   const renderAppShell = () => (
     <SafeAreaProvider>
       <SafeAreaView style={s.safe}>
-      <RenderErrorBoundary key={screen} screen={screen === "dashboard" ? `${screen} / ${mode} / ${activeTab}` : screen}>
+      <RenderErrorBoundary screen={screen === "dashboard" ? `${screen} / ${mode} / ${activeTab}` : screen}>
       <>
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView style={s.flex} behavior={screen === "login" || screen === "register" ? (Platform.OS === "ios" ? "padding" : "height") : Platform.OS === "ios" ? "padding" : undefined}>
         {platformHeader}
         <ScreenContentContainer plain={screen === "welcome"} style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
-          <View key={`${screen}-${activeTab}-${mode}-${navigationRevision}`} style={screen === "welcome" || screen === "request-details" ? { flex: 1, minWidth: 0, minHeight: 0 } : { flexGrow: 1 }}>
+          <View
+            key={`${screen}-${activeTab}-${mode}-${navigationRevision}`}
+            onLayout={() => { if (screen !== "startup") setAppContentLaidOut(true); }}
+            style={screen === "welcome" || screen === "request-details" ? { flex: 1, minWidth: 0, minHeight: 0 } : { flexGrow: 1 }}
+          >
           {screen === "startup" && <View style={{ flex: 1, backgroundColor: "#FFFFFF" }} />}
           {screen === "profile-check" && <View style={s.form}>
             {error ? (
@@ -2746,7 +2751,9 @@ export default function App() {
         initialRouteName="startup"
         screenOptions={{
           headerShown: false,
-          animation: "slide_from_right",
+          // All routes render the same app shell. A stack transition here exposes
+          // its white window while startup restores the authenticated destination.
+          animation: "none",
           gestureEnabled: true,
           fullScreenGestureEnabled: true,
           contentStyle: { backgroundColor: "#FFFFFF" },
