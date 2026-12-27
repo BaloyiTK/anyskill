@@ -1261,11 +1261,13 @@ export default function App() {
   }, [startupChecking, account?.id]);
 
   useEffect(() => {
-    if (Platform.OS === "web" || startupChecking || !navigationReady) return;
-    // Keep the native splash visible until both session restoration and the
-    // navigation container have committed the restored destination route.
+    if (Platform.OS === "web" || startupChecking || !navigationReady || screen === "startup") return;
+    // Do not expose the blank startup route between the native splash and the
+    // restored destination. Wait until React Navigation reports that exact
+    // destination as its active route before releasing the native splash.
+    if (!navigationRef.isReady() || navigationRef.getCurrentRoute()?.name !== screen) return;
     void SplashScreen.hideAsync().catch(() => undefined);
-  }, [startupChecking, navigationReady]);
+  }, [startupChecking, navigationReady, screen]);
 
   useEffect(() => {
     if (otpResendSeconds <= 0) return;
