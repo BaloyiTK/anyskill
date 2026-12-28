@@ -60,5 +60,16 @@ module.exports = () => {
     console.warn("[AnySkill] GOOGLE_MAPS_IOS_API_KEY is missing; iOS Google Maps may not render.");
   }
 
-  return { ...expo, android, ios };
+  return {
+    ...expo,
+    android,
+    ios,
+    extra: {
+      ...expo.extra,
+      eas: {
+        ...expo.extra?.eas,
+        projectId: "33d8af01-8dd1-4c8a-89bd-d7b57e21447c",
+      },
+    },
+  };
 };
