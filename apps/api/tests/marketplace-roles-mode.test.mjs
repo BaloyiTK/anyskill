@@ -6,7 +6,7 @@ test("getRoles restores and persists the original active role when legacy data h
   let savedMode = null;
   const prisma = {
     user: {
-      findUniqueOrThrow: async ({ select }) => select?.activeMarketplaceMode
+      findUniqueOrThrow: async ({ select }) => Object.keys(select ?? {}).length === 1 && select.activeMarketplaceMode
         ? { activeMarketplaceMode: savedMode }
         : {
             seekerRoleStatus: "ACTIVE",
