@@ -1272,11 +1272,21 @@ export default function App() {
 
   useEffect(() => {
     if (Platform.OS === "web" || startupChecking || !navigationReady || !appContentLaidOut || screen === "startup") return;
-    // Do not expose the blank startup route between the native splash and the
-    // restored destination. Wait until React Navigation reports that exact
-    // destination as its active route before releasing the native splash.
+    // The native onLayout callback can fire before React Native has committed
+    // the destination frame to the screen. Wait two animation frames so the
+    // restored Home/Welcome view is actually presented before hiding splash.
     if (!navigationRef.isReady() || navigationRef.getCurrentRoute()?.name !== screen) return;
-    void SplashScreen.hideAsync().catch(() => undefined);
+    let secondFrame: number | undefined;
+    const firstFrame = requestAnimationFrame(() => {
+      secondFrame = requestAnimationFrame(() => {
+        if (!navigationRef.isReady() || navigationRef.getCurrentRoute()?.name !== screen) return;
+        void SplashScreen.hideAsync().catch(() => undefined);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(firstFrame);
+      if (secondFrame !== undefined) cancelAnimationFrame(secondFrame);
+    };
   }, [startupChecking, navigationReady, appContentLaidOut, screen]);
 
   useEffect(() => {
