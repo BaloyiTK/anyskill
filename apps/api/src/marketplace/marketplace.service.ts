@@ -12,6 +12,7 @@ import {
 } from "@nestjs/common";
 import { JobEngagementStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
+import { RedisCacheService } from "../cache/redis-cache.service";
 import { getLicenceExpiryReminders, getSkillRegulatoryReview, hasExpiredRegulatoryEvidence, isAnySkillEHailingEnabled, isJobAssessmentRequired, isPassengerEHailingSkill } from "./skill-regulatory-requirements";
 import { skillSupportsDeliveryMode, isMatchingDrivingSubtype } from "./skill-workflow-policy";
 import { serviceContactPhone } from "./service-contact-policy";
@@ -66,6 +67,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
     private readonly media: MediaService,
     private readonly googlePlaces: GooglePlacesService,
     private readonly providerPayouts: ProviderPayoutService,
+    private readonly redisCache: RedisCacheService,
   ) {}
 
   onModuleInit() {
@@ -81,6 +83,10 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   }
 
   async listSkills(query: string, requestedLimit = 8, requestedOffset = 0) {
+    const limit = Math.min(20, Math.max(1, Number.isFinite(requestedLimit) ? Math.floor(requestedLimit) : 8));
+    const offset = Math.max(0, Number.isFinite(requestedOffset) ? Math.floor(requestedOffset) : 0);
+    const cacheKey = `catalogue:skills:${normalise(needle)}:${limit}:${offset}`;
+    return this.redisCache.getOrSet(cacheKey, 30, async () => {
     const eligibleProviderWhere = {
       status: "APPROVED" as const,
       isPaused: false,
@@ -136,8 +142,8 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       items: page.map(({ name, providerCount }) => ({ name, providerCount })),
       hasMore: offset + page.length < ranked.length,
     };
+    });
   }
-
   private async calculateDrivingTripDistanceKm(origin: { latitude: number; longitude: number }, destination: { latitude: number; longitude: number }) {
     const key = process.env.GOOGLE_ROUTES_API_KEY?.trim();
     if (!key) throw new ServiceUnavailableException("Google Maps trip distance is not configured. Set GOOGLE_ROUTES_API_KEY and enable the Routes API.");
