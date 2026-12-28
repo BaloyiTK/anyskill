@@ -503,6 +503,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         select: { publicName: true, hourlyRate: true, assessmentFee: true, skillCategories: true, serviceAreas: true, deliveryModes: true, isAvailable: true, maxTravelDistanceKm: true, liveLatitude: true, liveLongitude: true, liveAccuracyM: true, liveLocationUpdatedAt: true, updatedAt: true },
       });
     });
+    await this.redisCache.delete(`profile:provider:${userId}`);
     this.liveProviderMap.notifyChanged();
     try {
       // Every profile update may change eligibility or ranking. rankedProviders
@@ -625,6 +626,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   }
 
   async getProviderProfile(userId: string) {
+    return this.redisCache.getOrSet(`profile:provider:${userId}`, 15, async () => {
     const profile = await this.prisma.providerProfile.findUnique({
       where: { userId },
       select: { publicName: true, hourlyRate: true, assessmentFee: true, assessmentRequired: true, skillCategories: true, serviceAreas: true, deliveryModes: true, isAvailable: true, maxTravelDistanceKm: true, updatedAt: true },
@@ -672,6 +674,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         skills,
       },
     };
+    });
   }
 
   async discoverNearbyProviders(latitude: number, longitude: number, seekerRadiusKm: number) {
@@ -801,12 +804,14 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   }
 
   async listNotifications(userId: string) {
-    return this.prisma.appNotification.findMany({
-      where: { userId },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      select: { id: true, title: true, body: true, data: true, readAt: true, createdAt: true },
-    });
+    return this.redisCache.getOrSet(`notifications:user:${userId}`, 3, async () =>
+      this.prisma.appNotification.findMany({
+        where: { userId },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        select: { id: true, title: true, body: true, data: true, readAt: true, createdAt: true },
+      }),
+    );
   }
 
   async markNotificationRead(userId: string, notificationId: string) {
@@ -824,6 +829,7 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
         data: { readAt: new Date() },
       });
     }
+    await this.redisCache.delete(`notifications:user:${userId}`);
     return { success: true };
   }
 
@@ -1086,28 +1092,31 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   }
 
   async listMyJobActivities(providerId: string, cursor?: string) {
-    const jobs = await this.prisma.jobEngagement.findMany({
-      where: { providerId, response: { is: { providerId, status: "SELECTED" } } },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 51,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      select: {
-        id: true, status: true, createdAt: true, providerEnRouteAt: true,
-        providerArrivedAt: true, workStartedAt: true, workEndedAt: true,
-        tripDistanceKm: true, estimatedTotal: true,
-        request: {
-          select: {
-            id: true, title: true, skillCategory: true, location: true,
-            pickupLocation: true, destinationLocation: true, tripDistanceKm: true,
-            latitude: true, longitude: true, deliveryMode: true, createdAt: true,
-            preferredStartAt: true, status: true,
+    const cacheKey = `activities:provider:${providerId}:${cursor ?? "first"}`;
+    return this.redisCache.getOrSet(cacheKey, 10, async () => {
+      const jobs = await this.prisma.jobEngagement.findMany({
+        where: { providerId, response: { is: { providerId, status: "SELECTED" } } },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 51,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        select: {
+          id: true, status: true, createdAt: true, providerEnRouteAt: true,
+          providerArrivedAt: true, workStartedAt: true, workEndedAt: true,
+          tripDistanceKm: true, estimatedTotal: true,
+          request: {
+            select: {
+              id: true, title: true, skillCategory: true, location: true,
+              pickupLocation: true, destinationLocation: true, tripDistanceKm: true,
+              latitude: true, longitude: true, deliveryMode: true, createdAt: true,
+              preferredStartAt: true, status: true,
+            },
           },
         },
-      },
+      });
+      const hasMore = jobs.length > 50;
+      const page = jobs.slice(0, 50).map((job) => ({ ...job, skillCategory: job.request.skillCategory }));
+      return { items: page, nextCursor: hasMore ? jobs[49]?.id ?? null : null };
     });
-    const hasMore = jobs.length > 50;
-    const page = jobs.slice(0, 50).map((job) => ({ ...job, skillCategory: job.request.skillCategory }));
-    return { items: page, nextCursor: hasMore ? jobs[49]?.id ?? null : null };
   }
 
   async listMyRequestUpdates(seekerId: string, currentRequestId?: string) {
