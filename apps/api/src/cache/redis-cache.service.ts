@@ -64,11 +64,11 @@ export class RedisCacheService {
     const cached = await this.get<T>(key);
     const namespace = key.split(":", 1)[0] || "unknown";
     if (cached !== null) {
-      this.logger.debug(`Redis cache HIT [${namespace}]`);
+      this.logger.log(`Redis cache HIT [${namespace}]`);
       return cached;
     }
     const redisAvailable = Boolean(this.configuration) && Date.now() >= this.unavailableUntil;
-    this.logger.debug(`Redis cache ${redisAvailable ? "MISS" : "BYPASS"} [${namespace}]`);
+    this.logger.log(`Redis cache ${redisAvailable ? "MISS" : "BYPASS"} [${namespace}]`);
     const value = await loader();
     await this.set(key, value, ttlSeconds);
     return value;
