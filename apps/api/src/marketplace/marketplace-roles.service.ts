@@ -25,6 +25,7 @@ export class MarketplaceRolesService {
           seekerRoleStatus: true,
           providerRoleStatus: true,
           activeMarketplaceMode: true,
+          initialMode: true,
         },
       }),
       this.prisma.providerRoleApplication.findUnique({
@@ -32,10 +33,40 @@ export class MarketplaceRolesService {
         select: { status: true, submittedAt: true, reviewedAt: true, decisionReason: true },
       }),
     ]);
+    // The active workspace is independent from the immutable registration role.
+    // Heal legacy accounts whose active mode was never persisted, choosing only
+    // a role that is actually active. Once selected, this value is authoritative.
+    let activeMode = user.activeMarketplaceMode;
+    if (!activeMode) {
+      const preferredMode = user.initialMode;
+      const fallbackMode =
+        (preferredMode === RegistrationMode.SEEKER && user.seekerRoleStatus === MarketplaceRoleStatus.ACTIVE)
+          || (preferredMode === RegistrationMode.PROVIDER && user.providerRoleStatus === MarketplaceRoleStatus.ACTIVE)
+          ? preferredMode
+          : user.seekerRoleStatus === MarketplaceRoleStatus.ACTIVE
+            ? RegistrationMode.SEEKER
+            : user.providerRoleStatus === MarketplaceRoleStatus.ACTIVE
+              ? RegistrationMode.PROVIDER
+              : null;
+      if (fallbackMode) {
+        const saved = await this.prisma.user.updateMany({
+          where: { id: userId, activeMarketplaceMode: null },
+          data: { activeMarketplaceMode: fallbackMode },
+        });
+        if (saved.count === 1) activeMode = fallbackMode;
+        else {
+          const latest = await this.prisma.user.findUniqueOrThrow({
+            where: { id: userId },
+            select: { activeMarketplaceMode: true },
+          });
+          activeMode = latest.activeMarketplaceMode;
+        }
+      }
+    }
     return {
       seekerStatus: user.seekerRoleStatus,
       providerStatus: user.providerRoleStatus,
-      activeMode: user.activeMarketplaceMode,
+      activeMode,
       providerApplication: application,
     };
   }
