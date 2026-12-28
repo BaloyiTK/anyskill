@@ -1793,8 +1793,12 @@ export default function App() {
         method: "PATCH",
         body: JSON.stringify({ mode: nextMode.toUpperCase() }),
       }, true);
+      const confirmedMode = roles.activeMode?.toLowerCase();
+      if (confirmedMode !== nextMode) {
+        throw new Error("AnySkill could not confirm the selected marketplace mode. Please try switching again.");
+      }
       setRoleSummary(roles);
-      if (roles.activeMode && !options?.deferLocalMode) setMode(roles.activeMode.toLowerCase() as UserMode);
+      if (!options?.deferLocalMode) setMode(nextMode);
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not switch marketplace mode.");
@@ -2052,7 +2056,7 @@ export default function App() {
   );
 
   const renderScreenContent = () => (
-    <ScreenContentContainer plain={screen === "welcome"} style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
+    <ScreenContentContainer plain={screen === "welcome"} style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details"} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 24 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
       <View
         key={`${screen}-${activeTab}-${mode}-${screenRevision}`}
         onLayout={() => { if (!(screen === "dashboard" && activeTab === "home")) setAppContentLaidOut(true); }}
