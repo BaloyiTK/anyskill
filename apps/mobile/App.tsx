@@ -2884,7 +2884,7 @@ function ModeCard(p: { title: string; description: string; selected: boolean; on
 const s = StyleSheet.create({
   flex: { flex: 1 }, safe: { flex: 1, backgroundColor: C.bg },
   content: { flexGrow: 1, paddingHorizontal: 10, paddingTop: 0, paddingBottom: 32 },
-  brandRow: { width: "100%", alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexShrink: 0, zIndex: 20, elevation: 4, marginBottom: 0, paddingTop: 14, paddingBottom: 10, paddingLeft: 12, paddingRight: 12 },
+  brandRow: { width: "100%", alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexShrink: 0, zIndex: 1, elevation: 0, shadowOpacity: 0, marginBottom: 0, paddingTop: 14, paddingBottom: 10, paddingLeft: 12, paddingRight: 12 },
   providerHomeHeader: { backgroundColor: "#FFFFFF" },
   brandLogoWrap: { width: "auto", alignSelf: "flex-start", alignItems: "flex-start", justifyContent: "center" },
   brandLogo: { width: 52, height: 52 },
