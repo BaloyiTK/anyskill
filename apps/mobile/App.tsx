@@ -2052,7 +2052,7 @@ export default function App() {
   );
 
   const renderAppShell = () => (
-      <SafeAreaView style={s.safe}>
+      <SafeAreaView edges={Platform.OS === "android" ? ["left", "right", "bottom"] : ["top", "left", "right", "bottom"]} style={[s.safe, Platform.OS === "android" && { paddingTop: StatusBar.currentHeight ?? 0 }]}>
       <RenderErrorBoundary screen={screen === "dashboard" ? `${screen} / ${mode} / ${activeTab}` : screen}>
       <>
       <StatusBar barStyle="dark-content" />
