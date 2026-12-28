@@ -115,6 +115,9 @@ jobs:
       - name: Test live Provider map WebSocket limits and caching
         run: pnpm --filter @anyskill/api test:live-provider-map
 
+      - name: Test Upstash Redis cache hit, miss and fallback
+        run: node --test apps/api/tests/redis-cache.test.mjs
+
       - name: Test push device registration lifecycle
         run: pnpm --filter @anyskill/api test:notification-device-registration
 
