@@ -3117,7 +3117,6 @@ export function ProviderJobScreen(p: Props) {
                 style={{ paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
               >
                 <Text style={{ color: "#15251E", fontSize: 13, fontWeight: "700" }}>{displaySkillName(skill.name)}</Text>
-                <Text style={{ color: "#718078", fontSize: 10 }}>{skill.providerCount} {skill.providerCount === 1 ? "Service Provider" : "Service Providers"}</Text>
               </Pressable>) : <Text style={{ color: "#718078", fontSize: 12, padding: 14 }}>{skillQuery.trim().length >= 2 ? "No matching services found." : "Start typing to search services."}</Text>}
               {skillQuery.trim().length >= 2 && !skillSuggestions.some((skill) => skill.name.toLowerCase() === skillQuery.trim().toLowerCase()) ?
                 <Pressable accessibilityRole="button" accessibilityLabel={"Use custom service " + skillQuery.trim()} onPress={() => { setSkillDropdownOpen(false); void addSkill(); }} disabled={skillBusy} style={{ paddingHorizontal: 14, paddingVertical: 12, backgroundColor: "#F3F8F4" }}>
