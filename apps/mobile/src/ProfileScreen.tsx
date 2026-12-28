@@ -977,8 +977,8 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                       { value: "OTHER", label: "Other driving" },
                     ] as const).map((choice) => {
                       const selected = skill.drivingServiceType === choice.value;
-                      return <Pressable key={choice.value} accessibilityRole="radio" accessibilityState={{ selected }} disabled={isReadOnly} onPress={() => updateSkill(selectedSkillIndex, { drivingServiceType: choice.value, licencesQualifications: withDrivingDocuments(skill.licencesQualifications ?? [], choice.value) })} style={{ flexGrow: 1, flexBasis: "30%", minHeight: 42, paddingHorizontal: 8, borderWidth: 1, borderColor: selected ? "#207E52" : "#DCE5EF", backgroundColor: selected ? "#E9F7EF" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
-                        <Text style={{ color: selected ? "#207E52" : "#5D6D80", fontSize: 10, fontWeight: "800", textAlign: "center" }}>{choice.label}</Text>
+                      return <Pressable key={choice.value} accessibilityRole="radio" accessibilityState={{ selected }} disabled={isReadOnly} onPress={() => updateSkill(selectedSkillIndex, { drivingServiceType: choice.value, licencesQualifications: withDrivingDocuments(skill.licencesQualifications ?? [], choice.value) })} style={{ flexGrow: 1, flexBasis: "30%", minHeight: 42, paddingHorizontal: 8, borderWidth: 1, borderColor: selected ? "#207E52" : "#DDE5DF", backgroundColor: selected ? "#E9F7EF" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
+                        <Text style={{ color: selected ? "#207E52" : "#59645E", fontSize: 10, fontWeight: "800", textAlign: "center" }}>{choice.label}</Text>
                       </Pressable>;
                     })}
                   </View>
@@ -1040,7 +1040,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                   <Text style={styles.drawerReadMuted}>This rate applies only to {skill.category} and is used as the default when you send an offer.</Text>
                   <Text style={styles.fieldLabel}>Assessment</Text>
                   {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.assessmentRequired === false ? "Not required" : "Required"}</Text> : <View style={{ flexDirection: "row", gap: 7 }}>
-                    {[{ value: true, label: "Required" }, { value: false, label: "Not required" }].map((choice) => <Pressable key={String(choice.value)} accessibilityRole="radio" accessibilityState={{ selected: skill.assessmentRequired === choice.value }} onPress={() => updateSkill(selectedSkillIndex, { assessmentRequired: choice.value })} style={{ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: skill.assessmentRequired === choice.value ? "#207E52" : "#DCE5EF", backgroundColor: skill.assessmentRequired === choice.value ? "#E9F7EF" : "#FFFFFF" }}><Text style={{ color: skill.assessmentRequired === choice.value ? "#207E52" : "#5D6D80", fontSize: 10, fontWeight: "800" }}>{choice.label}</Text></Pressable>)}
+                    {[{ value: true, label: "Required" }, { value: false, label: "Not required" }].map((choice) => <Pressable key={String(choice.value)} accessibilityRole="radio" accessibilityState={{ selected: skill.assessmentRequired === choice.value }} onPress={() => updateSkill(selectedSkillIndex, { assessmentRequired: choice.value })} style={{ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: skill.assessmentRequired === choice.value ? "#207E52" : "#DDE5DF", backgroundColor: skill.assessmentRequired === choice.value ? "#E9F7EF" : "#FFFFFF" }}><Text style={{ color: skill.assessmentRequired === choice.value ? "#207E52" : "#59645E", fontSize: 10, fontWeight: "800" }}>{choice.label}</Text></Pressable>)}
                   </View>}
                   <Text style={styles.drawerReadMuted}>This setting applies only to this skill. No call-out or assessment fee applies.</Text>
                 </>}
@@ -1052,8 +1052,8 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                       const current = skill.serviceModes ?? ["ONSITE"];
                       const next = selected ? current.filter((item) => item !== mode) : [...current.filter((item) => item !== "EITHER" && mode !== "EITHER"), mode];
                       updateSkill(selectedSkillIndex, { serviceModes: next.length ? next : [mode] });
-                    }} style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: selected ? "#207E52" : "#DCE5EF", backgroundColor: selected ? "#E9F7EF" : "#FFFFFF", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
-                      <Text style={{ color: selected ? "#207E52" : "#5D6D80", fontSize: 9, fontWeight: "800" }}>{mode === "ONSITE" ? "On-site" : mode === "REMOTE" ? "Remote" : "Either"}</Text>
+                    }} style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: selected ? "#207E52" : "#DDE5DF", backgroundColor: selected ? "#E9F7EF" : "#FFFFFF", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
+                      <Text style={{ color: selected ? "#207E52" : "#59645E", fontSize: 9, fontWeight: "800" }}>{mode === "ONSITE" ? "On-site" : mode === "REMOTE" ? "Remote" : "Either"}</Text>
                     </Pressable>;
                   })}
                 </View>
