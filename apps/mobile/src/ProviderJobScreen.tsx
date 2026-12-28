@@ -3323,8 +3323,6 @@ export function ProviderJobScreen(p: Props) {
           {destinationAddress ? <Text style={s.selectedSkill}>✓ {destinationAddress}</Text> : null}
           <Text style={s.helper}>Google Maps calculates the driving distance between these selected addresses.</Text>
         </View> : <>
-          <Text style={s.label}>Where should the service take place?</Text>
-          <Text style={s.helper}>Your current location is filled in automatically. You can edit it or search for a different address, suburb or area.</Text>
           <View style={{ marginTop: 12, paddingHorizontal: 0, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: "#E8EEE9", gap: 9, width: "100%", alignSelf: "stretch" }}>
             <Text style={s.offerTitle}>Service location</Text>
             <Text style={s.helper}>Your detected location appears here. Edit it or search for another address, suburb or area.</Text>
