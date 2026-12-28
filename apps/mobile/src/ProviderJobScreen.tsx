@@ -470,6 +470,7 @@ export function ProviderJobScreen(p: Props) {
   const [title, setTitle] = useState("");
   const [reviewingRequest, setReviewingRequest] = useState(false);
   const [addressSearch, setAddressSearch] = useState("");
+  const autoJobLocationAttemptedRef = useRef(false);
   const [jobLocationSuggestions, setJobLocationSuggestions] = useState<PlaceSuggestion[]>([]);
   const jobLocationPlacesSessionToken = useRef(Crypto.randomUUID().replaceAll("-", ""));
   const [editingLocation, setEditingLocation] = useState(false);
@@ -2097,16 +2098,19 @@ export function ProviderJobScreen(p: Props) {
     setReviewingRequest(true);
   };
 
-  const selectJobCoordinates = async (latitude: number, longitude: number): Promise<boolean> => {
+  const selectJobCoordinates = async (latitude: number, longitude: number, fallbackLabel = "Selected map location (GPS)"): Promise<boolean> => {
     setLocationBusy(true);
     setError("");
     try {
-      const readableAddress = await resolveJobLocationLabel(latitude, longitude);
-      if (!readableAddress.trim()) throw new Error("We couldn't identify a readable address for this pin. Move the pin to a nearby street or search for the address.");
+      // Coordinates are authoritative. Reverse geocoding is only a display
+      // enhancement and must never reject a valid rural GPS location.
+      let readableAddress = "";
+      try { readableAddress = await resolveJobLocationLabel(latitude, longitude); } catch { /* no street address is available */ }
+      const label = readableAddress.trim() || fallbackLabel;
       setRequestLatitude(latitude);
       setRequestLongitude(longitude);
-      setLocation(readableAddress);
-      setAddressSearch(readableAddress);
+      setLocation(label);
+      setAddressSearch(label);
       setJobLocationSuggestions([]);
       return true;
     } catch (e) {
@@ -2349,16 +2353,31 @@ export function ProviderJobScreen(p: Props) {
     setLocationBusy(true); setError(""); setNotice("");
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
-      if (!permission.granted) throw new Error("Allow location access or choose your saved Home Location to set the job location.");
-      const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const selected = await selectJobCoordinates(current.coords.latitude, current.coords.longitude);
+      if (!permission.granted) throw new Error("Allow location access to automatically fill this service location, or search for another address.");
+      let current: Location.LocationObject;
+      try {
+        current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      } catch (freshError) {
+        const cached = await Location.getLastKnownPositionAsync({ maxAge: 120000, requiredAccuracy: 250 });
+        if (!cached) throw freshError;
+        current = cached;
+      }
+      const selected = await selectJobCoordinates(current.coords.latitude, current.coords.longitude, "Current location (GPS)");
       if (selected) {
         setEditingLocation(false);
-        setNotice("Your current location is selected for this job.");
+        setNotice("Your current location is filled in. You can edit it or search for a different service address.");
       }
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not read current location."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not read current location. You can still search for an address."); }
     finally { setLocationBusy(false); }
   };
+
+  useEffect(() => {
+    if (p.mode !== "seeker" || matchingRequest || reviewingRequest || isDrivingRequest
+      || deliveryMode === "REMOTE" || requestLatitude != null || addressSearch.trim()
+      || autoJobLocationAttemptedRef.current) return;
+    autoJobLocationAttemptedRef.current = true;
+    void useCurrentJobLocation();
+  }, [p.mode, matchingRequest?.id, reviewingRequest, isDrivingRequest, deliveryMode, requestLatitude, addressSearch]);
 
   const useSavedHomeLocation = () => {
     if (savedHomeLocation?.homeLatitude == null || savedHomeLocation?.homeLongitude == null) {
@@ -3284,7 +3303,7 @@ export function ProviderJobScreen(p: Props) {
           <Text style={s.helper}>Google Maps calculates the driving distance between these selected addresses.</Text>
         </View> : <>
           <Text style={s.label}>Where should the service take place?</Text>
-          <Text style={s.helper}>Enter the job address, suburb or area. Choose the correct suggestion — your current device location is optional.</Text>
+          <Text style={s.helper}>Your current location is filled in automatically. You can edit it or search for a different address, suburb or area.</Text>
           <View style={[s.offerCard, { padding: 14, gap: 9 }]}>
             <Text style={s.offerTitle}>Service location</Text>
             <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: requestLatitude != null ? "#176B55" : "#C9D8CE", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 11, minHeight: 50 }}>
