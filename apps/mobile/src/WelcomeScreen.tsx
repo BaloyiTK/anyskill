@@ -912,7 +912,7 @@ const styles = StyleSheet.create({
   radiusSection: { flexDirection: "row", alignItems: "center", paddingHorizontal: 2, gap: 9, marginTop: 0 },
   radiusTitle: { color: THEME.navy, fontSize: 11, fontWeight: "800", flexShrink: 0 },
   radiusOptions: { flex: 1, flexDirection: "row", gap: 5 },
-  radiusOption: { flex: 1, minWidth: 0, minHeight: 38, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D7E1EB", borderRadius: 8, backgroundColor: THEME.surface, paddingHorizontal: 2 },
+  radiusOption: { flex: 1, minWidth: 0, minHeight: 34, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D7E1EB", borderRadius: 8, backgroundColor: THEME.surface, paddingHorizontal: 2 },
   radiusOptionSelected: { borderWidth: 2, borderColor: THEME.blue, backgroundColor: "#EDF5FF" },
   radiusOptionText: { color: "#40536A", fontSize: 12, fontWeight: "700" },
   radiusOptionTextSelected: { color: THEME.blue, fontWeight: "900" },
