@@ -214,6 +214,12 @@ function getWorkElapsedMs(job: JobEngagement, now: number) {
   return accumulated + (Number.isFinite(startedAt) ? Math.max(0, now - startedAt) : 0);
 }
 
+function formatGpsLocationLabel(latitude: number, longitude: number) {
+  const lat = `${Math.abs(latitude).toFixed(5)}° ${latitude < 0 ? "S" : "N"}`;
+  const lng = `${Math.abs(longitude).toFixed(5)}° ${longitude < 0 ? "W" : "E"}`;
+  return `GPS location · ${lat}, ${lng}`;
+}
+
 function formatWorkDuration(milliseconds: number) {
   const totalSeconds = Math.floor(Math.max(0, milliseconds) / 1000);
   const hours = Math.floor(totalSeconds / 3600);
@@ -2098,7 +2104,7 @@ export function ProviderJobScreen(p: Props) {
     setReviewingRequest(true);
   };
 
-  const selectJobCoordinates = async (latitude: number, longitude: number, fallbackLabel = "Selected map location (GPS)"): Promise<boolean> => {
+  const selectJobCoordinates = async (latitude: number, longitude: number, fallbackLabel = formatGpsLocationLabel(latitude, longitude)): Promise<boolean> => {
     setLocationBusy(true);
     setError("");
     try {
@@ -2362,7 +2368,7 @@ export function ProviderJobScreen(p: Props) {
         if (!cached) throw freshError;
         current = cached;
       }
-      const selected = await selectJobCoordinates(current.coords.latitude, current.coords.longitude, "Current location (GPS)");
+      const selected = await selectJobCoordinates(current.coords.latitude, current.coords.longitude);
       if (selected) {
         setEditingLocation(false);
         setNotice("Your current location is filled in. You can edit it or search for a different service address.");
@@ -2379,12 +2385,17 @@ export function ProviderJobScreen(p: Props) {
     void useCurrentJobLocation();
   }, [p.mode, matchingRequest?.id, reviewingRequest, isDrivingRequest, deliveryMode, requestLatitude, addressSearch]);
 
-  const useSavedHomeLocation = () => {
+  const useSavedHomeLocation = async () => {
     if (savedHomeLocation?.homeLatitude == null || savedHomeLocation?.homeLongitude == null) {
       setError("Save a Home Location with GPS coordinates in your Profile first."); return;
     }
-    void selectJobCoordinates(savedHomeLocation.homeLatitude, savedHomeLocation.homeLongitude);
-    if (savedHomeLocation.homeLocationLabel) {
+    const selected = await selectJobCoordinates(
+      savedHomeLocation.homeLatitude,
+      savedHomeLocation.homeLongitude,
+      savedHomeLocation.homeLocationLabel || formatGpsLocationLabel(savedHomeLocation.homeLatitude, savedHomeLocation.homeLongitude),
+    );
+    if (!selected) return;
+    if (savedHomeLocation.homeLocationLabel?.trim()) {
       setLocation(savedHomeLocation.homeLocationLabel);
       setAddressSearch(savedHomeLocation.homeLocationLabel);
     }
@@ -3306,6 +3317,7 @@ export function ProviderJobScreen(p: Props) {
           <Text style={s.helper}>Your current location is filled in automatically. You can edit it or search for a different address, suburb or area.</Text>
           <View style={[s.offerCard, { padding: 14, gap: 9 }]}>
             <Text style={s.offerTitle}>Service location</Text>
+            <Text style={s.helper}>Your detected location appears here. Edit it or search for another address, suburb or area.</Text>
             <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: requestLatitude != null ? "#176B55" : "#C9D8CE", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 11, minHeight: 50 }}>
               <TextInput accessibilityLabel="Service location address" value={addressSearch} onFocus={() => setEditingLocation(true)} onChangeText={(value) => {
                 setAddressSearch(value);
@@ -3315,11 +3327,24 @@ export function ProviderJobScreen(p: Props) {
                 setJobLocationSuggestions([]);
                 setEditingLocation(true);
                 setNotice("");
-              }} maxLength={300} placeholder="Search address, suburb or town" returnKeyType="search" style={[s.input, { flex: 1, borderWidth: 0, paddingHorizontal: 0, minHeight: 48 }]} />
+              }} maxLength={300} placeholder="Enter an address, suburb or area" returnKeyType="search" style={[s.input, { flex: 1, borderWidth: 0, paddingHorizontal: 0, minHeight: 48 }]} />
               {addressSearch.length ? <Pressable accessibilityRole="button" accessibilityLabel="Clear service location" hitSlop={10} onPress={() => {
                 setAddressSearch(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setJobLocationSuggestions([]); setEditingLocation(true);
               }} style={{ paddingHorizontal: 8, minHeight: 44, justifyContent: "center" }}><Text style={{ color: "#53645A", fontSize: 20, fontWeight: "700" }}>×</Text></Pressable> : null}
             </View>
+            {editingLocation && !addressSearch.trim() ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 10, overflow: "hidden" }}>
+              <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 4 }}>QUICK PICKS</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Use current location" disabled={locationBusy} onPress={() => void useCurrentJobLocation()} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}>
+                <Text style={{ color: "#176B55", fontSize: 17, marginRight: 10 }}>◎</Text>
+                <Text style={{ color: "#1D3026", fontSize: 13, fontWeight: "700", flex: 1 }}>{locationBusy ? "Getting current location…" : "Use current location"}</Text>
+                <Text style={{ color: "#8A9690", fontSize: 18 }}>›</Text>
+              </Pressable>
+              {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null ? <Pressable accessibilityRole="button" accessibilityLabel="Use saved Home Location" disabled={locationBusy} onPress={() => void useSavedHomeLocation()} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", paddingHorizontal: 12 }}>
+                <Text style={{ color: "#176B55", fontSize: 17, marginRight: 10 }}>⌂</Text>
+                <Text style={{ color: "#1D3026", fontSize: 13, fontWeight: "700", flex: 1 }}>Home location</Text>
+                <Text numberOfLines={1} style={{ color: "#8A9690", fontSize: 11, maxWidth: "45%" }}>{savedHomeLocation.homeLocationLabel || "Saved address"}</Text>
+              </Pressable> : null}
+            </View> : null}
             {editingLocation && addressSearch.trim().length >= 3 && jobLocationSuggestions.length ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 10, overflow: "hidden" }}>
               {jobLocationSuggestions.map((item) => <Pressable key={item.placeId} accessibilityRole="button" accessibilityLabel={"Select service location " + item.label} onPress={() => void selectJobPlace(item.placeId)} style={{ paddingHorizontal: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}>
                 <Text style={{ color: "#1D3026", fontSize: 13, fontWeight: "700" }}>{item.label}</Text>
@@ -3327,10 +3352,6 @@ export function ProviderJobScreen(p: Props) {
             </View> : null}
             {editingLocation && addressSearch.trim().length >= 3 && !jobLocationSuggestions.length && !locationBusy ? <Text style={s.helper}>Keep typing or try a more specific address or suburb.</Text> : null}
             {requestLatitude != null && requestLongitude != null ? <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800" }}>✓ Location selected</Text> : <Text style={{ color: "#A15C18", fontSize: 11, fontWeight: "700" }}>Choose a suggestion to confirm the location.</Text>}
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <Secondary label={locationBusy ? "Getting location…" : "◎ Use my location"} onPress={() => void useCurrentJobLocation()} disabled={locationBusy} />
-              {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null ? <Secondary label="Use saved Home Location" onPress={useSavedHomeLocation} disabled={locationBusy} /> : null}
-            </View>
           </View>
         </>}
         {deliveryMode !== "REMOTE" ? <>
@@ -4289,7 +4310,7 @@ const s = StyleSheet.create({
   modeActive: { borderColor: C.primary, backgroundColor: "#EAF4ED" },
   modeText: { color: C.muted, fontWeight: "700", fontSize: 12 },
   modeTextActive: { color: C.primary },
-  content: { paddingHorizontal: 10, paddingTop: 16, paddingBottom: 36 },
+  content: { paddingHorizontal: 0, paddingTop: 16, paddingBottom: 36 },
   section: { color: C.ink, fontSize: 19, fontWeight: "900", letterSpacing: -0.35, marginTop: 12 },
   sectionSmall: { color: C.ink, fontSize: 14, fontWeight: "800", marginTop: 15 },
   offerCard: { backgroundColor: C.bg, borderWidth: 1, borderColor: C.border, borderRadius: 11, padding: 12, marginTop: 10 },
