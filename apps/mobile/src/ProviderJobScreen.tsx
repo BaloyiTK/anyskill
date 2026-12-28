@@ -477,6 +477,7 @@ export function ProviderJobScreen(p: Props) {
   const [reviewingRequest, setReviewingRequest] = useState(false);
   const [addressSearch, setAddressSearch] = useState("");
   const autoJobLocationAttemptedRef = useRef(false);
+  const jobLocationResolutionRef = useRef(0);
   const [jobLocationSuggestions, setJobLocationSuggestions] = useState<PlaceSuggestion[]>([]);
   const jobLocationPlacesSessionToken = useRef(Crypto.randomUUID().replaceAll("-", ""));
   const [editingLocation, setEditingLocation] = useState(false);
@@ -2105,26 +2106,27 @@ export function ProviderJobScreen(p: Props) {
   };
 
   const selectJobCoordinates = async (latitude: number, longitude: number, fallbackLabel = formatGpsLocationLabel(latitude, longitude)): Promise<boolean> => {
-    setLocationBusy(true);
+    // Coordinates are authoritative: show the selected point immediately and
+    // resolve its street address in the background.
+    const resolutionId = ++jobLocationResolutionRef.current;
+    const initialLabel = fallbackLabel.trim() || formatGpsLocationLabel(latitude, longitude);
     setError("");
-    try {
-      // Coordinates are authoritative. Reverse geocoding is only a display
-      // enhancement and must never reject a valid rural GPS location.
-      let readableAddress = "";
-      try { readableAddress = await resolveJobLocationLabel(latitude, longitude); } catch { /* no street address is available */ }
-      const label = readableAddress.trim() || fallbackLabel;
-      setRequestLatitude(latitude);
-      setRequestLongitude(longitude);
+    setRequestLatitude(latitude);
+    setRequestLongitude(longitude);
+    setLocation(initialLabel);
+    setAddressSearch(initialLabel);
+    setJobLocationSuggestions([]);
+    setLocationBusy(false);
+    void resolveJobLocationLabel(latitude, longitude).then((readableAddress) => {
+      if (resolutionId !== jobLocationResolutionRef.current || !readableAddress.trim()) return;
+      const label = readableAddress.trim();
       setLocation(label);
       setAddressSearch(label);
-      setJobLocationSuggestions([]);
-      return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not identify the job location.");
-      return false;
-    } finally {
-      setLocationBusy(false);
-    }
+    }).catch(() => {
+      // Keep the coordinates and GPS/saved-address fallback when no street
+      // address is available (common in rural areas).
+    });
+    return true;
   };
 
   const useCurrentPickupLocation = async () => {
@@ -2360,18 +2362,28 @@ export function ProviderJobScreen(p: Props) {
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) throw new Error("Allow location access to automatically fill this service location, or search for another address.");
-      let current: Location.LocationObject;
-      try {
-        current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      } catch (freshError) {
-        const cached = await Location.getLastKnownPositionAsync({ maxAge: 120000, requiredAccuracy: 250 });
-        if (!cached) throw freshError;
-        current = cached;
-      }
-      const selected = await selectJobCoordinates(current.coords.latitude, current.coords.longitude);
-      if (selected) {
+
+      // Prefer a recent device fix so the form can populate immediately. A
+      // fresh GPS fix is requested afterwards to improve accuracy if needed.
+      const cached = await Location.getLastKnownPositionAsync({ maxAge: 300000, requiredAccuracy: 150 });
+      if (cached) {
+        await selectJobCoordinates(cached.coords.latitude, cached.coords.longitude);
         setEditingLocation(false);
         setNotice("Your current location is filled in. You can edit it or search for a different service address.");
+        setLocationBusy(false);
+      }
+
+      try {
+        const fresh = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        if (!cached
+          || Math.abs(fresh.coords.latitude - cached.coords.latitude) > 0.00005
+          || Math.abs(fresh.coords.longitude - cached.coords.longitude) > 0.00005) {
+          await selectJobCoordinates(fresh.coords.latitude, fresh.coords.longitude);
+        }
+        setEditingLocation(false);
+        setNotice("Your current location is filled in. You can edit it or search for a different service address.");
+      } catch (freshError) {
+        if (!cached) throw freshError;
       }
     } catch (e) { setError(e instanceof Error ? e.message : "Could not read current location. You can still search for an address."); }
     finally { setLocationBusy(false); }
@@ -2395,10 +2407,8 @@ export function ProviderJobScreen(p: Props) {
       savedHomeLocation.homeLocationLabel || formatGpsLocationLabel(savedHomeLocation.homeLatitude, savedHomeLocation.homeLongitude),
     );
     if (!selected) return;
-    if (savedHomeLocation.homeLocationLabel?.trim()) {
-      setLocation(savedHomeLocation.homeLocationLabel);
-      setAddressSearch(savedHomeLocation.homeLocationLabel);
-    }
+    // Keep the coordinate-derived address resolution; the saved label is only
+    // a temporary fallback and must not overwrite a more complete street address.
     setJobLocationSuggestions([]);
     setEditingLocation(false);
     setNotice("Saved Home Location selected as this job's location.");
@@ -3320,6 +3330,7 @@ export function ProviderJobScreen(p: Props) {
             <Text style={s.helper}>Your detected location appears here. Edit it or search for another address, suburb or area.</Text>
             <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: requestLatitude != null ? "#176B55" : "#C9D8CE", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 11, minHeight: 50, width: "100%", alignSelf: "stretch" }}>
               <TextInput accessibilityLabel="Service location address" value={addressSearch} onFocus={() => setEditingLocation(true)} onChangeText={(value) => {
+                jobLocationResolutionRef.current += 1;
                 setAddressSearch(value);
                 setLocation(value);
                 setRequestLatitude(null);
@@ -3329,6 +3340,7 @@ export function ProviderJobScreen(p: Props) {
                 setNotice("");
               }} maxLength={300} placeholder={locationBusy ? "Getting your current location…" : "Enter an address, suburb or area"} returnKeyType="search" style={[s.input, { flex: 1, borderWidth: 0, paddingHorizontal: 0, minHeight: 48 }]} />
               {addressSearch.length ? <Pressable accessibilityRole="button" accessibilityLabel="Clear service location" hitSlop={10} onPress={() => {
+                jobLocationResolutionRef.current += 1;
                 setAddressSearch(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setJobLocationSuggestions([]); setEditingLocation(true);
               }} style={{ paddingHorizontal: 8, minHeight: 44, justifyContent: "center" }}><Text style={{ color: "#53645A", fontSize: 20, fontWeight: "700" }}>×</Text></Pressable> : null}
             </View>
