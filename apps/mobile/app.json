@@ -68,7 +68,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#F6F8FA",
           "image": "./assets/branding/anyskill-splash.png",
           "imageWidth": 150,
           "resizeMode": "contain"
