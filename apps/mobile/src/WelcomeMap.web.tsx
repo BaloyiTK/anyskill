@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text } from "./Typography";
+import { StyleSheet, View } from "react-native";
 import type { WelcomeMapProps } from "./WelcomeMap.types";
 import { skillBorderColorFor, skillDisplayNameForSeekerMap, skillIconFor } from "./WelcomeMap.types";
 import { loadGoogleMaps, type GoogleMapsWindow } from "./google-maps-loader.web";
