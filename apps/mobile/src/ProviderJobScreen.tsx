@@ -533,12 +533,14 @@ export function ProviderJobScreen(p: Props) {
   const canonicalSkillQuery = canonicalSkillCategoryForSeekerQuery;
   const searchSkills = useCallback(async (query: string, offset = 0, append = false) => {
     const normalized = canonicalSkillQuery(query);
+    const requestId = ++skillSearchRequestRef.current;
     if (normalized.length > 0 && normalized.length < 2) {
       setSkillSuggestions([]);
       setSkillHasMore(false);
+      setSkillBusy(false);
+      setSkillLoadingMore(false);
       return;
     }
-    const requestId = ++skillSearchRequestRef.current;
     if (append) setSkillLoadingMore(true);
     else if (normalized.length >= 2) setSkillBusy(true);
     try {
