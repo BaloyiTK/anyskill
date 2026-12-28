@@ -14,6 +14,15 @@ function run(command, args) {
 
 async function recoverKnownFailedMigration() {
   try {
+    const [{ migrationTableExists }] = await prisma.$queryRaw`
+      SELECT to_regclass('"public"."_prisma_migrations"') IS NOT NULL AS "migrationTableExists"
+    `;
+
+    if (!migrationTableExists) {
+      console.log("No Prisma migration history table found; skipping failed-migration recovery on a fresh database.");
+      return;
+    }
+
     const rows = await prisma.$queryRaw`
       SELECT finished_at, rolled_back_at
       FROM "_prisma_migrations"
