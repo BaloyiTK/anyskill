@@ -2106,6 +2106,8 @@ export function ProviderJobScreen(p: Props) {
       setRequestLatitude(latitude);
       setRequestLongitude(longitude);
       setLocation(readableAddress);
+      setAddressSearch(readableAddress);
+      setJobLocationSuggestions([]);
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not identify the job location.");
@@ -2351,9 +2353,6 @@ export function ProviderJobScreen(p: Props) {
       const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const selected = await selectJobCoordinates(current.coords.latitude, current.coords.longitude);
       if (selected) {
-        const label = await resolveJobLocationLabel(current.coords.latitude, current.coords.longitude);
-        setAddressSearch(label);
-        setJobLocationSuggestions([]);
         setEditingLocation(false);
         setNotice("Your current location is selected for this job.");
       }
