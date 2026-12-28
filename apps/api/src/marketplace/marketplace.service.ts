@@ -115,24 +115,24 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
       const expiredCounts = new Map<string, number>();
       for (const skillRecord of regulatedSkills) {
         if (!hasExpiredRegulatoryEvidence(skillRecord.category, skillRecord.details)) continue;
-        const key = normalise(skillRecord.category.replace(/\\s+/g, " "));
+        const key = normalise(skillRecord.category.replace(/\s+/g, " "));
         expiredCounts.set(key, (expiredCounts.get(key) ?? 0) + 1);
       }
       const counts = new Map<string, number>();
       for (const group of skillGroups) {
-        const canonical = group.category.trim().replace(/\\s+/g, " ");
+        const canonical = group.category.trim().replace(/\s+/g, " ");
         if (!canonical) continue;
         const key = normalise(canonical);
         const eligibleCount = Math.max(0, group._count._all - (expiredCounts.get(key) ?? 0));
         counts.set(key, (counts.get(key) ?? 0) + eligibleCount);
       }
-      const compactNeedle = normalise(needle).replace(/[^\\p{L}\\p{N}]+/gu, "");
+      const compactNeedle = normalise(needle).replace(/[^\p{L}\p{N}]+/gu, "");
       const ranked = [...counts.entries()].map(([key, count]) => {
-        const compact = key.replace(/[^\\p{L}\\p{N}]+/gu, "");
+        const compact = key.replace(/[^\p{L}\p{N}]+/gu, "");
         const score = !compactNeedle ? 0 : compact === compactNeedle ? 100
           : compact.startsWith(compactNeedle) ? 80
           : compact.includes(compactNeedle) ? 60 : 0;
-        return { name: key.replace(/(^|\\s)\\p{L}/gu, (letter) => letter.toLocaleUpperCase("en-ZA")), providerCount: count, score };
+        return { name: key.replace(/(^|\s)\p{L}/gu, (letter) => letter.toLocaleUpperCase("en-ZA")), providerCount: count, score };
       }).filter((skill) => skill.providerCount > 0 && (!compactNeedle || skill.score > 0))
         .sort((x, y) => y.score - x.score || y.providerCount - x.providerCount || x.name.localeCompare(y.name));
       const page = ranked.slice(offset, offset + limit);
