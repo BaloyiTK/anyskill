@@ -1,4 +1,6 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { ContentLoader } from "./src/ContentLoader";
 import { ErrorScreen } from "./src/ErrorScreen";
 import type { ComponentRef, ErrorInfo, ReactNode } from "react";
@@ -117,6 +119,8 @@ async function configureIncomingRequestNotifications() {
 }
 
 type Screen = "startup" | "welcome" | "register" | "login" | "verify-email" | "verify-otp" | "complete-registration" | "forgot-password" | "reset-password-otp" | "reset-password" | "dashboard" | "provider-job" | "seeker-request" | "request-details" | "onboarding" | "profile-check" | "service-check" | "provider-wallet";
+type RootStackParamList = { app: undefined };
+const RootStack = createNativeStackNavigator<RootStackParamList>();
 type UserMode = "seeker" | "provider";
 type AppTab = "home" | "activities" | "notifications" | "account";
 type Tokens = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number };
@@ -286,9 +290,6 @@ export default function App() {
   }, []);
 
   useEffect(() => subscribeApiConnection(setConnectionIssue), []);
-
-  // Keep the root shell mounted once; screen changes only replace its content.
-  useEffect(() => { setRootReady(true); }, []);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined") return;
@@ -2727,7 +2728,25 @@ export default function App() {
       </SafeAreaView>
   );
 
-  return <SafeAreaProvider initialMetrics={initialWindowMetrics}>{renderAppShell()}</SafeAreaProvider>;
+  return (
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <NavigationContainer onReady={() => setRootReady(true)}>
+        <RootStack.Navigator
+          initialRouteName="app"
+          screenOptions={{
+            headerShown: false,
+            animation: "none",
+            gestureEnabled: false,
+            contentStyle: { backgroundColor: C.bg },
+          }}
+        >
+          <RootStack.Screen name="app">
+            {() => renderAppShell()}
+          </RootStack.Screen>
+        </RootStack.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
+  );
 }
 
 type BottomTabIconName = "house" | "clipboard-list" | "bell-ring" | "user-round";
