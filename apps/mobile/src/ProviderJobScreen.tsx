@@ -2191,14 +2191,23 @@ export function ProviderJobScreen(p: Props) {
     } finally { setLocationBusy(false); }
   };
 
-  const pickRequestImages = async () => {
+  const pickRequestImages = async (source: "library" | "camera" = "library") => {
     if (requestImageAssets.length >= 5) { setError("You can attach up to 5 related images."); return; }
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) { setError("Allow photo-library access to attach request images."); return; }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"], allowsMultipleSelection: true,
-      selectionLimit: 5 - requestImageAssets.length, quality: 0.85,
-    });
+    const permission = source === "camera"
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setError(source === "camera"
+        ? "Allow camera access to take a service photo."
+        : "Allow photo-library access to attach request images.");
+      return;
+    }
+    const result = source === "camera"
+      ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.85 })
+      : await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ["images"], allowsMultipleSelection: true,
+          selectionLimit: 5 - requestImageAssets.length, quality: 0.85,
+        });
     if (result.canceled) return;
     setUploadingRequestImages(true); setError(""); setNotice("");
     try {
@@ -3297,7 +3306,17 @@ export function ProviderJobScreen(p: Props) {
             <Text numberOfLines={1} style={{ color: "#66756D", fontSize: 9, marginTop: 4 }}>{asset.name}</Text>
           </View>)}
         </View>
-        {requestImageAssets.length < 5 ? <Secondary label={uploadingRequestImages ? "Uploading images..." : "＋ Add related images"} onPress={() => void pickRequestImages()} disabled={uploadingRequestImages || busy} /> : <Text style={s.helper}>Maximum of 5 images added.</Text>}
+        {requestImageAssets.length < 5 ? <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Upload photos from gallery" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("library")} style={{ flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: 1, borderColor: "#176B55", borderRadius: 11, backgroundColor: "#FFFFFF", opacity: uploadingRequestImages || busy ? 0.55 : 1 }}>
+            <Text style={{ color: "#176B55", fontSize: 17 }}>▧</Text>
+            <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>Upload photos</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Take a photo with camera" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("camera")} style={{ flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: 1, borderColor: "#176B55", borderRadius: 11, backgroundColor: "#EAF4EE", opacity: uploadingRequestImages || busy ? 0.55 : 1 }}>
+            <Text style={{ color: "#176B55", fontSize: 17 }}>◎</Text>
+            <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>Take photo</Text>
+          </Pressable>
+        </View> : <Text style={s.helper}>Maximum of 5 images added.</Text>}
+        {uploadingRequestImages ? <Text style={[s.helper, { marginTop: 8 }]}>Uploading your photos securely…</Text> : null}
 
         {isDrivingRequest ? <>
           <Text style={s.label}>What type of Driving service do you need?</Text>
