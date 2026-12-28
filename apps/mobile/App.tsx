@@ -2065,7 +2065,7 @@ export default function App() {
             onLayout={() => { if (screen !== "startup" && !(screen === "dashboard" && activeTab === "home")) setAppContentLaidOut(true); }}
             style={screen === "welcome" || screen === "request-details" ? { flex: 1, minWidth: 0, minHeight: 0 } : { flexGrow: 1 }}
           >
-          {screen === "startup" && <View style={{ flex: 1, backgroundColor: "#FFFFFF" }} />}
+          {screen === "startup" && <View style={{ flex: 1, backgroundColor: C.bg }} />}
           {screen === "profile-check" && <View style={s.form}>
             {error ? (
               <>
@@ -2773,7 +2773,7 @@ export default function App() {
           animation: "none",
           gestureEnabled: true,
           fullScreenGestureEnabled: true,
-          contentStyle: { backgroundColor: "#FFFFFF" },
+          contentStyle: { backgroundColor: C.bg },
         }}
       >
         {SCREEN_ROUTES.map((routeName) => (
