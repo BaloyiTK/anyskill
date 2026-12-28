@@ -1,11 +1,15 @@
-import type { ComponentProps } from "react";
+import { forwardRef, type ComponentPropsWithoutRef, type ElementRef } from "react";
 import { Text as NativeText, TextInput as NativeTextInput } from "react-native";
 import { designSystem } from "./design-system";
 
-export function Text({ style, ...props }: ComponentProps<typeof NativeText>) {
-  return <NativeText {...props} style={[{ fontFamily: designSystem.typography.family }, style]} />;
-}
+export const Text = forwardRef<ElementRef<typeof NativeText>, ComponentPropsWithoutRef<typeof NativeText>>(
+  function Text({ style, ...props }, ref) {
+    return <NativeText ref={ref} {...props} style={[{ fontFamily: designSystem.typography.family }, style]} />;
+  },
+);
 
-export function TextInput({ style, ...props }: ComponentProps<typeof NativeTextInput>) {
-  return <NativeTextInput {...props} style={[{ fontFamily: designSystem.typography.family }, style]} />;
-}
+export const TextInput = forwardRef<ElementRef<typeof NativeTextInput>, ComponentPropsWithoutRef<typeof NativeTextInput>>(
+  function TextInput({ style, ...props }, ref) {
+    return <NativeTextInput ref={ref} {...props} style={[{ fontFamily: designSystem.typography.family }, style]} />;
+  },
+);
