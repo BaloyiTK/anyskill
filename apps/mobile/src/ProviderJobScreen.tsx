@@ -3166,7 +3166,7 @@ export function ProviderJobScreen(p: Props) {
                 <TextInput
                   autoFocus
                   value={skillQuery}
-                  onChangeText={(value) => { setSkillQuery(value); setCategory(""); setSkillSearchError(""); }}
+                  onChangeText={(value) => { skillSearchRequestRef.current += 1; setSkillQuery(value); setCategory(""); setSkillSearchError(""); setSkillSuggestions([]); setSkillHasMore(false); setSkillBusy(value.trim().length >= 2); setSkillLoadingMore(false); }}
                   maxLength={100}
                   placeholder="Search plumbing, cleaning..."
                   placeholderTextColor="#8A9690"
@@ -3175,7 +3175,7 @@ export function ProviderJobScreen(p: Props) {
                   style={{ flex: 1, minHeight: 50, paddingVertical: 0, color: C.ink, fontSize: 15 }}
                   accessibilityLabel="Search the service catalogue"
                 />
-                {skillQuery.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Clear service search" hitSlop={10} onPress={() => { setSkillQuery(""); setSkillSearchError(""); setSkillSuggestions([]); }} style={{ width: 36, height: 40, alignItems: "center", justifyContent: "center" }}>
+                {skillQuery.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Clear service search" hitSlop={10} onPress={() => { skillSearchRequestRef.current += 1; setSkillQuery(""); setSkillSearchError(""); setSkillSuggestions([]); setSkillHasMore(false); setSkillBusy(false); setSkillLoadingMore(false); }} style={{ width: 36, height: 40, alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ color: C.muted, fontSize: 20, fontWeight: "600" }}>×</Text>
                 </Pressable> : null}
               </View>
