@@ -275,6 +275,7 @@ export default function App() {
   const [startupChecking, setStartupChecking] = useState(true);
   const [rootReady, setRootReady] = useState(false);
   const [appContentLaidOut, setAppContentLaidOut] = useState(false);
+  const splashHidden = useRef(false);
   const [connectionIssue, setConnectionIssue] = useState<ApiConnectionIssue | null>(null);
   const [connectionRetrying, setConnectionRetrying] = useState(false);
   const retryApiConnection = useCallback(async () => {
@@ -537,9 +538,9 @@ export default function App() {
 
     setActiveTab("home");
 
-    // Keep the native splash visible while the selected marketplace workspace
-    // restores its initial activity. The dashboard is mounted only after the
-    // provider/seeker startup data has been fetched and cached.
+    // Keep the startup skeleton visible while the selected marketplace workspace
+    // restores its initial activity. Mount the dashboard only after its initial
+    // provider/seeker data has been fetched and cached.
     try {
       const roles = rolesSnapshot ?? await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
       if (!isCurrent()) return;
@@ -612,7 +613,7 @@ export default function App() {
     }
     if (!isCurrent()) return;
     // This is the first point at which the normal Provider/Seeker dashboard is
-    // allowed to mount, so native splash can transition straight into content.
+    // allowed to mount; the persistent shell and header remain in place.
     setActiveTab("home");
     setScreen("dashboard");
   };
@@ -1254,20 +1255,22 @@ export default function App() {
   }, [startupChecking, account?.id]);
 
   useEffect(() => {
-    if (Platform.OS === "web" || !rootReady || !appContentLaidOut) return;
+    if (Platform.OS === "web" || !rootReady || !appContentLaidOut || splashHidden.current) return;
     // Reveal the app as soon as its first real frame is laid out. If session
     // restoration is still running, the persistent shell shows its startup skeleton.
     let secondFrame: number | undefined;
     const firstFrame = requestAnimationFrame(() => {
       secondFrame = requestAnimationFrame(() => {
-        void SplashScreen.hideAsync().catch(() => undefined);
+        if (splashHidden.current) return;
+        splashHidden.current = true;
+        void SplashScreen.hideAsync().catch(() => { splashHidden.current = false; });
       });
     });
     return () => {
       cancelAnimationFrame(firstFrame);
       if (secondFrame !== undefined) cancelAnimationFrame(secondFrame);
     };
-  }, [startupChecking, rootReady, appContentLaidOut, screen]);
+  }, [rootReady, appContentLaidOut, screen]);
 
   useEffect(() => {
     if (otpResendSeconds <= 0) return;
