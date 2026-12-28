@@ -2731,6 +2731,10 @@ export default function App() {
       </SafeAreaView>
   );
 
+  if (Platform.OS === "web") {
+    return <SafeAreaProvider initialMetrics={initialWindowMetrics}>{renderAppShell()}</SafeAreaProvider>;
+  }
+
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <NavigationContainer onReady={() => setRootReady(true)}>
