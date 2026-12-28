@@ -15,7 +15,7 @@ import {
   ActivityIndicator, AppState, BackHandler, Image, type ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle,
 } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from "react-native-safe-area-context";
 import {
   AccountSummary, apiRequest, authenticatedImageSource, clearTokens, hasStoredAuthSession, IdentitySummary, saveTokens, signOut,
   AppNotification, fetchNotifications, markNotificationRead, subscribeApiConnection, type ApiConnectionIssue,
@@ -2052,7 +2052,6 @@ export default function App() {
   );
 
   const renderAppShell = () => (
-    <SafeAreaProvider>
       <SafeAreaView style={s.safe}>
       <RenderErrorBoundary screen={screen === "dashboard" ? `${screen} / ${mode} / ${activeTab}` : screen}>
       <>
@@ -2746,12 +2745,12 @@ export default function App() {
       </>
       </RenderErrorBoundary>
       </SafeAreaView>
-    </SafeAreaProvider>
   );
 
-  if (Platform.OS === "web") return renderAppShell();
+  if (Platform.OS === "web") return <SafeAreaProvider initialMetrics={initialWindowMetrics}>{renderAppShell()}</SafeAreaProvider>;
 
   return (
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
     <NavigationContainer
       ref={navigationRef}
       onReady={() => {
@@ -2787,6 +2786,7 @@ export default function App() {
         ))}
       </RootStack.Navigator>
     </NavigationContainer>
+    </SafeAreaProvider>
   );
 }
 
