@@ -2304,7 +2304,9 @@ test("skill search aggregates eligible provider counts in the database and check
       },
     },
   };
-  const service = new MarketplaceService(prisma, {}, {}, {}, {}, {});
+  const service = new MarketplaceService(prisma, {}, {}, {}, {}, {}, {
+    getOrSet: async (_key, _ttlSeconds, loader) => loader(),
+  });
   const result = await service.listSkills("");
 
   assert.deepEqual(result.items, [
