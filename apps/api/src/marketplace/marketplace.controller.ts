@@ -109,7 +109,9 @@ export class MarketplaceController {
   getEvidenceUrl(@CurrentUser() user: AuthenticatedUser, @Param("assetId") assetId: string) { return this.media.getEvidenceUrl(user.id, assetId); }
 
   @Get("marketplace/skills")
-  listSkills(@Query("q") query?: string) { return this.marketplace.listSkills(query ?? ""); }
+  listSkills(@Query("q") query?: string, @Query("limit") limit?: string, @Query("offset") offset?: string) {
+    return this.marketplace.listSkills(query ?? "", Number(limit ?? 8), Number(offset ?? 0));
+  }
 
   @Post("marketplace/requests")
   @UseGuards(MarketplaceAccessGuard)
