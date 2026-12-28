@@ -3315,10 +3315,10 @@ export function ProviderJobScreen(p: Props) {
         </View> : <>
           <Text style={s.label}>Where should the service take place?</Text>
           <Text style={s.helper}>Your current location is filled in automatically. You can edit it or search for a different address, suburb or area.</Text>
-          <View style={{ marginTop: 12, paddingHorizontal: 16, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: "#E8EEE9", gap: 9 }}>
+          <View style={{ marginTop: 12, paddingHorizontal: 0, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: "#E8EEE9", gap: 9, width: "100%", alignSelf: "stretch" }}>
             <Text style={s.offerTitle}>Service location</Text>
             <Text style={s.helper}>Your detected location appears here. Edit it or search for another address, suburb or area.</Text>
-            <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: requestLatitude != null ? "#176B55" : "#C9D8CE", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 11, minHeight: 50 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: requestLatitude != null ? "#176B55" : "#C9D8CE", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 11, minHeight: 50, width: "100%", alignSelf: "stretch" }}>
               <TextInput accessibilityLabel="Service location address" value={addressSearch} onFocus={() => setEditingLocation(true)} onChangeText={(value) => {
                 setAddressSearch(value);
                 setLocation(value);
