@@ -470,6 +470,8 @@ export function ProviderJobScreen(p: Props) {
   const [title, setTitle] = useState("");
   const [reviewingRequest, setReviewingRequest] = useState(false);
   const [addressSearch, setAddressSearch] = useState("");
+  const [jobLocationSuggestions, setJobLocationSuggestions] = useState<PlaceSuggestion[]>([]);
+  const jobLocationPlacesSessionToken = useRef(Crypto.randomUUID().replaceAll("-", ""));
   const [editingLocation, setEditingLocation] = useState(false);
   const [category, setCategory] = useState("");
   const [skillSuggestions, setSkillSuggestions] = useState<Array<{name:string;providerCount:number}>>([]);
@@ -576,6 +578,18 @@ export function ProviderJobScreen(p: Props) {
     void searchSkills(initialSkill);
     p.onInitialSkillCategoryApplied?.();
   }, [p.initialSkillCategory, p.mode, matchingRequest?.id, p.onInitialSkillCategoryApplied]);
+
+  useEffect(() => {
+    if (isDrivingRequest || addressSearch.trim().length < 3 || !editingLocation) { setJobLocationSuggestions([]); return; }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const result = await apiRequest<{suggestions:PlaceSuggestion[]}>("/marketplace/places/autocomplete?input=" + encodeURIComponent(addressSearch.trim()) + "&sessionToken=" + encodeURIComponent(jobLocationPlacesSessionToken.current), {}, true);
+        if (active) setJobLocationSuggestions(result.suggestions ?? []);
+      } catch { if (active) setJobLocationSuggestions([]); }
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [addressSearch, editingLocation, isDrivingRequest]);
 
   useEffect(() => {
     if (!isDrivingRequest || pickupCoordinates || pickupSearch.trim().length < 3) { setPickupSuggestions([]); return; }
@@ -2143,21 +2157,24 @@ export function ProviderJobScreen(p: Props) {
     finally { setLocationBusy(false); }
   };
 
-  const searchJobAddress = async () => {
-    const query = addressSearch.trim();
-    if (query.length < 3) { setError("Enter an address or suburb to search."); return; }
+  const selectJobPlace = async (placeId: string) => {
     setLocationBusy(true); setError("");
     try {
-      const matches = await Location.geocodeAsync(query);
-      const firstMatch = matches[0];
-      if (!firstMatch) throw new Error("We couldn't find that address. Try a nearby suburb or a more specific address.");
-      const selected = await selectJobCoordinates(firstMatch.latitude, firstMatch.longitude);
-      if (!selected) return;
-      setAddressSearch("");
+      const details = await apiRequest<PlaceDetails>("/marketplace/places/details/" + encodeURIComponent(placeId) + "?sessionToken=" + encodeURIComponent(jobLocationPlacesSessionToken.current), {}, true);
+      if (!details.label?.trim() || !Number.isFinite(details.latitude) || !Number.isFinite(details.longitude)) {
+        throw new Error("The selected place did not return a precise location. Please choose another suggestion.");
+      }
+      setRequestLatitude(details.latitude);
+      setRequestLongitude(details.longitude);
+      setLocation(details.label);
+      setAddressSearch(details.label);
+      setJobLocationSuggestions([]);
       setEditingLocation(false);
-      setNotice("Job location updated.");
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not find that address."); }
-    finally { setLocationBusy(false); }
+      jobLocationPlacesSessionToken.current = Crypto.randomUUID().replaceAll("-", "");
+      setNotice("Service location selected.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not select that service location.");
+    } finally { setLocationBusy(false); }
   };
 
   const pickRequestImages = async () => {
@@ -3258,32 +3275,34 @@ export function ProviderJobScreen(p: Props) {
           <Text style={s.helper}>Google Maps calculates the driving distance between these selected addresses.</Text>
         </View> : <>
           <Text style={s.label}>Where should the service take place?</Text>
-          <Text style={s.helper}>Choose the actual job location. Your device location is only a suggestion — it may be approximate or different from where the work is needed.</Text>
-          <View style={[s.offerCard, { padding: 14, gap: 10 }]}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text style={s.offerTitle}>Service location</Text>
-              <Text style={{ color: requestLatitude != null ? "#176B55" : "#A15C18", fontSize: 10, fontWeight: "800" }}>{locationBusy ? "PLEASE WAIT" : requestLatitude != null ? "SELECTED" : "NOT SET"}</Text>
+          <Text style={s.helper}>Enter the job address, suburb or area. Choose the correct suggestion — your current device location is optional.</Text>
+          <View style={[s.offerCard, { padding: 14, gap: 9 }]}>
+            <Text style={s.offerTitle}>Service location</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: requestLatitude != null ? "#176B55" : "#C9D8CE", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 11, minHeight: 50 }}>
+              <TextInput accessibilityLabel="Service location address" value={addressSearch} onFocus={() => setEditingLocation(true)} onChangeText={(value) => {
+                setAddressSearch(value);
+                setLocation(value);
+                setRequestLatitude(null);
+                setRequestLongitude(null);
+                setJobLocationSuggestions([]);
+                setEditingLocation(true);
+                setNotice("");
+              }} maxLength={300} placeholder="Search address, suburb or town" returnKeyType="search" style={[s.input, { flex: 1, borderWidth: 0, paddingHorizontal: 0, minHeight: 48 }]} />
+              {addressSearch.length ? <Pressable accessibilityRole="button" accessibilityLabel="Clear service location" hitSlop={10} onPress={() => {
+                setAddressSearch(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setJobLocationSuggestions([]); setEditingLocation(true);
+              }} style={{ paddingHorizontal: 8, minHeight: 44, justifyContent: "center" }}><Text style={{ color: "#53645A", fontSize: 20, fontWeight: "700" }}>×</Text></Pressable> : null}
             </View>
-            {requestLatitude != null && requestLongitude != null ? <View style={{ backgroundColor: "#EAF4EE", padding: 12, borderRadius: 10 }}>
-              <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", marginBottom: 4 }}>JOB ADDRESS</Text>
-              <Text style={[s.body, { fontWeight: "700" }]}>{location}</Text>
-              <Secondary label="Choose a different location" onPress={() => { setEditingLocation(true); setAddressSearch(""); }} />
-            </View> : <Text style={s.body}>No service location selected yet.</Text>}
+            {editingLocation && addressSearch.trim().length >= 3 && jobLocationSuggestions.length ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 10, overflow: "hidden" }}>
+              {jobLocationSuggestions.map((item) => <Pressable key={item.placeId} accessibilityRole="button" accessibilityLabel={"Select service location " + item.label} onPress={() => void selectJobPlace(item.placeId)} style={{ paddingHorizontal: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}>
+                <Text style={{ color: "#1D3026", fontSize: 13, fontWeight: "700" }}>{item.label}</Text>
+              </Pressable>)}
+            </View> : null}
+            {editingLocation && addressSearch.trim().length >= 3 && !jobLocationSuggestions.length && !locationBusy ? <Text style={s.helper}>Keep typing or try a more specific address or suburb.</Text> : null}
+            {requestLatitude != null && requestLongitude != null ? <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800" }}>✓ Location selected</Text> : <Text style={{ color: "#A15C18", fontSize: 11, fontWeight: "700" }}>Choose a suggestion to confirm the location.</Text>}
             <View style={{ flexDirection: "row", gap: 8 }}>
-              <Pressable accessibilityRole="button" onPress={() => void useCurrentJobLocation()} disabled={locationBusy} style={{ flex: 1, minHeight: 48, borderRadius: 10, backgroundColor: "#176B55", alignItems: "center", justifyContent: "center", paddingHorizontal: 10 }}>
-                <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "800", textAlign: "center" }}>{locationBusy ? "Getting location…" : "◎ Use my location"}</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => { setEditingLocation(true); setAddressSearch(""); }} disabled={locationBusy} style={{ flex: 1, minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: "#C9D8CE", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", paddingHorizontal: 10 }}>
-                <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800", textAlign: "center" }}>⌕ Search a place</Text>
-              </Pressable>
+              <Secondary label={locationBusy ? "Getting location…" : "◎ Use my location"} onPress={() => void useCurrentJobLocation()} disabled={locationBusy} />
+              {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null ? <Secondary label="Use saved Home Location" onPress={useSavedHomeLocation} disabled={locationBusy} /> : null}
             </View>
-            {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null ? <Secondary label={"Use saved Home Location" + (savedHomeLocation.homeLocationLabel ? ": " + savedHomeLocation.homeLocationLabel : "")} onPress={useSavedHomeLocation} disabled={locationBusy} /> : null}
-            {editingLocation ? <>
-              <Text style={[s.label, { marginTop: 4 }]}>Search by address, suburb or area</Text>
-              <TextInput accessibilityLabel="Search another service address" value={addressSearch} onChangeText={setAddressSearch} maxLength={300} placeholder="e.g. Sandton, Pretoria, or an exact address" returnKeyType="search" onSubmitEditing={() => void searchJobAddress()} style={s.input} />
-              <Primary label={locationBusy ? "Searching…" : "Use this place"} onPress={() => void searchJobAddress()} disabled={locationBusy || addressSearch.trim().length < 3} />
-              <Secondary label="Close search" onPress={() => { setEditingLocation(false); setAddressSearch(""); }} disabled={locationBusy} />
-            </> : null}
           </View>
         </>}
         {deliveryMode !== "REMOTE" ? <>
