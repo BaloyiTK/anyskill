@@ -3129,24 +3129,26 @@ export function ProviderJobScreen(p: Props) {
         {!p.verified && <View style={s.notice}><Text style={s.noticeTitle}>Verification required to publish</Text><Text style={s.noticeText}>You can prepare your request now. Identity verification is required before it can be published.</Text></View>}
 
         <Text style={s.label}>Which service do you need?</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={category ? "Change service, currently " + displaySkillName(category) : "Choose a service"}
-          onPress={() => { setSkillQuery(""); setSkillSuggestions([]); setSkillSearchError(""); setSkillDropdownOpen(true); void searchSkills(""); }}
-          style={[s.input, { minHeight: 54, justifyContent: "center", flexDirection: "row", alignItems: "center" }]}
-        >
-          <Text style={{ flex: 1, color: category ? C.ink : "#8A9696", fontSize: 15 }}>{category ? displaySkillName(category) : "Tap to search for a service"}</Text>
+        <View style={[s.input, { minHeight: 54, justifyContent: "center", flexDirection: "row", alignItems: "center", paddingHorizontal: 12 }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={category ? "Change service, currently " + displaySkillName(category) : "Choose a service"}
+            onPress={() => { setSkillQuery(""); setSkillSuggestions([]); setSkillSearchError(""); setSkillDropdownOpen(true); void searchSkills(""); }}
+            style={{ flex: 1, minHeight: 52, flexDirection: "row", alignItems: "center" }}
+          >
+            <Text numberOfLines={1} style={{ flex: 1, color: category ? C.ink : "#8A9696", fontSize: 15 }}>{category ? displaySkillName(category) : "Tap to search for a service"}</Text>
+            <Text style={{ color: C.primary, fontSize: 18, fontWeight: "800", paddingHorizontal: 6 }}>⌕</Text>
+          </Pressable>
           {category ? <Pressable
             accessibilityRole="button"
             accessibilityLabel="Remove selected service"
             onPress={() => { setCategory(""); setSkillQuery(""); setSkillSuggestions([]); }}
             hitSlop={10}
-            style={{ paddingHorizontal: 10, paddingVertical: 8, marginRight: 2 }}
+            style={{ paddingHorizontal: 10, paddingVertical: 8 }}
           >
             <Text style={{ color: "#B54747", fontSize: 13, fontWeight: "800" }}>Remove</Text>
           </Pressable> : null}
-          <Text style={{ color: C.primary, fontSize: 18, fontWeight: "800" }}>⌕</Text>
-        </Pressable>
+        </View>
         <Text style={s.helper}>Search by service name. Choose from the matching results.</Text>
         {category ? <Text style={s.selectedSkill}>Selected: {displaySkillName(category)}</Text> : null}
         <Modal visible={skillDropdownOpen} transparent animationType="slide" onRequestClose={() => setSkillDropdownOpen(false)}>
