@@ -56,9 +56,19 @@ export class RedisCacheService {
     await this.execute(["SET", `anyskill:v1:${key}`, JSON.stringify(value), "EX", String(ttl)]);
   }
 
+  async delete(key: string): Promise<void> {
+    await this.execute(["DEL", `anyskill:v1:${key}`]);
+  }
+
   async getOrSet<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
     const cached = await this.get<T>(key);
-    if (cached !== null) return cached;
+    const namespace = key.split(":", 1)[0] || "unknown";
+    if (cached !== null) {
+      this.logger.debug(`Redis cache HIT [${namespace}]`);
+      return cached;
+    }
+    const redisAvailable = Boolean(this.configuration) && Date.now() >= this.unavailableUntil;
+    this.logger.debug(`Redis cache ${redisAvailable ? "MISS" : "BYPASS"} [${namespace}]`);
     const value = await loader();
     await this.set(key, value, ttlSeconds);
     return value;
