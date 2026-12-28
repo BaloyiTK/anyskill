@@ -2122,12 +2122,6 @@ export function ProviderJobScreen(p: Props) {
   };
 
 
-  useEffect(() => {
-    if (isDrivingRequest && !pickupCoordinates && !pickupAddress) {
-      void useCurrentPickupLocation();
-    }
-  }, [isDrivingRequest]);
-
   const selectTripAddress = async (placeId: string, target: "pickup" | "destination") => {
     const tokenRef = target === "pickup" ? pickupPlacesSessionToken : destinationPlacesSessionToken;
     try {
@@ -2353,12 +2347,6 @@ export function ProviderJobScreen(p: Props) {
     setEditingLocation(false);
     setNotice("Saved Home Location selected as this job's location.");
   };
-
-  useEffect(() => {
-    if (p.mode === "seeker" && requestLatitude == null && requestLongitude == null) {
-      void useCurrentJobLocation();
-    }
-  }, [p.mode]);
 
   const loadMyJobs = useCallback(async () => {
     const loadVersion = ++providerJobsLoadVersionRef.current;
@@ -3269,21 +3257,33 @@ export function ProviderJobScreen(p: Props) {
           {destinationAddress ? <Text style={s.selectedSkill}>✓ {destinationAddress}</Text> : null}
           <Text style={s.helper}>Google Maps calculates the driving distance between these selected addresses.</Text>
         </View> : <>
-          <Text style={s.label}>Where is the service needed?</Text>
-          <Text style={s.helper}>Your current location is selected automatically. Change it if the job is somewhere else.</Text>
-          <View style={[s.offerCard, { padding: 14 }]}>
+          <Text style={s.label}>Where should the service take place?</Text>
+          <Text style={s.helper}>Choose the actual job location. Your device location is only a suggestion — it may be approximate or different from where the work is needed.</Text>
+          <View style={[s.offerCard, { padding: 14, gap: 10 }]}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text style={s.offerTitle}>Your job location</Text>
-              <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "800" }}>{locationBusy ? "LOCATING..." : requestLatitude != null ? "LOCATION SELECTED" : "LOCATION NEEDED"}</Text>
+              <Text style={s.offerTitle}>Service location</Text>
+              <Text style={{ color: requestLatitude != null ? "#176B55" : "#A15C18", fontSize: 10, fontWeight: "800" }}>{locationBusy ? "PLEASE WAIT" : requestLatitude != null ? "SELECTED" : "NOT SET"}</Text>
             </View>
-            <Text style={[s.body, { marginTop: 7 }]}>{location || (locationBusy ? "Finding your current location..." : "Current location unavailable")}</Text>
-            <Secondary label={editingLocation ? "Cancel" : "Change location"} onPress={() => { setEditingLocation((value) => !value); setAddressSearch(""); }} />
+            {requestLatitude != null && requestLongitude != null ? <View style={{ backgroundColor: "#EAF4EE", padding: 12, borderRadius: 10 }}>
+              <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", marginBottom: 4 }}>JOB ADDRESS</Text>
+              <Text style={[s.body, { fontWeight: "700" }]}>{location}</Text>
+              <Secondary label="Choose a different location" onPress={() => { setEditingLocation(true); setAddressSearch(""); }} />
+            </View> : <Text style={s.body}>No service location selected yet.</Text>}
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Pressable accessibilityRole="button" onPress={() => void useCurrentJobLocation()} disabled={locationBusy} style={{ flex: 1, minHeight: 48, borderRadius: 10, backgroundColor: "#176B55", alignItems: "center", justifyContent: "center", paddingHorizontal: 10 }}>
+                <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "800", textAlign: "center" }}>{locationBusy ? "Getting location…" : "◎ Use my location"}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => { setEditingLocation(true); setAddressSearch(""); }} disabled={locationBusy} style={{ flex: 1, minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: "#C9D8CE", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", paddingHorizontal: 10 }}>
+                <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800", textAlign: "center" }}>⌕ Search a place</Text>
+              </Pressable>
+            </View>
+            {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null ? <Secondary label={"Use saved Home Location" + (savedHomeLocation.homeLocationLabel ? ": " + savedHomeLocation.homeLocationLabel : "")} onPress={useSavedHomeLocation} disabled={locationBusy} /> : null}
             {editingLocation ? <>
-              <TextInput accessibilityLabel="Search another service address" value={addressSearch} onChangeText={setAddressSearch} maxLength={300} placeholder="Search another address or suburb" style={[s.input, { marginTop: 10 }]} />
-              <Primary label={locationBusy ? "Searching..." : "Use this address"} onPress={() => void searchJobAddress()} disabled={locationBusy || !addressSearch.trim()} />
-              <Secondary label="Use my current location" onPress={() => { setEditingLocation(false); void useCurrentJobLocation(); }} disabled={locationBusy} />
+              <Text style={[s.label, { marginTop: 4 }]}>Search by address, suburb or area</Text>
+              <TextInput accessibilityLabel="Search another service address" value={addressSearch} onChangeText={setAddressSearch} maxLength={300} placeholder="e.g. Sandton, Pretoria, or an exact address" returnKeyType="search" onSubmitEditing={() => void searchJobAddress()} style={s.input} />
+              <Primary label={locationBusy ? "Searching…" : "Use this place"} onPress={() => void searchJobAddress()} disabled={locationBusy || addressSearch.trim().length < 3} />
+              <Secondary label="Close search" onPress={() => { setEditingLocation(false); setAddressSearch(""); }} disabled={locationBusy} />
             </> : null}
-            {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null && editingLocation ? <Secondary label="Use saved Home Location" onPress={useSavedHomeLocation} /> : null}
           </View>
         </>}
         {deliveryMode !== "REMOTE" ? <>
