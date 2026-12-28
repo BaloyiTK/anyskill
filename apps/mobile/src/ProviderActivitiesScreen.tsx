@@ -122,7 +122,7 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
         accessibilityHint="Reloads your selected services and pending offers"
         onPress={() => void loadJobs(true)}
         disabled={loading || refreshing}
-        style={{ alignSelf: "flex-start", borderWidth: 1, borderColor: C.border, borderRadius: 11, paddingHorizontal: 15, minHeight: 48, justifyContent: "center", marginTop: 16, opacity: loading || refreshing ? 0.6 : 1 }}
+        style={{ alignSelf: "flex-start", borderWidth: 1, borderColor: C.border, borderRadius: 999, paddingHorizontal: 15, minHeight: 48, justifyContent: "center", marginTop: 16, opacity: loading || refreshing ? 0.6 : 1 }}
       >
         <Text style={{ color: C.primary, fontSize: 12, fontWeight: "800" }}>{refreshing ? "Refreshing..." : "Refresh activities"}</Text>
       </Pressable>
@@ -136,7 +136,7 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
             accessibilityLabel="Retry loading provider activities"
             onPress={() => void loadJobs(true)}
             disabled={refreshing}
-            style={{ alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: C.border, marginTop: 8, opacity: refreshing ? 0.6 : 1 }}
+            style={{ alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: C.border, marginTop: 8, opacity: refreshing ? 0.6 : 1 }}
           >
             <Text style={{ color: C.primary, fontSize: 13, fontWeight: "800" }}>{refreshing ? "Retrying..." : "Try again"}</Text>
           </Pressable>
@@ -207,7 +207,7 @@ export function ProviderActivitiesScreen({ onOpenJob }: Props) {
                 accessibilityLabel={assessmentStage ? "Continue assessment" : isDrivingJob ? "Continue driving trip" : "Continue service"}
                 accessibilityHint="Opens the active request."
                 onPress={() => onOpenJob(job.request.id)}
-                style={{ backgroundColor: C.primary, borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 14 }}
+                style={{ backgroundColor: C.primary, borderRadius: 999, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 14 }}
               >
                 <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "900" }}>{assessmentStage ? "Continue assessment" : isDrivingJob ? "Continue trip" : "Continue service"}</Text>
               </Pressable>
