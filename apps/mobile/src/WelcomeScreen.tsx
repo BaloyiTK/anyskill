@@ -857,7 +857,7 @@ const styles = StyleSheet.create({
   brandMarkText: { color: THEME.surface, fontSize: 17, fontWeight: "900" },
   brandName: { color: THEME.navy, fontSize: 15, fontWeight: "900" },
   headerSpacer: { flex: 1 },
-  requestSkillButton: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 15, paddingVertical: 12, backgroundColor: THEME.surface, borderWidth: 1, borderColor: THEME.blue, borderRadius: 15 },
+  requestSkillButton: { minHeight: 68, marginBottom: 28, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 15, paddingVertical: 12, backgroundColor: THEME.surface, borderWidth: 1, borderColor: THEME.blue, borderRadius: 15 },
   requestSkillIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: THEME.softBlue, color: THEME.blue, textAlign: "center", textAlignVertical: "center", fontSize: 23, fontWeight: "800", overflow: "hidden" },
   incompleteProfileDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#DC2626" },
   requestSkillCopy: { flex: 1, gap: 3 },
