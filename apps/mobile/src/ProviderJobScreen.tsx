@@ -3204,14 +3204,14 @@ export function ProviderJobScreen(p: Props) {
       </View> : <>
         {!reviewingRequest ? <>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
-          <Text style={s.section}>Create service request</Text>
-          <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>STEP 1 OF 2</Text>
+          <Text style={requestForm.title}>Create service request</Text>
+          <Text style={requestForm.step}>STEP 1 OF 2</Text>
         </View>
-        <Text style={s.helper}>Tell us what you need and where the work should happen.</Text>
+        <Text style={requestForm.helper}>Tell us what you need and where the work should happen.</Text>
         {!p.verified && <View style={s.notice}><Text style={s.noticeTitle}>Verification required to publish</Text><Text style={s.noticeText}>You can prepare your request now. Identity verification is required before it can be published.</Text></View>}
 
-        <Text style={s.label}>Which service do you need?</Text>
-        <View style={[s.input, { minHeight: 54, justifyContent: "center", flexDirection: "row", alignItems: "center", paddingHorizontal: 12 }]}>
+        <Text style={requestForm.label}>Which service do you need?</Text>
+        <View style={requestForm.servicePicker}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={category ? "Change service, currently " + displaySkillName(category) : "Choose a service"}
@@ -3231,7 +3231,7 @@ export function ProviderJobScreen(p: Props) {
             <Text style={{ color: "#B54747", fontSize: 13, fontWeight: "800" }}>Remove</Text>
           </Pressable> : null}
         </View>
-        <Text style={s.helper}>Search by service name. Choose from the matching results.</Text>
+        <Text style={requestForm.helper}>Search by service name. Choose from the matching results.</Text>
         <Modal visible={skillDropdownOpen} transparent animationType="slide" onRequestClose={() => setSkillDropdownOpen(false)}>
           <KeyboardAvoidingView
             style={{ flex: 1, justifyContent: "flex-end" }}
@@ -3310,26 +3310,26 @@ export function ProviderJobScreen(p: Props) {
           </KeyboardAvoidingView>
         </Modal>
 
-        <Text style={s.label}>{isDrivingRequest ? "Driver special note (optional)" : "Describe the work"}</Text>
-        <TextInput accessibilityLabel={isDrivingRequest ? "Driver special note" : "Describe the work"} value={description} onChangeText={setDescription} maxLength={5000} placeholder={isDrivingRequest ? "Add any important instructions for the Driver (optional)" : "e.g. Repair a leaking kitchen tap"} multiline style={[s.input, s.multiline]} />
+        <Text style={requestForm.label}>{isDrivingRequest ? "Driver special note (optional)" : "Describe the work"}</Text>
+        <TextInput accessibilityLabel={isDrivingRequest ? "Driver special note" : "Describe the work"} value={description} onChangeText={setDescription} maxLength={5000} placeholder={isDrivingRequest ? "Add any important instructions for the Driver (optional)" : "e.g. Repair a leaking kitchen tap"} multiline style={[requestForm.input, requestForm.multiline]} />
 
-        <Text style={s.label}>Related images (optional)</Text>
-        <Text style={s.helper}>Add up to 5 photos to help Service Providers understand the work. JPEG, PNG or WebP · max 10 MB each.</Text>
+        <Text style={requestForm.label}>Related images (optional)</Text>
+        <Text style={requestForm.helper}>Add up to 5 photos to help Service Providers understand the work. JPEG, PNG or WebP · max 10 MB each.</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9, marginTop: 8 }}>
           {requestImageAssets.map((asset) => <View key={asset.id} style={{ width: 76 }}>
-            <Image source={{ uri: asset.uri }} style={{ width: 76, height: 76, borderRadius: 10, backgroundColor: "#EAF0EC" }} />
-            <Pressable accessibilityRole="button" accessibilityLabel={"Remove request image " + asset.name} hitSlop={8} onPress={() => setRequestImageAssets((items) => items.filter((item) => item.id !== asset.id))} style={{ position: "absolute", top: -6, right: -6, width: 32, height: 32, borderRadius: 12, backgroundColor: "#15251E", alignItems: "center", justifyContent: "center" }}>
+            <Image source={{ uri: asset.uri }} style={requestForm.thumbnail} />
+            <Pressable accessibilityRole="button" accessibilityLabel={"Remove request image " + asset.name} hitSlop={8} onPress={() => setRequestImageAssets((items) => items.filter((item) => item.id !== asset.id))} style={requestForm.thumbnailRemove}>
               <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>×</Text>
             </Pressable>
             <Text numberOfLines={1} style={{ color: "#66756D", fontSize: 9, marginTop: 4 }}>{asset.name}</Text>
           </View>)}
         </View>
         {requestImageAssets.length < 5 ? <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Upload photos from gallery" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("library")} style={{ flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: 1, borderColor: "#176B55", borderRadius: 11, backgroundColor: "#FFFFFF", opacity: uploadingRequestImages || busy ? 0.55 : 1 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Upload photos from gallery" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("library")} style={[requestForm.photoAction, { opacity: uploadingRequestImages || busy ? 0.55 : 1 }]}>
             <RequestImageIcon kind="gallery" color="#176B55" />
             <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>Upload photos</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Take a photo with camera" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("camera")} style={{ flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: 1, borderColor: "#176B55", borderRadius: 11, backgroundColor: "#EAF4EE", opacity: uploadingRequestImages || busy ? 0.55 : 1 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Take a photo with camera" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("camera")} style={[requestForm.photoAction, requestForm.photoActionPrimary, { opacity: uploadingRequestImages || busy ? 0.55 : 1 }]}>
             <RequestImageIcon kind="camera" color="#176B55" />
             <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>Take photo</Text>
           </Pressable>
@@ -3337,21 +3337,21 @@ export function ProviderJobScreen(p: Props) {
         {uploadingRequestImages ? <Text style={[s.helper, { marginTop: 8 }]}>Uploading your photos securely…</Text> : null}
 
         {isDrivingRequest ? <>
-          <Text style={s.label}>What type of Driving service do you need?</Text>
+          <Text style={requestForm.label}>What type of Driving service do you need?</Text>
           <View style={s.choiceRow}>
-            {([{ value: "PASSENGER_E_HAILING", label: "Passenger" }, { value: "DELIVERY", label: "Delivery" }, { value: "OTHER", label: "Other" }] as const).map((item) => <Pressable key={item.value} accessibilityRole="radio" accessibilityState={{ selected: drivingServiceType === item.value }} onPress={() => setDrivingServiceType(item.value)} style={[s.choice, drivingServiceType === item.value && s.choiceActive]}><Text style={[s.choiceText, drivingServiceType === item.value && s.choiceTextActive]}>{item.label}</Text></Pressable>)}
+            {([{ value: "PASSENGER_E_HAILING", label: "Passenger" }, { value: "DELIVERY", label: "Delivery" }, { value: "OTHER", label: "Other" }] as const).map((item) => <Pressable key={item.value} accessibilityRole="radio" accessibilityState={{ selected: drivingServiceType === item.value }} onPress={() => setDrivingServiceType(item.value)} style={[requestForm.choice, drivingServiceType === item.value && requestForm.choiceActive]}><Text style={[requestForm.choiceText, drivingServiceType === item.value && requestForm.choiceTextActive]}>{item.label}</Text></Pressable>)}
           </View>
         </> : null}
         {isDrivingRequest ? <View style={{ marginTop: 12, backgroundColor: "#E8EDE9", padding: 10 }}>
           {pickupCoordinates ? <MapPinPicker latitude={pickupCoordinates.latitude} longitude={pickupCoordinates.longitude} selectedLatitude={pickupCoordinates.latitude} selectedLongitude={pickupCoordinates.longitude} onSelect={() => undefined} readOnly showCoordinates={false} /> : requestLatitude != null && requestLongitude != null ? <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={null} selectedLongitude={null} onSelect={() => undefined} readOnly showCoordinates={false} showCenterMarker /> : <View style={{ height: 180, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#53665B", fontWeight: "800" }}>Loading Google Maps pickup view…</Text></View>}
-          <Text style={s.label}>Pickup address</Text>
+          <Text style={requestForm.label}>Pickup address</Text>
           <TextInput accessibilityLabel="Pickup address search" value={pickupSearch} onChangeText={(value) => { setPickupSearch(value); setPickupCoordinates(null); setPickupAddress(""); }} placeholder={locationBusy && !pickupCoordinates ? "Getting your current location..." : "Search for a pickup address"} style={s.input}/>
           <Secondary label={locationBusy ? "Getting current location..." : "Use my current location"} onPress={() => void useCurrentPickupLocation()} disabled={locationBusy} />
           {pickupSuggestions.length ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 10, marginTop: 4, overflow: "hidden" }}>
             {pickupSuggestions.map((item) => <Pressable key={item.placeId} accessibilityRole="button" accessibilityLabel={"Select pickup address " + item.label} onPress={() => void selectTripAddress(item.placeId, "pickup")} style={{ padding: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}><Text style={s.body}>{item.label}</Text></Pressable>)}
           </View> : null}
           {pickupAddress ? <Text style={s.selectedSkill}>✓ {pickupAddress}</Text> : null}
-          <Text style={[s.label, { marginTop: 18 }]}>Destination address</Text>
+          <Text style={[requestForm.label, { marginTop: 20 }]}>Destination address</Text>
           <Text style={s.helper}>Where is the trip ending?</Text>
           <TextInput accessibilityLabel="Destination address search" value={destinationSearch} onChangeText={(value) => { setDestinationSearch(value); setDestinationCoordinates(null); setDestinationAddress(""); }} placeholder="Start typing the destination address" style={s.input}/>
           {destinationSuggestions.length ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 10, marginTop: 4, overflow: "hidden" }}>
@@ -3360,10 +3360,10 @@ export function ProviderJobScreen(p: Props) {
           {destinationAddress ? <Text style={s.selectedSkill}>✓ {destinationAddress}</Text> : null}
           <Text style={s.helper}>Google Maps calculates the driving distance between these selected addresses.</Text>
         </View> : <>
-          <View style={{ marginTop: 12, paddingHorizontal: 0, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: "#E8EEE9", gap: 9, width: "100%", alignSelf: "stretch" }}>
+          <View style={[requestForm.divider, { marginTop: 12 }]}>
             <Text style={s.offerTitle}>Service location</Text>
             <Text style={s.helper}>Your detected location appears here. Edit it or search for another address, suburb or area.</Text>
-            <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: requestLatitude != null ? "#176B55" : "#C9D8CE", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 11, minHeight: 50, width: "100%", alignSelf: "stretch" }}>
+            <View style={[requestForm.locationWrap, requestLatitude != null && requestForm.locationWrapSelected]}>
               <TextInput accessibilityLabel="Service location address" value={addressSearch} onFocus={() => setEditingLocation(true)} onChangeText={(value) => {
                 jobLocationResolutionRef.current += 1;
                 setAddressSearch(value);
@@ -3373,7 +3373,7 @@ export function ProviderJobScreen(p: Props) {
                 setJobLocationSuggestions([]);
                 setEditingLocation(true);
                 setNotice("");
-              }} maxLength={300} selection={!editingLocation ? { start: 0, end: 0 } : undefined} placeholder={locationBusy ? "Getting your current location…" : "Enter an address, suburb or area"} returnKeyType="search" style={[s.input, { flex: 1, borderWidth: 0, paddingHorizontal: 0, minHeight: 48 }]} />
+              }} maxLength={300} selection={!editingLocation ? { start: 0, end: 0 } : undefined} placeholder={locationBusy ? "Getting your current location…" : "Enter an address, suburb or area"} returnKeyType="search" style={[requestForm.input, { flex: 1, borderWidth: 0, paddingHorizontal: 0, minHeight: 50 }]} />
               {addressSearch.length ? <Pressable accessibilityRole="button" accessibilityLabel="Clear service location" hitSlop={10} onPress={() => {
                 jobLocationResolutionRef.current += 1;
                 setAddressSearch(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setJobLocationSuggestions([]); setEditingLocation(true);
@@ -3402,34 +3402,34 @@ export function ProviderJobScreen(p: Props) {
           </View>
         </>}
         {deliveryMode !== "REMOTE" ? <>
-          <Text style={s.label}>Service Provider search radius</Text>
-          <Text style={s.helper}>Choose how far away Service Providers may be from the service location.</Text>
+          <Text style={requestForm.label}>Service Provider search radius</Text>
+          <Text style={requestForm.helper}>Choose how far away Service Providers may be from the service location.</Text>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-            {[5, 10, 20, 50].map((radius) => <Pressable key={radius} accessibilityRole="button" accessibilityState={{ selected: searchRadiusKm === radius }} onPress={() => setSearchRadiusKm(radius)} style={{ flex: 1, minHeight: 48, borderRadius: 11, borderWidth: 1.5, borderColor: searchRadiusKm === radius ? "#176B55" : "#DCE7DF", backgroundColor: searchRadiusKm === radius ? "#EAF4EE" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
+            {[5, 10, 20, 50].map((radius) => <Pressable key={radius} accessibilityRole="button" accessibilityState={{ selected: searchRadiusKm === radius }} onPress={() => setSearchRadiusKm(radius)} style={[requestForm.radius, searchRadiusKm === radius && requestForm.radiusActive]}>
               <Text style={{ color: searchRadiusKm === radius ? "#176B55" : "#53645A", fontSize: 12, fontWeight: "900" }}>{radius} km</Text>
             </Pressable>)}
           </View>
         </> : null}
 
         {!isDrivingRequest ? <>
-        <Text style={s.label}>How should the service happen?</Text>
+        <Text style={requestForm.label}>How should the service happen?</Text>
         <View style={s.choiceRow}>
-          {(["ONSITE", "REMOTE", "EITHER"] as const).map((value) => <Pressable key={value} onPress={() => setDeliveryMode(value)} style={[s.choice, deliveryMode === value && s.choiceActive]}><Text style={[s.choiceText, deliveryMode === value && s.choiceTextActive]}>{value === "ONSITE" ? "On-site" : value === "REMOTE" ? "Remote" : "Either"}</Text></Pressable>)}
+          {(["ONSITE", "REMOTE", "EITHER"] as const).map((value) => <Pressable key={value} onPress={() => setDeliveryMode(value)} style={[requestForm.choice, deliveryMode === value && requestForm.choiceActive]}><Text style={[requestForm.choiceText, deliveryMode === value && requestForm.choiceTextActive]}>{value === "ONSITE" ? "On-site" : value === "REMOTE" ? "Remote" : "Either"}</Text></Pressable>)}
         </View>
         </> : <Text style={s.helper}>Driving trips are on-site and priced using the selected route distance.</Text>}
-        <View style={{ marginHorizontal: 16, marginTop: 16, marginBottom: 4, paddingLeft: 12, paddingVertical: 8, borderLeftWidth: 3, borderLeftColor: "#176B55" }}>
-          <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>You're in control</Text>
-          <Text style={{ color: "#52665B", fontSize: 11, lineHeight: 17, marginTop: 5 }}>Review your request before it is published. Skilled people are only notified after you confirm.</Text>
+        <View style={requestForm.reassurance}>
+          <Text style={requestForm.reassuranceTitle}>You're in control</Text>
+          <Text style={requestForm.reassuranceBody}>Review your request before it is published. Skilled people are only notified after you confirm.</Text>
         </View>
         <Primary label={uploadingRequestImages ? "Uploading images..." : "Continue to review"} onPress={continueToReview} disabled={busy || locationBusy || uploadingRequestImages} />
         {verificationPrompt && <View style={s.notice}><Text style={s.noticeTitle}>Verify before publishing</Text><Text style={s.noticeText}>Your request details are saved on this screen. Complete identity verification before publishing.</Text><Secondary label="Go to identity verification" onPress={p.onStartVerification} /></View>}
                 </> : <>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
-          <Text style={s.section}>Review your request</Text>
-          <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>STEP 2 OF 2</Text>
+          <Text style={requestForm.title}>Review your request</Text>
+          <Text style={requestForm.step}>STEP 2 OF 2</Text>
         </View>
-        <Text style={s.helper}>Almost there! Check that everything is correct before publishing your service request.</Text>
-        <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" }}>
+        <Text style={requestForm.helper}>Almost there! Check that everything is correct before publishing your service request.</Text>
+        <View style={requestForm.reviewSection}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={s.offerTitle}>Service</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
@@ -4338,6 +4338,33 @@ function Primary(p: { label: string; onPress: () => void; disabled?: boolean }) 
 function Secondary(p: { label: string; onPress: () => void; disabled?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={p.label} accessibilityState={{ disabled: Boolean(p.disabled) }} onPress={p.onPress} disabled={p.disabled} style={[s.secondary, p.disabled && { opacity: 0.45 }]}><Text style={s.secondaryText}>{p.label}</Text></Pressable>;
 }
+
+const requestForm = StyleSheet.create({
+  title: { color: "#15251E", fontSize: 21, lineHeight: 27, fontWeight: "800", letterSpacing: -0.45 },
+  step: { color: "#176B55", fontSize: 10, fontWeight: "800", letterSpacing: 0.7 },
+  helper: { color: "#68776F", fontSize: 12, lineHeight: 18, marginTop: 5, marginBottom: 10 },
+  label: { color: "#26372E", fontSize: 12, fontWeight: "800", letterSpacing: 0.1, marginTop: 18, marginBottom: 8 },
+  input: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE6DF", borderRadius: 12, minHeight: 54, paddingHorizontal: 14, color: "#15251E", fontSize: 15 },
+  multiline: { minHeight: 112, paddingTop: 13, textAlignVertical: "top", lineHeight: 21 },
+  servicePicker: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE6DF", borderRadius: 12, minHeight: 56, paddingHorizontal: 14, flexDirection: "row", alignItems: "center" },
+  photoAction: { flex: 1, minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: "#C9DCD0", borderRadius: 12, backgroundColor: "#FFFFFF" },
+  photoActionPrimary: { backgroundColor: "#EAF4EE", borderColor: "#B9D4C5" },
+  thumbnail: { width: 78, height: 78, borderRadius: 12, backgroundColor: "#EAF0EC" },
+  thumbnailRemove: { position: "absolute", top: -7, right: -7, width: 28, height: 28, borderRadius: 14, backgroundColor: "#24382E", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#FFFFFF" },
+  choice: { flex: 1, minHeight: 48, borderWidth: 1, borderColor: "#DCE6DF", borderRadius: 12, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
+  choiceActive: { borderColor: "#176B55", backgroundColor: "#EAF4EE" },
+  choiceText: { color: "#68776F", fontSize: 12, fontWeight: "700" },
+  choiceTextActive: { color: "#176B55", fontWeight: "800" },
+  radius: { flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: "#DCE6DF", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  radiusActive: { borderColor: "#176B55", backgroundColor: "#EAF4EE" },
+  locationWrap: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#C9D8CE", borderRadius: 12, backgroundColor: "#FFFFFF", paddingHorizontal: 12, minHeight: 54, width: "100%", alignSelf: "stretch" },
+  locationWrapSelected: { borderColor: "#176B55" },
+  divider: { marginTop: 14, paddingBottom: 18, borderBottomWidth: 1, borderBottomColor: "#E8EEE9", gap: 9, width: "100%", alignSelf: "stretch" },
+  reassurance: { marginTop: 18, marginBottom: 4, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: "#F0F6F2", borderRadius: 12 },
+  reassuranceTitle: { color: "#176B55", fontSize: 12, fontWeight: "800" },
+  reassuranceBody: { color: "#52665B", fontSize: 12, lineHeight: 18, marginTop: 5 },
+  reviewSection: { paddingHorizontal: 16, paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" },
+});
 
 const s = StyleSheet.create({
   skillChipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8, marginBottom: 8 },
