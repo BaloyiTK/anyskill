@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { designSystem } from "./design-system";
 import { Text, TextInput } from "./Typography";
 import { ActivityIndicator, FlatList, Image, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import WelcomeMap from "./WelcomeMap";
@@ -35,18 +36,18 @@ const DEFAULT_CENTER = { latitude: -26.2041, longitude: 28.0473 };
 
 // AnySkill brand palette, based on the colours supplied from the approved logo.
 const THEME = {
-  background: "#F7F9F8",
-  surface: "#FFFFFF",
-  navy: "#191F1C",
-  blue: "#207E52",
-  green: "#32BB78",
-  forest: "#176B45",
-  softBlue: "#E9F7EF",
-  softGreen: "#E9F7EF",
-  ink: "#191F1C",
-  muted: "#59645E",
-  border: "#DDE5DF",
-  danger: "#A12D2D",
+  background: designSystem.colors.canvas,
+  surface: designSystem.colors.surface,
+  navy: designSystem.colors.ink,
+  blue: designSystem.colors.primary,
+  green: designSystem.colors.accent,
+  forest: designSystem.colors.primaryPressed,
+  softBlue: designSystem.colors.soft,
+  softGreen: designSystem.colors.soft,
+  ink: designSystem.colors.ink,
+  muted: designSystem.colors.muted,
+  border: designSystem.colors.border,
+  danger: designSystem.colors.danger,
 };
 
 

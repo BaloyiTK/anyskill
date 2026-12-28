@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { designSystem } from "./design-system";
 import { Text } from "./Typography";
 import type { ReactNode } from "react";
 import { BackHandler, Pressable, ScrollView, View } from "react-native";
@@ -57,7 +58,7 @@ type ProviderJobRecord = Engagement & {
 };
 type TimelineEvent = { label: string; at: string };
 
-const C = { ink: "#191F1C", muted: "#59645E", primary: "#207E52", border: "#DDE5DF", danger: "#A12D2D", green: "#16834A" };
+const C = { ink: designSystem.colors.ink, muted: designSystem.colors.muted, primary: designSystem.colors.primary, border: designSystem.colors.border, danger: designSystem.colors.danger, green: designSystem.colors.accent };
 
 function dateTime(value?: string | null): string | null {
   if (!value) return null;

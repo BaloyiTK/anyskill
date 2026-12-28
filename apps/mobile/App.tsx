@@ -1,4 +1,5 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { designSystem } from "./src/design-system";
 import { Text, TextInput } from "./src/Typography";
 import { NavigationContainer, createNavigationContainerRef, useIsFocused } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -199,9 +200,9 @@ const GOOGLE_WEB_AUTH_KEYS = {
 };
 
 const C = {
-  bg: "#F7F9F8", surface: "#FFFFFF", ink: "#191F1C", muted: "#59645E",
-  primary: "#207E52", border: "#DDE5DF", soft: "#E8F4ED",
-  warning: "#FFF6E4", warningInk: "#78551A", danger: "#A12D2D",
+  bg: designSystem.colors.canvas, surface: designSystem.colors.surface, ink: designSystem.colors.ink, muted: designSystem.colors.muted,
+  primary: designSystem.colors.primary, border: designSystem.colors.border, soft: designSystem.colors.soft,
+  warning: designSystem.colors.warning, warningInk: designSystem.colors.warningInk, danger: designSystem.colors.danger,
 };
 
 type RenderErrorBoundaryProps = { screen: string; children: ReactNode };

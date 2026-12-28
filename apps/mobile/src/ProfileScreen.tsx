@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { designSystem } from "./design-system";
 import { Text, TextInput } from "./Typography";
 import * as ImagePicker from "expo-image-picker";
 import { File, UploadType } from "expo-file-system";
@@ -85,8 +86,8 @@ type Props = {
 };
 
 const colors = {
-  ink: "#191F1C", muted: "#59645E", primary: "#207E52", border: "#DDE5DF",
-  surface: "#FFFFFF", bg: "#F7F9F8", green: "#207E52", greenBg: "#E9F7EF",
+  ink: designSystem.colors.ink, muted: designSystem.colors.muted, primary: designSystem.colors.primary, border: designSystem.colors.border,
+  surface: designSystem.colors.surface, bg: designSystem.colors.canvas, green: designSystem.colors.primary, greenBg: designSystem.colors.soft,
   amber: "#95651D", amberBg: "#FFF5E4",
 };
 

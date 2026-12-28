@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { designSystem } from "./design-system";
 import { Text, TextInput } from "./Typography";
 import * as ImagePicker from "expo-image-picker";
 import * as Crypto from "expo-crypto";
@@ -70,7 +71,7 @@ const regulatoryReviewForCategory = (category: string, details?: { drivingServic
   }
   return match ? { reviewRequired: true, authority: match.authority, scopeNote: match.scopeNote, evidenceToCheck: match.evidenceToCheck } : { reviewRequired: false, authority: "", scopeNote: "", evidenceToCheck: [] };
 };
-const colors = { ink: "#191F1C", muted: "#59645E", primary: "#207E52", green: "#32BB78", forest: "#176B45", border: "#DDE5DF", surface: "#FFFFFF", bg: "#F7F9F8", hero: "#191F1C", soft: "#E9F7EF" };
+const colors = { ink: designSystem.colors.ink, muted: designSystem.colors.muted, primary: designSystem.colors.primary, green: designSystem.colors.accent, forest: designSystem.colors.primaryPressed, border: designSystem.colors.border, surface: designSystem.colors.surface, bg: designSystem.colors.canvas, hero: designSystem.colors.ink, soft: designSystem.colors.soft };
 
 function MobileSelectionSheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
   return (

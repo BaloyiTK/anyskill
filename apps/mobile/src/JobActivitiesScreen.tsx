@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { designSystem } from "./design-system";
 import { Text } from "./Typography";
 import { Pressable, View } from "react-native";
 import { ContentLoader } from "./ContentLoader";
@@ -22,7 +23,7 @@ type RecordRow = {
 type ActivityPage = { items: RecordRow[]; nextCursor: string | null };
 type JobRow = { id: string; title: string; location: string; tripSummary: string | null; dateTime?: string | null; status: string; rawStatus: string };
 type Props = { mode: Mode; refreshKey: number; onOpenJob: (requestId: string) => void };
-const C = { ink: "#191F1C", muted: "#59645E", primary: "#207E52", border: "#DDE5DF", danger: "#A12D2D" };
+const C = { ink: designSystem.colors.ink, muted: designSystem.colors.muted, primary: designSystem.colors.primary, border: designSystem.colors.border, danger: designSystem.colors.danger };
 const STATUS: Record<string, string> = {
   OPEN: "Matching Service Provider", PENDING: "Requested", MATCHING: "Matching Service Provider",
   ASSESSMENT_PENDING: "Assessment", ESTIMATE_SUBMITTED: "Estimate submitted",

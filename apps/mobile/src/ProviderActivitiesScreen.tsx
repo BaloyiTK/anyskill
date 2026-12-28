@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { designSystem } from "./design-system";
 import { Text } from "./Typography";
 import { ContentLoader } from "./ContentLoader";
 import { Pressable, View } from "react-native";
@@ -57,15 +58,15 @@ const STAGE_LABELS: Record<string, string> = {
 };
 
 const C = {
-  ink: "#191F1C",
-  muted: "#59645E",
-  primary: "#207E52",
-  border: "#DDE5DF",
-  soft: "#E9F7EF",
-  background: "#FFFFFF",
-  warning: "#FFF6E4",
-  warningInk: "#78551A",
-  danger: "#A12D2D",
+  ink: designSystem.colors.ink,
+  muted: designSystem.colors.muted,
+  primary: designSystem.colors.primary,
+  border: designSystem.colors.border,
+  soft: designSystem.colors.soft,
+  background: designSystem.colors.surface,
+  warning: designSystem.colors.warning,
+  warningInk: designSystem.colors.warningInk,
+  danger: designSystem.colors.danger,
 };
 
 export function ProviderActivitiesScreen({ onOpenJob }: Props) {

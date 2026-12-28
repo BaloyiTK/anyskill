@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { designSystem } from "./design-system";
 import { Text } from "./Typography";
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { ContentLoader, SkeletonBlock } from "./ContentLoader";
@@ -67,18 +68,18 @@ function getSkillGlyph(category: string): string {
 }
 
 const C = {
-  navy: "#191F1C",
-  ink: "#191F1C",
-  muted: "#59645E",
-  primary: "#207E52",
-  blue: "#207E52",
-  green: "#32BB78",
-  lime: "#32BB78",
-  border: "#DDE5DF",
-  background: "#F7F9F8",
-  soft: "#E9F7EF",
-  online: "#207E52",
-  onlineSoft: "#E9F7EF",
+  navy: designSystem.colors.ink,
+  ink: designSystem.colors.ink,
+  muted: designSystem.colors.muted,
+  primary: designSystem.colors.primary,
+  blue: designSystem.colors.primary,
+  green: designSystem.colors.accent,
+  lime: designSystem.colors.accent,
+  border: designSystem.colors.border,
+  background: designSystem.colors.canvas,
+  soft: designSystem.colors.soft,
+  online: designSystem.colors.primary,
+  onlineSoft: designSystem.colors.soft,
   offline: "#B42318",
   offlineSoft: "#FDECEC",
   danger: "#B42318",
