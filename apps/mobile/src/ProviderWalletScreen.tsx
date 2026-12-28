@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Text, TextInput } from "./Typography";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { apiRequest } from "./api";
 
 type Wallet = { currency: string; availableBalance: string; pendingBalance: string; transactions: Array<{ id: string; type: string; status: string; amount: string; currency: string; description: string; createdAt: string }> };
@@ -97,7 +98,7 @@ export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
     <Pressable accessibilityRole="button" accessibilityLabel="Back to Home" onPress={onBack} style={styles.back}><Text style={styles.backText}>‹  Back to Home</Text></Pressable>
     <Text style={styles.kicker}>SERVICE PROVIDER</Text><Text style={styles.title}>My Wallet</Text>
     <Text style={styles.subtitle}>Your earnings from completed and paid services.</Text>
-    {loading && !wallet ? <View style={styles.loading}><ActivityIndicator color="#176B55" /><Text style={styles.muted}>Loading wallet…</Text></View> :
+    {loading && !wallet ? <View style={styles.loading}><ActivityIndicator color="#207E52" /><Text style={styles.muted}>Loading wallet…</Text></View> :
       <View style={styles.balanceCard}><Text style={styles.balanceLabel}>AVAILABLE BALANCE</Text>
         <Text style={styles.balance}>{money(wallet?.availableBalance || "0")}</Text>
         <View style={styles.pendingRow}><Text style={styles.pendingLabel}>Pending balance</Text><Text style={styles.pendingValue}>{money(wallet?.pendingBalance || "0")}</Text></View>
@@ -158,23 +159,23 @@ export function ProviderWalletScreen({ onBack }: { onBack: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  screen:{flex:1,backgroundColor:"#fff"},content:{padding:18,paddingBottom:36},back:{minHeight:48,justifyContent:"center",paddingVertical:12,paddingHorizontal:4,marginBottom:18},backText:{color:"#176B55",fontWeight:"800"},
-  kicker:{color:"#66756D",fontSize: 11,fontWeight:"900",letterSpacing:1.2},title:{color:"#15251E",fontSize:28,fontWeight:"900",marginTop:5},
-  subtitle:{color:"#66756D",fontSize:12,marginTop:5},balanceCard:{backgroundColor:"#176B55",borderRadius:15,padding:20,marginTop:22},
+  screen:{flex:1,backgroundColor:"#fff"},content:{padding:18,paddingBottom:36},back:{minHeight:48,justifyContent:"center",paddingVertical:12,paddingHorizontal:4,marginBottom:18},backText:{color:"#207E52",fontWeight:"800"},
+  kicker:{color:"#59645E",fontSize: 11,fontWeight:"900",letterSpacing:1.2},title:{color:"#191F1C",fontSize:28,fontWeight:"900",marginTop:5},
+  subtitle:{color:"#59645E",fontSize:12,marginTop:5},balanceCard:{backgroundColor:"#207E52",borderRadius:15,padding:20,marginTop:22},
   balanceLabel:{color:"#D9EEE6",fontSize: 11,fontWeight:"900"},balance:{color:"#fff",fontSize:34,fontWeight:"900",marginTop:9},
   pendingRow:{borderTopWidth:1,borderTopColor:"rgba(255,255,255,.25)",marginTop:16,paddingTop:12,flexDirection:"row",justifyContent:"space-between"},
   pendingLabel:{color:"#D9EEE6",fontSize:12},pendingValue:{color:"#fff",fontWeight:"800"},loading:{padding:40,alignItems:"center",gap:10},
-  muted:{color:"#66756D",fontSize:11,lineHeight:17},testNotice:{backgroundColor:"#FFF5D9",padding:11,borderRadius:8,marginTop:14},
+  muted:{color:"#59645E",fontSize:11,lineHeight:17},testNotice:{backgroundColor:"#FFF5D9",padding:11,borderRadius:8,marginTop:14},
   testNoticeText:{color:"#735315",fontSize: 11,fontWeight:"800"},error:{color:"#A12D2D",backgroundColor:"#FDECEC",padding:10,borderRadius:8,marginTop:12},
-  notice:{color:"#176B55",backgroundColor:"#E8F4ED",padding:10,borderRadius:8,marginTop:12},sectionTitle:{color:"#15251E",fontSize:17,fontWeight:"900",marginTop:25,marginBottom:10},
-  account:{flexDirection:"row",alignItems:"center",gap:10,paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#E1E8E3"},
-  radio:{width:17,height:17,borderRadius:9,borderWidth:1,borderColor:"#9AABA0"},radioOn:{backgroundColor:"#176B55",borderColor:"#176B55"},
-  rowTitle:{color:"#15251E",fontSize:12,fontWeight:"800"},selected:{color:"#176B55",fontSize: 11,fontWeight:"800"},
-  outline:{borderWidth:1,borderColor:"#176B55",borderRadius:8,minHeight:48,paddingHorizontal:12,alignItems:"center",justifyContent:"center",marginTop:12},outlineText:{color:"#176B55",fontWeight:"800",fontSize:12},
-  form:{borderWidth:1,borderColor:"#E1E8E3",borderRadius:10,padding:13,marginTop:12},field:{color:"#15251E",fontSize:11,fontWeight:"800",marginTop:10},
-  bankList:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:7},bankChip:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:7,minHeight:48,justifyContent:"center",paddingHorizontal:12,paddingVertical:9},bankChipOn:{backgroundColor:"#E8F4ED",borderColor:"#176B55"},
-  bankText:{color:"#176B55",fontSize: 11},input:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:8,minHeight:48,paddingHorizontal:12,paddingVertical:10,fontSize:16,marginTop:6,color:"#15251E"},
-  privacy:{color:"#66756D",fontSize: 11,lineHeight:15,marginTop:9},primary:{backgroundColor:"#176B55",borderRadius:8,padding:13,alignItems:"center",marginTop:12},
-  primaryText:{color:"#fff",fontWeight:"900",fontSize:12},history:{flexDirection:"row",alignItems:"center",gap:10,paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#E1E8E3"},
-  status:{color:"#176B55",fontSize: 11,fontWeight:"800",marginTop:4},outgoing:{color:"#15251E"},
+  notice:{color:"#207E52",backgroundColor:"#E8F4ED",padding:10,borderRadius:8,marginTop:12},sectionTitle:{color:"#191F1C",fontSize:17,fontWeight:"900",marginTop:25,marginBottom:10},
+  account:{flexDirection:"row",alignItems:"center",gap:10,paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#DDE5DF"},
+  radio:{width:17,height:17,borderRadius:9,borderWidth:1,borderColor:"#9AABA0"},radioOn:{backgroundColor:"#207E52",borderColor:"#207E52"},
+  rowTitle:{color:"#191F1C",fontSize:12,fontWeight:"800"},selected:{color:"#207E52",fontSize: 11,fontWeight:"800"},
+  outline:{borderWidth:1,borderColor:"#207E52",borderRadius:8,minHeight:48,paddingHorizontal:12,alignItems:"center",justifyContent:"center",marginTop:12},outlineText:{color:"#207E52",fontWeight:"800",fontSize:12},
+  form:{borderWidth:1,borderColor:"#DDE5DF",borderRadius:10,padding:13,marginTop:12},field:{color:"#191F1C",fontSize:11,fontWeight:"800",marginTop:10},
+  bankList:{flexDirection:"row",flexWrap:"wrap",gap:6,marginTop:7},bankChip:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:7,minHeight:48,justifyContent:"center",paddingHorizontal:12,paddingVertical:9},bankChipOn:{backgroundColor:"#E8F4ED",borderColor:"#207E52"},
+  bankText:{color:"#207E52",fontSize: 11},input:{borderWidth:1,borderColor:"#D9E2DC",borderRadius:8,minHeight:48,paddingHorizontal:12,paddingVertical:10,fontSize:16,marginTop:6,color:"#191F1C"},
+  privacy:{color:"#59645E",fontSize: 11,lineHeight:15,marginTop:9},primary:{backgroundColor:"#207E52",borderRadius:8,padding:13,alignItems:"center",marginTop:12},
+  primaryText:{color:"#fff",fontWeight:"900",fontSize:12},history:{flexDirection:"row",alignItems:"center",gap:10,paddingVertical:12,borderBottomWidth:1,borderBottomColor:"#DDE5DF"},
+  status:{color:"#207E52",fontSize: 11,fontWeight:"800",marginTop:4},outgoing:{color:"#191F1C"},
 });

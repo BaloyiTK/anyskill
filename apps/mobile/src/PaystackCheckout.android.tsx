@@ -1,5 +1,6 @@
 import { useCallback, useState, type ComponentProps } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Text } from "./Typography";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 
 type WebViewErrorEvent = Parameters<NonNullable<ComponentProps<typeof WebView>["onError"]>>[0];
@@ -77,7 +78,7 @@ export function PaystackCheckout({ url, onResult }: Props) {
             startInLoadingState
             renderLoading={() => (
               <View style={styles.loading}>
-                <ActivityIndicator size="large" color="#075B78" />
+                <ActivityIndicator size="large" color="#207E52" />
                 <Text style={styles.loadingText}>Loading Paystack's secure card form…</Text>
               </View>
             )}
@@ -88,7 +89,7 @@ export function PaystackCheckout({ url, onResult }: Props) {
           />
           {loading ? (
             <View pointerEvents="none" style={styles.loadingOverlay}>
-              <ActivityIndicator size="large" color="#075B78" />
+              <ActivityIndicator size="large" color="#207E52" />
               <Text style={styles.loadingText}>Loading Paystack's secure card form…</Text>
             </View>
           ) : null}
@@ -103,10 +104,10 @@ const styles = StyleSheet.create({
   webView: { flex: 1, backgroundColor: "#FFFFFF" },
   loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: "#FFFFFF" },
   loadingOverlay: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: "#FFFFFF" },
-  loadingText: { color: "#657A80", fontSize: 14, textAlign: "center" },
+  loadingText: { color: "#59645E", fontSize: 14, textAlign: "center" },
   error: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12, backgroundColor: "#FFFFFF" },
-  errorTitle: { color: "#12313A", fontSize: 17, fontWeight: "800", textAlign: "center" },
+  errorTitle: { color: "#191F1C", fontSize: 17, fontWeight: "800", textAlign: "center" },
   errorText: { color: "#A12D2D", fontSize: 12, lineHeight: 18, textAlign: "center" },
-  retryButton: { minHeight: 48, alignItems: "center", justifyContent: "center", backgroundColor: "#075B78", borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
+  retryButton: { minHeight: 48, alignItems: "center", justifyContent: "center", backgroundColor: "#207E52", borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
   retryText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
 });

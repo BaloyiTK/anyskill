@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { Text } from "./Typography";
 import { ContentLoader } from "./ContentLoader";
 import { useAudioPlayer } from "expo-audio";
 import type { ReactNode } from "react";
-import { AppState, Image, type ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AppState, Image, type ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -21,7 +22,7 @@ type IncomingRequest = {
 
 type IncomingIconName = "map-pin" | "shield-check" | "star" | "calendar-clock" | "images" | "monitor" | "x";
 
-function IncomingIcon({ name, color = "#176B48", size = 18 }: { name: IncomingIconName; color?: string; size?: number }) {
+function IncomingIcon({ name, color = "#207E52", size = 18 }: { name: IncomingIconName; color?: string; size?: number }) {
   const stroke = Math.max(1.5, size * 0.095);
   if (name === "map-pin") return <View style={{ width: size, height: size, alignItems: "center", justifyContent: "flex-start" }}>
     <View style={{ width: size * 0.62, height: size * 0.62, borderWidth: stroke, borderColor: color, borderRadius: size, alignItems: "center", justifyContent: "center" }}>
@@ -324,7 +325,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
                 <View style={styles.timerRing}>
                   {Array.from({ length: 12 }, (_, index) => (
                     <View key={index} style={[styles.timerSegmentTrack, { transform: [{ rotate: String(index * 30) + "deg" }] }]}>
-                      <View style={[styles.timerSegment, { backgroundColor: index < activeTimerSegments ? (secondsRemaining <= 10 ? "#C43D3D" : "#176B48") : "#E4EAE6" }]} />
+                      <View style={[styles.timerSegment, { backgroundColor: index < activeTimerSegments ? (secondsRemaining <= 10 ? "#C43D3D" : "#207E52") : "#E4EAE6" }]} />
                     </View>
                   ))}
                   <View style={styles.timerCenter}>
@@ -349,8 +350,8 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
               <Text style={styles.matchDescription}>This request matches your registered skill.</Text>
               <View style={styles.serviceDetailsBlock}>
                 <Text style={styles.sectionLabel}>SERVICE ARRANGEMENT</Text>
-                <View style={styles.detailRow}><IncomingIcon name={request.deliveryMode === "REMOTE" ? "monitor" : "map-pin"} size={17} color="#176B48" /><Text style={styles.detailText}>{request.deliveryMode === "ONSITE" ? "On-site" : request.deliveryMode === "REMOTE" ? "Remote" : "On-site or remote"}</Text></View>
-                {request.preferredStartAt ? <View style={styles.detailRow}><IncomingIcon name="calendar-clock" size={17} color="#176B48" /><Text style={styles.detailText}>{new Date(request.preferredStartAt).toLocaleString("en-ZA", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</Text></View> : null}
+                <View style={styles.detailRow}><IncomingIcon name={request.deliveryMode === "REMOTE" ? "monitor" : "map-pin"} size={17} color="#207E52" /><Text style={styles.detailText}>{request.deliveryMode === "ONSITE" ? "On-site" : request.deliveryMode === "REMOTE" ? "Remote" : "On-site or remote"}</Text></View>
+                {request.preferredStartAt ? <View style={styles.detailRow}><IncomingIcon name="calendar-clock" size={17} color="#207E52" /><Text style={styles.detailText}>{new Date(request.preferredStartAt).toLocaleString("en-ZA", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</Text></View> : null}
               </View>
               {request.description?.trim() ? (
                 <View style={styles.descriptionBlock}>
@@ -419,7 +420,7 @@ export function IncomingRequestScreen({ platformHeader, requestId, onClose, onEx
                 <View style={styles.locationHeadingRow}><Text style={styles.sectionTitle}>Trip details</Text></View>
                 <View style={styles.tripRoute}>
                   <View style={styles.tripRouteMarkers}>
-                    <View style={styles.tripRouteMarker}><IncomingIcon name="map-pin" size={19} color="#176B48" /></View>
+                    <View style={styles.tripRouteMarker}><IncomingIcon name="map-pin" size={19} color="#207E52" /></View>
                     <View style={styles.tripRouteConnector} />
                     <View style={styles.tripRouteMarker}><IncomingIcon name="map-pin" size={19} color="#C43D3D" /></View>
                   </View>
@@ -515,10 +516,10 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#E6ECE8" },
   topBarCopy: { flex: 1 },
-  newMatchBadge: { alignSelf: "flex-start", color: "#176B48", backgroundColor: "#EAF4EE", fontSize: 11, fontWeight: "900", letterSpacing: 0.9, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 5 },
+  newMatchBadge: { alignSelf: "flex-start", color: "#207E52", backgroundColor: "#E9F7EF", fontSize: 11, fontWeight: "900", letterSpacing: 0.9, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 5 },
   headerTitle: { color: "#17251E", fontSize: 21, lineHeight: 27, fontWeight: "900", letterSpacing: -0.35, marginTop: 6 },
-  eyebrow: { color: "#176B48", fontSize: 11, fontWeight: "900", letterSpacing: 1.4 },
-  subheading: { color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 },
+  eyebrow: { color: "#207E52", fontSize: 11, fontWeight: "900", letterSpacing: 1.4 },
+  subheading: { color: "#59645E", fontSize: 12, lineHeight: 18, marginTop: 4 },
   timerBlock: { alignItems: "center", minWidth: 76 },
   timerRing: { width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center" },
   timerSegmentTrack: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center" },
@@ -526,18 +527,18 @@ const styles = StyleSheet.create({
   timerCenter: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   timerValue: { color: "#163D2D", fontSize: 14, fontWeight: "900", fontVariant: ["tabular-nums"] },
   timerUrgent: { color: "#C43D3D" },
-  timerCaption: { color: "#66756D", fontSize: 11, fontWeight: "800", letterSpacing: 0.8, marginTop: 4 },
+  timerCaption: { color: "#59645E", fontSize: 11, fontWeight: "800", letterSpacing: 0.8, marginTop: 4 },
   jobSection: { paddingTop: 20, paddingBottom: 18 },
   matchLabel: { flexDirection: "row", alignItems: "center", marginBottom: 9 },
-  matchBadge: { flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#EAF4EE", borderRadius: 5, paddingHorizontal: 8, paddingVertical: 5 },
-  matchDescription: { color: "#66756D", fontSize: 11, lineHeight: 16, marginTop: 5 },
+  matchBadge: { flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#E9F7EF", borderRadius: 5, paddingHorizontal: 8, paddingVertical: 5 },
+  matchDescription: { color: "#59645E", fontSize: 11, lineHeight: 16, marginTop: 5 },
   requestActivity: { flexDirection: "row", alignItems: "center", backgroundColor: "#F5F8F6", borderWidth: 1, borderColor: "#E6ECE8", marginTop: 15, paddingVertical: 12, paddingHorizontal: 14 },
   requestActivityItem: { flex: 1, gap: 4 },
   requestActivityValue: { color: "#17251E", fontSize: 22, lineHeight: 27, fontWeight: "900", fontVariant: ["tabular-nums"] },
   requestActivityLabel: { color: "#78867E", fontSize: 11, fontWeight: "900", letterSpacing: 0.8 },
   requestActivityDivider: { width: 1, height: 38, backgroundColor: "#DCE5DF", marginHorizontal: 12 },
   matchDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#16804E" },
-  matchText: { color: "#176B48", fontSize: 11, fontWeight: "900", letterSpacing: 1 },
+  matchText: { color: "#207E52", fontSize: 11, fontWeight: "900", letterSpacing: 1 },
   category: { color: "#17251E", fontSize: 27, lineHeight: 33, fontWeight: "900", letterSpacing: -0.5 },
   serviceDetailsBlock: { borderTopWidth: 1, borderTopColor: "#E6ECE8", marginTop: 15, paddingTop: 13, gap: 10 },
   detailRow: { flexDirection: "row", alignItems: "center", gap: 9 },
@@ -559,11 +560,11 @@ const styles = StyleSheet.create({
   seekerSection: { borderTopWidth: 1, borderTopColor: "#E6ECE8", paddingVertical: 19, alignItems: "center" },
   seekerAvatar: { width: 82, height: 82, borderRadius: 41, backgroundColor: "#EAF0EC", marginTop: 13, borderWidth: 2, borderColor: "#E6ECE8" },
   seekerAvatarFallback: { width: 82, height: 82, borderRadius: 41, backgroundColor: "#E8F4ED", alignItems: "center", justifyContent: "center", marginTop: 13 },
-  seekerAvatarFallbackText: { color: "#176B48", fontSize: 28, fontWeight: "900" },
+  seekerAvatarFallbackText: { color: "#207E52", fontSize: 28, fontWeight: "900" },
   seekerName: { color: "#17251E", fontSize: 17, fontWeight: "900", textAlign: "center", marginTop: 10 },
   verifiedRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 },
-  verifiedCheck: { color: "#176B48", fontSize: 13, fontWeight: "900" },
-  verifiedText: { color: "#176B48", fontSize: 11, fontWeight: "700" },
+  verifiedCheck: { color: "#207E52", fontSize: 13, fontWeight: "900" },
+  verifiedText: { color: "#207E52", fontSize: 11, fontWeight: "700" },
   unverifiedText: { color: "#A33B35", fontSize: 11, marginTop: 4 },
   ratingText: { color: "#263D30", fontSize: 13, fontWeight: "800", marginTop: 6 },
   ratingStar: { color: "#D99A21", fontSize: 15 },
@@ -578,7 +579,7 @@ const styles = StyleSheet.create({
   tripRouteStops: { flex: 1, justifyContent: "space-between", gap: 17 },
   tripRouteStop: { flexShrink: 1 },
   tripDistance: { borderTopWidth: 1, borderTopColor: "#E6ECE8", marginTop: 13, paddingTop: 10 },
-  locationIcon: { color: "#176B48", fontSize: 23, fontWeight: "700" },
+  locationIcon: { color: "#207E52", fontSize: 23, fontWeight: "700" },
   locationCopy: { flex: 1 },
   locationText: { color: "#263D30", fontSize: 13, lineHeight: 19, fontWeight: "700" },
   locationHint: { color: "#78867E", fontSize: 11, marginTop: 3 },
@@ -586,24 +587,24 @@ const styles = StyleSheet.create({
   distanceValue: { color: "#17251E", fontSize: 16, fontWeight: "900" },
   distanceCaption: { color: "#78867E", fontSize: 11, fontWeight: "800", letterSpacing: 0.7, marginTop: 3 },
   acceptedState: { alignItems: "center", gap: 12, marginTop: 20, padding: 18, backgroundColor: "#F1F7F3", borderRadius: 12 },
-  acceptedText: { color: "#176B48", fontSize: 13, fontWeight: "800", textAlign: "center", lineHeight: 20 },
+  acceptedText: { color: "#207E52", fontSize: 13, fontWeight: "800", textAlign: "center", lineHeight: 20 },
   actionFooter: { borderTopWidth: 1, borderTopColor: "#E6ECE8", backgroundColor: "#FFFFFF", paddingHorizontal: 16, paddingTop: 11 },
   footerTitle: { color: "#17251E", fontSize: 15, lineHeight: 20, fontWeight: "900", textAlign: "center", marginBottom: 4 },
   acceptanceNote: { color: "#78867E", fontSize: 11, lineHeight: 15, textAlign: "center", marginBottom: 10 },
   actions: { flexDirection: "row", gap: 10 },
-  accept: { flex: 1, height: 54, borderRadius: 27, backgroundColor: "#176B48", alignItems: "center", justifyContent: "center" },
+  accept: { flex: 1, height: 54, borderRadius: 27, backgroundColor: "#207E52", alignItems: "center", justifyContent: "center" },
   acceptText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.5 },
   decline: { flex: 1, height: 54, borderRadius: 27, borderWidth: 1, borderColor: "#C43D3D", alignItems: "center", justifyContent: "center", backgroundColor: "#C43D3D" },
   declineText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900", letterSpacing: 0.5 },
   disabled: { opacity: 0.45 },
   errorArea: { alignItems: "center", marginTop: 14 },
   error: { color: "#B42318", fontSize: 12, lineHeight: 18, textAlign: "center" },
-  retry: { minHeight: 48, paddingHorizontal: 24, paddingVertical: 10, marginTop: 8, alignItems: "center", justifyContent: "center", borderRadius: 9, borderWidth: 1, borderColor: "#176B48" },
-  retryText: { color: "#176B48", fontSize: 11, fontWeight: "900", letterSpacing: 1 },
+  retry: { minHeight: 48, paddingHorizontal: 24, paddingVertical: 10, marginTop: 8, alignItems: "center", justifyContent: "center", borderRadius: 9, borderWidth: 1, borderColor: "#207E52" },
+  retryText: { color: "#207E52", fontSize: 11, fontWeight: "900", letterSpacing: 1 },
   emptyState: { alignItems: "center", paddingVertical: 40 },
   emptyTitle: { color: "#17251E", fontSize: 18, fontWeight: "900" },
-  emptyDescription: { color: "#66756D", fontSize: 13, lineHeight: 20, textAlign: "center", marginTop: 8 },
-  closeButton: { marginTop: 18, paddingHorizontal: 28, paddingVertical: 12, borderRadius: 9, backgroundColor: "#176B48" },
+  emptyDescription: { color: "#59645E", fontSize: 13, lineHeight: 20, textAlign: "center", marginTop: 8 },
+  closeButton: { marginTop: 18, paddingHorizontal: 28, paddingVertical: 12, borderRadius: 9, backgroundColor: "#207E52" },
   closeButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   bottomSpace: { height: 12 },
   imageViewer: { flex: 1, backgroundColor: "rgba(0,0,0,0.96)", alignItems: "center", justifyContent: "center" },

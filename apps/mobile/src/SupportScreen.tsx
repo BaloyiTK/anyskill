@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Text, TextInput } from "./Typography";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest } from "./api";
 
@@ -69,7 +70,7 @@ export function SupportScreen({ onBack }: Props) {
       <Text style={styles.title}>Help & support</Text>
       <Text style={styles.subtitle}>Contact the AnySkill support team and track your requests.</Text>
     </View>
-    {loading && !hasLoadedTickets.current && !selected ? <View style={styles.center}><ActivityIndicator color="#176B55" /><Text style={styles.muted}>Loading your requests…</Text></View> : selected ? <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+    {loading && !hasLoadedTickets.current && !selected ? <View style={styles.center}><ActivityIndicator color="#207E52" /><Text style={styles.muted}>Loading your requests…</Text></View> : selected ? <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <View style={styles.ticketCard}>
         <Text style={styles.ticketTitle}>{selected.subject}</Text>
         <Text style={styles.muted}>{selected.category} · {statusLabel(selected.status)} · {selected.priority}</Text>
@@ -103,47 +104,47 @@ export function SupportScreen({ onBack }: Props) {
       <Pressable accessibilityRole="button" accessibilityLabel="Refresh support requests" onPress={() => void loadTickets()} style={styles.refresh}><Text style={styles.refreshText}>Refresh requests</Text></Pressable>
     </ScrollView>}
     {!!error && <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}><Text style={styles.errorText}>{error}</Text><Pressable accessibilityRole="button" accessibilityLabel="Retry loading support requests" onPress={() => void loadTickets()} style={{ minHeight: 48, justifyContent: "center" }}><Text style={styles.refreshText}>Try again</Text></Pressable></View>}
-    {busy && selected ? <View style={styles.busyOverlay}><ActivityIndicator color="#176B55" /></View> : null}
+    {busy && selected ? <View style={styles.busyOverlay}><ActivityIndicator color="#207E52" /></View> : null}
   </KeyboardAvoidingView>
   </SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#F6F8FA" },
-  header: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#E1E8E3" },
+  header: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#DDE5DF" },
   back: { alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingRight: 16 },
-  backText: { color: "#176B55", fontSize: 15, fontWeight: "700" },
-  title: { color: "#15251E", fontSize: 25, fontWeight: "800", marginTop: 4 },
-  subtitle: { color: "#66756D", fontSize: 13, marginTop: 5 },
+  backText: { color: "#207E52", fontSize: 15, fontWeight: "700" },
+  title: { color: "#191F1C", fontSize: 25, fontWeight: "800", marginTop: 4 },
+  subtitle: { color: "#59645E", fontSize: 13, marginTop: 5 },
   content: { padding: 16, gap: 12, paddingBottom: 32 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
-  muted: { color: "#66756D", fontSize: 12, lineHeight: 18 },
-  primaryButton: { backgroundColor: "#176B55", borderRadius: 10, paddingHorizontal: 16, minHeight: 48, justifyContent: "center", alignItems: "center" },
+  muted: { color: "#59645E", fontSize: 12, lineHeight: 18 },
+  primaryButton: { backgroundColor: "#207E52", borderRadius: 10, paddingHorizontal: 16, minHeight: 48, justifyContent: "center", alignItems: "center" },
   primaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
   disabled: { opacity: 0.45 },
-  ticketCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8E3", borderRadius: 12, padding: 14, gap: 9 },
-  input: { borderWidth: 1, borderColor: "#D6E1DA", backgroundColor: "#FFFFFF", borderRadius: 8, padding: 12, minHeight: 48, fontSize: 16, color: "#15251E" },
-  textArea: { borderWidth: 1, borderColor: "#D6E1DA", backgroundColor: "#FFFFFF", borderRadius: 8, padding: 12, minHeight: 96, fontSize: 16, textAlignVertical: "top", color: "#15251E" },
-  fieldLabel: { color: "#15251E", fontWeight: "700", fontSize: 13 },
+  ticketCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DDE5DF", borderRadius: 12, padding: 14, gap: 9 },
+  input: { borderWidth: 1, borderColor: "#D6E1DA", backgroundColor: "#FFFFFF", borderRadius: 8, padding: 12, minHeight: 48, fontSize: 16, color: "#191F1C" },
+  textArea: { borderWidth: 1, borderColor: "#D6E1DA", backgroundColor: "#FFFFFF", borderRadius: 8, padding: 12, minHeight: 96, fontSize: 16, textAlignVertical: "top", color: "#191F1C" },
+  fieldLabel: { color: "#191F1C", fontWeight: "700", fontSize: 13 },
   categories: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   category: { borderWidth: 1, borderColor: "#D6E1DA", borderRadius: 20, minHeight: 48, justifyContent: "center", paddingHorizontal: 12 },
-  categorySelected: { borderColor: "#176B55", backgroundColor: "#E8F4ED" },
-  categoryText: { color: "#66756D", fontSize: 11, fontWeight: "600" },
-  categoryTextSelected: { color: "#176B55" },
-  sectionTitle: { color: "#15251E", fontSize: 17, fontWeight: "800", marginTop: 8 },
-  ticketRow: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8E3", borderRadius: 10, padding: 13, flexDirection: "row", alignItems: "center", gap: 9 },
-  ticketTitle: { color: "#15251E", fontSize: 14, fontWeight: "700" },
+  categorySelected: { borderColor: "#207E52", backgroundColor: "#E8F4ED" },
+  categoryText: { color: "#59645E", fontSize: 11, fontWeight: "600" },
+  categoryTextSelected: { color: "#207E52" },
+  sectionTitle: { color: "#191F1C", fontSize: 17, fontWeight: "800", marginTop: 8 },
+  ticketRow: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DDE5DF", borderRadius: 10, padding: 13, flexDirection: "row", alignItems: "center", gap: 9 },
+  ticketTitle: { color: "#191F1C", fontSize: 14, fontWeight: "700" },
   status: { backgroundColor: "#E8F4ED", borderRadius: 7, paddingVertical: 5, paddingHorizontal: 7 },
-  statusText: { color: "#176B55", fontSize: 9, fontWeight: "800" },
-  chevron: { color: "#66756D", fontSize: 22 },
+  statusText: { color: "#207E52", fontSize: 9, fontWeight: "800" },
+  chevron: { color: "#59645E", fontSize: 22 },
   refresh: { alignSelf: "center", minHeight: 48, justifyContent: "center", paddingHorizontal: 16 },
-  refreshText: { color: "#176B55", fontWeight: "700", fontSize: 13 },
+  refreshText: { color: "#207E52", fontWeight: "700", fontSize: 13 },
   message: { borderRadius: 12, padding: 12, maxWidth: "90%", gap: 5 },
-  agentMessage: { alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8E3" },
+  agentMessage: { alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DDE5DF" },
   customerMessage: { alignSelf: "flex-end", backgroundColor: "#E8F4ED" },
-  messageSender: { color: "#176B55", fontWeight: "700", fontSize: 11 },
-  messageBody: { color: "#15251E", fontSize: 14, lineHeight: 20 },
-  messageDate: { color: "#66756D", fontSize: 10 },
+  messageSender: { color: "#207E52", fontWeight: "700", fontSize: 11 },
+  messageBody: { color: "#191F1C", fontSize: 14, lineHeight: 20 },
+  messageDate: { color: "#59645E", fontSize: 10 },
   error: { margin: 14, padding: 12, backgroundColor: "#FFF0F0", borderRadius: 8, gap: 6 },
   errorText: { color: "#A12D2D", fontSize: 12 },
   busyOverlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(255,255,255,0.35)", alignItems: "center", justifyContent: "center" },

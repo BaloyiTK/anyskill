@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Text } from "./Typography";
+import { Pressable, StyleSheet, View } from "react-native";
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import { bearingBetween, interpolateAlongRoute, projectToRoute } from "./driving-route-marker";
 
@@ -150,11 +151,11 @@ export function MapPinPicker(p: Props) {
             coordinate={{ latitude: p.selectedLatitude, longitude: p.selectedLongitude }}
             title="Job location"
             description="Selected service location"
-            pinColor="#176B55"
+            pinColor="#207E52"
           />
         ) : null}
         {p.routeCoordinates && p.routeCoordinates.length > 1 ? (
-          <Polyline coordinates={p.routeCoordinates} strokeColor="#176B55" strokeWidth={5} lineCap="round" lineJoin="round" />
+          <Polyline coordinates={p.routeCoordinates} strokeColor="#207E52" strokeWidth={5} lineCap="round" lineJoin="round" />
         ) : null}
         {p.liveLatitude != null && p.liveLongitude != null ? (
           <Marker ref={liveMarkerRef} coordinate={liveMarkerCoordinate} rotation={p.liveMarkerType === "car" ? liveHeading : 0} flat={p.liveMarkerType === "car"} title={p.liveMarkerType === "car" ? "Driver live location" : "Provider live location"} description="Live position shared by your selected Provider" anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
@@ -195,19 +196,19 @@ export function MapPinPicker(p: Props) {
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 10, marginBottom: 12 },
-  map: { height: 230, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: "#DCE5E0", backgroundColor: "#E8EDE9" },
+  map: { height: 230, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: "#DDE5DF", backgroundColor: "#DDE5DF" },
   currentDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#0066CC", borderWidth: 3, borderColor: "#FFFFFF", elevation: 4 },
   carMarker: { width: 24, height: 38, alignItems: "center", justifyContent: "center" },
-  carBody: { width: 20, height: 34, borderRadius: 7, borderWidth: 1.5, borderColor: "#FFFFFF", backgroundColor: "#202A32", alignItems: "center", justifyContent: "center", elevation: 3 },
+  carBody: { width: 20, height: 34, borderRadius: 7, borderWidth: 1.5, borderColor: "#FFFFFF", backgroundColor: "#191F1C", alignItems: "center", justifyContent: "center", elevation: 3 },
   carFrontGlass: { position: "absolute", top: 6, width: 13, height: 8, borderRadius: 3, backgroundColor: "#B9D7DF", borderWidth: 0.7, borderColor: "#FFFFFF" },
-  carRearGlass: { position: "absolute", bottom: 6, width: 13, height: 7, borderRadius: 2, backgroundColor: "#6D8790", borderWidth: 0.7, borderColor: "#FFFFFF" },
+  carRearGlass: { position: "absolute", bottom: 6, width: 13, height: 7, borderRadius: 2, backgroundColor: "#59645E", borderWidth: 0.7, borderColor: "#FFFFFF" },
   carFrontLightLeft: { position: "absolute", top: 2, left: 3, width: 4, height: 2, borderRadius: 1, backgroundColor: "#F7F2D5" },
   carFrontLightRight: { position: "absolute", top: 2, right: 3, width: 4, height: 2, borderRadius: 1, backgroundColor: "#F7F2D5" },
   zoom: { position: "absolute", right: 9, top: 9, gap: 5 },
   zoomButton: { width: 48, height: 48, borderRadius: 10, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 3 },
-  zoomText: { color: "#17231F", fontSize: 22, fontWeight: "700", lineHeight: 25 },
-  selectCenterButton: { minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#176B55", borderRadius: 10, backgroundColor: "#FFFFFF", marginTop: 8, paddingHorizontal: 12 },
-  selectCenterButtonText: { color: "#176B55", fontSize: 12, fontWeight: "800" },
-  help: { color: "#68766F", fontSize: 11, lineHeight: 16, marginTop: 6 },
-  coords: { color: "#176B5B", fontSize: 11, fontWeight: "700", marginTop: 5 },
+  zoomText: { color: "#191F1C", fontSize: 22, fontWeight: "700", lineHeight: 25 },
+  selectCenterButton: { minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#207E52", borderRadius: 10, backgroundColor: "#FFFFFF", marginTop: 8, paddingHorizontal: 12 },
+  selectCenterButtonText: { color: "#207E52", fontSize: 12, fontWeight: "800" },
+  help: { color: "#59645E", fontSize: 11, lineHeight: 16, marginTop: 6 },
+  coords: { color: "#207E52", fontSize: 11, fontWeight: "700", marginTop: 5 },
 });

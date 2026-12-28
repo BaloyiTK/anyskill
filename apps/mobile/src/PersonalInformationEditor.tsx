@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Text, TextInput } from "./Typography";
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from "react-native";
 import { apiRequest } from "./api";
 
 type ProfileDetails = {
@@ -11,10 +12,10 @@ type CountryOption = { name: string; code: string; dialCode: string };
 type AddressSuggestion = { placeId: string; label: string };
 type PlaceDetails = { placeId: string; label: string; street: string; houseNumber: string; suburb: string; city: string; province: string; country: string; postcode: string; latitude: number; longitude: number };
 
-const primary = "#075B78";
-const ink = "#12313A";
-const muted = "#657A80";
-const border = "#E2EAEC";
+const primary = "#207E52";
+const ink = "#191F1C";
+const muted = "#59645E";
+const border = "#DDE5DF";
 
 export function PersonalInformationEditor({ initial, onSaved }: { initial: ProfileDetails; onSaved: (profile: ProfileDetails) => void }) {
   const [firstName, setFirstName] = useState(initial.firstName ?? "");

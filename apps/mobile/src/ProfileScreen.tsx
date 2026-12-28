@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Text, TextInput } from "./Typography";
 import * as ImagePicker from "expo-image-picker";
 import { File, UploadType } from "expo-file-system";
 import { ContentLoader } from "./ContentLoader";
-import { ActivityIndicator, Alert, Animated, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ImageSourcePropType } from "react-native";
+import { ActivityIndicator, Alert, Animated, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { PaystackCheckout } from "./PaystackCheckout";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest, authenticatedImageSource } from "./api";
@@ -84,7 +85,7 @@ type Props = {
 };
 
 const colors = {
-  ink: "#12313A", muted: "#657A80", primary: "#075B78", border: "#E2EAEC",
+  ink: "#191F1C", muted: "#59645E", primary: "#207E52", border: "#DDE5DF",
   surface: "#FFFFFF", bg: "#F4F8F9", green: "#23764D", greenBg: "#EAF6EF",
   amber: "#95651D", amberBg: "#FFF5E4",
 };
@@ -912,7 +913,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                   onChangeText={(value) => { const cleaned = value.replace(/[^0-9.]/g, "").replace(/(\\..*)\\./g, "$1").replace(/(\\.\\d).+/g, "$1"); setWorkingRadiusDraft(cleaned); setServiceAreaError(""); }}
                   keyboardType="decimal-pad"
                   placeholder="25"
-                  placeholderTextColor="#82949A"
+                  placeholderTextColor="#59645E"
                   editable={!savingServiceAreas}
                   style={styles.serviceAreaRadiusInput}
                 />
@@ -949,7 +950,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
             {removedSkillName ? <View style={styles.drawerFields}><Text style={styles.drawerReadValue}>This will remove {removedSkillName} from your Service Provider profile when you save the change.</Text></View> : null}
             {skillDrawerMode === "add" && selectedSkillIndex === null ? <>
               <Text style={styles.fieldLabel}>Choose a skill</Text>
-              <TextInput accessibilityLabel="Search or type a skill" value={skillSearch} onChangeText={setSkillSearch} placeholder="Search or type a skill" placeholderTextColor="#82949A" style={styles.skillSearchInput} autoCorrect={false}/>
+              <TextInput accessibilityLabel="Search or type a skill" value={skillSearch} onChangeText={setSkillSearch} placeholder="Search or type a skill" placeholderTextColor="#59645E" style={styles.skillSearchInput} autoCorrect={false}/>
               {skillSearch.trim() ? <View style={styles.skillSuggestions}>
                 {skillCatalogue.filter((name) => name.toLowerCase().includes(skillSearch.trim().toLowerCase()) && !skillDraft.some((item) => item.category?.trim().toLowerCase() === name.toLowerCase())).slice(0, 8).map((name) => <Pressable key={name} accessibilityRole="button" accessibilityLabel={"Add skill " + name} onPress={() => { addSkill(name); setSelectedSkillIndex(skillDraft.length); }} style={styles.skillSuggestion}><Text style={styles.skillSuggestionText}>{name}</Text><Text style={styles.skillAddIcon}>＋</Text></Pressable>)}
                 {!skillCatalogue.some((name) => name.toLowerCase() === skillSearch.trim().toLowerCase()) && !skillDraft.some((item) => item.category?.trim().toLowerCase() === skillSearch.trim().toLowerCase()) ? <Pressable accessibilityRole="button" accessibilityLabel={"Add skill " + skillSearch.trim()} onPress={() => { addSkill(skillSearch); setSelectedSkillIndex(skillDraft.length); }} style={styles.skillSuggestion}><Text style={styles.skillSuggestionText}>Add “{skillSearch.trim()}”</Text><Text style={styles.skillAddIcon}>＋</Text></Pressable> : null}
@@ -966,7 +967,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 {review?.status ? <View style={styles.drawerStatus}><Text style={styles.skillStatusText}>{statusLabel(review.status)}</Text></View> : null}
                 {review?.decisionReason ? <View style={styles.reviewFeedback}><Text style={styles.reviewFeedbackTitle}>Reviewer feedback</Text><Text style={styles.reviewFeedbackText}>{review.decisionReason}</Text></View> : null}
                 <Text style={styles.fieldLabel}>Skill description</Text>
-                {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.description || "Not provided"}</Text> : <TextInput value={skill.description ?? ""} onChangeText={(value) => updateSkill(selectedSkillIndex, { description: value })} placeholder="Describe the work you can do" placeholderTextColor="#82949A" style={[styles.skillSearchInput, styles.skillMultiline]} multiline/>}
+                {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.description || "Not provided"}</Text> : <TextInput value={skill.description ?? ""} onChangeText={(value) => updateSkill(selectedSkillIndex, { description: value })} placeholder="Describe the work you can do" placeholderTextColor="#59645E" style={[styles.skillSearchInput, styles.skillMultiline]} multiline/>}
                 {skill.category.trim().toLocaleLowerCase() === "driving" ? <>
                   <Text style={styles.fieldLabel}>Driving service type (required)</Text>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
@@ -976,8 +977,8 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                       { value: "OTHER", label: "Other driving" },
                     ] as const).map((choice) => {
                       const selected = skill.drivingServiceType === choice.value;
-                      return <Pressable key={choice.value} accessibilityRole="radio" accessibilityState={{ selected }} disabled={isReadOnly} onPress={() => updateSkill(selectedSkillIndex, { drivingServiceType: choice.value, licencesQualifications: withDrivingDocuments(skill.licencesQualifications ?? [], choice.value) })} style={{ flexGrow: 1, flexBasis: "30%", minHeight: 42, paddingHorizontal: 8, borderWidth: 1, borderColor: selected ? "#075B78" : "#DCE5EF", backgroundColor: selected ? "#EAF3FF" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
-                        <Text style={{ color: selected ? "#075B78" : "#5D6D80", fontSize: 10, fontWeight: "800", textAlign: "center" }}>{choice.label}</Text>
+                      return <Pressable key={choice.value} accessibilityRole="radio" accessibilityState={{ selected }} disabled={isReadOnly} onPress={() => updateSkill(selectedSkillIndex, { drivingServiceType: choice.value, licencesQualifications: withDrivingDocuments(skill.licencesQualifications ?? [], choice.value) })} style={{ flexGrow: 1, flexBasis: "30%", minHeight: 42, paddingHorizontal: 8, borderWidth: 1, borderColor: selected ? "#207E52" : "#DCE5EF", backgroundColor: selected ? "#E9F7EF" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
+                        <Text style={{ color: selected ? "#207E52" : "#5D6D80", fontSize: 10, fontWeight: "800", textAlign: "center" }}>{choice.label}</Text>
                       </Pressable>;
                     })}
                   </View>
@@ -994,10 +995,10 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                       ? <Text style={styles.drawerReadValue}>{String(field.value ?? "").trim() || "Not provided"}</Text>
                       : <>
                         <Pressable accessibilityRole="button" accessibilityLabel={field.label + ": " + (field.value || field.placeholder)} accessibilityState={{ expanded: drivingVehiclePicker === field.key, disabled: field.key === "model" && !skill.vehicleMake }} disabled={field.key === "model" && !skill.vehicleMake} onPress={() => { setDrivingVehiclePicker(drivingVehiclePicker === field.key ? null : field.key as "make" | "model" | "year" | "colour" | "capacity"); setDrivingVehicleSearch(""); }} style={[styles.skillSearchInput, { minHeight: 44, justifyContent: "center", opacity: field.key === "model" && !skill.vehicleMake ? 0.55 : 1 }]}>
-                          <Text style={{ color: field.value ? "#18343B" : "#82949A", fontSize: 13 }}>{field.value || field.placeholder}</Text>
+                          <Text style={{ color: field.value ? "#18343B" : "#59645E", fontSize: 13 }}>{field.value || field.placeholder}</Text>
                         </Pressable>
                         {drivingVehiclePicker === field.key ? <View style={{ borderWidth: 1, borderColor: "#DCE5E8", backgroundColor: "#FFFFFF", maxHeight: 220 }}>
-                          {field.key === "make" || field.key === "model" ? <TextInput accessibilityLabel={field.key === "make" ? "Search vehicle makes" : "Search vehicle models"} value={drivingVehicleSearch} onChangeText={setDrivingVehicleSearch} placeholder={field.key === "make" ? "Search vehicle makes..." : "Search vehicle models..."} placeholderTextColor="#82949A" style={styles.skillSearchInput}/> : null}
+                          {field.key === "make" || field.key === "model" ? <TextInput accessibilityLabel={field.key === "make" ? "Search vehicle makes" : "Search vehicle models"} value={drivingVehicleSearch} onChangeText={setDrivingVehicleSearch} placeholder={field.key === "make" ? "Search vehicle makes..." : "Search vehicle models..."} placeholderTextColor="#59645E" style={styles.skillSearchInput}/> : null}
                           <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
                             {(field.key === "make"
                               ? VEHICLE_CATALOGUE.makes.filter((name) => name.toLowerCase().includes(drivingVehicleSearch.trim().toLowerCase())).slice(0, 100)
@@ -1028,7 +1029,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                     <Text style={styles.fieldLabel}>Vehicle registration number</Text>
                     {isReadOnly
                       ? <Text style={styles.drawerReadValue}>{String(skill.vehicleRegistration ?? "").trim() || "Not provided"}</Text>
-                      : <TextInput accessibilityLabel="Vehicle registration number" value={String(skill.vehicleRegistration ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { vehicleRegistration: value })} placeholder="e.g. ABC 123 GP" placeholderTextColor="#82949A" autoCapitalize="characters" style={styles.skillSearchInput}/>}
+                      : <TextInput accessibilityLabel="Vehicle registration number" value={String(skill.vehicleRegistration ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { vehicleRegistration: value })} placeholder="e.g. ABC 123 GP" placeholderTextColor="#59645E" autoCapitalize="characters" style={styles.skillSearchInput}/>}
                   </View>
                   <Text style={styles.fieldLabel}>Rate per kilometre (ZAR)</Text>
                   {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.perKilometreRate != null && String(skill.perKilometreRate).trim() ? `R${skill.perKilometreRate} / km` : "Not configured"}</Text> : <TextInput accessibilityLabel="Rate per kilometre in South African rand" value={String(skill.perKilometreRate ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { perKilometreRate: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 8.50" keyboardType="decimal-pad" style={styles.skillSearchInput}/>}
@@ -1039,7 +1040,7 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                   <Text style={styles.drawerReadMuted}>This rate applies only to {skill.category} and is used as the default when you send an offer.</Text>
                   <Text style={styles.fieldLabel}>Assessment</Text>
                   {isReadOnly ? <Text style={styles.drawerReadValue}>{skill.assessmentRequired === false ? "Not required" : "Required"}</Text> : <View style={{ flexDirection: "row", gap: 7 }}>
-                    {[{ value: true, label: "Required" }, { value: false, label: "Not required" }].map((choice) => <Pressable key={String(choice.value)} accessibilityRole="radio" accessibilityState={{ selected: skill.assessmentRequired === choice.value }} onPress={() => updateSkill(selectedSkillIndex, { assessmentRequired: choice.value })} style={{ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: skill.assessmentRequired === choice.value ? "#075B78" : "#DCE5EF", backgroundColor: skill.assessmentRequired === choice.value ? "#EAF3FF" : "#FFFFFF" }}><Text style={{ color: skill.assessmentRequired === choice.value ? "#075B78" : "#5D6D80", fontSize: 10, fontWeight: "800" }}>{choice.label}</Text></Pressable>)}
+                    {[{ value: true, label: "Required" }, { value: false, label: "Not required" }].map((choice) => <Pressable key={String(choice.value)} accessibilityRole="radio" accessibilityState={{ selected: skill.assessmentRequired === choice.value }} onPress={() => updateSkill(selectedSkillIndex, { assessmentRequired: choice.value })} style={{ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: skill.assessmentRequired === choice.value ? "#207E52" : "#DCE5EF", backgroundColor: skill.assessmentRequired === choice.value ? "#E9F7EF" : "#FFFFFF" }}><Text style={{ color: skill.assessmentRequired === choice.value ? "#207E52" : "#5D6D80", fontSize: 10, fontWeight: "800" }}>{choice.label}</Text></Pressable>)}
                   </View>}
                   <Text style={styles.drawerReadMuted}>This setting applies only to this skill. No call-out or assessment fee applies.</Text>
                 </>}
@@ -1051,17 +1052,17 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                       const current = skill.serviceModes ?? ["ONSITE"];
                       const next = selected ? current.filter((item) => item !== mode) : [...current.filter((item) => item !== "EITHER" && mode !== "EITHER"), mode];
                       updateSkill(selectedSkillIndex, { serviceModes: next.length ? next : [mode] });
-                    }} style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: selected ? "#075B78" : "#DCE5EF", backgroundColor: selected ? "#EAF3FF" : "#FFFFFF", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
-                      <Text style={{ color: selected ? "#075B78" : "#5D6D80", fontSize: 9, fontWeight: "800" }}>{mode === "ONSITE" ? "On-site" : mode === "REMOTE" ? "Remote" : "Either"}</Text>
+                    }} style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: selected ? "#207E52" : "#DCE5EF", backgroundColor: selected ? "#E9F7EF" : "#FFFFFF", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
+                      <Text style={{ color: selected ? "#207E52" : "#5D6D80", fontSize: 9, fontWeight: "800" }}>{mode === "ONSITE" ? "On-site" : mode === "REMOTE" ? "Remote" : "Either"}</Text>
                     </Pressable>;
                   })}
                 </View>
                 <Text style={styles.fieldLabel}>Years of experience</Text>
-                {isReadOnly ? <Text style={styles.drawerReadValue}>{String(skill.yearsOfExperience || "Not provided")}</Text> : <TextInput accessibilityLabel="Years of experience" value={String(skill.yearsOfExperience ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { yearsOfExperience: value })} placeholder="e.g. 3 years" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>}
+                {isReadOnly ? <Text style={styles.drawerReadValue}>{String(skill.yearsOfExperience || "Not provided")}</Text> : <TextInput accessibilityLabel="Years of experience" value={String(skill.yearsOfExperience ?? "")} onChangeText={(value) => updateSkill(selectedSkillIndex, { yearsOfExperience: value })} placeholder="e.g. 3 years" placeholderTextColor="#59645E" style={styles.skillSearchInput}/>}
                 <View style={styles.subsectionHeader}><Text style={styles.subsectionTitle}>Qualifications & licences</Text>{!isReadOnly ? <Pressable onPress={() => updateSkill(selectedSkillIndex, { licencesQualifications: [...(skill.licencesQualifications ?? []), { name: "", attachmentUrl: "", expiryDate: "" }] })}><Text style={styles.inlineAdd}>＋ Add</Text></Pressable> : null}</View>
                 {(skill.licencesQualifications ?? []).length ? (skill.licencesQualifications ?? []).map((qualification, qIndex) => <View key={qIndex} style={styles.nestedEditor}>
                   {isReadOnly ? <><Text style={styles.drawerReadValue}>{qualification.name || "Qualification"}</Text><Text style={styles.drawerReadMuted}>{qualification.attachmentName || (qualification.attachmentUrl ? "Uploaded securely" : "Awaiting upload")}</Text>{qualification.attachmentUrl && qualificationPreviews[qualification.attachmentUrl] ? <Image source={qualificationPreviews[qualification.attachmentUrl]} resizeMode="contain" style={styles.identityPreviewImage} accessibilityLabel="Qualification attachment preview" /> : qualification.attachmentUrl ? <Text style={styles.drawerReadMuted}>Attachment preview unavailable.</Text> : null}{qualification.expiryDate ? <Text style={styles.drawerReadMuted}>Expires: {qualification.expiryDate}</Text> : null}{qualificationExpiryMessage(qualification.expiryDate) ? <Text style={[styles.drawerReadMuted, { color: "#B33B3B" }]}>{qualificationExpiryMessage(qualification.expiryDate)}</Text> : null}</> : <>
-                    {skill.category.trim().toLocaleLowerCase() === "driving" ? <Text style={styles.drawerReadValue}>{qualification.name}{qualification.name.toLocaleLowerCase() === "medical certificate" ? " (optional)" : " (required)"}</Text> : <TextInput value={qualification.name} onChangeText={(value) => updateQualification(selectedSkillIndex, qIndex, { name: value })} placeholder="Qualification or licence name" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>} 
+                    {skill.category.trim().toLocaleLowerCase() === "driving" ? <Text style={styles.drawerReadValue}>{qualification.name}{qualification.name.toLocaleLowerCase() === "medical certificate" ? " (optional)" : " (required)"}</Text> : <TextInput value={qualification.name} onChangeText={(value) => updateQualification(selectedSkillIndex, qIndex, { name: value })} placeholder="Qualification or licence name" placeholderTextColor="#59645E" style={styles.skillSearchInput}/>} 
                     <Pressable accessibilityRole="button" accessibilityLabel={qualification.attachmentUrl ? "Replace supporting document for " + (qualification.name || "qualification") : "Attach supporting document for " + (qualification.name || "qualification")} accessibilityState={{ disabled: savingSkills }} disabled={savingSkills} onPress={() => void uploadQualification(selectedSkillIndex, qIndex)} style={[styles.detailAction, savingSkills && styles.skillDisabled]}><Text style={styles.detailActionText}>{qualification.attachmentUrl ? "Replace supporting document" : "Attach supporting document"}</Text></Pressable>
                     <Text style={styles.drawerReadMuted}>{qualification.attachmentName ?? (qualification.attachmentUrl ? "Uploaded securely" : "No document attached")}</Text>
                       {qualification.attachmentUrl && qualificationPreviews[qualification.attachmentUrl] ? <Image source={qualificationPreviews[qualification.attachmentUrl]} resizeMode="contain" style={styles.identityPreviewImage} accessibilityLabel="Qualification attachment preview" /> : qualification.attachmentUrl ? <Text style={styles.drawerReadMuted}>Attachment preview unavailable.</Text> : null}
@@ -1080,9 +1081,9 @@ export function ProfileScreen({ email, emailVerified, googleLinked, mode, provid
                 <View style={styles.subsectionHeader}><Text style={styles.subsectionTitle}>Work portfolio</Text>{!isReadOnly ? <Pressable onPress={() => updateSkill(selectedSkillIndex, { portfolio: [...(skill.portfolio ?? []), { title: "", description: "", links: [], imageUrls: [] }] })}><Text style={styles.inlineAdd}>＋ Add</Text></Pressable> : null}</View>
                 {(skill.portfolio ?? []).length ? (skill.portfolio ?? []).map((work, pIndex) => <View key={pIndex} style={styles.nestedEditor}>
                   {isReadOnly ? <><Text style={styles.drawerReadValue}>{work.title || "Portfolio item"}</Text><Text style={styles.drawerReadMuted}>{work.description || "No description"}</Text>{work.linkUrl || work.links?.[0] ? <Text style={styles.drawerReadMuted}>{work.linkUrl || work.links?.[0]}</Text> : null}</> : <>
-                    <TextInput value={work.title} onChangeText={(value) => updatePortfolio(selectedSkillIndex, pIndex, { title: value })} placeholder="Project / work title" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>
-                    <TextInput value={work.description} onChangeText={(value) => updatePortfolio(selectedSkillIndex, pIndex, { description: value })} placeholder="What did you do?" placeholderTextColor="#82949A" style={[styles.skillSearchInput, styles.skillMultiline]} multiline/>
-                    <TextInput value={work.linkUrl ?? work.links?.[0] ?? ""} onChangeText={(value) => updatePortfolio(selectedSkillIndex, pIndex, { linkUrl: value, links: value ? [value, ...(work.links ?? []).slice(1)] : [] })} placeholder="Portfolio link (optional)" placeholderTextColor="#82949A" style={styles.skillSearchInput}/>
+                    <TextInput value={work.title} onChangeText={(value) => updatePortfolio(selectedSkillIndex, pIndex, { title: value })} placeholder="Project / work title" placeholderTextColor="#59645E" style={styles.skillSearchInput}/>
+                    <TextInput value={work.description} onChangeText={(value) => updatePortfolio(selectedSkillIndex, pIndex, { description: value })} placeholder="What did you do?" placeholderTextColor="#59645E" style={[styles.skillSearchInput, styles.skillMultiline]} multiline/>
+                    <TextInput value={work.linkUrl ?? work.links?.[0] ?? ""} onChangeText={(value) => updatePortfolio(selectedSkillIndex, pIndex, { linkUrl: value, links: value ? [value, ...(work.links ?? []).slice(1)] : [] })} placeholder="Portfolio link (optional)" placeholderTextColor="#59645E" style={styles.skillSearchInput}/>
                     <Pressable accessibilityRole="button" accessibilityLabel={"Remove portfolio item " + (work.title || String(pIndex + 1))} hitSlop={8} onPress={() => updateSkill(selectedSkillIndex, { portfolio: (skill.portfolio ?? []).filter((_, itemIndex) => itemIndex !== pIndex) })}><Text style={styles.skillRemove}>Remove portfolio item</Text></Pressable>
                   </>}
                 </View>) : <Text style={styles.drawerReadMuted}>No portfolio items added.</Text>}
@@ -1122,7 +1123,7 @@ const styles = StyleSheet.create({
   approvedText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800", textAlign: "center" },
   modeSwitch: { flexDirection: "row", backgroundColor: "#E7EFF1", padding: 4, borderRadius: 13, gap: 4 },
   modeButton: { flex: 1, minHeight: 48, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  modeSelected: { backgroundColor: colors.surface, shadowColor: "#12313A", shadowOpacity: 0.08, shadowRadius: 5, elevation: 1 },
+  modeSelected: { backgroundColor: colors.surface, shadowColor: "#191F1C", shadowOpacity: 0.08, shadowRadius: 5, elevation: 1 },
   modeText: { color: colors.muted, fontSize: 12, fontWeight: "800" },
   modeTextSelected: { color: colors.primary },
   ratingsCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 15, padding: 15, gap: 3, marginTop: 12 },
@@ -1259,7 +1260,7 @@ const styles = StyleSheet.create({
   profileSkillCopy: { flex: 1, gap: 5 },
   profileSkillName: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   skillIconActions: { flexDirection: "row", alignItems: "center", gap: 6 },
-  skillIconButton: { width: 40, height: 40, borderRadius: 9, backgroundColor: "#EEF5F7", alignItems: "center", justifyContent: "center" },
+  skillIconButton: { width: 40, height: 40, borderRadius: 9, backgroundColor: "#E9F7EF", alignItems: "center", justifyContent: "center" },
   skillViewIcon: { color: colors.primary, fontSize: 16, fontWeight: "800" },
   skillPauseIcon: { color: colors.primary, fontSize: 14, fontWeight: "900" },
   skillPausedButton: { backgroundColor: "#FFF2E5" },

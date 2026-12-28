@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { Text } from "./Typography";
 import { ContentLoader } from "./ContentLoader";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { apiRequest } from "./api";
 
 type ProviderOffer = {
@@ -56,11 +57,11 @@ const STAGE_LABELS: Record<string, string> = {
 };
 
 const C = {
-  ink: "#15251E",
-  muted: "#66756D",
-  primary: "#176B55",
-  border: "#E1E8E3",
-  soft: "#EAF4EE",
+  ink: "#191F1C",
+  muted: "#59645E",
+  primary: "#207E52",
+  border: "#DDE5DF",
+  soft: "#E9F7EF",
   background: "#FFFFFF",
   warning: "#FFF6E4",
   warningInk: "#78551A",

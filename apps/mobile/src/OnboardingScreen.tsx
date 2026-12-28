@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { Text, TextInput } from "./Typography";
 import * as ImagePicker from "expo-image-picker";
 import * as Crypto from "expo-crypto";
 import { File, UploadType } from "expo-file-system";
@@ -6,7 +7,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 type CountryOption = { name: string; code: string; dialCode: string };
 type AddressSuggestion = { placeId: string; label: string };
 type PlaceAddressDetails = { placeId: string; label: string; street: string; houseNumber: string; suburb: string; city: string; province: string; country: string; postcode: string; latitude: number; longitude: number };
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
 import { VEHICLE_CATALOGUE } from "./vehicle-catalogue";
 import { DatePickerField } from "./DatePickerField";
@@ -69,7 +70,7 @@ const regulatoryReviewForCategory = (category: string, details?: { drivingServic
   }
   return match ? { reviewRequired: true, authority: match.authority, scopeNote: match.scopeNote, evidenceToCheck: match.evidenceToCheck } : { reviewRequired: false, authority: "", scopeNote: "", evidenceToCheck: [] };
 };
-const colors = { ink: "#0B2545", muted: "#5D6D80", primary: "#0066CC", green: "#4CAF50", forest: "#1B5E20", border: "#DCE5EF", surface: "#FFFFFF", bg: "#F6F8FA", hero: "#0B2545", soft: "#EAF3FF" };
+const colors = { ink: "#191F1C", muted: "#5D6D80", primary: "#0066CC", green: "#4CAF50", forest: "#1B5E20", border: "#DCE5EF", surface: "#FFFFFF", bg: "#F6F8FA", hero: "#191F1C", soft: "#E9F7EF" };
 
 function MobileSelectionSheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
   return (
@@ -1440,7 +1441,7 @@ const st = StyleSheet.create({
   doneTabText: { color: colors.forest },
   body: { flex: 1, paddingHorizontal: 10 },
   heading: { color: colors.ink, fontSize: 21, fontWeight: "900", letterSpacing: -0.45, marginBottom: 9 },
-  photoCard: { flexDirection: "row", alignItems: "center", gap: 15, backgroundColor: colors.surface, borderWidth: 1, borderColor: "#E4EAF1", borderRadius: 20, padding: 16, marginBottom: 20, shadowColor: "#0B2545", shadowOpacity: 0.055, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  photoCard: { flexDirection: "row", alignItems: "center", gap: 15, backgroundColor: colors.surface, borderWidth: 1, borderColor: "#E4EAF1", borderRadius: 20, padding: 16, marginBottom: 20, shadowColor: "#191F1C", shadowOpacity: 0.055, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   avatar: { width: 78, height: 78, borderRadius: 24, backgroundColor: colors.soft, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 2, borderColor: "#D5E7FA" },
   avatarImage: { width: "100%", height: "100%" }, avatarInitials: { color: colors.primary, fontSize: 24, fontWeight: "900" },
   photoCopy: { flex: 1 }, photoTitle: { color: colors.ink, fontSize: 15, fontWeight: "900" },
@@ -1449,7 +1450,7 @@ const st = StyleSheet.create({
   photoButtonText: { color: colors.primary, fontSize: 12, fontWeight: "900" },
   help: { color: colors.muted, fontSize: 12, lineHeight: 19, marginBottom: 14 },
   choiceRow: { flexDirection: "row", gap: 9, marginBottom: 15 },
-  choice: { flex: 1, minHeight: 98, borderWidth: 1.3, borderColor: "#E1E8F0", borderRadius: 16, backgroundColor: colors.surface, padding: 13, shadowColor: "#0B2545", shadowOpacity: 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  choice: { flex: 1, minHeight: 98, borderWidth: 1.3, borderColor: "#E1E8F0", borderRadius: 16, backgroundColor: colors.surface, padding: 13, shadowColor: "#191F1C", shadowOpacity: 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   choiceSelected: { borderColor: colors.primary, borderWidth: 1.8, backgroundColor: "#F1F7FF", padding: 13.7 },
   choiceCompact: { minHeight: 62, padding: 8 },
   choiceTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 },
@@ -1490,8 +1491,8 @@ const st = StyleSheet.create({
   input: { minHeight: 52, borderWidth: 1, borderColor: "#DCE5EF", borderRadius: 14, backgroundColor: "#FFFFFF", paddingHorizontal: 14, color: colors.ink, fontSize: 14 },
   multiline: { minHeight: 96, paddingTop: 13, textAlignVertical: "top" },
   status: { color: colors.muted, fontSize: 12, marginVertical: 7 }, statusValue: { color: colors.ink, fontWeight: "800", marginTop: 7, textTransform: "capitalize" },
-  skillTabs: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingRight: 12 }, skillTab: { maxWidth: 170, borderRadius: 24, borderWidth: 1, borderColor: "#DCE5EF", backgroundColor: "#FFFFFF", paddingHorizontal: 16, paddingVertical: 11 }, skillTabActive: { borderColor: colors.primary, backgroundColor: colors.soft }, skillTabText: { color: colors.muted, fontSize: 12, fontWeight: "800" }, skillTabTextActive: { color: colors.primary }, addSkillTab: { borderRadius: 24, borderWidth: 1, borderStyle: "dashed", borderColor: colors.primary, paddingHorizontal: 14, paddingVertical: 11 }, addSkillTabText: { color: colors.primary, fontSize: 12, fontWeight: "900" }, evidenceHeader: { marginTop: 10 }, evidencePreviewImage: { width: "100%", height: 190, backgroundColor: "#F4F8F9", borderRadius: 8 }, evidenceCard: { borderWidth: 1, borderColor: "#E5EBF2", borderRadius: 15, padding: 12, marginVertical: 8, backgroundColor: "#FBFCFE" }, uploadTile: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderStyle: "dashed", borderColor: "#B8CDE3", backgroundColor: "#F7FAFE", borderRadius: 13, padding: 12, marginVertical: 8 }, uploadTileIcon: { color: colors.primary, fontSize: 22, fontWeight: "800" }, uploadTileCopy: { flex: 1 }, uploadTileTitle: { color: colors.ink, fontSize: 12, fontWeight: "900" }, uploadTileHint: { color: colors.muted, fontSize: 11, marginTop: 3 }, uploadTileAction: { color: colors.primary, fontSize: 11, fontWeight: "900" }, removeText: { color: "#A12D2D", fontSize: 11, fontWeight: "800", marginTop: 8 }, portfolioImages: { flexDirection: "row", flexWrap: "wrap", gap: 9 }, portfolioImageItem: { width: 84, gap: 4 }, portfolioImagePreview: { width: 84, height: 72, borderRadius: 9, backgroundColor: "#EAF0F6" }, portfolioImagePlaceholder: { width: 84, height: 72, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "#EAF0F6" }, uploadedFile: { flexDirection: "row", alignItems: "center", backgroundColor: "#EAF3FF", borderRadius: 9, paddingHorizontal: 9, paddingVertical: 7 }, uploadedFileIcon: { color: colors.primary, marginRight: 5 }, uploadedFileText: { color: colors.ink, fontSize: 11, fontWeight: "700" },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: "#E4EAF1", borderRadius: 17, padding: 14, marginVertical: 11, shadowColor: "#0B2545", shadowOpacity: 0.025, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  skillTabs: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingRight: 12 }, skillTab: { maxWidth: 170, borderRadius: 24, borderWidth: 1, borderColor: "#DCE5EF", backgroundColor: "#FFFFFF", paddingHorizontal: 16, paddingVertical: 11 }, skillTabActive: { borderColor: colors.primary, backgroundColor: colors.soft }, skillTabText: { color: colors.muted, fontSize: 12, fontWeight: "800" }, skillTabTextActive: { color: colors.primary }, addSkillTab: { borderRadius: 24, borderWidth: 1, borderStyle: "dashed", borderColor: colors.primary, paddingHorizontal: 14, paddingVertical: 11 }, addSkillTabText: { color: colors.primary, fontSize: 12, fontWeight: "900" }, evidenceHeader: { marginTop: 10 }, evidencePreviewImage: { width: "100%", height: 190, backgroundColor: "#F4F8F9", borderRadius: 8 }, evidenceCard: { borderWidth: 1, borderColor: "#E5EBF2", borderRadius: 15, padding: 12, marginVertical: 8, backgroundColor: "#FBFCFE" }, uploadTile: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderStyle: "dashed", borderColor: "#B8CDE3", backgroundColor: "#F7FAFE", borderRadius: 13, padding: 12, marginVertical: 8 }, uploadTileIcon: { color: colors.primary, fontSize: 22, fontWeight: "800" }, uploadTileCopy: { flex: 1 }, uploadTileTitle: { color: colors.ink, fontSize: 12, fontWeight: "900" }, uploadTileHint: { color: colors.muted, fontSize: 11, marginTop: 3 }, uploadTileAction: { color: colors.primary, fontSize: 11, fontWeight: "900" }, removeText: { color: "#A12D2D", fontSize: 11, fontWeight: "800", marginTop: 8 }, portfolioImages: { flexDirection: "row", flexWrap: "wrap", gap: 9 }, portfolioImageItem: { width: 84, gap: 4 }, portfolioImagePreview: { width: 84, height: 72, borderRadius: 9, backgroundColor: "#EAF0F6" }, portfolioImagePlaceholder: { width: 84, height: 72, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "#EAF0F6" }, uploadedFile: { flexDirection: "row", alignItems: "center", backgroundColor: "#E9F7EF", borderRadius: 9, paddingHorizontal: 9, paddingVertical: 7 }, uploadedFileIcon: { color: colors.primary, marginRight: 5 }, uploadedFileText: { color: colors.ink, fontSize: 11, fontWeight: "700" },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: "#E4EAF1", borderRadius: 17, padding: 14, marginVertical: 11, shadowColor: "#191F1C", shadowOpacity: 0.025, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   skillReviewCard: { backgroundColor: "#F1F7FF", borderWidth: 1, borderColor: "#D6E8FC", borderRadius: 12, padding: 11, marginBottom: 12 },
   skillReviewTitle: { color: colors.ink, fontSize: 12, fontWeight: "900" },
   skillReviewReason: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 5 },
@@ -1509,8 +1510,8 @@ const st = StyleSheet.create({
   skillFormBack: { alignSelf: "flex-start", paddingVertical: 8, marginBottom: 5 },
   skillFormBackText: { color: colors.primary, fontSize: 12, fontWeight: "900" },
   imagePreview: { width: "100%", height: 190, backgroundColor: "#EEF2F6", borderRadius: 14, marginTop: 11 },
-  identityImageFrame: { height: 190, borderRadius: 14, overflow: "hidden", backgroundColor: "#DCE6E9", position: "relative", justifyContent: "center", alignItems: "center", marginTop: 10 },
-  identityImage: { width: "100%", height: "100%", backgroundColor: "#DCE6E9" },
+  identityImageFrame: { height: 190, borderRadius: 14, overflow: "hidden", backgroundColor: "#DDE5DF", position: "relative", justifyContent: "center", alignItems: "center", marginTop: 10 },
+  identityImage: { width: "100%", height: "100%", backgroundColor: "#DDE5DF" },
   identityImagePlaceholder: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", padding: 20 },
   identityPlaceholderText: { color: "#71858A", fontSize: 12, fontWeight: "600", textAlign: "center" },
   identityDeleteButton: { position: "absolute", top: 9, left: 9, zIndex: 20, elevation: 8, width: 34, height: 34, borderRadius: 17, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B42318", alignItems: "center", justifyContent: "center" },

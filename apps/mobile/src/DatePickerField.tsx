@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Text } from "./Typography";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
 
 type Props = {
   value?: string;
@@ -73,29 +74,29 @@ export function DatePickerField({ value = "", onChange, disabled = false, placeh
 }
 
 const styles = StyleSheet.create({
-  field: { minHeight: 48, borderWidth: 1, borderColor: "#DCE6E9", borderRadius: 10, paddingHorizontal: 11, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  field: { minHeight: 48, borderWidth: 1, borderColor: "#DDE5DF", borderRadius: 10, paddingHorizontal: 11, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   disabled: { opacity: 0.55 },
-  value: { color: "#12313A", fontSize: 12, fontWeight: "600" },
-  placeholder: { color: "#82949A", fontWeight: "400" },
-  icon: { color: "#075B78", fontSize: 17 },
+  value: { color: "#191F1C", fontSize: 12, fontWeight: "600" },
+  placeholder: { color: "#59645E", fontWeight: "400" },
+  icon: { color: "#207E52", fontSize: 17 },
   backdrop: { flex: 1, backgroundColor: "rgba(5, 23, 31, 0.52)", justifyContent: "flex-end", padding: 0 },
   modal: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 30, gap: 16 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  title: { color: "#12313A", fontSize: 16, fontWeight: "900" },
+  title: { color: "#191F1C", fontSize: 16, fontWeight: "900" },
   sheetAction: { minHeight: 48, justifyContent: "center", paddingHorizontal: 8 },
-  close: { color: "#657A80", fontSize: 26, lineHeight: 28, paddingHorizontal: 4 },
+  close: { color: "#59645E", fontSize: 26, lineHeight: 28, paddingHorizontal: 4 },
   monthHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  monthTitle: { color: "#12313A", fontSize: 14, fontWeight: "800" },
-  nav: { width: 48, height: 48, borderRadius: 8, backgroundColor: "#EEF5F7", alignItems: "center", justifyContent: "center" },
-  navText: { color: "#075B78", fontSize: 24, lineHeight: 26 },
+  monthTitle: { color: "#191F1C", fontSize: 14, fontWeight: "800" },
+  nav: { width: 48, height: 48, borderRadius: 8, backgroundColor: "#E9F7EF", alignItems: "center", justifyContent: "center" },
+  navText: { color: "#207E52", fontSize: 24, lineHeight: 26 },
   grid: { flexDirection: "row", flexWrap: "wrap" },
   cell: { width: "14.2857%", minHeight: 48, alignItems: "center", justifyContent: "center" },
-  weekDay: { color: "#657A80", fontSize: 11, fontWeight: "800" },
+  weekDay: { color: "#59645E", fontSize: 11, fontWeight: "800" },
   dayCell: { borderRadius: 9 },
-  selectedDay: { backgroundColor: "#075B78" },
-  dayText: { color: "#12313A", fontSize: 12, fontWeight: "600" },
+  selectedDay: { backgroundColor: "#207E52" },
+  dayText: { color: "#191F1C", fontSize: 12, fontWeight: "600" },
   selectedDayText: { color: "#FFFFFF", fontWeight: "900" },
-  footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: "#E2EAEC", paddingTop: 12 },
-  clear: { color: "#075B78", fontSize: 11, fontWeight: "800" },
-  cancel: { color: "#657A80", fontSize: 11, fontWeight: "800" },
+  footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: "#DDE5DF", paddingTop: 12 },
+  clear: { color: "#207E52", fontSize: 11, fontWeight: "800" },
+  cancel: { color: "#59645E", fontSize: 11, fontWeight: "800" },
 });

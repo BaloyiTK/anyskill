@@ -1,4 +1,5 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Text, TextInput } from "./src/Typography";
 import { NavigationContainer, createNavigationContainerRef, useIsFocused } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { ContentLoader } from "./src/ContentLoader";
@@ -12,10 +13,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
-import {
-  ActivityIndicator, AppState, BackHandler, Image, type ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable,
-  ScrollView, StatusBar, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle,
-} from "react-native";
+import { ActivityIndicator, AppState, BackHandler, Image, type ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from "react-native-safe-area-context";
 import {
   AccountSummary, apiRequest, authenticatedImageSource, clearTokens, hasStoredAuthSession, IdentitySummary, saveTokens, signOut,
@@ -201,8 +199,8 @@ const GOOGLE_WEB_AUTH_KEYS = {
 };
 
 const C = {
-  bg: "#F6F8FA", surface: "#FFFFFF", ink: "#15251E", muted: "#66756D",
-  primary: "#176B55", border: "#E1E8E3", soft: "#E8F4ED",
+  bg: "#F6F8FA", surface: "#FFFFFF", ink: "#191F1C", muted: "#59645E",
+  primary: "#207E52", border: "#DDE5DF", soft: "#E8F4ED",
   warning: "#FFF6E4", warningInk: "#78551A", danger: "#A12D2D",
 };
 
@@ -2893,13 +2891,13 @@ const s = StyleSheet.create({
   brandLogoWrap: { width: "auto", alignSelf: "flex-start", alignItems: "flex-start", justifyContent: "center" },
   brandLogo: { width: 52, height: 52 },
   headerAvatarWrap: { width: 46, height: 46, position: "relative", alignItems: "center", justifyContent: "center" },
-  headerAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#EAF3FF", borderWidth: 2, borderColor: "#0066CC", alignItems: "center", justifyContent: "center", alignSelf: "flex-end", overflow: "hidden" },
+  headerAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#E9F7EF", borderWidth: 2, borderColor: "#0066CC", alignItems: "center", justifyContent: "center", alignSelf: "flex-end", overflow: "hidden" },
   identityAvatarBadge: { position: "absolute", right: -1, bottom: -1, width: 19, height: 19, borderRadius: 10, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", zIndex: 2 },
   identityAvatarBadgeVerified: { backgroundColor: "#16845F" },
   identityAvatarBadgeUnverified: { backgroundColor: "#EF3340" },
   identityAvatarBadgeText: { color: "#FFFFFF", fontSize: 12, lineHeight: 14, fontWeight: "900", textAlign: "center" },
   headerAvatarImage: { width: "100%", height: "100%", borderRadius: 21 },
-  headerAvatarText: { color: "#0B2545", fontSize: 16, fontWeight: "900" },
+  headerAvatarText: { color: "#191F1C", fontSize: 16, fontWeight: "900" },
   googleDivider: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 18 },
   googleDividerLine: { flex: 1, height: 1, backgroundColor: C.border },
   googleDividerText: { color: C.muted, fontSize: 10, fontWeight: "800", letterSpacing: 1 },

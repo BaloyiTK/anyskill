@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text } from "./Typography";
+import { StyleSheet, View } from "react-native";
 import { loadGoogleMaps, type GoogleMapsWindow } from "./google-maps-loader.web";
 import { bearingBetween, interpolateAlongRoute, projectToRoute } from "./driving-route-marker";
 
@@ -112,7 +113,7 @@ export function MapPinPicker(p: Props) {
       const carSymbol = (rotation: number) => ({
         path: "M 0,-14 C 5,-14 7,-10 7,-5 L 7,9 Q 7,14 0,14 Q -7,14 -7,9 L -7,-5 C -7,-10 -5,-14 0,-14 Z M -5,-5 L 5,-5 L 5,1 L -5,1 Z",
         scale: 0.9,
-        fillColor: "#202A32",
+        fillColor: "#191F1C",
         fillOpacity: 1,
         strokeColor: "#FFFFFF",
         strokeWeight: 1.2,
@@ -171,7 +172,7 @@ export function MapPinPicker(p: Props) {
     }
     if (p.routeCoordinates && p.routeCoordinates.length > 1) {
       const path = p.routeCoordinates.map((point) => ({ lat: point.latitude, lng: point.longitude }));
-      if (!routeLine.current) routeLine.current = new google.maps.Polyline({ map, strokeColor: "#176B55", strokeOpacity: 0.95, strokeWeight: 6, geodesic: true });
+      if (!routeLine.current) routeLine.current = new google.maps.Polyline({ map, strokeColor: "#207E52", strokeOpacity: 0.95, strokeWeight: 6, geodesic: true });
       routeLine.current.setPath(path);
       routeLine.current.setMap(map);
       const last = p.routeCoordinates[p.routeCoordinates.length - 1];
@@ -209,10 +210,10 @@ export function MapPinPicker(p: Props) {
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 10, marginBottom: 12 },
-  map: { height: 230, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: "#DCE5E0", backgroundColor: "#E8EDE9", position: "relative" },
+  map: { height: 230, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: "#DDE5DF", backgroundColor: "#DDE5DF", position: "relative" },
   error: { position: "absolute", left: 12, right: 12, top: "35%", padding: 14, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.96)", alignItems: "center" },
-  errorTitle: { color: "#0B2545", fontSize: 13, fontWeight: "900" },
-  errorText: { color: "#607080", fontSize: 11, textAlign: "center", marginTop: 5 },
-  help: { color: "#68766F", fontSize: 11, lineHeight: 16, marginTop: 6 },
-  coords: { color: "#176B5B", fontSize: 11, fontWeight: "700", marginTop: 5 },
+  errorTitle: { color: "#191F1C", fontSize: 13, fontWeight: "900" },
+  errorText: { color: "#59645E", fontSize: 11, textAlign: "center", marginTop: 5 },
+  help: { color: "#59645E", fontSize: 11, lineHeight: 16, marginTop: 6 },
+  coords: { color: "#207E52", fontSize: 11, fontWeight: "700", marginTop: 5 },
 });

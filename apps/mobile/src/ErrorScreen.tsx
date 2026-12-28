@@ -1,12 +1,6 @@
 import React from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StatusBar,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Text } from "./Typography";
+import { ActivityIndicator, Pressable, StatusBar, StyleSheet, View } from "react-native";
 
 export type ErrorScreenVariant =
   | "offline"
@@ -185,13 +179,13 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderWidth: 2,
-    borderColor: "#176B55",
+    borderColor: "#207E52",
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "flex-start",
     marginBottom: 34,
   },
-  brandMarkText: { color: "#176B55", fontSize: 23, fontWeight: "900" },
+  brandMarkText: { color: "#207E52", fontSize: 23, fontWeight: "900" },
   illustration: {
     width: 132,
     height: 132,
@@ -209,7 +203,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  illustrationSymbol: { color: "#176B55", fontSize: 54, lineHeight: 64, fontWeight: "500" },
+  illustrationSymbol: { color: "#207E52", fontSize: 54, lineHeight: 64, fontWeight: "500" },
   illustrationDot: {
     position: "absolute",
     right: 8,
@@ -221,15 +215,15 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: "#FFFFFF",
   },
-  eyebrow: { color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.7, textAlign: "center" },
-  title: { color: "#15251E", fontSize: 27, lineHeight: 34, fontWeight: "900", textAlign: "center", marginTop: 12 },
-  description: { color: "#66756D", fontSize: 14, lineHeight: 22, textAlign: "center", marginTop: 10, maxWidth: 340 },
+  eyebrow: { color: "#207E52", fontSize: 10, fontWeight: "900", letterSpacing: 1.7, textAlign: "center" },
+  title: { color: "#191F1C", fontSize: 27, lineHeight: 34, fontWeight: "900", textAlign: "center", marginTop: 12 },
+  description: { color: "#59645E", fontSize: 14, lineHeight: 22, textAlign: "center", marginTop: 10, maxWidth: 340 },
   statusPanel: {
     width: "100%",
     flexDirection: "row",
     alignItems: "flex-start",
     borderWidth: 1,
-    borderColor: "#E1E8E3",
+    borderColor: "#DDE5DF",
     backgroundColor: "#F8FAF9",
     padding: 15,
     marginTop: 28,
@@ -238,12 +232,12 @@ const styles = StyleSheet.create({
   statusIndicator: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#C84A45", marginTop: 4 },
   statusCopy: { flex: 1, gap: 4 },
   statusTitle: { color: "#24352D", fontSize: 12, fontWeight: "800" },
-  statusDescription: { color: "#66756D", fontSize: 11, lineHeight: 17 },
-  reference: { color: "#66756D", fontSize: 10, marginTop: 14 },
+  statusDescription: { color: "#59645E", fontSize: 11, lineHeight: 17 },
+  reference: { color: "#59645E", fontSize: 10, marginTop: 14 },
   primaryButton: {
     width: "100%",
     minHeight: 52,
-    backgroundColor: "#176B55",
+    backgroundColor: "#207E52",
     alignItems: "center",
     justifyContent: "center",
     marginTop: 28,
@@ -253,6 +247,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.65 },
   primaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900" },
   secondaryButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 18, marginTop: 8 },
-  secondaryText: { color: "#176B55", fontSize: 13, fontWeight: "800" },
+  secondaryText: { color: "#207E52", fontSize: 13, fontWeight: "800" },
   footer: { color: "#94A199", fontSize: 9, fontWeight: "800", letterSpacing: 1.5, marginTop: 20 },
 });

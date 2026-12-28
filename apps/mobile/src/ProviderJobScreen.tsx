@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ContentLoader } from "./ContentLoader";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import * as Notifications from "expo-notifications";
 import * as ImagePicker from "expo-image-picker";
 import * as Crypto from "expo-crypto";
@@ -11,7 +11,7 @@ import { resolveJobLocationLabel } from "./job-location-geocoding";
 import { MapPinPicker } from "./MapPinPicker";
 import { Alert, AppState, Linking, Platform } from "react-native";
 import {
-  ActivityIndicator, Image, type ImageSourcePropType, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput as NativeTextInput, View,
+  ActivityIndicator, Image, type ImageSourcePropType, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View,
 } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
 import { fetchMarketplaceData, readServiceChatCache, writeServiceChatCache } from "./marketplace-cache";
@@ -21,13 +21,7 @@ import { skillDisplayNameForSeeker, canonicalSkillCategoryForSeekerQuery } from 
 import { findNextUnratedCompletedRequest, shouldPreserveCompletedJourney } from "./seeker-journey-lifecycle.mjs";
 
 
-function Text({ style, ...props }: ComponentProps<typeof NativeText>) {
-  return <NativeText {...props} style={[{ fontFamily: "Inter" }, style]} />;
-}
-
-function TextInput({ style, ...props }: ComponentProps<typeof NativeTextInput>) {
-  return <NativeTextInput {...props} style={[{ fontFamily: "Inter" }, style]} />;
-}
+import { Text, TextInput } from "./Typography";
 
 function RequestSearchIcon({ color }: { color: string }) {
   return <View accessible={false} style={{ width: 18, height: 18, justifyContent: "center", marginRight: 8 }}>
@@ -1880,7 +1874,7 @@ export function ProviderJobScreen(p: Props) {
     const isActive = Boolean(dispute && ["OPEN", "UNDER_REVIEW"].includes(dispute.status));
     if (!dispute && !allowOpen) return null;
     return (
-      <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8E3", borderRadius: 15, padding: 15, marginTop: 14 }}>
+      <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DDE5DF", borderRadius: 15, padding: 15, marginTop: 14 }}>
         <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>DISPUTE & SUPPORT</Text>
         {dispute ? <>
           <Text style={{ color: "#191F1C", fontSize: 16, fontWeight: "900", marginTop: 8 }}>{isActive ? "Dispute under review" : "Dispute resolved"}</Text>
@@ -3375,7 +3369,7 @@ export function ProviderJobScreen(p: Props) {
             {([{ value: "PASSENGER_E_HAILING", label: "Passenger" }, { value: "DELIVERY", label: "Delivery" }, { value: "OTHER", label: "Other" }] as const).map((item) => <Pressable key={item.value} accessibilityRole="radio" accessibilityState={{ selected: drivingServiceType === item.value }} onPress={() => setDrivingServiceType(item.value)} style={[requestForm.choice, drivingServiceType === item.value && requestForm.choiceActive]}><Text style={[requestForm.choiceText, drivingServiceType === item.value && requestForm.choiceTextActive]}>{item.label}</Text></Pressable>)}
           </View>
         </> : null}
-        {isDrivingRequest ? <View style={{ marginTop: 12, backgroundColor: "#E8EDE9", padding: 10 }}>
+        {isDrivingRequest ? <View style={{ marginTop: 12, backgroundColor: "#DDE5DF", padding: 10 }}>
           {pickupCoordinates ? <MapPinPicker latitude={pickupCoordinates.latitude} longitude={pickupCoordinates.longitude} selectedLatitude={pickupCoordinates.latitude} selectedLongitude={pickupCoordinates.longitude} onSelect={() => undefined} readOnly showCoordinates={false} /> : requestLatitude != null && requestLongitude != null ? <MapPinPicker latitude={requestLatitude} longitude={requestLongitude} selectedLatitude={null} selectedLongitude={null} onSelect={() => undefined} readOnly showCoordinates={false} showCenterMarker /> : <View style={{ height: 180, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#53665B", fontWeight: "800" }}>Loading Google Maps pickup view…</Text></View>}
           <Text style={requestForm.label}>Pickup address</Text>
           <TextInput accessibilityLabel="Pickup address search" value={pickupSearch} onChangeText={(value) => { setPickupSearch(value); setPickupCoordinates(null); setPickupAddress(""); }} placeholder={locationBusy && !pickupCoordinates ? "Getting your current location..." : "Search for a pickup address"} style={s.input}/>
@@ -3602,7 +3596,7 @@ export function ProviderJobScreen(p: Props) {
               {isScheduled ? <Text style={{ color: "#207E52", fontSize: 12, fontWeight: "900" }}>SCHEDULED SERVICE</Text>
                 : showSchedulePrompt ? <Text style={{ color: "#9A5B00", fontSize: 12, fontWeight: "900" }}>NO PROVIDER MATCHED</Text>
                 : <ActivityIndicator size="large" color="#0066CC" />}
-              <Text style={{ color: "#0B2545", fontSize: 26, lineHeight: 32, fontWeight: "900", textAlign: "center", marginTop: 20 }}>
+              <Text style={{ color: "#191F1C", fontSize: 26, lineHeight: 32, fontWeight: "900", textAlign: "center", marginTop: 20 }}>
                 {isScheduled ? "Your request is scheduled." : showSchedulePrompt ? "No Service Provider has matched yet." : "Finding the best Service Provider for you."}
               </Text>
               <Text style={{ color: "#59645E", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 10 }}>
@@ -3620,9 +3614,9 @@ export function ProviderJobScreen(p: Props) {
                 ? <Text style={{ color: "#0066CC", fontSize: 16, fontWeight: "900", marginTop: 12 }}>Time remaining: {Math.floor(remainingMs / 60000)}:{String(Math.floor((remainingMs % 60000) / 1000)).padStart(2, "0")}</Text>
                 : null}
             </View>
-            <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E1E8E3", padding: 16, marginTop: 25 }}>
+            <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DDE5DF", padding: 16, marginTop: 25 }}>
               <Text style={{ color: "#59645E", fontSize: 11, fontWeight: "800" }}>YOUR REQUEST</Text>
-              <Text style={{ color: "#0B2545", fontSize: 17, fontWeight: "900", marginTop: 7 }}>{matchingRequest.title}</Text>
+              <Text style={{ color: "#191F1C", fontSize: 17, fontWeight: "900", marginTop: 7 }}>{matchingRequest.title}</Text>
               <Text style={{ color: "#0066CC", fontSize: 13, fontWeight: "800", marginTop: 5 }}>{displaySkillName(matchingRequest.skillCategory)}</Text>
               {matchingRequest.location ? <Text style={{ color: "#59645E", fontSize: 12, marginTop: 7 }}>📍 {matchingRequest.location}</Text> : null}
               <Text style={{ color: "#59645E", fontSize: 12, marginTop: 8 }}>{isScheduled ? "Scheduled request · All qualifying Service Providers are notified immediately" : `Matching attempt ${matchingRequest.wave} · AnySkill contacts one Service Provider at a time`}</Text>
@@ -3634,15 +3628,15 @@ export function ProviderJobScreen(p: Props) {
               <Text style={{ color: "#207E52", fontSize: 12, fontWeight: "900", marginTop: 10 }}>Review current offer →</Text>
             </Pressable> : null}
             {isScheduled && scheduledStartAt && Date.parse(scheduledStartAt) <= clockNow ? <>
-              <Text style={{ color: "#0B2545", fontSize: 13, fontWeight: "900", marginTop: 20 }}>Choose a new service time</Text>
-              <TextInput value={scheduleDateTime} onChangeText={setScheduleDateTime} placeholder="YYYY-MM-DDTHH:mm (local time)" style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D6E0EA", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, marginTop: 8, color: "#0B2545" }} />
+              <Text style={{ color: "#191F1C", fontSize: 13, fontWeight: "900", marginTop: 20 }}>Choose a new service time</Text>
+              <TextInput value={scheduleDateTime} onChangeText={setScheduleDateTime} placeholder="YYYY-MM-DDTHH:mm (local time)" style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D6E0EA", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, marginTop: 8, color: "#191F1C" }} />
               <Pressable onPress={() => void scheduleLiveRequest()} disabled={jobActionBusy} style={{ backgroundColor: "#0066CC", borderRadius: 13, padding: 15, alignItems: "center", marginTop: 14, opacity: jobActionBusy ? 0.5 : 1 }}>
                 <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Updating..." : "Reschedule service"}</Text>
               </Pressable>
             </> : null}
             {showSchedulePrompt ? <>
-              <Text style={{ color: "#0B2545", fontSize: 13, fontWeight: "900", marginTop: 20 }}>When would you like the service?</Text>
-              <TextInput value={scheduleDateTime} onChangeText={setScheduleDateTime} placeholder="YYYY-MM-DDTHH:mm (local time)" style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D6E0EA", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, marginTop: 8, color: "#0B2545" }} />
+              <Text style={{ color: "#191F1C", fontSize: 13, fontWeight: "900", marginTop: 20 }}>When would you like the service?</Text>
+              <TextInput value={scheduleDateTime} onChangeText={setScheduleDateTime} placeholder="YYYY-MM-DDTHH:mm (local time)" style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D6E0EA", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, marginTop: 8, color: "#191F1C" }} />
               <Text style={{ color: "#59645E", fontSize: 11, marginTop: 6 }}>Choose a date and time at least 15 minutes from now.</Text>
               <Pressable onPress={() => void scheduleLiveRequest()} disabled={jobActionBusy} style={{ backgroundColor: "#0066CC", borderRadius: 13, padding: 15, alignItems: "center", marginTop: 14, opacity: jobActionBusy ? 0.5 : 1 }}>
                 <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Scheduling..." : "Yes, schedule this service"}</Text>
@@ -3789,7 +3783,7 @@ export function ProviderJobScreen(p: Props) {
             <Text style={{ color: "#191F1C", fontSize: 26, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7, marginTop: 5 }}>{job.status === "ASSESSMENT_PENDING" ? job.assessmentRequired === false ? "Ready to start service" : job.assessmentCompletedAt ? "Assessment complete · estimate pending" : "Assessment required" : job.status === "ESTIMATE_SUBMITTED" ? "Estimate awaiting review" : job.status === "ESTIMATE_REJECTED" ? "Estimate revision required" : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Trip fare confirmed · ready for pickup" : "Ready to start work" : job.status === "IN_PROGRESS" ? isDrivingJob ? "Trip in progress" : "Service in progress" : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination reached · awaiting confirmation" : "Completion awaiting review" : job.status === "DISPUTED" ? "Dispute under review" : job.status === "COMPLETED" ? "Service completed" : job.status === "CANCELLED" ? "Service cancelled" : "Selected service"}</Text>
             <Text style={{ color: "#59645E", fontSize: 12, lineHeight: 18, marginTop: 5 }}>{job.status === "IN_PROGRESS" ? isDrivingJob ? "Drive to the destination. Confirm arrival when you reach it." : "Submit the completed work for review." : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination arrival reported. Waiting for the Customer to confirm the trip." : "Awaiting Customer review." : job.status === "DISPUTED" ? "The job is paused while AnySkill reviews the dispute and both parties' evidence." : job.status === "COMPLETED" ? "Service completed." : job.status === "ESTIMATE_SUBMITTED" ? "Awaiting Customer approval." : job.status === "ESTIMATE_REJECTED" ? "Revise and resubmit the estimate." : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Travel to the pickup address. The Customer will confirm your arrival before the trip begins." : "Start the approved work." : job.request.deliveryMode === "REMOTE" ? job.seekerArrivalConfirmedAt ? "Readiness confirmed." : "Confirm your readiness." : job.seekerArrivalConfirmedAt ? "Arrival confirmed." : job.providerArrivedAt ? "Waiting for the Customer to confirm arrival." : "Travel to the Customer."}</Text>
           </View>
-          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 14 }}>
+          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#DDE5DF", padding: 15, marginTop: 14 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
               <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>SKILL</Text>
               <View style={{ backgroundColor: "#E9F7EF", borderRadius: 7, paddingHorizontal: 9, paddingVertical: 5 }}>
@@ -3936,7 +3930,7 @@ export function ProviderJobScreen(p: Props) {
             {job.status === "COMPLETION_PENDING" ? <View style={{ backgroundColor: "#FFF8E8", borderRadius: 14, padding: 13, marginTop: 14 }}><Text style={{ color: "#8A5A12", fontWeight: "900" }}>{isDrivingJob ? "Destination arrival reported · Awaiting Customer confirmation" : "Completion submitted · Awaiting Customer approval"}</Text></View> : null}
             {(job.status === "COMPLETION_PENDING" || job.status === "DISPUTED" || Boolean(disputeForPanel)) ? renderDisputePanel(job.request.id, disputeForPanel, job.providerId, job.status === "COMPLETION_PENDING" && !activeDispute) : null}
           </View>
-          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 12 }}>
+          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#DDE5DF", padding: 15, marginTop: 12 }}>
             <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>YOUR CUSTOMER</Text>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
               <View style={{ width: 60, height: 60, borderRadius: 30, overflow: "hidden", backgroundColor: "#EEF2EF", alignItems: "center", justifyContent: "center" }}>
@@ -3957,7 +3951,7 @@ export function ProviderJobScreen(p: Props) {
               <Pressable accessibilityRole="button" onPress={() => void submitSeekerRating(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#207E52", borderRadius: 14, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 12, opacity: jobActionBusy ? 0.5 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting rating..." : "Submit rating"}</Text></Pressable>
             </> : null}
           </View> : null}
-          {(!job.seekerArrivalConfirmedAt && job.status !== "COMPLETED") ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", overflow: "hidden", marginTop: 12 }}>
+          {(!job.seekerArrivalConfirmedAt && job.status !== "COMPLETED") ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#DDE5DF", overflow: "hidden", marginTop: 12 }}>
             {!job.seekerArrivalConfirmedAt ? <>
             <View style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 15, paddingTop: 15, paddingBottom: 13, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -4016,7 +4010,7 @@ export function ProviderJobScreen(p: Props) {
           </View> : null}
 
           </ScrollView>
-          <View style={{ backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8E3", paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10) + 8 }}>
+          <View style={{ backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#DDE5DF", paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10) + 8 }}>
             {job.status === "IN_PROGRESS" && !isDrivingJob ? <Pressable accessibilityRole="button" accessibilityLabel="Work completed · Submit for review" onPress={() => void submitCompletion(job.request.id)} disabled={jobActionBusy || uploadingEvidence || !job.workSegmentStartedAt || !!job.workPausedAt} style={{ backgroundColor: "#207E52", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy || uploadingEvidence || !job.workSegmentStartedAt || !!job.workPausedAt ? 0.45 : 1 }}>
               {jobActionBusy || uploadingEvidence ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>{job.workPausedAt || !job.workSegmentStartedAt ? "Resume work before submitting" : "Work completed · Submit for review"}</Text>}
             </Pressable> : null}
@@ -4079,7 +4073,7 @@ export function ProviderJobScreen(p: Props) {
           </Pressable>
         </View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-          {journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" && !journeyScreen.isCancelled && journeyScreen.engagementStatus !== "COMPLETED" && journeyScreen.pickupLatitude != null && journeyScreen.pickupLongitude != null && journeyScreen.destinationLatitude != null && journeyScreen.destinationLongitude != null ? <View style={{ backgroundColor: "#E8EDE9", paddingBottom: 10 }}>
+          {journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" && !journeyScreen.isCancelled && journeyScreen.engagementStatus !== "COMPLETED" && journeyScreen.pickupLatitude != null && journeyScreen.pickupLongitude != null && journeyScreen.destinationLatitude != null && journeyScreen.destinationLongitude != null ? <View style={{ backgroundColor: "#DDE5DF", paddingBottom: 10 }}>
             <MapPinPicker latitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLatitude : journeyScreen.pickupLatitude} longitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLongitude : journeyScreen.pickupLongitude} selectedLatitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLatitude : journeyScreen.pickupLatitude} selectedLongitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLongitude : journeyScreen.pickupLongitude} onSelect={() => undefined} readOnly liveLatitude={journeyScreen.liveLatitude} liveLongitude={journeyScreen.liveLongitude} liveMarkerType="car" routeCoordinates={seekerRoute?.requestId === journeyScreen.requestId ? seekerRoute.coordinates : undefined} />
             <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Text style={{ color: "#207E52", fontSize: 11, fontWeight: "900" }}>{journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? "LIVE TRIP MAP · DRIVER TO DESTINATION" : "LIVE PICKUP MAP · DRIVER TO YOU"}</Text><Text style={{ color: "#53665B", fontSize: 11, marginTop: 3 }}>{journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null ? "Driver location refreshes automatically while the trip is active." : "Waiting for the Driver's live location."}</Text>{seekerRoute?.requestId === journeyScreen.requestId ? <Text style={{ color: "#123F32", fontSize: 13, fontWeight: "800", marginTop: 8 }}>Estimated arrival: {new Date(Date.now() + seekerRoute.durationSeconds * 1000).toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" })} · {Math.max(1, Math.ceil(seekerRoute.durationSeconds / 60))} min{seekerRoute.distanceMeters != null ? ` · ${(seekerRoute.distanceMeters / 1000).toFixed(1)} km` : ""}</Text> : journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null ? <Text style={{ color: "#53665B", fontSize: 11, marginTop: 8 }}>Calculating estimated arrival time…</Text> : null}</View>
           </View> : null}
@@ -4402,10 +4396,10 @@ const requestForm = StyleSheet.create({
 const s = StyleSheet.create({
   skillChipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8, marginBottom: 8 },
   skillChip: { borderWidth: 1, borderColor: "#D7E2EA", backgroundColor: "#FFFFFF", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
-  skillChipActive: { borderColor: "#0066CC", backgroundColor: "#EAF3FF" },
-  skillChipText: { color: "#27445D", fontSize: 12, fontWeight: "600" },
+  skillChipActive: { borderColor: "#0066CC", backgroundColor: "#E9F7EF" },
+  skillChipText: { color: "#2D3A32", fontSize: 12, fontWeight: "600" },
   skillChipTextActive: { color: "#0066CC" },
-  addSkillButton: { alignSelf: "flex-start", backgroundColor: "#0B2545", paddingHorizontal: 16, paddingVertical: 10, borderRadius: 9, marginTop: 4 },
+  addSkillButton: { alignSelf: "flex-start", backgroundColor: "#191F1C", paddingHorizontal: 16, paddingVertical: 10, borderRadius: 9, marginTop: 4 },
   addSkillText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
   selectedSkill: { color: "#1B5E20", fontSize: 12, fontWeight: "700", marginTop: 6 },
   container: { flex: 1, backgroundColor: C.bg },
