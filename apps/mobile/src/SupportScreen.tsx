@@ -110,7 +110,7 @@ export function SupportScreen({ onBack }: Props) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F6F8FA" },
+  safe: { flex: 1, backgroundColor: "#F7F9F8" },
   header: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#DDE5DF" },
   back: { alignSelf: "flex-start", minHeight: 48, justifyContent: "center", paddingRight: 16 },
   backText: { color: "#207E52", fontSize: 15, fontWeight: "700" },
@@ -119,12 +119,12 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 32 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
   muted: { color: "#59645E", fontSize: 12, lineHeight: 18 },
-  primaryButton: { backgroundColor: "#207E52", borderRadius: 10, paddingHorizontal: 16, minHeight: 48, justifyContent: "center", alignItems: "center" },
+  primaryButton: { backgroundColor: "#207E52", borderRadius: 999, paddingHorizontal: 16, minHeight: 48, justifyContent: "center", alignItems: "center" },
   primaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
   disabled: { opacity: 0.45 },
   ticketCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DDE5DF", borderRadius: 12, padding: 14, gap: 9 },
-  input: { borderWidth: 1, borderColor: "#D6E1DA", backgroundColor: "#FFFFFF", borderRadius: 8, padding: 12, minHeight: 48, fontSize: 16, color: "#191F1C" },
-  textArea: { borderWidth: 1, borderColor: "#D6E1DA", backgroundColor: "#FFFFFF", borderRadius: 8, padding: 12, minHeight: 96, fontSize: 16, textAlignVertical: "top", color: "#191F1C" },
+  input: { borderWidth: 1, borderColor: "#D6E1DA", backgroundColor: "#FFFFFF", borderRadius: 14, padding: 12, minHeight: 52, fontSize: 16, color: "#191F1C" },
+  textArea: { borderWidth: 1, borderColor: "#D6E1DA", backgroundColor: "#FFFFFF", borderRadius: 14, padding: 12, minHeight: 110, fontSize: 16, textAlignVertical: "top", color: "#191F1C" },
   fieldLabel: { color: "#191F1C", fontWeight: "700", fontSize: 13 },
   categories: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   category: { borderWidth: 1, borderColor: "#D6E1DA", borderRadius: 20, minHeight: 48, justifyContent: "center", paddingHorizontal: 12 },

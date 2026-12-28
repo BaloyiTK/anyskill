@@ -86,7 +86,7 @@ type Props = {
 
 const colors = {
   ink: "#191F1C", muted: "#59645E", primary: "#207E52", border: "#DDE5DF",
-  surface: "#FFFFFF", bg: "#F4F8F9", green: "#23764D", greenBg: "#EAF6EF",
+  surface: "#FFFFFF", bg: "#F7F9F8", green: "#207E52", greenBg: "#E9F7EF",
   amber: "#95651D", amberBg: "#FFF5E4",
 };
 
