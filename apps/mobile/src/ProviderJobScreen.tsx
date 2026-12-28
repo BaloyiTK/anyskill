@@ -21,14 +21,14 @@ import { skillDisplayNameForSeeker, canonicalSkillCategoryForSeekerQuery } from 
 import { findNextUnratedCompletedRequest, shouldPreserveCompletedJourney } from "./seeker-journey-lifecycle.mjs";
 
 function RequestSearchIcon({ color }: { color: string }) {
-  return <View accessible={false} style={{ width: 18, height: 18, justifyContent: "center" }}>
+  return <View accessible={false} style={{ width: 18, height: 18, justifyContent: "center", marginRight: 8 }}>
     <View style={{ width: 11, height: 11, borderWidth: 1.8, borderColor: color, borderRadius: 6, marginTop: -3, marginLeft: 1 }} />
     <View style={{ position: "absolute", width: 7, height: 1.8, backgroundColor: color, right: 0, bottom: 2, transform: [{ rotate: "45deg" }], borderRadius: 1 }} />
   </View>;
 }
 
 function RequestLocationIcon({ color }: { color: string }) {
-  return <View accessible={false} style={{ width: 17, height: 19, alignItems: "center", justifyContent: "center" }}>
+  return <View accessible={false} style={{ width: 17, height: 19, alignItems: "center", justifyContent: "center", marginRight: 10 }}>
     <View style={{ width: 13, height: 13, borderWidth: 1.7, borderColor: color, borderRadius: 8, borderBottomRightRadius: 2, transform: [{ rotate: "45deg" }], alignItems: "center", justifyContent: "center" }}>
       <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: color }} />
     </View>
@@ -36,7 +36,7 @@ function RequestLocationIcon({ color }: { color: string }) {
 }
 
 function RequestHomeIcon({ color }: { color: string }) {
-  return <View accessible={false} style={{ width: 18, height: 17, justifyContent: "flex-end", alignItems: "center" }}>
+  return <View accessible={false} style={{ width: 18, height: 17, justifyContent: "flex-end", alignItems: "center", marginRight: 10 }}>
     <View style={{ position: "absolute", top: 1, width: 12, height: 12, borderTopWidth: 1.7, borderLeftWidth: 1.7, borderColor: color, transform: [{ rotate: "45deg" }] }} />
     <View style={{ width: 12, height: 9, borderWidth: 1.7, borderTopWidth: 0, borderColor: color, backgroundColor: "transparent", alignItems: "center" }}>
       <View style={{ width: 3, height: 6, borderWidth: 1, borderBottomWidth: 0, borderColor: color, marginTop: 3 }} />
@@ -3462,7 +3462,7 @@ export function ProviderJobScreen(p: Props) {
           {description.trim() ? <Text style={s.helper}>{isDrivingRequest ? `Driver special note: ${description.trim()}` : description.trim()}</Text> : isDrivingRequest ? <Text style={s.helper}>No special note added.</Text> : null}
           {requestImageAssets.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>{requestImageAssets.map((asset) => <Image key={asset.id} source={{ uri: asset.uri }} style={{ width: 64, height: 64, borderRadius: 9 }} />)}</View> : null}
         </View>
-        <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" }}>
+        <View style={requestForm.reviewSection}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={s.offerTitle}>Job location</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
@@ -3470,7 +3470,7 @@ export function ProviderJobScreen(p: Props) {
           {isDrivingRequest ? <><Text style={s.body}>Pickup: {pickupAddress || "Not selected"}</Text><Text style={s.body}>Destination: {destinationAddress || "Not selected"}</Text></> : <Text style={s.body}>{deliveryMode === "REMOTE" ? "No physical location required" : location || "Location unavailable"}</Text>}
 
         </View>
-        <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" }}>
+        <View style={requestForm.reviewSection}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={s.offerTitle}>Service arrangement</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
