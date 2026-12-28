@@ -11,7 +11,7 @@ import { resolveJobLocationLabel } from "./job-location-geocoding";
 import { MapPinPicker } from "./MapPinPicker";
 import { Alert, AppState, Linking, Platform } from "react-native";
 import {
-  ActivityIndicator, Image, type ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Image, type ImageSourcePropType, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
 import { fetchMarketplaceData, readServiceChatCache, writeServiceChatCache } from "./marketplace-cache";
@@ -3133,9 +3133,14 @@ export function ProviderJobScreen(p: Props) {
         <Text style={s.helper}>Search by service name. Choose from the matching results.</Text>
         {category ? <Text style={s.selectedSkill}>Selected: {displaySkillName(category)}</Text> : null}
         <Modal visible={skillDropdownOpen} transparent animationType="slide" onRequestClose={() => setSkillDropdownOpen(false)}>
-          <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(10,25,18,0.42)" }}>
-            <Pressable accessibilityLabel="Close service search" onPress={() => setSkillDropdownOpen(false)} style={{ flex: 1 }} />
-            <View style={{ backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 16, paddingBottom: insets.bottom + 18, maxHeight: "78%" }}>
+          <KeyboardAvoidingView
+            style={{ flex: 1, justifyContent: "flex-end" }}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            keyboardVerticalOffset={0}
+          >
+            <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(10,25,18,0.42)" }}>
+              <Pressable accessibilityLabel="Close service search" onPress={() => setSkillDropdownOpen(false)} style={{ flex: 1 }} />
+              <View style={{ backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 16, paddingBottom: insets.bottom + 18, maxHeight: "78%" }}>
               <View style={{ alignSelf: "center", width: 42, height: 5, borderRadius: 3, backgroundColor: "#D6E0D9", marginBottom: 16 }} />
               <Text style={{ color: C.ink, fontSize: 20, fontWeight: "900" }}>Find a service</Text>
               <Text style={{ color: C.muted, fontSize: 12, marginTop: 5, marginBottom: 12 }}>Start typing to search the service catalogue.</Text>
@@ -3172,8 +3177,9 @@ export function ProviderJobScreen(p: Props) {
               <Pressable onPress={() => setSkillDropdownOpen(false)} style={{ minHeight: 46, justifyContent: "center", alignItems: "center", borderTopWidth: 1, borderTopColor: "#EEF2EF" }}>
                 <Text style={{ color: C.primary, fontWeight: "800" }}>Close</Text>
               </Pressable>
+              </View>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
 
         <Text style={s.label}>{isDrivingRequest ? "Driver special note (optional)" : "Describe the work"}</Text>
