@@ -20,6 +20,30 @@ import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderL
 import { skillDisplayNameForSeeker, canonicalSkillCategoryForSeekerQuery } from "./skill-display";
 import { findNextUnratedCompletedRequest, shouldPreserveCompletedJourney } from "./seeker-journey-lifecycle.mjs";
 
+function RequestSearchIcon({ color }: { color: string }) {
+  return <View accessible={false} style={{ width: 18, height: 18, justifyContent: "center" }}>
+    <View style={{ width: 11, height: 11, borderWidth: 1.8, borderColor: color, borderRadius: 6, marginTop: -3, marginLeft: 1 }} />
+    <View style={{ position: "absolute", width: 7, height: 1.8, backgroundColor: color, right: 0, bottom: 2, transform: [{ rotate: "45deg" }], borderRadius: 1 }} />
+  </View>;
+}
+
+function RequestLocationIcon({ color }: { color: string }) {
+  return <View accessible={false} style={{ width: 17, height: 19, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: 13, height: 13, borderWidth: 1.7, borderColor: color, borderRadius: 8, borderBottomRightRadius: 2, transform: [{ rotate: "45deg" }], alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: color }} />
+    </View>
+  </View>;
+}
+
+function RequestHomeIcon({ color }: { color: string }) {
+  return <View accessible={false} style={{ width: 18, height: 17, justifyContent: "flex-end", alignItems: "center" }}>
+    <View style={{ position: "absolute", top: 1, width: 12, height: 12, borderTopWidth: 1.7, borderLeftWidth: 1.7, borderColor: color, transform: [{ rotate: "45deg" }] }} />
+    <View style={{ width: 12, height: 9, borderWidth: 1.7, borderTopWidth: 0, borderColor: color, backgroundColor: "transparent", alignItems: "center" }}>
+      <View style={{ width: 3, height: 6, borderWidth: 1, borderBottomWidth: 0, borderColor: color, marginTop: 3 }} />
+    </View>
+  </View>;
+}
+
 function RequestImageIcon({ kind, color }: { kind: "gallery" | "camera"; color: string }) {
   if (kind === "camera") {
     return (
@@ -3219,7 +3243,7 @@ export function ProviderJobScreen(p: Props) {
             style={{ flex: 1, minHeight: 52, flexDirection: "row", alignItems: "center" }}
           >
             <Text numberOfLines={1} style={{ flex: 1, color: category ? C.ink : "#8A9696", fontSize: 15 }}>{category ? displaySkillName(category) : "Tap to search for a service"}</Text>
-            <Text style={{ color: C.primary, fontSize: 18, fontWeight: "800", paddingHorizontal: 6 }}>⌕</Text>
+            <RequestSearchIcon color={C.primary} />
           </Pressable>
           {category ? <Pressable
             accessibilityRole="button"
@@ -3245,7 +3269,7 @@ export function ProviderJobScreen(p: Props) {
               <Text style={{ color: C.ink, fontSize: 20, fontWeight: "900" }}>Find a service</Text>
               <Text style={{ color: C.muted, fontSize: 12, marginTop: 5, marginBottom: 12 }}>Start typing to search the service catalogue.</Text>
               <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1.5, borderColor: skillQuery ? C.primary : "#DCE5DF", borderRadius: 14, minHeight: 54, paddingLeft: 14, paddingRight: 8, backgroundColor: "#F9FBF9" }}>
-                <Text style={{ color: C.muted, fontSize: 18, marginRight: 9 }}>⌕</Text>
+                <RequestSearchIcon color={C.muted} />
                 <TextInput
                   autoFocus
                   value={skillQuery}
@@ -3325,11 +3349,11 @@ export function ProviderJobScreen(p: Props) {
           </View>)}
         </View>
         {requestImageAssets.length < 5 ? <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Upload photos from gallery" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("library")} style={[requestForm.photoAction, { opacity: uploadingRequestImages || busy ? 0.55 : 1 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Upload photos from gallery" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("library")} android_ripple={{ color: "#E8F2EC" }} style={[requestForm.photoAction, { opacity: uploadingRequestImages || busy ? 0.55 : 1 }]}>
             <RequestImageIcon kind="gallery" color="#176B55" />
             <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>Upload photos</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Take a photo with camera" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("camera")} style={[requestForm.photoAction, requestForm.photoActionPrimary, { opacity: uploadingRequestImages || busy ? 0.55 : 1 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Take a photo with camera" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("camera")} android_ripple={{ color: "#D9EAE0" }} style={[requestForm.photoAction, requestForm.photoActionPrimary, { opacity: uploadingRequestImages || busy ? 0.55 : 1 }]}>
             <RequestImageIcon kind="camera" color="#176B55" />
             <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>Take photo</Text>
           </Pressable>
@@ -3382,12 +3406,12 @@ export function ProviderJobScreen(p: Props) {
             {editingLocation && !addressSearch.trim() ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 10, overflow: "hidden" }}>
               <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 4 }}>QUICK PICKS</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Use current location" disabled={locationBusy} onPress={() => void useCurrentJobLocation()} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}>
-                <Text style={{ color: "#176B55", fontSize: 17, marginRight: 10 }}>◎</Text>
+                <RequestLocationIcon color="#176B55" />
                 <Text style={{ color: "#1D3026", fontSize: 13, fontWeight: "700", flex: 1 }}>{locationBusy ? "Getting current location…" : "Use current location"}</Text>
                 <Text style={{ color: "#8A9690", fontSize: 18 }}>›</Text>
               </Pressable>
               {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null ? <Pressable accessibilityRole="button" accessibilityLabel="Use saved Home Location" disabled={locationBusy} onPress={() => void useSavedHomeLocation()} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", paddingHorizontal: 12 }}>
-                <Text style={{ color: "#176B55", fontSize: 17, marginRight: 10 }}>⌂</Text>
+                <RequestHomeIcon color="#176B55" />
                 <Text style={{ color: "#1D3026", fontSize: 13, fontWeight: "700", flex: 1 }}>Home location</Text>
                 <Text numberOfLines={1} style={{ color: "#8A9690", fontSize: 11, maxWidth: "45%" }}>{savedHomeLocation.homeLocationLabel || "Saved address"}</Text>
               </Pressable> : null}
@@ -3405,7 +3429,7 @@ export function ProviderJobScreen(p: Props) {
           <Text style={requestForm.label}>Service Provider search radius</Text>
           <Text style={requestForm.helper}>Choose how far away Service Providers may be from the service location.</Text>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-            {[5, 10, 20, 50].map((radius) => <Pressable key={radius} accessibilityRole="button" accessibilityState={{ selected: searchRadiusKm === radius }} onPress={() => setSearchRadiusKm(radius)} style={[requestForm.radius, searchRadiusKm === radius && requestForm.radiusActive]}>
+            {[5, 10, 20, 50].map((radius) => <Pressable key={radius} accessibilityRole="radio" accessibilityState={{ selected: searchRadiusKm === radius }} android_ripple={{ color: "#DDEBE2" }} onPress={() => setSearchRadiusKm(radius)} style={[requestForm.radius, searchRadiusKm === radius && requestForm.radiusActive]}>
               <Text style={{ color: searchRadiusKm === radius ? "#176B55" : "#53645A", fontSize: 12, fontWeight: "900" }}>{radius} km</Text>
             </Pressable>)}
           </View>
@@ -3414,7 +3438,7 @@ export function ProviderJobScreen(p: Props) {
         {!isDrivingRequest ? <>
         <Text style={requestForm.label}>How should the service happen?</Text>
         <View style={s.choiceRow}>
-          {(["ONSITE", "REMOTE", "EITHER"] as const).map((value) => <Pressable key={value} onPress={() => setDeliveryMode(value)} style={[requestForm.choice, deliveryMode === value && requestForm.choiceActive]}><Text style={[requestForm.choiceText, deliveryMode === value && requestForm.choiceTextActive]}>{value === "ONSITE" ? "On-site" : value === "REMOTE" ? "Remote" : "Either"}</Text></Pressable>)}
+          {(["ONSITE", "REMOTE", "EITHER"] as const).map((value) => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ selected: deliveryMode === value }} android_ripple={{ color: "#DDEBE2" }} onPress={() => setDeliveryMode(value)} style={[requestForm.choice, deliveryMode === value && requestForm.choiceActive]}><Text style={[requestForm.choiceText, deliveryMode === value && requestForm.choiceTextActive]}>{value === "ONSITE" ? "On-site" : value === "REMOTE" ? "Remote" : "Either"}</Text></Pressable>)}
         </View>
         </> : <Text style={s.helper}>Driving trips are on-site and priced using the selected route distance.</Text>}
         <View style={requestForm.reassurance}>
