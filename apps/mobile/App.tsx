@@ -2086,10 +2086,10 @@ export default function App() {
 
   const renderScreenContent = () => (
     <ScreenContentContainer plain={screen === "welcome"} style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details"} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 20 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
-      <View
+      <Animated.View
         key={`${screen}-${activeTab}-${mode}-${screenRevision}`}
         onLayout={() => { if (!(screen === "dashboard" && activeTab === "home")) setAppContentLaidOut(true); }}
-        style={screen === "welcome" || screen === "request-details" ? { flex: 1, minWidth: 0, minHeight: 0 } : { flexGrow: 1 }}
+        style={[screen === "welcome" || screen === "request-details" ? { flex: 1, minWidth: 0, minHeight: 0 } : { flexGrow: 1 }, screen === "dashboard" ? { opacity: tabContentOpacity, transform: [{ translateX: tabContentOffset }] } : null]}
       >
       {screen === "startup" && (
         <View style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}>
@@ -2712,7 +2712,7 @@ export default function App() {
       {message ? <View accessibilityLiveRegion="polite" style={s.successNotice}><Text style={s.successText}>{message}</Text></View> : null}
       {error ? <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={s.errorNotice}><Text style={s.errorText}>{error}</Text></View> : null}
       {busy ? <ActivityIndicator color={C.primary} style={s.loader} /> : null}
-      </View>
+      </Animated.View>
     </ScreenContentContainer>
   );
 
