@@ -83,65 +83,63 @@ export class MarketplaceService implements OnModuleInit, OnModuleDestroy {
   }
 
   async listSkills(query: string, requestedLimit = 8, requestedOffset = 0) {
+    const needle = query.trim();
     const limit = Math.min(20, Math.max(1, Number.isFinite(requestedLimit) ? Math.floor(requestedLimit) : 8));
     const offset = Math.max(0, Number.isFinite(requestedOffset) ? Math.floor(requestedOffset) : 0);
     const cacheKey = `catalogue:skills:${normalise(needle)}:${limit}:${offset}`;
     return this.redisCache.getOrSet(cacheKey, 30, async () => {
-    const eligibleProviderWhere = {
-      status: "APPROVED" as const,
-      isPaused: false,
-      user: { is: { providerRoleStatus: "ACTIVE" as const, identityVerification: "VERIFIED" as const } },
-    };
-    const needle = query.trim();
-    // Keep the catalogue search in PostgreSQL. Never load every provider-skill
-    // row into the API just to filter it in application memory.
-    const categoryFilter = needle.length >= 2
-      ? { category: { contains: needle, mode: "insensitive" as const } }
-      : {};
-    const skillGroups = await this.prisma.providerSkill.groupBy({
-      by: ["category"],
-      where: { ...eligibleProviderWhere, ...categoryFilter },
-      _count: { _all: true },
-    });
-    const regulatedCategories = skillGroups
-      .filter((group) => getSkillRegulatoryReview(group.category).reviewRequired)
-      .map((group) => group.category);
-    const regulatedSkills = regulatedCategories.length
-      ? await this.prisma.providerSkill.findMany({
-          where: { ...eligibleProviderWhere, category: { in: regulatedCategories } },
-          select: { category: true, details: true },
-        })
-      : [];
-    const expiredCounts = new Map<string, number>();
-    for (const skillRecord of regulatedSkills) {
-      if (!hasExpiredRegulatoryEvidence(skillRecord.category, skillRecord.details)) continue;
-      const key = normalise(skillRecord.category.replace(/\s+/g, " "));
-      expiredCounts.set(key, (expiredCounts.get(key) ?? 0) + 1);
-    }
-    const counts = new Map<string, number>();
-    for (const group of skillGroups) {
-      const canonical = group.category.trim().replace(/\s+/g, " ");
-      if (!canonical) continue;
-      const key = normalise(canonical);
-      const eligibleCount = Math.max(0, group._count._all - (expiredCounts.get(key) ?? 0));
-      counts.set(key, (counts.get(key) ?? 0) + eligibleCount);
-    }
-    const compactNeedle = normalise(needle).replace(/[^\p{L}\p{N}]+/gu, "");
-    const ranked = [...counts.entries()].map(([key, count]) => {
-      const compact = key.replace(/[^\p{L}\p{N}]+/gu, "");
-      const score = !compactNeedle ? 0 : compact === compactNeedle ? 100
-        : compact.startsWith(compactNeedle) ? 80
-        : compact.includes(compactNeedle) ? 60 : 0;
-      return { name: key.replace(/(^|\s)\p{L}/gu, (letter) => letter.toLocaleUpperCase("en-ZA")), providerCount: count, score };
-    }).filter((skill) => skill.providerCount > 0 && (!compactNeedle || skill.score > 0))
-      .sort((a, b) => b.score - a.score || b.providerCount - a.providerCount || a.name.localeCompare(b.name));
-    const limit = Math.min(20, Math.max(1, Number.isFinite(requestedLimit) ? Math.floor(requestedLimit) : 8));
-    const offset = Math.max(0, Number.isFinite(requestedOffset) ? Math.floor(requestedOffset) : 0);
-    const page = ranked.slice(offset, offset + limit);
-    return {
-      items: page.map(({ name, providerCount }) => ({ name, providerCount })),
-      hasMore: offset + page.length < ranked.length,
-    };
+      const eligibleProviderWhere = {
+        status: "APPROVED" as const,
+        isPaused: false,
+        user: { is: { providerRoleStatus: "ACTIVE" as const, identityVerification: "VERIFIED" as const } },
+      };
+      // Keep the catalogue search in PostgreSQL. Never load every provider-skill
+      // row into the API just to filter it in application memory.
+      const categoryFilter = needle.length >= 2
+        ? { category: { contains: needle, mode: "insensitive" as const } }
+        : {};
+      const skillGroups = await this.prisma.providerSkill.groupBy({
+        by: ["category"],
+        where: { ...eligibleProviderWhere, ...categoryFilter },
+        _count: { _all: true },
+      });
+      const regulatedCategories = skillGroups
+        .filter((group) => getSkillRegulatoryReview(group.category).reviewRequired)
+        .map((group) => group.category);
+      const regulatedSkills = regulatedCategories.length
+        ? await this.prisma.providerSkill.findMany({
+            where: { ...eligibleProviderWhere, category: { in: regulatedCategories } },
+            select: { category: true, details: true },
+          })
+        : [];
+      const expiredCounts = new Map<string, number>();
+      for (const skillRecord of regulatedSkills) {
+        if (!hasExpiredRegulatoryEvidence(skillRecord.category, skillRecord.details)) continue;
+        const key = normalise(skillRecord.category.replace(/\\s+/g, " "));
+        expiredCounts.set(key, (expiredCounts.get(key) ?? 0) + 1);
+      }
+      const counts = new Map<string, number>();
+      for (const group of skillGroups) {
+        const canonical = group.category.trim().replace(/\\s+/g, " ");
+        if (!canonical) continue;
+        const key = normalise(canonical);
+        const eligibleCount = Math.max(0, group._count._all - (expiredCounts.get(key) ?? 0));
+        counts.set(key, (counts.get(key) ?? 0) + eligibleCount);
+      }
+      const compactNeedle = normalise(needle).replace(/[^\\p{L}\\p{N}]+/gu, "");
+      const ranked = [...counts.entries()].map(([key, count]) => {
+        const compact = key.replace(/[^\\p{L}\\p{N}]+/gu, "");
+        const score = !compactNeedle ? 0 : compact === compactNeedle ? 100
+          : compact.startsWith(compactNeedle) ? 80
+          : compact.includes(compactNeedle) ? 60 : 0;
+        return { name: key.replace(/(^|\\s)\\p{L}/gu, (letter) => letter.toLocaleUpperCase("en-ZA")), providerCount: count, score };
+      }).filter((skill) => skill.providerCount > 0 && (!compactNeedle || skill.score > 0))
+        .sort((x, y) => y.score - x.score || y.providerCount - x.providerCount || x.name.localeCompare(y.name));
+      const page = ranked.slice(offset, offset + limit);
+      return {
+        items: page.map(({ name, providerCount }) => ({ name, providerCount })),
+        hasMore: offset + page.length < ranked.length,
+      };
     });
   }
   private async calculateDrivingTripDistanceKm(origin: { latitude: number; longitude: number }, destination: { latitude: number; longitude: number }) {
