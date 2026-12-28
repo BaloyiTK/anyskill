@@ -561,7 +561,7 @@ export default function App() {
     try {
       const roles = rolesSnapshot ?? await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
       if (!isCurrent()) return;
-      const activeMode = (roles.activeMode ?? initialMode ?? account?.initialMode ?? "SEEKER").toLowerCase();
+      const activeMode = (roles.activeMode ?? account?.activeMarketplaceMode ?? initialMode ?? account?.initialMode ?? "SEEKER").toLowerCase();
       if (activeMode === "provider" && roles.providerStatus !== "ACTIVE") {
         // An applicant awaiting Service Provider approval belongs in Account,
         // not in an unavailable provider workspace.
@@ -772,7 +772,7 @@ export default function App() {
       rolesSnapshot = await apiRequest<MarketplaceRoleSummary>("/marketplace/roles", {}, true);
       if (!isCurrent()) return;
       setRoleSummary(rolesSnapshot);
-      setMode((rolesSnapshot.activeMode ?? me.initialMode).toLowerCase() as UserMode);
+      setMode((rolesSnapshot.activeMode ?? me.activeMarketplaceMode ?? me.initialMode).toLowerCase() as UserMode);
     } catch {
       if (!isCurrent()) return;
       rolesSnapshot = {
