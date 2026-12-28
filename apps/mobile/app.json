@@ -45,7 +45,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "AnySkill needs photo-library access so Providers can submit job-completion evidence."
+          "photosPermission": "AnySkill needs photo-library access so you can attach service request photos.",
+          "cameraPermission": "AnySkill uses your camera when you choose to take a photo for a service request."
         }
       ],
       [
