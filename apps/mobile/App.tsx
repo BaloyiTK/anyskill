@@ -14,7 +14,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
-import { ActivityIndicator, AppState, BackHandler, Image, type ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Animated, AppState, BackHandler, Image, type ImageSourcePropType, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from "react-native-safe-area-context";
 import {
   AccountSummary, apiRequest, authenticatedImageSource, clearTokens, hasStoredAuthSession, IdentitySummary, saveTokens, signOut,
@@ -332,6 +332,36 @@ export default function App() {
     }
   }, []);
   const [activeTab, setActiveTab] = useState<AppTab>("home");
+  const tabContentOpacity = useRef(new Animated.Value(1)).current;
+  const tabContentOffset = useRef(new Animated.Value(0)).current;
+  const previousTab = useRef<AppTab>("home");
+
+  // Dashboard tabs share one route, so give the content a short, native-driven
+  // transition instead of the abrupt conditional-render swap. The tab bar
+  // stays fixed and interactive throughout the transition.
+  useEffect(() => {
+    const changed = previousTab.current !== activeTab;
+    previousTab.current = activeTab;
+    if (!changed || screen !== "dashboard") return;
+
+    tabContentOpacity.setValue(0.72);
+    tabContentOffset.setValue(10);
+    Animated.parallel([
+      Animated.timing(tabContentOpacity, {
+        toValue: 1,
+        duration: 190,
+        useNativeDriver: Platform.OS !== "web",
+      }),
+      Animated.spring(tabContentOffset, {
+        toValue: 0,
+        damping: 22,
+        stiffness: 220,
+        mass: 0.7,
+        useNativeDriver: Platform.OS !== "web",
+      }),
+    ]).start();
+  }, [activeTab, screen, tabContentOffset, tabContentOpacity]);
+
   const [walletReturnTab, setWalletReturnTab] = useState<AppTab>("home");
   const [activitiesRefreshKey, setActivitiesRefreshKey] = useState(0);
   const [mode, setMode] = useState<UserMode>("seeker");
