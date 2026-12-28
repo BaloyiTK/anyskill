@@ -33,7 +33,8 @@ import { stopProviderLocationUpdates } from "./src/provider-location";
 import { clearMarketplaceCache, invalidateMarketplaceCache, readMarketplaceCache, writeMarketplaceCache } from "./src/marketplace-cache";
 
 if (Platform.OS !== "web") {
-  // Keep the native splash visible until the first screen and restored session are ready.
+  // Keep the native splash until the persistent app shell's first frame is ready.
+  // Session restoration may continue behind the visible startup skeleton.
   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
   Notifications.setNotificationHandler({
@@ -304,14 +305,14 @@ export default function App() {
       window.removeEventListener("online", handleOnline);
     };
   }, [retryApiConnection]);
-  const [screenRevision, setNavigationRevision] = useState(0);
+  const [screenRevision, setScreenRevision] = useState(0);
   const [screen, setScreenState] = useState<Screen>("startup");
   const setScreen = useCallback((nextScreen: Screen, options?: { preserveCurrent?: boolean }) => {
     // A previous screen's layout must never satisfy the first-frame gate
     // for the newly selected screen.
     setAppContentLaidOut(false);
     setScreenState(nextScreen);
-    setNavigationRevision((revision) => revision + 1);
+    setScreenRevision((revision) => revision + 1);
   }, []);
   const [activeTab, setActiveTab] = useState<AppTab>("home");
   const [walletReturnTab, setWalletReturnTab] = useState<AppTab>("home");
