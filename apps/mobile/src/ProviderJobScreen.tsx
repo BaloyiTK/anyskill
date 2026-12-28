@@ -3338,7 +3338,7 @@ export function ProviderJobScreen(p: Props) {
                 setJobLocationSuggestions([]);
                 setEditingLocation(true);
                 setNotice("");
-              }} maxLength={300} placeholder={locationBusy ? "Getting your current location…" : "Enter an address, suburb or area"} returnKeyType="search" style={[s.input, { flex: 1, borderWidth: 0, paddingHorizontal: 0, minHeight: 48 }]} />
+              }} maxLength={300} selection={!editingLocation ? { start: 0, end: 0 } : undefined} placeholder={locationBusy ? "Getting your current location…" : "Enter an address, suburb or area"} returnKeyType="search" style={[s.input, { flex: 1, borderWidth: 0, paddingHorizontal: 0, minHeight: 48 }]} />
               {addressSearch.length ? <Pressable accessibilityRole="button" accessibilityLabel="Clear service location" hitSlop={10} onPress={() => {
                 jobLocationResolutionRef.current += 1;
                 setAddressSearch(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setJobLocationSuggestions([]); setEditingLocation(true);
