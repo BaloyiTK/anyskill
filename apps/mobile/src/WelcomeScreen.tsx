@@ -784,7 +784,7 @@ const styles = StyleSheet.create({
   welcomeIntroSubtitle: { color: "#FFFFFF", fontSize: 11, lineHeight: 13, fontWeight: "600", textShadowColor: "rgba(0,0,0,0.8)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   welcomeCategoryScroll: { flexGrow: 0, marginHorizontal: "1%" },
   welcomeCategoryBar: { flexDirection: "row", flexWrap: "nowrap", gap: 6, paddingRight: 0 },
-  welcomeCategoryChip: { minHeight: 44, justifyContent: "center", paddingHorizontal: 10, borderRadius: 0, borderWidth: 1, borderColor: "#D5DEE7", backgroundColor: "#FFFFFF" },
+  welcomeCategoryChip: { minHeight: 34, justifyContent: "center", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 0, borderWidth: 1, borderColor: "#D5DEE7", backgroundColor: "#FFFFFF" },
   welcomeCategoryChipSelected: { borderColor: "#123B59", backgroundColor: "#123B59" },
   welcomeCategoryText: { color: "#40536A", fontSize: 11, fontWeight: "800" },
   welcomeCategoryTextSelected: { color: "#FFFFFF" },
