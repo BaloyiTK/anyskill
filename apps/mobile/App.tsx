@@ -1,6 +1,4 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { NavigationContainer, createNavigationContainerRef, useIsFocused } from "@react-navigation/native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { ContentLoader } from "./src/ContentLoader";
 import { ErrorScreen } from "./src/ErrorScreen";
 import type { ComponentRef, ErrorInfo, ReactNode } from "react";
@@ -119,16 +117,6 @@ async function configureIncomingRequestNotifications() {
 }
 
 type Screen = "startup" | "welcome" | "register" | "login" | "verify-email" | "verify-otp" | "complete-registration" | "forgot-password" | "reset-password-otp" | "reset-password" | "dashboard" | "provider-job" | "seeker-request" | "request-details" | "onboarding" | "profile-check" | "service-check" | "provider-wallet";
-const SCREEN_ROUTES: Screen[] = ["startup", "welcome", "register", "login", "verify-email", "verify-otp", "complete-registration", "forgot-password", "reset-password-otp", "reset-password", "dashboard", "provider-job", "seeker-request", "request-details", "onboarding", "profile-check", "service-check", "provider-wallet"];
-type RootStackParamList = Record<Screen, undefined>;
-const RootStack = createNativeStackNavigator<RootStackParamList>();
-const navigationRef = createNavigationContainerRef<RootStackParamList>();
-
-function FocusedNativeRoute({ children }: { children: ReactNode }) {
-  const focused = useIsFocused();
-  return focused ? <>{children}</> : null;
-}
-
 type UserMode = "seeker" | "provider";
 type AppTab = "home" | "activities" | "notifications" | "account";
 type Tokens = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number };
@@ -281,7 +269,7 @@ function ScreenContentContainer({
 
 export default function App() {
   const [startupChecking, setStartupChecking] = useState(true);
-  const [navigationReady, setNavigationReady] = useState(false);
+  const [rootReady, setRootReady] = useState(false);
   const [appContentLaidOut, setAppContentLaidOut] = useState(false);
   const [connectionIssue, setConnectionIssue] = useState<ApiConnectionIssue | null>(null);
   const [connectionRetrying, setConnectionRetrying] = useState(false);
@@ -298,6 +286,9 @@ export default function App() {
   }, []);
 
   useEffect(() => subscribeApiConnection(setConnectionIssue), []);
+
+  // Keep the root shell mounted once; screen changes only replace its content.
+  useEffect(() => { setRootReady(true); }, []);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined") return;
@@ -319,15 +310,6 @@ export default function App() {
     setAppContentLaidOut(false);
     setScreenState(nextScreen);
     setNavigationRevision((revision) => revision + 1);
-    if (Platform.OS !== "web" && navigationRef.isReady() && navigationRef.getCurrentRoute()?.name !== nextScreen) {
-      const currentRoute = navigationRef.getCurrentRoute()?.name as Screen | undefined;
-      const authenticationRoutes: Screen[] = ["startup", "welcome", "register", "login", "verify-email", "verify-otp", "complete-registration", "forgot-password", "reset-password-otp", "reset-password", "onboarding", "profile-check", "service-check"];
-      if (nextScreen === "welcome" || (nextScreen === "dashboard" && currentRoute && authenticationRoutes.includes(currentRoute))) {
-        navigationRef.resetRoot({ index: 0, routes: [{ name: nextScreen }] });
-      } else {
-        navigationRef.navigate(nextScreen);
-      }
-    }
   }, []);
   const [activeTab, setActiveTab] = useState<AppTab>("home");
   const [walletReturnTab, setWalletReturnTab] = useState<AppTab>("home");
@@ -1271,15 +1253,13 @@ export default function App() {
   }, [startupChecking, account?.id]);
 
   useEffect(() => {
-    if (Platform.OS === "web" || startupChecking || !navigationReady || !appContentLaidOut || screen === "startup") return;
+    if (Platform.OS === "web" || startupChecking || !rootReady || !appContentLaidOut || screen === "startup") return;
     // The native onLayout callback can fire before React Native has committed
     // the destination frame to the screen. Wait two animation frames so the
     // restored Home/Welcome view is actually presented before hiding splash.
-    if (!navigationRef.isReady() || navigationRef.getCurrentRoute()?.name !== screen) return;
     let secondFrame: number | undefined;
     const firstFrame = requestAnimationFrame(() => {
       secondFrame = requestAnimationFrame(() => {
-        if (!navigationRef.isReady() || navigationRef.getCurrentRoute()?.name !== screen) return;
         void SplashScreen.hideAsync().catch(() => undefined);
       });
     });
@@ -1287,7 +1267,7 @@ export default function App() {
       cancelAnimationFrame(firstFrame);
       if (secondFrame !== undefined) cancelAnimationFrame(secondFrame);
     };
-  }, [startupChecking, navigationReady, appContentLaidOut, screen]);
+  }, [startupChecking, rootReady, appContentLaidOut, screen]);
 
   useEffect(() => {
     if (otpResendSeconds <= 0) return;
@@ -2052,7 +2032,7 @@ export default function App() {
   );
 
   const renderAppShell = () => (
-      <SafeAreaView edges={Platform.OS === "android" ? ["left", "right", "bottom"] : ["top", "left", "right", "bottom"]} style={[s.safe, Platform.OS === "android" && { paddingTop: StatusBar.currentHeight ?? 0 }]}>
+      <SafeAreaView edges={["top", "left", "right", "bottom"]} style={s.safe}>
       <RenderErrorBoundary screen={screen === "dashboard" ? `${screen} / ${mode} / ${activeTab}` : screen}>
       <>
       <StatusBar barStyle="dark-content" />
@@ -2747,47 +2727,7 @@ export default function App() {
       </SafeAreaView>
   );
 
-  if (Platform.OS === "web") return <SafeAreaProvider initialMetrics={initialWindowMetrics}>{renderAppShell()}</SafeAreaProvider>;
-
-  return (
-    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-    <NavigationContainer
-      ref={navigationRef}
-      onReady={() => {
-        if (navigationRef.getCurrentRoute()?.name !== screen) {
-          navigationRef.resetRoot({ index: 0, routes: [{ name: screen }] });
-        }
-        setNavigationReady(true);
-      }}
-      onStateChange={() => {
-        const routeName = navigationRef.getCurrentRoute()?.name as Screen | undefined;
-        if (routeName && routeName !== screen) {
-          setAppContentLaidOut(false);
-          setScreenState(routeName);
-        }
-      }}
-    >
-      <RootStack.Navigator
-        initialRouteName="startup"
-        screenOptions={{
-          headerShown: false,
-          // All routes render the same app shell. A stack transition here exposes
-          // its white window while startup restores the authenticated destination.
-          animation: "none",
-          gestureEnabled: true,
-          fullScreenGestureEnabled: true,
-          contentStyle: { backgroundColor: C.bg },
-        }}
-      >
-        {SCREEN_ROUTES.map((routeName) => (
-          <RootStack.Screen name={routeName} key={routeName}>
-            {() => <FocusedNativeRoute>{renderAppShell()}</FocusedNativeRoute>}
-          </RootStack.Screen>
-        ))}
-      </RootStack.Navigator>
-    </NavigationContainer>
-    </SafeAreaProvider>
-  );
+  return <SafeAreaProvider initialMetrics={initialWindowMetrics}>{renderAppShell()}</SafeAreaProvider>;
 }
 
 type BottomTabIconName = "house" | "clipboard-list" | "bell-ring" | "user-round";
