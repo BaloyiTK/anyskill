@@ -1,5 +1,5 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, createNavigationContainerRef, useIsFocused } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { ContentLoader } from "./src/ContentLoader";
 import { ErrorScreen } from "./src/ErrorScreen";
@@ -120,8 +120,15 @@ async function configureIncomingRequestNotifications() {
 }
 
 type Screen = "startup" | "welcome" | "register" | "login" | "verify-email" | "verify-otp" | "complete-registration" | "forgot-password" | "reset-password-otp" | "reset-password" | "dashboard" | "provider-job" | "seeker-request" | "request-details" | "onboarding" | "profile-check" | "service-check" | "provider-wallet";
-type RootStackParamList = { app: undefined };
+const SCREEN_ROUTES: Screen[] = ["startup", "welcome", "register", "login", "verify-email", "verify-otp", "complete-registration", "forgot-password", "reset-password-otp", "reset-password", "dashboard", "provider-job", "seeker-request", "request-details", "onboarding", "profile-check", "service-check", "provider-wallet"];
+type RootStackParamList = Record<Screen, undefined>;
 const RootStack = createNativeStackNavigator<RootStackParamList>();
+const navigationRef = createNavigationContainerRef<RootStackParamList>();
+
+function FocusedNativeRoute({ children }: { children: ReactNode }) {
+  const focused = useIsFocused();
+  return focused ? <>{children}</> : null;
+}
 type UserMode = "seeker" | "provider";
 type AppTab = "home" | "activities" | "notifications" | "account";
 type Tokens = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number };
@@ -313,6 +320,15 @@ export default function App() {
     setAppContentLaidOut(false);
     setScreenState(nextScreen);
     setScreenRevision((revision) => revision + 1);
+    if (Platform.OS !== "web" && navigationRef.isReady() && navigationRef.getCurrentRoute()?.name !== nextScreen) {
+      const currentRoute = navigationRef.getCurrentRoute()?.name as Screen | undefined;
+      const authenticationRoutes: Screen[] = ["startup", "welcome", "register", "login", "verify-email", "verify-otp", "complete-registration", "forgot-password", "reset-password-otp", "reset-password", "onboarding", "profile-check", "service-check"];
+      if (nextScreen === "welcome" || (nextScreen === "dashboard" && currentRoute && authenticationRoutes.includes(currentRoute))) {
+        navigationRef.resetRoot({ index: 0, routes: [{ name: nextScreen }] });
+      } else {
+        navigationRef.navigate(nextScreen);
+      }
+    }
   }, []);
   const [activeTab, setActiveTab] = useState<AppTab>("home");
   const [walletReturnTab, setWalletReturnTab] = useState<AppTab>("home");
@@ -2035,6 +2051,638 @@ export default function App() {
     </View>
   );
 
+  const renderScreenContent = () => (
+    <ScreenContentContainer plain={screen === "welcome"} style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
+      <View
+        key={`${screen}-${activeTab}-${mode}-${screenRevision}`}
+        onLayout={() => { if (!(screen === "dashboard" && activeTab === "home")) setAppContentLaidOut(true); }}
+        style={screen === "welcome" || screen === "request-details" ? { flex: 1, minWidth: 0, minHeight: 0 } : { flexGrow: 1 }}
+      >
+      {screen === "startup" && (
+        <View style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}>
+          <ContentLoader variant="page" rows={4} label="Preparing your AnySkill experience" />
+        </View>
+      )}
+      {screen === "profile-check" && <View style={s.form}>
+        {error ? (
+          <>
+            <Text style={s.formTitle}>We couldn't load your account</Text>
+            <Text style={s.subtitle}>{error}</Text>
+            <Primary label={busy ? "Please wait..." : "Retry"} onPress={async () => {
+              feedback(); setBusy(true);
+              try { setError(""); await loadAccount(); }
+              catch (e) { setError(e instanceof Error ? e.message : "Could not reload your account. Please try again."); }
+              finally { setBusy(false); }
+            }} disabled={busy} />
+          </>
+        ) : (
+          <View style={s.profileContentSkeleton} accessibilityLabel="Loading account content">
+            <View style={s.profileSkeletonHeading} />
+            <View style={s.profileSkeletonLine} />
+            <View style={s.profileSkeletonLineShort} />
+            <View style={s.profileSkeletonBlock} />
+          </View>
+        )}
+        <Secondary label="Sign out" onPress={() => { void logout(); }} />
+      </View>}
+
+      {screen === "service-check" && <View style={s.form}>
+        {error ? <><Text style={s.formTitle}>We couldn't restore your service</Text><Text style={s.subtitle}>{error}</Text></> : <ContentLoader variant="section" rows={4} />}
+        {error ? <Primary label={busy ? "Please wait..." : "Retry"} onPress={async () => {
+          feedback(); setBusy(true);
+          try {
+            await routeAfterAuthentication(account?.initialMode, account?.onboardingApprovedAt);
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Could not restore your active service. Please try again.");
+            setScreen("service-check");
+          } finally { setBusy(false); }
+        }} disabled={busy} /> : null}
+        <Secondary label="Sign out" onPress={() => { void logout(); }} />
+      </View>}
+
+      {screen === "welcome" && <WelcomeScreen
+        onSignIn={() => goTo("login")}
+        onSignUp={() => goTo("register")}
+        onGoogle={() => { void continueWithGoogle(); }}
+        onSelectSkill={(skillCategory) => {
+          // The Welcome card uses a customer-facing label; the marketplace
+          // category and all driving workflows use the canonical "Driving" value.
+          const requestSkillCategory = skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving (e-hailing)"
+            ? "Driving"
+            : skillCategory;
+          setPendingWelcomeSkill(requestSkillCategory);
+          void persistPendingWelcomeSkill(requestSkillCategory).catch((storageError) => {
+            console.warn("[AnySkill welcome] Could not persist the selected skill.", storageError);
+          });
+          setMode("seeker");
+          goTo("login");
+        }}
+        onSelectRole={(selectedMode) => {
+          setMode(selectedMode);
+          goTo("register");
+        }}
+      />}
+
+      {screen === "register" && <View style={s.loginForm}>
+        <View style={s.loginBrand}>
+          <Text style={s.loginTitle}>Create your account</Text>
+        </View>
+        <View style={s.loginField}>
+          <Text style={s.loginFieldLabel}>Email address</Text>
+          <View style={[s.loginInputWrap, registerEmailFocused && s.loginInputWrapFocused]}>
+            <View accessible={false} style={s.loginEmailIcon}><View style={s.loginEmailFoldLeft} /><View style={s.loginEmailFoldRight} /></View>
+            <TextInput
+              accessibilityLabel="Email address"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="Enter your email address"
+              placeholderTextColor="#94A3B8"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onFocus={() => setRegisterEmailFocused(true)}
+              onBlur={() => setRegisterEmailFocused(false)}
+              onSubmitEditing={() => { if (registrationEmailValid && !busy) void register(); }}
+              style={s.loginInput}
+            />
+          </View>
+          {email.trim().length > 0 && !registrationEmailValid && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.registerFieldHint}>Enter a valid email address.</Text>}
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => { void register(); }} disabled={busy || !registrationEmailValid} style={[s.loginPrimary, (busy || !registrationEmailValid) && s.disabled]}>
+          <Text style={s.loginPrimaryText}>{busy ? "Please wait..." : "Send verification code"}</Text>
+          <Text style={s.loginPrimaryArrow}>→</Text>
+        </Pressable>
+        <View style={s.loginDivider}>
+          <View style={s.loginDividerLine} />
+          <Text style={s.loginDividerText}>OR</Text>
+          <View style={s.loginDividerLine} />
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Continue with Google" onPress={() => { void continueWithGoogle(); }} disabled={busy} style={[s.loginGoogleButton, busy && s.disabled]}>
+          <Image source={require("./assets/branding/google-sign-in.png")} style={s.googleAuthIcon} resizeMode="contain" accessibilityLabel="Google" />
+          <Text style={s.loginGoogleText}>Continue with Google</Text>
+        </Pressable>
+        <View style={s.loginCreateRow}>
+          <Text style={s.loginMutedText}>Already have an account?</Text>
+          <Pressable accessibilityRole="button" onPress={() => goTo("login")} hitSlop={8}>
+            <Text style={s.loginCreateLink}>Sign in</Text>
+          </Pressable>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to welcome" onPress={() => goTo("welcome")} android_ripple={{ color: "#E7EEF6", borderless: false }} style={({ pressed }) => [s.loginBack, pressed && s.loginBackPressed]}>
+          <Text style={s.loginBackText}>← Back to welcome</Text>
+        </Pressable>
+      </View>}
+
+      {screen === "login" && <View style={s.loginForm}>
+        <View style={s.loginBrand}>
+          <Text style={s.loginTitle}>Sign in to AnySkill</Text>
+          <Text style={s.loginSubtitle}>Sign in to continue to your account.</Text>
+        </View>
+        <View style={s.loginField}>
+          <Text style={s.loginFieldLabel}>Email address</Text>
+          <View style={[s.loginInputWrap, loginEmailFocused && s.loginInputWrapFocused]}>
+            <View accessible={false} style={s.loginEmailIcon}><View style={s.loginEmailFoldLeft} /><View style={s.loginEmailFoldRight} /></View>
+            <TextInput ref={loginEmailInputRef} accessibilityLabel="Email address" value={email} onChangeText={setEmail} placeholder="Enter your email address" placeholderTextColor="#94A3B8" keyboardType="email-address" textContentType="emailAddress" autoComplete="email" autoCapitalize="none" autoCorrect={false} returnKeyType="next" onFocus={() => setLoginEmailFocused(true)} onBlur={() => setLoginEmailFocused(false)} onSubmitEditing={() => loginPasswordInputRef.current?.focus()} style={s.loginInput} />
+          </View>
+        </View>
+        <View style={s.loginField}>
+          <View style={s.loginPasswordLabelRow}>
+            <Text style={s.loginFieldLabel}>Password</Text>
+            <Pressable accessibilityRole="button" onPress={() => goTo("forgot-password")} hitSlop={8}>
+              <Text style={s.loginForgot}>Forgot password?</Text>
+            </Pressable>
+          </View>
+          <View style={[s.loginInputWrap, loginPasswordFocused && s.loginInputWrapFocused]}>
+            <View accessible={false} style={s.loginLockIcon}><View style={s.loginLockShackle} /><View style={s.loginLockBody}><View style={s.loginLockKeyhole} /></View></View>
+            <TextInput ref={loginPasswordInputRef} accessibilityLabel="Password" value={password} onChangeText={setPassword} placeholder="Enter your password" placeholderTextColor="#94A3B8" secureTextEntry={!loginPasswordVisible} textContentType="password" autoComplete="current-password" autoCapitalize="none" autoCorrect={false} returnKeyType="go" onFocus={() => setLoginPasswordFocused(true)} onBlur={() => setLoginPasswordFocused(false)} onSubmitEditing={login} style={s.loginInput} />
+            <Pressable accessibilityRole="button" accessibilityLabel={loginPasswordVisible ? "Hide password" : "Show password"} accessibilityState={{ selected: loginPasswordVisible }} hitSlop={10} onPress={() => setLoginPasswordVisible((visible) => !visible)} style={s.loginPasswordToggle}>
+              <Text style={s.loginPasswordToggleText}>{loginPasswordVisible ? "Hide" : "Show"}</Text>
+            </Pressable>
+          </View>
+        </View>
+        <Pressable accessibilityRole="button" onPress={login} disabled={busy || !email.trim() || password.length < 12} style={[s.loginPrimary, (busy || !email.trim() || password.length < 12) && s.disabled]}>
+          <Text style={s.loginPrimaryText}>{busy ? "Please wait..." : "Sign in"}</Text>
+          <Text style={s.loginPrimaryArrow}>→</Text>
+        </Pressable>
+        <View style={s.loginDivider}>
+          <View style={s.loginDividerLine} />
+          <Text style={s.loginDividerText}>OR</Text>
+          <View style={s.loginDividerLine} />
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Continue with Google" onPress={() => { void continueWithGoogle(); }} disabled={busy} style={[s.loginGoogleButton, busy && s.disabled]}>
+          <Image source={require("./assets/branding/google-sign-in.png")} style={s.googleAuthIcon} resizeMode="contain" accessibilityLabel="Google" />
+          <Text style={s.loginGoogleText}>Continue with Google</Text>
+        </Pressable>
+        <View style={s.loginCreateRow}>
+          <Text style={s.loginMutedText}>Don't have an account?</Text>
+          <Pressable accessibilityRole="button" onPress={() => goTo("register")} hitSlop={8}>
+            <Text style={s.loginCreateLink}>Create account</Text>
+          </Pressable>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to welcome" onPress={() => goTo("welcome")} android_ripple={{ color: "#E7EEF6", borderless: false }} style={({ pressed }) => [s.loginBack, pressed && s.loginBackPressed]}>
+          <Text style={s.loginBackText}>← Back to welcome</Text>
+        </Pressable>
+      </View>}
+
+      {screen === "verify-otp" && <View style={s.form}>
+        <Text style={s.kicker}>CHECK YOUR INBOX</Text>
+        <Text style={s.formTitle}>Enter your code</Text>
+        <Text style={s.subtitle}>We sent a six-digit code to {email}. It expires in 10 minutes.</Text>
+        <View style={s.otpField}>
+          <Text style={s.fieldLabel}>Six-digit verification code</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Verification code, ${otp.length} of 6 digits entered. Tap to enter code.`}
+            onPress={() => otpInputRef.current?.focus()}
+            style={s.otpBoxes}
+          >
+            {Array.from({ length: 6 }, (_, index) => (
+              <View key={index} style={[
+                s.otpBox,
+                index === otp.length && otp.length < 6 && s.otpBoxActive,
+                otp.length === 6 && s.otpBoxFilled,
+              ]}>
+                <Text style={s.otpDigit}>{otp[index] ?? ""}</Text>
+              </View>
+            ))}
+            <TextInput
+              ref={otpInputRef}
+              value={otp}
+              onChangeText={(value) => setOtp(value.replace(/\D/g, "").slice(0, 6))}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="sms-otp"
+              maxLength={6}
+              accessibilityLabel="Six-digit verification code"
+              caretHidden
+              style={s.otpInputOverlay}
+            />
+          </Pressable>
+        </View>
+        <Primary label="Verify email" onPress={verifyRegistrationOtp} disabled={busy || !/^\d{6}$/.test(otp)} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: busy || otpResendSeconds > 0 }}
+          disabled={busy || otpResendSeconds > 0}
+          onPress={resendRegistrationOtp}
+          style={s.resendCodeButton}
+        >
+          <Text style={[s.resendCodeText, (busy || otpResendSeconds > 0) && s.resendCodeDisabled]}>
+            {otpResendSeconds > 0
+              ? `Resend code in 00:${String(otpResendSeconds).padStart(2, "0")}`
+              : "Resend code"}
+          </Text>
+        </Pressable>
+        <TextButton label="Back" onPress={() => goTo("register")} />
+      </View>}
+      {screen === "complete-registration" && <View style={s.form}>
+        <Text style={s.kicker}>EMAIL VERIFIED</Text>
+        <Text style={s.formTitle}>Finish your account</Text>
+        <Text style={s.subtitle}>Your email is verified. Set a password to finish registration. Your profile can be completed later in steps.</Text>
+        <Field label="Create password" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secureTextEntry={!showRegistrationPassword} textContentType="newPassword" autoComplete="new-password" />
+        <TextButton label={showRegistrationPassword ? "Hide password" : "Show password"} onPress={() => setShowRegistrationPassword((visible) => !visible)} />
+        <Primary label="Complete registration" onPress={completeRegistration} disabled={busy || password.length < 12 || !registrationToken} />
+      </View>}
+
+      {screen === "verify-email" && <View style={s.form}>
+        <Text style={s.kicker}>CHECK YOUR INBOX</Text>
+        <Text style={s.formTitle}>Verify your email</Text>
+        <Text style={s.subtitle}>We sent a verification link to {email || "your email address"}. Open it on this device, then sign in.</Text>
+        <View style={s.notice}>
+          <Text style={s.noticeTitle}>Email verification is not identity verification.</Text>
+          <Text style={s.noticeText}>You must also complete identity verification before using the marketplace.</Text>
+        </View>
+        <Primary label="Go to sign in" onPress={() => goTo("login")} />
+        <Secondary label="Resend verification email" onPress={resendVerification} />
+        <TextButton label="Back to start" onPress={() => goTo("welcome")} />
+      </View>}
+
+      {screen === "forgot-password" && <View style={s.form}>
+        <Text style={s.kicker}>ACCOUNT RECOVERY</Text>
+        <Text style={s.formTitle}>Reset your password</Text>
+        <Text style={s.subtitle}>Enter your account email. If an account exists, we will send a six-digit reset code.</Text>
+        <Field label="Email address" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" textContentType="emailAddress" autoComplete="email" />
+        <Primary label="Send reset code" onPress={requestPasswordReset} disabled={busy || !email.trim()} />
+        <TextButton label="Back to sign in" onPress={() => goTo("login")} />
+      </View>}
+
+      {screen === "reset-password-otp" && <View style={s.form}>
+        <Text style={s.kicker}>CHECK YOUR INBOX</Text>
+        <Text style={s.formTitle}>Enter your reset code</Text>
+        <Text style={s.subtitle}>If an account exists for {email}, a six-digit code has been sent. It expires in 10 minutes.</Text>
+        <View style={s.otpField}>
+          <Text style={s.fieldLabel}>Six-digit reset code</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Password reset code, ${otp.length} of 6 digits entered. Tap to enter code.`}
+            onPress={() => otpInputRef.current?.focus()}
+            style={s.otpBoxes}
+          >
+            {Array.from({ length: 6 }, (_, index) => (
+              <View key={index} style={[
+                s.otpBox,
+                index === otp.length && otp.length < 6 && s.otpBoxActive,
+                otp.length === 6 && s.otpBoxFilled,
+              ]}>
+                <Text style={s.otpDigit}>{otp[index] ?? ""}</Text>
+              </View>
+            ))}
+            <TextInput
+              ref={otpInputRef}
+              value={otp}
+              onChangeText={(value) => setOtp(value.replace(/\D/g, "").slice(0, 6))}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="sms-otp"
+              maxLength={6}
+              accessibilityLabel="Six-digit password reset code"
+              caretHidden
+              style={s.otpInputOverlay}
+            />
+          </Pressable>
+        </View>
+        <Primary label="Verify code" onPress={verifyPasswordResetOtp} disabled={busy || !/^\d{6}$/.test(otp)} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: busy || otpResendSeconds > 0 }}
+          disabled={busy || otpResendSeconds > 0}
+          onPress={resendPasswordResetOtp}
+          style={s.resendCodeButton}
+        >
+          <Text style={[s.resendCodeText, (busy || otpResendSeconds > 0) && s.resendCodeDisabled]}>
+            {otpResendSeconds > 0
+              ? `Resend code in 00:${String(otpResendSeconds).padStart(2, "0")}`
+              : "Resend code"}
+          </Text>
+        </Pressable>
+        <TextButton label="Back to sign in" onPress={() => goTo("login")} />
+      </View>}
+
+      {screen === "reset-password" && <View style={s.form}>
+        <Text style={s.kicker}>ACCOUNT RECOVERY</Text>
+        <Text style={s.formTitle}>Choose a new password</Text>
+        <Text style={s.subtitle}>Your password must contain at least 12 characters. Other active sessions will be signed out.</Text>
+        <Field label="New password" value={newPassword} onChangeText={setNewPassword} placeholder="At least 12 characters" secureTextEntry={!showNewPassword} textContentType="newPassword" autoComplete="new-password" />
+        <TextButton label={showNewPassword ? "Hide password" : "Show password"} onPress={() => setShowNewPassword((visible) => !visible)} />
+        <Text style={s.helper}>{newPassword.length}/12 characters minimum</Text>
+        <Primary label="Update password" onPress={completePasswordReset} disabled={busy || newPassword.length < 12 || !resetToken} />
+      </View>}
+
+      {screen === "onboarding" && account && <OnboardingScreen
+        identityStatus={identityStatus}
+        initialMode={account.initialMode}
+        seekerRoleStatus={account.seekerRoleStatus}
+        onBack={() => { void navigateHome(); }}
+        onStartVerification={() => { void startIdentityVerification(); }}
+        onIdentityUpdated={refreshOnboardingApproval}
+        onComplete={async () => { await routeAfterAuthentication(account?.initialMode, account?.onboardingApprovedAt); }}
+      />}
+
+      {screen === "seeker-request" && account && mode === "seeker" && roleSummary?.seekerStatus === "ACTIVE" && <ProviderJobScreen
+    platformHeader={platformHeader}
+    mode="seeker"
+    verified={verified}
+    pendingRequestId={pendingAcceptRequestId}
+    initialSeekerRequests={initialSeekerRequests}
+    initialSeekerRequestId={pendingSeekerRequestId}
+    initialSkillCategory={pendingWelcomeSkill}
+    onInitialSkillCategoryApplied={() => {
+      setPendingWelcomeSkill(null);
+      void persistPendingWelcomeSkill(null).catch(() => undefined);
+    }}
+    onSeekerRequestOpened={() => setPendingSeekerRequestId(null)}
+    onSeekerRequestsUpdated={cacheSeekerRequests}
+    onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
+    onBack={() => { setPendingProviderJobId(null); setPendingSeekerRequestId(null); setActiveTab("home"); setScreen("dashboard"); feedback(); }}
+    onIdentityRequired={(requestId) => {
+      setPendingAcceptRequestId(requestId);
+      setMessage("Identity verification is required before continuing. Your request has been saved so you can return after approval.");
+      setScreen("dashboard");
+    }}
+    onStartVerification={() => { void startIdentityVerification(); }}
+      />}
+
+      {screen === "provider-job" && account && mode === "provider" && <ProviderJobScreen
+    platformHeader={platformHeader}
+    mode="provider"
+    verified={verified}
+    pendingRequestId={pendingAcceptRequestId}
+    onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
+    onBack={() => { setPendingProviderJobId(null); setPendingSeekerRequestId(null); setActiveTab("home"); setScreen("dashboard"); feedback(); }}
+    onProviderJobCompleted={() => { setActiveTab("home"); setScreen("dashboard"); feedback(); }}
+    onIdentityRequired={(requestId) => { setPendingAcceptRequestId(requestId); setScreen("dashboard"); }}
+    onStartVerification={() => { void startIdentityVerification(); }}
+    initialProviderJobId={pendingProviderJobId}
+    initialProviderJobs={initialProviderJobs}
+    initialProviderRequests={initialProviderRequests}
+    onProviderJobsUpdated={cacheProviderJobs}
+    onProviderRequestsUpdated={cacheProviderRequests}
+    onProviderJobOpened={() => { setPendingProviderJobId(null); }}
+    pendingOfferRequestId={pendingProviderOfferRequestId}
+    onPendingOfferReady={(requestId) => {
+      if (pendingProviderOfferRequestId === requestId) {
+        setPendingProviderOfferRequestId(null);
+        setInitialProviderRequests(null);
+        invalidateMarketplaceCache("providerRequests");
+        activeIncomingRequestIdRef.current = null;
+        setActiveIncomingRequestId(null);
+        setPendingAcceptRequestId(null);
+        setPendingIncomingPushId(null);
+      }
+    }}
+      />}
+
+      {screen === "provider-wallet" && mode === "provider" && roleSummary?.providerStatus === "ACTIVE" && (
+    <ProviderWalletScreen onBack={() => { setActiveTab(walletReturnTab); setScreen("dashboard"); feedback(); }} />
+      )}
+
+      {screen === "dashboard" && account && activeTab === "home" && mode === "provider" && verified && roleSummary?.providerStatus === "ACTIVE" && (
+    <ProviderHomeScreen
+      verified={verified}
+      onContentLayout={() => setAppContentLaidOut(true)}
+      onManageProfile={() => { setActiveTab("account"); setScreen("dashboard"); feedback(); }}
+    />
+      )}
+
+      {screen === "dashboard" && account && activeTab === "home" && mode === "seeker" && <WelcomeScreen
+    showAuthActions={false}
+    profileComplete={profileComplete}
+    canRequestSkill={canRequestSkill}
+    accountPendingReview={identityAwaitingReview}
+    onRequestSkill={(skillCategory) => {
+      feedback();
+      if (roleSummary?.seekerStatus !== "ACTIVE") {
+        setActiveTab("account");
+        setScreen("dashboard");
+        setMessage("Activate your Customer role to request services. Your existing role remains unchanged.");
+      } else if (profileComplete && verified) {
+        void (async () => {
+          const switched = await switchMarketplaceMode("seeker", { deferLocalMode: true });
+          if (!switched) return;
+          try {
+            // Check the server snapshot before opening a fresh request form.
+            // The one-active-request rule always takes precedence over a new skill.
+            const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
+            cacheSeekerRequests(requests);
+            const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
+            const activeRequest = requests.find((request) => request.status === "OPEN"
+              || (request.jobEngagement != null && activeStatuses.includes(request.jobEngagement.status ?? "")));
+            if (activeRequest) {
+              setPendingWelcomeSkill(null);
+              void persistPendingWelcomeSkill(null).catch(() => undefined);
+              setPendingSeekerRequestId(activeRequest.id);
+            } else {
+              setPendingSeekerRequestId(null);
+              if (skillCategory) setPendingWelcomeSkill(skillCategory);
+            }
+            setMode("seeker");
+            setActiveTab("home");
+            setScreen("seeker-request", { preserveCurrent: true });
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Could not prepare your Customer workspace. Please try again.");
+          }
+        })();
+      } else {
+        setScreen("onboarding");
+      }
+    }}
+    onSignIn={() => {}}
+    onSignUp={() => {}}
+    onGoogle={() => {}}
+    onContentLayout={() => setAppContentLaidOut(true)}
+      />}
+
+      {screen === "dashboard" && account && activeTab === "activities" && (
+        (mode === "provider" && roleSummary?.providerStatus === "ACTIVE")
+          ? <JobActivitiesScreen mode="provider" refreshKey={activitiesRefreshKey} onOpenJob={(requestId) => {
+              setSelectedActivityRequestId(requestId);
+              setScreen("request-details", { preserveCurrent: true });
+              feedback();
+            }} />
+          : (mode === "seeker" && roleSummary?.seekerStatus === "ACTIVE")
+            ? <JobActivitiesScreen mode="seeker" refreshKey={activitiesRefreshKey} onOpenJob={(requestId) => {
+                setSelectedActivityRequestId(requestId);
+                setMode("seeker");
+                setScreen("request-details", { preserveCurrent: true });
+                feedback();
+              }} />
+            : <View style={s.form}>
+                <Text style={s.formTitle}>Activities</Text>
+                <Text style={s.subtitle}>Activate a marketplace role to view your jobs here.</Text>
+              </View>
+      )}
+
+      {screen === "request-details" && account && <RequestDetailsScreen
+        mode={mode}
+        requestId={selectedActivityRequestId}
+        onBack={() => {
+          setSelectedActivityRequestId(null);
+          setActiveTab("activities");
+          setScreen("dashboard", { preserveCurrent: true });
+          feedback();
+        }}
+      />}
+
+      {screen === "dashboard" && account && activeTab === "notifications" && <View style={s.notificationScreen}>
+        <View style={s.notificationPageHeader}>
+          <Text style={s.kicker}>YOUR ACTIVITY</Text>
+          <View style={s.notificationPageTitleRow}>
+            <Text style={s.notificationPageTitle}>Notifications</Text>
+            {unreadNotificationCount > 0 && (
+              <View style={s.notificationUnreadCount}>
+                <Text style={s.notificationUnreadCountText}>{unreadNotificationCount} unread</Text>
+              </View>
+            )}
+          </View>
+          <Text style={s.notificationPageSubtitle}>Important updates about your services and account.</Text>
+          <View style={s.notificationControls}>
+            <View style={s.notificationFilters}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: notificationFilter === "all" }}
+                onPress={() => setNotificationFilter("all")}
+                style={[s.notificationFilter, notificationFilter === "all" && s.notificationFilterActive]}
+              >
+                <Text style={[s.notificationFilterText, notificationFilter === "all" && s.notificationFilterTextActive]}>All</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: notificationFilter === "unread" }}
+                onPress={() => setNotificationFilter("unread")}
+                style={[s.notificationFilter, notificationFilter === "unread" && s.notificationFilterActive]}
+              >
+                <Text style={[s.notificationFilterText, notificationFilter === "unread" && s.notificationFilterTextActive]}>
+                  Unread{unreadNotificationCount > 0 ? ` · ${unreadNotificationCount}` : ""}
+                </Text>
+              </Pressable>
+            </View>
+            {unreadNotificationCount > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Mark all notifications as read"
+                onPress={() => {
+                  const unreadItems = notifications.filter((item) => !item.readAt);
+                  const readAt = new Date().toISOString();
+                  void Promise.all(unreadItems.map((item) => markNotificationRead(item.id))).then(() => {
+                    setNotifications((current) => current.map((item) => item.readAt ? item : { ...item, readAt }));
+                  }).catch((e) => {
+                    setError(e instanceof Error ? e.message : "Could not update notifications.");
+                    void loadNotifications();
+                  });
+                }}
+                hitSlop={8}
+              >
+                <Text style={s.notificationMarkAll}>Mark all read</Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
+
+        {notificationsLoading && <View style={s.notificationLoading}><ContentLoader variant="compact" rows={3} /></View>}
+
+        {!notificationsLoading && notifications.length === 0 && (
+          <View style={s.notificationEmptyState}>
+            <View style={s.notificationEmptyIcon}><Text style={s.notificationEmptyGlyph}>♧</Text></View>
+            <Text style={s.notificationEmptyTitle}>You're all caught up</Text>
+            <Text style={s.notificationEmptyText}>New updates will appear here.</Text>
+          </View>
+        )}
+
+        {!notificationsLoading && notifications.length > 0 && visibleNotifications.length === 0 && (
+          <View style={s.notificationEmptyState}>
+            <View style={s.notificationEmptyIcon}><Text style={s.notificationEmptyGlyph}>✓</Text></View>
+            <Text style={s.notificationEmptyTitle}>Nothing unread</Text>
+            <Text style={s.notificationEmptyText}>You've read all your notifications.</Text>
+          </View>
+        )}
+
+        {!notificationsLoading && notificationGroups.map((group) => (
+          <View key={group.title} style={s.notificationGroup}>
+            <View style={s.notificationGroupHeading}>
+              <Text style={s.notificationGroupLabel}>{group.title}</Text>
+              <View style={s.notificationGroupRule} />
+            </View>
+            {group.items.map((item) => {
+              const category = getNotificationCategory(item);
+              const icon = category === "identity" ? "✓" : category === "service" ? "↗" : "♧";
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.title}. ${item.body}`}
+                  onPress={() => {
+                    if (item.readAt) return;
+                    setNotifications((current) => current.map((entry) => entry.id === item.id
+                      ? { ...entry, readAt: new Date().toISOString() }
+                      : entry));
+                    void markNotificationRead(item.id).catch((e) => {
+                      setError(e instanceof Error ? e.message : "Could not update notification.");
+                      void loadNotifications();
+                    });
+                  }}
+                  style={[s.notificationItem, !item.readAt && s.notificationItemUnread]}
+                >
+                  <View style={[
+                    s.notificationItemIcon,
+                    category === "identity" ? s.notificationIconIdentity : category === "service" ? s.notificationIconService : s.notificationIconAccount,
+                  ]}>
+                    <Text style={[
+                      s.notificationItemGlyph,
+                      category === "identity" ? s.notificationGlyphIdentity : category === "service" ? s.notificationGlyphService : s.notificationGlyphAccount,
+                    ]}>{icon}</Text>
+                  </View>
+                  <View style={s.notificationItemContent}>
+                    <View style={s.notificationItemHeading}>
+                      <Text style={s.notificationItemTitle}>{item.title}</Text>
+                      <Text style={s.notificationItemTime}>{getNotificationTimeLabel(item.createdAt)}</Text>
+                    </View>
+                    <Text style={s.notificationItemBody}>{item.body}</Text>
+                  </View>
+                  <View style={[s.notificationItemDot, item.readAt && s.notificationItemDotHidden]} />
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>}
+
+      {screen === "dashboard" && account && activeTab === "account" && <ProfileScreen
+          email={account.email}
+          emailVerified={account.emailVerified}
+          googleLinked={account.googleLinked}
+          mode={mode}
+          providerStatus={roleSummary?.providerStatus ?? account.providerRoleStatus}
+          seekerStatus={roleSummary?.seekerStatus ?? account.seekerRoleStatus}
+          onModeChange={async (nextMode) => {
+            const switched = await switchMarketplaceMode(nextMode);
+            if (!switched) return false;
+            setActiveTab("home");
+            setScreen("dashboard");
+            feedback();
+            return true;
+          }}
+          onConnectGoogle={() => { void connectGoogle(); }}
+          onSignOut={() => { void logout(); }}
+          onBeginDeleteProfile={() => { setDeleteConfirmation(""); setShowDeleteConfirmation(true); setError(""); setMessage(""); }}
+          showDeleteConfirmation={showDeleteConfirmation}
+          deleteConfirmation={deleteConfirmation}
+          onDeleteConfirmationChange={setDeleteConfirmation}
+          onCancelDeleteProfile={() => { setDeleteConfirmation(""); setShowDeleteConfirmation(false); }}
+          onConfirmDeleteProfile={() => { void deleteProfile(); }}
+          busy={busy}
+          onStartVerification={() => { void startIdentityVerification(); }}
+          onOpenWallet={() => { setWalletReturnTab("account"); setScreen("provider-wallet"); feedback(); }}
+        />}
+
+      {message ? <View accessibilityLiveRegion="polite" style={s.successNotice}><Text style={s.successText}>{message}</Text></View> : null}
+      {error ? <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={s.errorNotice}><Text style={s.errorText}>{error}</Text></View> : null}
+      {busy ? <ActivityIndicator color={C.primary} style={s.loader} /> : null}
+      </View>
+    </ScreenContentContainer>
+  );
+
   const renderAppShell = () => (
       <SafeAreaView edges={["top", "left", "right", "bottom"]} style={s.safe}>
       <RenderErrorBoundary screen={screen === "dashboard" ? `${screen} / ${mode} / ${activeTab}` : screen}>
@@ -2042,635 +2690,24 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView style={s.flex} behavior={screen === "login" || screen === "register" ? (Platform.OS === "ios" ? "padding" : "height") : Platform.OS === "ios" ? "padding" : undefined}>
         {platformHeader}
-        <ScreenContentContainer plain={screen === "welcome"} style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
-          <View
-            key={`${screen}-${activeTab}-${mode}-${screenRevision}`}
-            onLayout={() => { if (!(screen === "dashboard" && activeTab === "home")) setAppContentLaidOut(true); }}
-            style={screen === "welcome" || screen === "request-details" ? { flex: 1, minWidth: 0, minHeight: 0 } : { flexGrow: 1 }}
+        {Platform.OS === "web" ? renderScreenContent() : (
+          <RootStack.Navigator
+            initialRouteName="startup"
+            screenOptions={{
+              headerShown: false,
+              animation: "none",
+              gestureEnabled: true,
+              fullScreenGestureEnabled: true,
+              contentStyle: { backgroundColor: C.bg },
+            }}
           >
-          {screen === "startup" && (
-            <View style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}>
-              <ContentLoader variant="page" rows={4} label="Preparing your AnySkill experience" />
-            </View>
-          )}
-          {screen === "profile-check" && <View style={s.form}>
-            {error ? (
-              <>
-                <Text style={s.formTitle}>We couldn't load your account</Text>
-                <Text style={s.subtitle}>{error}</Text>
-                <Primary label={busy ? "Please wait..." : "Retry"} onPress={async () => {
-                  feedback(); setBusy(true);
-                  try { setError(""); await loadAccount(); }
-                  catch (e) { setError(e instanceof Error ? e.message : "Could not reload your account. Please try again."); }
-                  finally { setBusy(false); }
-                }} disabled={busy} />
-              </>
-            ) : (
-              <View style={s.profileContentSkeleton} accessibilityLabel="Loading account content">
-                <View style={s.profileSkeletonHeading} />
-                <View style={s.profileSkeletonLine} />
-                <View style={s.profileSkeletonLineShort} />
-                <View style={s.profileSkeletonBlock} />
-              </View>
-            )}
-            <Secondary label="Sign out" onPress={() => { void logout(); }} />
-          </View>}
-
-          {screen === "service-check" && <View style={s.form}>
-            {error ? <><Text style={s.formTitle}>We couldn't restore your service</Text><Text style={s.subtitle}>{error}</Text></> : <ContentLoader variant="section" rows={4} />}
-            {error ? <Primary label={busy ? "Please wait..." : "Retry"} onPress={async () => {
-              feedback(); setBusy(true);
-              try {
-                await routeAfterAuthentication(account?.initialMode, account?.onboardingApprovedAt);
-              } catch (e) {
-                setError(e instanceof Error ? e.message : "Could not restore your active service. Please try again.");
-                setScreen("service-check");
-              } finally { setBusy(false); }
-            }} disabled={busy} /> : null}
-            <Secondary label="Sign out" onPress={() => { void logout(); }} />
-          </View>}
-
-          {screen === "welcome" && <WelcomeScreen
-            onSignIn={() => goTo("login")}
-            onSignUp={() => goTo("register")}
-            onGoogle={() => { void continueWithGoogle(); }}
-            onSelectSkill={(skillCategory) => {
-              // The Welcome card uses a customer-facing label; the marketplace
-              // category and all driving workflows use the canonical "Driving" value.
-              const requestSkillCategory = skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving (e-hailing)"
-                ? "Driving"
-                : skillCategory;
-              setPendingWelcomeSkill(requestSkillCategory);
-              void persistPendingWelcomeSkill(requestSkillCategory).catch((storageError) => {
-                console.warn("[AnySkill welcome] Could not persist the selected skill.", storageError);
-              });
-              setMode("seeker");
-              goTo("login");
-            }}
-            onSelectRole={(selectedMode) => {
-              setMode(selectedMode);
-              goTo("register");
-            }}
-          />}
-
-          {screen === "register" && <View style={s.loginForm}>
-            <View style={s.loginBrand}>
-              <Text style={s.loginTitle}>Create your account</Text>
-            </View>
-            <View style={s.loginField}>
-              <Text style={s.loginFieldLabel}>Email address</Text>
-              <View style={[s.loginInputWrap, registerEmailFocused && s.loginInputWrapFocused]}>
-                <View accessible={false} style={s.loginEmailIcon}><View style={s.loginEmailFoldLeft} /><View style={s.loginEmailFoldRight} /></View>
-                <TextInput
-                  accessibilityLabel="Email address"
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="Enter your email address"
-                  placeholderTextColor="#94A3B8"
-                  keyboardType="email-address"
-                  textContentType="emailAddress"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="done"
-                  onFocus={() => setRegisterEmailFocused(true)}
-                  onBlur={() => setRegisterEmailFocused(false)}
-                  onSubmitEditing={() => { if (registrationEmailValid && !busy) void register(); }}
-                  style={s.loginInput}
-                />
-              </View>
-              {email.trim().length > 0 && !registrationEmailValid && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.registerFieldHint}>Enter a valid email address.</Text>}
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => { void register(); }} disabled={busy || !registrationEmailValid} style={[s.loginPrimary, (busy || !registrationEmailValid) && s.disabled]}>
-              <Text style={s.loginPrimaryText}>{busy ? "Please wait..." : "Send verification code"}</Text>
-              <Text style={s.loginPrimaryArrow}>→</Text>
-            </Pressable>
-            <View style={s.loginDivider}>
-              <View style={s.loginDividerLine} />
-              <Text style={s.loginDividerText}>OR</Text>
-              <View style={s.loginDividerLine} />
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Continue with Google" onPress={() => { void continueWithGoogle(); }} disabled={busy} style={[s.loginGoogleButton, busy && s.disabled]}>
-              <Image source={require("./assets/branding/google-sign-in.png")} style={s.googleAuthIcon} resizeMode="contain" accessibilityLabel="Google" />
-              <Text style={s.loginGoogleText}>Continue with Google</Text>
-            </Pressable>
-            <View style={s.loginCreateRow}>
-              <Text style={s.loginMutedText}>Already have an account?</Text>
-              <Pressable accessibilityRole="button" onPress={() => goTo("login")} hitSlop={8}>
-                <Text style={s.loginCreateLink}>Sign in</Text>
-              </Pressable>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Back to welcome" onPress={() => goTo("welcome")} android_ripple={{ color: "#E7EEF6", borderless: false }} style={({ pressed }) => [s.loginBack, pressed && s.loginBackPressed]}>
-              <Text style={s.loginBackText}>← Back to welcome</Text>
-            </Pressable>
-          </View>}
-
-          {screen === "login" && <View style={s.loginForm}>
-            <View style={s.loginBrand}>
-              <Text style={s.loginTitle}>Sign in to AnySkill</Text>
-              <Text style={s.loginSubtitle}>Sign in to continue to your account.</Text>
-            </View>
-            <View style={s.loginField}>
-              <Text style={s.loginFieldLabel}>Email address</Text>
-              <View style={[s.loginInputWrap, loginEmailFocused && s.loginInputWrapFocused]}>
-                <View accessible={false} style={s.loginEmailIcon}><View style={s.loginEmailFoldLeft} /><View style={s.loginEmailFoldRight} /></View>
-                <TextInput ref={loginEmailInputRef} accessibilityLabel="Email address" value={email} onChangeText={setEmail} placeholder="Enter your email address" placeholderTextColor="#94A3B8" keyboardType="email-address" textContentType="emailAddress" autoComplete="email" autoCapitalize="none" autoCorrect={false} returnKeyType="next" onFocus={() => setLoginEmailFocused(true)} onBlur={() => setLoginEmailFocused(false)} onSubmitEditing={() => loginPasswordInputRef.current?.focus()} style={s.loginInput} />
-              </View>
-            </View>
-            <View style={s.loginField}>
-              <View style={s.loginPasswordLabelRow}>
-                <Text style={s.loginFieldLabel}>Password</Text>
-                <Pressable accessibilityRole="button" onPress={() => goTo("forgot-password")} hitSlop={8}>
-                  <Text style={s.loginForgot}>Forgot password?</Text>
-                </Pressable>
-              </View>
-              <View style={[s.loginInputWrap, loginPasswordFocused && s.loginInputWrapFocused]}>
-                <View accessible={false} style={s.loginLockIcon}><View style={s.loginLockShackle} /><View style={s.loginLockBody}><View style={s.loginLockKeyhole} /></View></View>
-                <TextInput ref={loginPasswordInputRef} accessibilityLabel="Password" value={password} onChangeText={setPassword} placeholder="Enter your password" placeholderTextColor="#94A3B8" secureTextEntry={!loginPasswordVisible} textContentType="password" autoComplete="current-password" autoCapitalize="none" autoCorrect={false} returnKeyType="go" onFocus={() => setLoginPasswordFocused(true)} onBlur={() => setLoginPasswordFocused(false)} onSubmitEditing={login} style={s.loginInput} />
-                <Pressable accessibilityRole="button" accessibilityLabel={loginPasswordVisible ? "Hide password" : "Show password"} accessibilityState={{ selected: loginPasswordVisible }} hitSlop={10} onPress={() => setLoginPasswordVisible((visible) => !visible)} style={s.loginPasswordToggle}>
-                  <Text style={s.loginPasswordToggleText}>{loginPasswordVisible ? "Hide" : "Show"}</Text>
-                </Pressable>
-              </View>
-            </View>
-            <Pressable accessibilityRole="button" onPress={login} disabled={busy || !email.trim() || password.length < 12} style={[s.loginPrimary, (busy || !email.trim() || password.length < 12) && s.disabled]}>
-              <Text style={s.loginPrimaryText}>{busy ? "Please wait..." : "Sign in"}</Text>
-              <Text style={s.loginPrimaryArrow}>→</Text>
-            </Pressable>
-            <View style={s.loginDivider}>
-              <View style={s.loginDividerLine} />
-              <Text style={s.loginDividerText}>OR</Text>
-              <View style={s.loginDividerLine} />
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Continue with Google" onPress={() => { void continueWithGoogle(); }} disabled={busy} style={[s.loginGoogleButton, busy && s.disabled]}>
-              <Image source={require("./assets/branding/google-sign-in.png")} style={s.googleAuthIcon} resizeMode="contain" accessibilityLabel="Google" />
-              <Text style={s.loginGoogleText}>Continue with Google</Text>
-            </Pressable>
-            <View style={s.loginCreateRow}>
-              <Text style={s.loginMutedText}>Don't have an account?</Text>
-              <Pressable accessibilityRole="button" onPress={() => goTo("register")} hitSlop={8}>
-                <Text style={s.loginCreateLink}>Create account</Text>
-              </Pressable>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Back to welcome" onPress={() => goTo("welcome")} android_ripple={{ color: "#E7EEF6", borderless: false }} style={({ pressed }) => [s.loginBack, pressed && s.loginBackPressed]}>
-              <Text style={s.loginBackText}>← Back to welcome</Text>
-            </Pressable>
-          </View>}
-
-          {screen === "verify-otp" && <View style={s.form}>
-            <Text style={s.kicker}>CHECK YOUR INBOX</Text>
-            <Text style={s.formTitle}>Enter your code</Text>
-            <Text style={s.subtitle}>We sent a six-digit code to {email}. It expires in 10 minutes.</Text>
-            <View style={s.otpField}>
-              <Text style={s.fieldLabel}>Six-digit verification code</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Verification code, ${otp.length} of 6 digits entered. Tap to enter code.`}
-                onPress={() => otpInputRef.current?.focus()}
-                style={s.otpBoxes}
-              >
-                {Array.from({ length: 6 }, (_, index) => (
-                  <View key={index} style={[
-                    s.otpBox,
-                    index === otp.length && otp.length < 6 && s.otpBoxActive,
-                    otp.length === 6 && s.otpBoxFilled,
-                  ]}>
-                    <Text style={s.otpDigit}>{otp[index] ?? ""}</Text>
-                  </View>
-                ))}
-                <TextInput
-                  ref={otpInputRef}
-                  value={otp}
-                  onChangeText={(value) => setOtp(value.replace(/\D/g, "").slice(0, 6))}
-                  keyboardType="number-pad"
-                  textContentType="oneTimeCode"
-                  autoComplete="sms-otp"
-                  maxLength={6}
-                  accessibilityLabel="Six-digit verification code"
-                  caretHidden
-                  style={s.otpInputOverlay}
-                />
-              </Pressable>
-            </View>
-            <Primary label="Verify email" onPress={verifyRegistrationOtp} disabled={busy || !/^\d{6}$/.test(otp)} />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busy || otpResendSeconds > 0 }}
-              disabled={busy || otpResendSeconds > 0}
-              onPress={resendRegistrationOtp}
-              style={s.resendCodeButton}
-            >
-              <Text style={[s.resendCodeText, (busy || otpResendSeconds > 0) && s.resendCodeDisabled]}>
-                {otpResendSeconds > 0
-                  ? `Resend code in 00:${String(otpResendSeconds).padStart(2, "0")}`
-                  : "Resend code"}
-              </Text>
-            </Pressable>
-            <TextButton label="Back" onPress={() => goTo("register")} />
-          </View>}
-          {screen === "complete-registration" && <View style={s.form}>
-            <Text style={s.kicker}>EMAIL VERIFIED</Text>
-            <Text style={s.formTitle}>Finish your account</Text>
-            <Text style={s.subtitle}>Your email is verified. Set a password to finish registration. Your profile can be completed later in steps.</Text>
-            <Field label="Create password" value={password} onChangeText={setPassword} placeholder="At least 12 characters" secureTextEntry={!showRegistrationPassword} textContentType="newPassword" autoComplete="new-password" />
-            <TextButton label={showRegistrationPassword ? "Hide password" : "Show password"} onPress={() => setShowRegistrationPassword((visible) => !visible)} />
-            <Primary label="Complete registration" onPress={completeRegistration} disabled={busy || password.length < 12 || !registrationToken} />
-          </View>}
-
-          {screen === "verify-email" && <View style={s.form}>
-            <Text style={s.kicker}>CHECK YOUR INBOX</Text>
-            <Text style={s.formTitle}>Verify your email</Text>
-            <Text style={s.subtitle}>We sent a verification link to {email || "your email address"}. Open it on this device, then sign in.</Text>
-            <View style={s.notice}>
-              <Text style={s.noticeTitle}>Email verification is not identity verification.</Text>
-              <Text style={s.noticeText}>You must also complete identity verification before using the marketplace.</Text>
-            </View>
-            <Primary label="Go to sign in" onPress={() => goTo("login")} />
-            <Secondary label="Resend verification email" onPress={resendVerification} />
-            <TextButton label="Back to start" onPress={() => goTo("welcome")} />
-          </View>}
-
-          {screen === "forgot-password" && <View style={s.form}>
-            <Text style={s.kicker}>ACCOUNT RECOVERY</Text>
-            <Text style={s.formTitle}>Reset your password</Text>
-            <Text style={s.subtitle}>Enter your account email. If an account exists, we will send a six-digit reset code.</Text>
-            <Field label="Email address" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" textContentType="emailAddress" autoComplete="email" />
-            <Primary label="Send reset code" onPress={requestPasswordReset} disabled={busy || !email.trim()} />
-            <TextButton label="Back to sign in" onPress={() => goTo("login")} />
-          </View>}
-
-          {screen === "reset-password-otp" && <View style={s.form}>
-            <Text style={s.kicker}>CHECK YOUR INBOX</Text>
-            <Text style={s.formTitle}>Enter your reset code</Text>
-            <Text style={s.subtitle}>If an account exists for {email}, a six-digit code has been sent. It expires in 10 minutes.</Text>
-            <View style={s.otpField}>
-              <Text style={s.fieldLabel}>Six-digit reset code</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Password reset code, ${otp.length} of 6 digits entered. Tap to enter code.`}
-                onPress={() => otpInputRef.current?.focus()}
-                style={s.otpBoxes}
-              >
-                {Array.from({ length: 6 }, (_, index) => (
-                  <View key={index} style={[
-                    s.otpBox,
-                    index === otp.length && otp.length < 6 && s.otpBoxActive,
-                    otp.length === 6 && s.otpBoxFilled,
-                  ]}>
-                    <Text style={s.otpDigit}>{otp[index] ?? ""}</Text>
-                  </View>
-                ))}
-                <TextInput
-                  ref={otpInputRef}
-                  value={otp}
-                  onChangeText={(value) => setOtp(value.replace(/\D/g, "").slice(0, 6))}
-                  keyboardType="number-pad"
-                  textContentType="oneTimeCode"
-                  autoComplete="sms-otp"
-                  maxLength={6}
-                  accessibilityLabel="Six-digit password reset code"
-                  caretHidden
-                  style={s.otpInputOverlay}
-                />
-              </Pressable>
-            </View>
-            <Primary label="Verify code" onPress={verifyPasswordResetOtp} disabled={busy || !/^\d{6}$/.test(otp)} />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busy || otpResendSeconds > 0 }}
-              disabled={busy || otpResendSeconds > 0}
-              onPress={resendPasswordResetOtp}
-              style={s.resendCodeButton}
-            >
-              <Text style={[s.resendCodeText, (busy || otpResendSeconds > 0) && s.resendCodeDisabled]}>
-                {otpResendSeconds > 0
-                  ? `Resend code in 00:${String(otpResendSeconds).padStart(2, "0")}`
-                  : "Resend code"}
-              </Text>
-            </Pressable>
-            <TextButton label="Back to sign in" onPress={() => goTo("login")} />
-          </View>}
-
-          {screen === "reset-password" && <View style={s.form}>
-            <Text style={s.kicker}>ACCOUNT RECOVERY</Text>
-            <Text style={s.formTitle}>Choose a new password</Text>
-            <Text style={s.subtitle}>Your password must contain at least 12 characters. Other active sessions will be signed out.</Text>
-            <Field label="New password" value={newPassword} onChangeText={setNewPassword} placeholder="At least 12 characters" secureTextEntry={!showNewPassword} textContentType="newPassword" autoComplete="new-password" />
-            <TextButton label={showNewPassword ? "Hide password" : "Show password"} onPress={() => setShowNewPassword((visible) => !visible)} />
-            <Text style={s.helper}>{newPassword.length}/12 characters minimum</Text>
-            <Primary label="Update password" onPress={completePasswordReset} disabled={busy || newPassword.length < 12 || !resetToken} />
-          </View>}
-
-          {screen === "onboarding" && account && <OnboardingScreen
-            identityStatus={identityStatus}
-            initialMode={account.initialMode}
-            seekerRoleStatus={account.seekerRoleStatus}
-            onBack={() => { void navigateHome(); }}
-            onStartVerification={() => { void startIdentityVerification(); }}
-            onIdentityUpdated={refreshOnboardingApproval}
-            onComplete={async () => { await routeAfterAuthentication(account?.initialMode, account?.onboardingApprovedAt); }}
-          />}
-
-      {screen === "seeker-request" && account && mode === "seeker" && roleSummary?.seekerStatus === "ACTIVE" && <ProviderJobScreen
-        platformHeader={platformHeader}
-        mode="seeker"
-        verified={verified}
-        pendingRequestId={pendingAcceptRequestId}
-        initialSeekerRequests={initialSeekerRequests}
-        initialSeekerRequestId={pendingSeekerRequestId}
-        initialSkillCategory={pendingWelcomeSkill}
-        onInitialSkillCategoryApplied={() => {
-          setPendingWelcomeSkill(null);
-          void persistPendingWelcomeSkill(null).catch(() => undefined);
-        }}
-        onSeekerRequestOpened={() => setPendingSeekerRequestId(null)}
-        onSeekerRequestsUpdated={cacheSeekerRequests}
-        onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
-        onBack={() => { setPendingProviderJobId(null); setPendingSeekerRequestId(null); setActiveTab("home"); setScreen("dashboard"); feedback(); }}
-        onIdentityRequired={(requestId) => {
-          setPendingAcceptRequestId(requestId);
-          setMessage("Identity verification is required before continuing. Your request has been saved so you can return after approval.");
-          setScreen("dashboard");
-        }}
-        onStartVerification={() => { void startIdentityVerification(); }}
-      />}
-
-      {screen === "provider-job" && account && mode === "provider" && <ProviderJobScreen
-        platformHeader={platformHeader}
-        mode="provider"
-        verified={verified}
-        pendingRequestId={pendingAcceptRequestId}
-        onModeChange={(nextMode) => { void switchMarketplaceMode(nextMode); }}
-        onBack={() => { setPendingProviderJobId(null); setPendingSeekerRequestId(null); setActiveTab("home"); setScreen("dashboard"); feedback(); }}
-        onProviderJobCompleted={() => { setActiveTab("home"); setScreen("dashboard"); feedback(); }}
-        onIdentityRequired={(requestId) => { setPendingAcceptRequestId(requestId); setScreen("dashboard"); }}
-        onStartVerification={() => { void startIdentityVerification(); }}
-        initialProviderJobId={pendingProviderJobId}
-        initialProviderJobs={initialProviderJobs}
-        initialProviderRequests={initialProviderRequests}
-        onProviderJobsUpdated={cacheProviderJobs}
-        onProviderRequestsUpdated={cacheProviderRequests}
-        onProviderJobOpened={() => { setPendingProviderJobId(null); }}
-        pendingOfferRequestId={pendingProviderOfferRequestId}
-        onPendingOfferReady={(requestId) => {
-          if (pendingProviderOfferRequestId === requestId) {
-            setPendingProviderOfferRequestId(null);
-            setInitialProviderRequests(null);
-            invalidateMarketplaceCache("providerRequests");
-            activeIncomingRequestIdRef.current = null;
-            setActiveIncomingRequestId(null);
-            setPendingAcceptRequestId(null);
-            setPendingIncomingPushId(null);
-          }
-        }}
-      />}
-
-      {screen === "provider-wallet" && mode === "provider" && roleSummary?.providerStatus === "ACTIVE" && (
-        <ProviderWalletScreen onBack={() => { setActiveTab(walletReturnTab); setScreen("dashboard"); feedback(); }} />
-      )}
-
-      {screen === "dashboard" && account && activeTab === "home" && mode === "provider" && verified && roleSummary?.providerStatus === "ACTIVE" && (
-        <ProviderHomeScreen
-          verified={verified}
-          onContentLayout={() => setAppContentLaidOut(true)}
-          onManageProfile={() => { setActiveTab("account"); setScreen("dashboard"); feedback(); }}
-        />
-      )}
-
-      {screen === "dashboard" && account && activeTab === "home" && mode === "seeker" && <WelcomeScreen
-        showAuthActions={false}
-        profileComplete={profileComplete}
-        canRequestSkill={canRequestSkill}
-        accountPendingReview={identityAwaitingReview}
-        onRequestSkill={(skillCategory) => {
-          feedback();
-          if (roleSummary?.seekerStatus !== "ACTIVE") {
-            setActiveTab("account");
-            setScreen("dashboard");
-            setMessage("Activate your Customer role to request services. Your existing role remains unchanged.");
-          } else if (profileComplete && verified) {
-            void (async () => {
-              const switched = await switchMarketplaceMode("seeker", { deferLocalMode: true });
-              if (!switched) return;
-              try {
-                // Check the server snapshot before opening a fresh request form.
-                // The one-active-request rule always takes precedence over a new skill.
-                const requests = await apiRequest<SeekerRequest[]>("/marketplace/my-requests", {}, true);
-                cacheSeekerRequests(requests);
-                const activeStatuses = ["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS", "COMPLETION_PENDING", "DISPUTED"];
-                const activeRequest = requests.find((request) => request.status === "OPEN"
-                  || (request.jobEngagement != null && activeStatuses.includes(request.jobEngagement.status ?? "")));
-                if (activeRequest) {
-                  setPendingWelcomeSkill(null);
-                  void persistPendingWelcomeSkill(null).catch(() => undefined);
-                  setPendingSeekerRequestId(activeRequest.id);
-                } else {
-                  setPendingSeekerRequestId(null);
-                  if (skillCategory) setPendingWelcomeSkill(skillCategory);
-                }
-                setMode("seeker");
-                setActiveTab("home");
-                setScreen("seeker-request", { preserveCurrent: true });
-              } catch (e) {
-                setError(e instanceof Error ? e.message : "Could not prepare your Customer workspace. Please try again.");
-              }
-            })();
-          } else {
-            setScreen("onboarding");
-          }
-        }}
-        onSignIn={() => {}}
-        onSignUp={() => {}}
-        onGoogle={() => {}}
-        onContentLayout={() => setAppContentLaidOut(true)}
-      />}
-
-          {screen === "dashboard" && account && activeTab === "activities" && (
-            (mode === "provider" && roleSummary?.providerStatus === "ACTIVE")
-              ? <JobActivitiesScreen mode="provider" refreshKey={activitiesRefreshKey} onOpenJob={(requestId) => {
-                  setSelectedActivityRequestId(requestId);
-                  setScreen("request-details", { preserveCurrent: true });
-                  feedback();
-                }} />
-              : (mode === "seeker" && roleSummary?.seekerStatus === "ACTIVE")
-                ? <JobActivitiesScreen mode="seeker" refreshKey={activitiesRefreshKey} onOpenJob={(requestId) => {
-                    setSelectedActivityRequestId(requestId);
-                    setMode("seeker");
-                    setScreen("request-details", { preserveCurrent: true });
-                    feedback();
-                  }} />
-                : <View style={s.form}>
-                    <Text style={s.formTitle}>Activities</Text>
-                    <Text style={s.subtitle}>Activate a marketplace role to view your jobs here.</Text>
-                  </View>
-          )}
-
-          {screen === "request-details" && account && <RequestDetailsScreen
-            mode={mode}
-            requestId={selectedActivityRequestId}
-            onBack={() => {
-              setSelectedActivityRequestId(null);
-              setActiveTab("activities");
-              setScreen("dashboard", { preserveCurrent: true });
-              feedback();
-            }}
-          />}
-
-          {screen === "dashboard" && account && activeTab === "notifications" && <View style={s.notificationScreen}>
-            <View style={s.notificationPageHeader}>
-              <Text style={s.kicker}>YOUR ACTIVITY</Text>
-              <View style={s.notificationPageTitleRow}>
-                <Text style={s.notificationPageTitle}>Notifications</Text>
-                {unreadNotificationCount > 0 && (
-                  <View style={s.notificationUnreadCount}>
-                    <Text style={s.notificationUnreadCountText}>{unreadNotificationCount} unread</Text>
-                  </View>
-                )}
-              </View>
-              <Text style={s.notificationPageSubtitle}>Important updates about your services and account.</Text>
-              <View style={s.notificationControls}>
-                <View style={s.notificationFilters}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: notificationFilter === "all" }}
-                    onPress={() => setNotificationFilter("all")}
-                    style={[s.notificationFilter, notificationFilter === "all" && s.notificationFilterActive]}
-                  >
-                    <Text style={[s.notificationFilterText, notificationFilter === "all" && s.notificationFilterTextActive]}>All</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: notificationFilter === "unread" }}
-                    onPress={() => setNotificationFilter("unread")}
-                    style={[s.notificationFilter, notificationFilter === "unread" && s.notificationFilterActive]}
-                  >
-                    <Text style={[s.notificationFilterText, notificationFilter === "unread" && s.notificationFilterTextActive]}>
-                      Unread{unreadNotificationCount > 0 ? ` · ${unreadNotificationCount}` : ""}
-                    </Text>
-                  </Pressable>
-                </View>
-                {unreadNotificationCount > 0 && (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Mark all notifications as read"
-                    onPress={() => {
-                      const unreadItems = notifications.filter((item) => !item.readAt);
-                      const readAt = new Date().toISOString();
-                      void Promise.all(unreadItems.map((item) => markNotificationRead(item.id))).then(() => {
-                        setNotifications((current) => current.map((item) => item.readAt ? item : { ...item, readAt }));
-                      }).catch((e) => {
-                        setError(e instanceof Error ? e.message : "Could not update notifications.");
-                        void loadNotifications();
-                      });
-                    }}
-                    hitSlop={8}
-                  >
-                    <Text style={s.notificationMarkAll}>Mark all read</Text>
-                  </Pressable>
-                )}
-              </View>
-            </View>
-
-            {notificationsLoading && <View style={s.notificationLoading}><ContentLoader variant="compact" rows={3} /></View>}
-
-            {!notificationsLoading && notifications.length === 0 && (
-              <View style={s.notificationEmptyState}>
-                <View style={s.notificationEmptyIcon}><Text style={s.notificationEmptyGlyph}>♧</Text></View>
-                <Text style={s.notificationEmptyTitle}>You're all caught up</Text>
-                <Text style={s.notificationEmptyText}>New updates will appear here.</Text>
-              </View>
-            )}
-
-            {!notificationsLoading && notifications.length > 0 && visibleNotifications.length === 0 && (
-              <View style={s.notificationEmptyState}>
-                <View style={s.notificationEmptyIcon}><Text style={s.notificationEmptyGlyph}>✓</Text></View>
-                <Text style={s.notificationEmptyTitle}>Nothing unread</Text>
-                <Text style={s.notificationEmptyText}>You've read all your notifications.</Text>
-              </View>
-            )}
-
-            {!notificationsLoading && notificationGroups.map((group) => (
-              <View key={group.title} style={s.notificationGroup}>
-                <View style={s.notificationGroupHeading}>
-                  <Text style={s.notificationGroupLabel}>{group.title}</Text>
-                  <View style={s.notificationGroupRule} />
-                </View>
-                {group.items.map((item) => {
-                  const category = getNotificationCategory(item);
-                  const icon = category === "identity" ? "✓" : category === "service" ? "↗" : "♧";
-                  return (
-                    <Pressable
-                      key={item.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${item.title}. ${item.body}`}
-                      onPress={() => {
-                        if (item.readAt) return;
-                        setNotifications((current) => current.map((entry) => entry.id === item.id
-                          ? { ...entry, readAt: new Date().toISOString() }
-                          : entry));
-                        void markNotificationRead(item.id).catch((e) => {
-                          setError(e instanceof Error ? e.message : "Could not update notification.");
-                          void loadNotifications();
-                        });
-                      }}
-                      style={[s.notificationItem, !item.readAt && s.notificationItemUnread]}
-                    >
-                      <View style={[
-                        s.notificationItemIcon,
-                        category === "identity" ? s.notificationIconIdentity : category === "service" ? s.notificationIconService : s.notificationIconAccount,
-                      ]}>
-                        <Text style={[
-                          s.notificationItemGlyph,
-                          category === "identity" ? s.notificationGlyphIdentity : category === "service" ? s.notificationGlyphService : s.notificationGlyphAccount,
-                        ]}>{icon}</Text>
-                      </View>
-                      <View style={s.notificationItemContent}>
-                        <View style={s.notificationItemHeading}>
-                          <Text style={s.notificationItemTitle}>{item.title}</Text>
-                          <Text style={s.notificationItemTime}>{getNotificationTimeLabel(item.createdAt)}</Text>
-                        </View>
-                        <Text style={s.notificationItemBody}>{item.body}</Text>
-                      </View>
-                      <View style={[s.notificationItemDot, item.readAt && s.notificationItemDotHidden]} />
-                    </Pressable>
-                  );
-                })}
-              </View>
+            {SCREEN_ROUTES.map((routeName) => (
+              <RootStack.Screen name={routeName} key={routeName}>
+                {() => <FocusedNativeRoute>{renderScreenContent()}</FocusedNativeRoute>}
+              </RootStack.Screen>
             ))}
-          </View>}
-
-          {screen === "dashboard" && account && activeTab === "account" && <ProfileScreen
-              email={account.email}
-              emailVerified={account.emailVerified}
-              googleLinked={account.googleLinked}
-              mode={mode}
-              providerStatus={roleSummary?.providerStatus ?? account.providerRoleStatus}
-              seekerStatus={roleSummary?.seekerStatus ?? account.seekerRoleStatus}
-              onModeChange={async (nextMode) => {
-                const switched = await switchMarketplaceMode(nextMode);
-                if (!switched) return false;
-                setActiveTab("home");
-                setScreen("dashboard");
-                feedback();
-                return true;
-              }}
-              onConnectGoogle={() => { void connectGoogle(); }}
-              onSignOut={() => { void logout(); }}
-              onBeginDeleteProfile={() => { setDeleteConfirmation(""); setShowDeleteConfirmation(true); setError(""); setMessage(""); }}
-              showDeleteConfirmation={showDeleteConfirmation}
-              deleteConfirmation={deleteConfirmation}
-              onDeleteConfirmationChange={setDeleteConfirmation}
-              onCancelDeleteProfile={() => { setDeleteConfirmation(""); setShowDeleteConfirmation(false); }}
-              onConfirmDeleteProfile={() => { void deleteProfile(); }}
-              busy={busy}
-              onStartVerification={() => { void startIdentityVerification(); }}
-              onOpenWallet={() => { setWalletReturnTab("account"); setScreen("provider-wallet"); feedback(); }}
-            />}
-
-          {message ? <View accessibilityLiveRegion="polite" style={s.successNotice}><Text style={s.successText}>{message}</Text></View> : null}
-          {error ? <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={s.errorNotice}><Text style={s.errorText}>{error}</Text></View> : null}
-          {busy ? <ActivityIndicator color={C.primary} style={s.loader} /> : null}
-          </View>
-        </ScreenContentContainer>
+          </RootStack.Navigator>
+        )}
       </KeyboardAvoidingView>
       {account && screen !== "onboarding" && <View style={s.bottomTabBar}>
         <BottomTab label="Home" icon="house" selected={activeTab === "home"} onPress={() => { void navigateHome(); }} />
@@ -2737,20 +2774,24 @@ export default function App() {
 
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-      <NavigationContainer onReady={() => setRootReady(true)}>
-        <RootStack.Navigator
-          initialRouteName="app"
-          screenOptions={{
-            headerShown: false,
-            animation: "none",
-            gestureEnabled: false,
-            contentStyle: { backgroundColor: C.bg },
-          }}
-        >
-          <RootStack.Screen name="app">
-            {() => renderAppShell()}
-          </RootStack.Screen>
-        </RootStack.Navigator>
+      <NavigationContainer
+        ref={navigationRef}
+        onReady={() => {
+          if (navigationRef.getCurrentRoute()?.name !== screen) {
+            navigationRef.resetRoot({ index: 0, routes: [{ name: screen }] });
+          }
+          setRootReady(true);
+        }}
+        onStateChange={() => {
+          const routeName = navigationRef.getCurrentRoute()?.name as Screen | undefined;
+          if (routeName && routeName !== screen) {
+            setAppContentLaidOut(false);
+            setScreenState(routeName);
+            setScreenRevision((revision) => revision + 1);
+          }
+        }}
+      >
+        {renderAppShell()}
       </NavigationContainer>
     </SafeAreaProvider>
   );
