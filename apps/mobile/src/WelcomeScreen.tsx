@@ -895,7 +895,7 @@ const styles = StyleSheet.create({
   onlineIndicator: { flexDirection: "row", alignItems: "center", gap: 5 },
   onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: THEME.green },
   onlineText: { color: THEME.forest, fontSize: 11, fontWeight: "800" },
-  map: { width: "100%", aspectRatio: 1.35, borderRadius: 11, overflow: "hidden", backgroundColor: "#EDF2F7" },
+  map: { width: "100%", aspectRatio: 1, borderRadius: 11, overflow: "hidden", backgroundColor: "#EDF2F7" },
   providerMarker: { position: "absolute", flexDirection: "row", alignItems: "center", gap: 4, zIndex: 2, elevation: 4 },
   markerLabel: { maxWidth: 150, backgroundColor: THEME.surface, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 5, shadowColor: "#000000", shadowOpacity: 0.16, shadowRadius: 3, elevation: 3 },
   markerLabelText: { color: THEME.ink, fontSize: 11, fontWeight: "900" },
