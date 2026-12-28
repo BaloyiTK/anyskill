@@ -2,6 +2,32 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { MarketplaceRolesService } from "../dist/marketplace/marketplace-roles.service.js";
 
+test("getRoles restores and persists the original active role when legacy data has no active mode", async () => {
+  let savedMode = null;
+  const prisma = {
+    user: {
+      findUniqueOrThrow: async ({ select }) => select?.activeMarketplaceMode
+        ? { activeMarketplaceMode: savedMode }
+        : {
+            seekerRoleStatus: "ACTIVE",
+            providerRoleStatus: "ACTIVE",
+            activeMarketplaceMode: savedMode,
+            initialMode: "SEEKER",
+          },
+      updateMany: async ({ where, data }) => {
+        assert.equal(where.activeMarketplaceMode, null);
+        savedMode = data.activeMarketplaceMode;
+        return { count: 1 };
+      },
+    },
+    providerRoleApplication: { findUnique: async () => null },
+  };
+  const service = new MarketplaceRolesService(prisma, {});
+  const roles = await service.getRoles("user-1");
+  assert.equal(roles.activeMode, "SEEKER");
+  assert.equal(savedMode, "SEEKER");
+});
+
 test("activating Seeker preserves Provider mode for an already-active dual-role account", async () => {
   let saved;
   const prisma = {
