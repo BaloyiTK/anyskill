@@ -23,6 +23,10 @@ test("Redis cache stores a miss and serves the next request as a hit", async () 
       store.set(command[1], command[2]);
       return new Response(JSON.stringify({ result: "OK" }));
     }
+    if (command[0] === "DEL") {
+      const existed = store.delete(command[1]);
+      return new Response(JSON.stringify({ result: existed ? 1 : 0 }));
+    }
     throw new Error("Unexpected Redis command");
   };
 
@@ -66,6 +70,27 @@ test("Redis cache is disabled safely when credentials are missing", async () => 
     const result = await cache.getOrSet("disabled:test", 30, async () => ({ database: true }));
     assert.deepEqual(result, { database: true });
     assert.equal(calls, 0);
+  } finally {
+    global.fetch = originalFetch;
+    if (originalUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+    else process.env.UPSTASH_REDIS_REST_URL = originalUrl;
+    if (originalToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    else process.env.UPSTASH_REDIS_REST_TOKEN = originalToken;
+  }
+});
+
+test("Redis cache invalidation deletes only the namespaced user key", async () => {
+  configure();
+  const commands = [];
+  global.fetch = async (_url, options) => {
+    const command = JSON.parse(options.body);
+    commands.push(command);
+    return new Response(JSON.stringify({ result: 1 }));
+  };
+  try {
+    const cache = new RedisCacheService();
+    await cache.delete("notifications:user:user-123");
+    assert.deepEqual(commands, [["DEL", "anyskill:v1:notifications:user:user-123"]]);
   } finally {
     global.fetch = originalFetch;
     if (originalUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
