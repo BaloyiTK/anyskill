@@ -810,7 +810,7 @@ const styles = StyleSheet.create({
   skillName: { color: "#0B2545", fontSize: 11, fontWeight: "900", marginTop: 4 },
   skillDescription: { color: "#607080", fontSize: 11, marginTop: 1, marginBottom: 0 },
   welcomeNoResults: { color: "#607080", fontSize: 12, textAlign: "center", paddingVertical: 18 },
-  welcomeAuthFooter: { alignSelf: "stretch", minWidth: 0, flexShrink: 0, paddingTop: 12, paddingBottom: 10, paddingHorizontal: 0, backgroundColor: "#F6F8FA", borderTopWidth: 1, borderTopColor: "#E1E8F0", gap: 10 },
+  welcomeAuthFooter: { alignSelf: "stretch", minWidth: 0, flexShrink: 0, paddingTop: 12, paddingBottom: 22, paddingHorizontal: 0, backgroundColor: "#F6F8FA", borderTopWidth: 1, borderTopColor: "#E1E8F0", gap: 10 },
   welcomeJoinSection: { alignSelf: "stretch", minWidth: 0, gap: 10, marginTop: 0 },
   welcomeJoinHeading: { gap: 2, marginBottom: 2 },
   welcomeJoinTitle: { color: "#0B2545", fontSize: 17, fontWeight: "900" },
