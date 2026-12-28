@@ -9,6 +9,7 @@ import { useAuthRequest } from "expo-auth-session/providers/google";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
+import { useFonts } from "expo-font";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import {
@@ -280,6 +281,7 @@ function ScreenContentContainer({
 }
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({ Inter: require("./assets/fonts/Inter-Variable.ttf") });
   const [startupChecking, setStartupChecking] = useState(true);
   const [rootReady, setRootReady] = useState(false);
   const [appContentLaidOut, setAppContentLaidOut] = useState(false);
@@ -1272,7 +1274,7 @@ export default function App() {
   }, [startupChecking, account?.id]);
 
   useEffect(() => {
-    if (Platform.OS === "web" || !rootReady || !appContentLaidOut || splashHidden.current) return;
+    if (Platform.OS === "web" || (!fontsLoaded && !fontError) || !rootReady || !appContentLaidOut || splashHidden.current) return;
     // Reveal the app as soon as its first real frame is laid out. If session
     // restoration is still running, the persistent shell shows its startup skeleton.
     let secondFrame: number | undefined;
@@ -1287,7 +1289,7 @@ export default function App() {
       cancelAnimationFrame(firstFrame);
       if (secondFrame !== undefined) cancelAnimationFrame(secondFrame);
     };
-  }, [rootReady, appContentLaidOut, screen]);
+  }, [rootReady, appContentLaidOut, screen, fontsLoaded, fontError]);
 
   useEffect(() => {
     if (otpResendSeconds <= 0) return;

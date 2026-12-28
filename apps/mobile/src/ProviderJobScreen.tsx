@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ContentLoader } from "./ContentLoader";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import * as Notifications from "expo-notifications";
 import * as ImagePicker from "expo-image-picker";
 import * as Crypto from "expo-crypto";
@@ -11,7 +11,7 @@ import { resolveJobLocationLabel } from "./job-location-geocoding";
 import { MapPinPicker } from "./MapPinPicker";
 import { Alert, AppState, Linking, Platform } from "react-native";
 import {
-  ActivityIndicator, Image, type ImageSourcePropType, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Image, type ImageSourcePropType, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput as NativeTextInput, View,
 } from "react-native";
 import { apiRequest, authenticatedImageSource } from "./api";
 import { fetchMarketplaceData, readServiceChatCache, writeServiceChatCache } from "./marketplace-cache";
@@ -19,6 +19,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderLocationUpdates } from "./provider-location";
 import { skillDisplayNameForSeeker, canonicalSkillCategoryForSeekerQuery } from "./skill-display";
 import { findNextUnratedCompletedRequest, shouldPreserveCompletedJourney } from "./seeker-journey-lifecycle.mjs";
+
+
+function Text({ style, ...props }: ComponentProps<typeof NativeText>) {
+  return <NativeText {...props} style={[{ fontFamily: "Inter" }, style]} />;
+}
+
+function TextInput({ style, ...props }: ComponentProps<typeof NativeTextInput>) {
+  return <NativeTextInput {...props} style={[{ fontFamily: "Inter" }, style]} />;
+}
 
 function RequestSearchIcon({ color }: { color: string }) {
   return <View accessible={false} style={{ width: 18, height: 18, justifyContent: "center", marginRight: 8 }}>
@@ -247,7 +256,7 @@ type Props = {
   pendingOfferRequestId?: string | null;
   onPendingOfferReady?: (requestId: string) => void;
 };
-const C = { ink: "#15251E", muted: "#66756D", primary: "#176B55", border: "#E1E8E3", surface: "#FFFFFF", warning: "#FFF6E4", warningInk: "#78551A", bg: "#F5F7F5" };
+const C = { ink: "#191F1C", muted: "#59645E", primary: "#207E52", border: "#DDE5DF", surface: "#FFFFFF", warning: "#FFF6E4", warningInk: "#78551A", bg: "#F7F9F8", soft: "#E9F7EF" };
 
 function getWorkElapsedMs(job: JobEngagement, now: number) {
   const accumulated = Math.max(0, Number(job.workAccumulatedMs ?? 0));
@@ -1872,13 +1881,13 @@ export function ProviderJobScreen(p: Props) {
     if (!dispute && !allowOpen) return null;
     return (
       <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1E8E3", borderRadius: 15, padding: 15, marginTop: 14 }}>
-        <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>DISPUTE & SUPPORT</Text>
+        <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>DISPUTE & SUPPORT</Text>
         {dispute ? <>
-          <Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900", marginTop: 8 }}>{isActive ? "Dispute under review" : "Dispute resolved"}</Text>
-          <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "800", marginTop: 5 }}>{dispute.status.replace(/_/g, " ")}</Text>
+          <Text style={{ color: "#191F1C", fontSize: 16, fontWeight: "900", marginTop: 8 }}>{isActive ? "Dispute under review" : "Dispute resolved"}</Text>
+          <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "800", marginTop: 5 }}>{dispute.status.replace(/_/g, " ")}</Text>
           <Text style={{ color: "#34453B", fontSize: 12, lineHeight: 19, marginTop: 9 }}>{dispute.reason}</Text>
           {dispute.messages.map((message) => <View key={message.id} style={{ backgroundColor: "#F4F7F5", borderRadius: 10, padding: 11, marginTop: 9 }}>
-            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900" }}>{message.author.id === providerId ? (p.mode === "provider" ? "You" : "Service Provider") : (p.mode === "provider" ? "Customer" : "You")}</Text>
+            <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900" }}>{message.author.id === providerId ? (p.mode === "provider" ? "You" : "Service Provider") : (p.mode === "provider" ? "Customer" : "You")}</Text>
             <Text style={{ color: "#26372E", fontSize: 12, lineHeight: 18, marginTop: 4 }}>{message.body}</Text>
             <Text style={{ color: "#87948B", fontSize: 9, marginTop: 5 }}>{new Date(message.createdAt).toLocaleString()}</Text>
             {message.evidenceAssets?.map((asset, index) => <Pressable key={asset.id} accessibilityRole="button" accessibilityLabel={"View dispute evidence " + (index + 1) + ": " + asset.originalName} onPress={async () => {
@@ -1889,40 +1898,40 @@ export function ProviderJobScreen(p: Props) {
                 setError(e instanceof Error ? e.message : "Could not open dispute evidence.");
               }
             }} style={{ marginTop: 7 }}>
-              <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800" }}>View evidence {index + 1} · {asset.originalName}</Text>
+              <Text style={{ color: "#207E52", fontSize: 11, fontWeight: "800" }}>View evidence {index + 1} · {asset.originalName}</Text>
             </Pressable>)}
           </View>)}
-          {!isActive && dispute.resolutionNote ? <View style={{ backgroundColor: "#EAF4EE", padding: 11, borderRadius: 10, marginTop: 10 }}>
-            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900" }}>ANY SKILL RESOLUTION</Text>
+          {!isActive && dispute.resolutionNote ? <View style={{ backgroundColor: "#E9F7EF", padding: 11, borderRadius: 10, marginTop: 10 }}>
+            <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900" }}>ANY SKILL RESOLUTION</Text>
             <Text style={{ color: "#26372E", fontSize: 12, lineHeight: 18, marginTop: 4 }}>{dispute.resolutionNote}</Text>
           </View> : null}
           {isActive ? <>
-            <TextInput accessibilityLabel="Write a dispute response" value={disputeReplyDraft} onChangeText={setDisputeReplyDraft} placeholder="Add your response (at least 10 characters)..." multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 12, color: "#15251E" }} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Attach dispute evidence" accessibilityState={{ disabled: uploadingDisputeEvidence || jobActionBusy || disputeEvidenceAssets.length >= 8 }} onPress={() => void pickDisputeEvidence()} disabled={uploadingDisputeEvidence || jobActionBusy || disputeEvidenceAssets.length >= 8} style={{ minHeight: 42, borderWidth: 1, borderColor: "#176B55", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 9, opacity: uploadingDisputeEvidence || jobActionBusy ? 0.5 : 1 }}>
-              <Text style={{ color: "#176B55", fontWeight: "900", fontSize: 12 }}>{uploadingDisputeEvidence ? "Uploading evidence…" : "Attach evidence"}</Text>
+            <TextInput accessibilityLabel="Write a dispute response" value={disputeReplyDraft} onChangeText={setDisputeReplyDraft} placeholder="Add your response (at least 10 characters)..." multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 12, color: "#191F1C" }} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Attach dispute evidence" accessibilityState={{ disabled: uploadingDisputeEvidence || jobActionBusy || disputeEvidenceAssets.length >= 8 }} onPress={() => void pickDisputeEvidence()} disabled={uploadingDisputeEvidence || jobActionBusy || disputeEvidenceAssets.length >= 8} style={{ minHeight: 42, borderWidth: 1, borderColor: "#207E52", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 9, opacity: uploadingDisputeEvidence || jobActionBusy ? 0.5 : 1 }}>
+              <Text style={{ color: "#207E52", fontWeight: "900", fontSize: 12 }}>{uploadingDisputeEvidence ? "Uploading evidence…" : "Attach evidence"}</Text>
             </Pressable>
             {disputeEvidenceAssets.map((asset) => <View key={asset.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 7 }}>
-              <Text numberOfLines={1} style={{ color: "#66756D", fontSize: 10, flex: 1 }}>{asset.name}</Text>
+              <Text numberOfLines={1} style={{ color: "#59645E", fontSize: 10, flex: 1 }}>{asset.name}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={"Remove " + asset.name} disabled={uploadingDisputeEvidence || jobActionBusy} onPress={() => setDisputeEvidenceAssets((current) => current.filter((item) => item.id !== asset.id))}>
                 <Text style={{ color: "#B42318", fontWeight: "900", padding: 6 }}>Remove</Text>
               </Pressable>
             </View>)}
-            <Pressable accessibilityRole="button" accessibilityLabel="Send dispute response" accessibilityState={{ disabled: jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10, busy: jobActionBusy }} disabled={jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10} onPress={() => void replyToJobDispute(requestId, dispute.id)} style={{ backgroundColor: "#176B55", borderRadius: 11, minHeight: 46, alignItems: "center", justifyContent: "center", marginTop: 11, opacity: jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10 ? 0.5 : 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Send dispute response" accessibilityState={{ disabled: jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10, busy: jobActionBusy }} disabled={jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10} onPress={() => void replyToJobDispute(requestId, dispute.id)} style={{ backgroundColor: "#207E52", borderRadius: 11, minHeight: 46, alignItems: "center", justifyContent: "center", marginTop: 11, opacity: jobActionBusy || uploadingDisputeEvidence || disputeReplyDraft.trim().length < 10 ? 0.5 : 1 }}>
               <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Sending…" : "Send response"}</Text>
             </Pressable>
           </> : null}
         </> : <>
-          <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 7 }}>If the submitted work is not complete or there is a serious issue, you can ask AnySkill to review it. The job remains paused while an open dispute is reviewed.</Text>
+          <Text style={{ color: "#59645E", fontSize: 12, lineHeight: 18, marginTop: 7 }}>If the submitted work is not complete or there is a serious issue, you can ask AnySkill to review it. The job remains paused while an open dispute is reviewed.</Text>
           <Pressable accessibilityRole="button" onPress={() => setDisputeFormOpen((current) => !current)} style={{ minHeight: 43, borderWidth: 1, borderColor: "#B42318", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 11 }}>
             <Text style={{ color: "#B42318", fontWeight: "900" }}>{disputeFormOpen ? "Close dispute form" : "Raise a dispute"}</Text>
           </Pressable>
           {disputeFormOpen ? <>
-            <TextInput value={disputeReasonDraft} onChangeText={setDisputeReasonDraft} placeholder="Explain the issue (at least 20 characters)..." multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, padding: 12, minHeight: 88, textAlignVertical: "top", marginTop: 10, color: "#15251E" }} />
-            <Pressable accessibilityRole="button" onPress={() => void pickDisputeEvidence()} disabled={uploadingDisputeEvidence || jobActionBusy || disputeEvidenceAssets.length >= 8} style={{ minHeight: 42, borderWidth: 1, borderColor: "#176B55", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 9, opacity: uploadingDisputeEvidence || jobActionBusy ? 0.5 : 1 }}>
-              <Text style={{ color: "#176B55", fontWeight: "900", fontSize: 12 }}>{uploadingDisputeEvidence ? "Uploading evidence…" : "Attach evidence"}</Text>
+            <TextInput value={disputeReasonDraft} onChangeText={setDisputeReasonDraft} placeholder="Explain the issue (at least 20 characters)..." multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, padding: 12, minHeight: 88, textAlignVertical: "top", marginTop: 10, color: "#191F1C" }} />
+            <Pressable accessibilityRole="button" onPress={() => void pickDisputeEvidence()} disabled={uploadingDisputeEvidence || jobActionBusy || disputeEvidenceAssets.length >= 8} style={{ minHeight: 42, borderWidth: 1, borderColor: "#207E52", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 9, opacity: uploadingDisputeEvidence || jobActionBusy ? 0.5 : 1 }}>
+              <Text style={{ color: "#207E52", fontWeight: "900", fontSize: 12 }}>{uploadingDisputeEvidence ? "Uploading evidence…" : "Attach evidence"}</Text>
             </Pressable>
             {disputeEvidenceAssets.map((asset) => <View key={asset.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 7 }}>
-              <Text numberOfLines={1} style={{ color: "#66756D", fontSize: 10, flex: 1 }}>{asset.name}</Text>
+              <Text numberOfLines={1} style={{ color: "#59645E", fontSize: 10, flex: 1 }}>{asset.name}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={"Remove " + asset.name} disabled={uploadingDisputeEvidence || jobActionBusy} onPress={() => setDisputeEvidenceAssets((current) => current.filter((item) => item.id !== asset.id))}>
                 <Text style={{ color: "#B42318", fontWeight: "900", padding: 6 }}>Remove</Text>
               </Pressable>
@@ -3298,7 +3307,7 @@ export function ProviderJobScreen(p: Props) {
                 {!skillBusy && skillSearchError ? <View style={{ alignItems: "center", paddingVertical: 22, paddingHorizontal: 12 }}>
                   <Text style={{ color: C.ink, fontSize: 14, fontWeight: "700", textAlign: "center" }}>Services couldn't load</Text>
                   <Text style={{ color: C.muted, fontSize: 12, textAlign: "center", marginTop: 5 }}>{skillSearchError}</Text>
-                  <Pressable accessibilityRole="button" onPress={() => void searchSkills(skillQuery)} style={{ marginTop: 12, paddingHorizontal: 18, paddingVertical: 10, backgroundColor: "#EAF4EE", borderRadius: 10 }}>
+                  <Pressable accessibilityRole="button" onPress={() => void searchSkills(skillQuery)} style={{ marginTop: 12, paddingHorizontal: 18, paddingVertical: 10, backgroundColor: "#E9F7EF", borderRadius: 10 }}>
                     <Text style={{ color: C.primary, fontWeight: "800", fontSize: 13 }}>Try again</Text>
                   </Pressable>
                 </View> : null}
@@ -3345,17 +3354,17 @@ export function ProviderJobScreen(p: Props) {
             <Pressable accessibilityRole="button" accessibilityLabel={"Remove request image " + asset.name} hitSlop={8} onPress={() => setRequestImageAssets((items) => items.filter((item) => item.id !== asset.id))} style={requestForm.thumbnailRemove}>
               <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>×</Text>
             </Pressable>
-            <Text numberOfLines={1} style={{ color: "#66756D", fontSize: 9, marginTop: 4 }}>{asset.name}</Text>
+            <Text numberOfLines={1} style={{ color: "#59645E", fontSize: 9, marginTop: 4 }}>{asset.name}</Text>
           </View>)}
         </View>
         {requestImageAssets.length < 5 ? <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Upload photos from gallery" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("library")} android_ripple={{ color: "#E8F2EC" }} style={[requestForm.photoAction, { opacity: uploadingRequestImages || busy ? 0.55 : 1 }]}>
-            <RequestImageIcon kind="gallery" color="#176B55" />
-            <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>Upload photos</Text>
+            <RequestImageIcon kind="gallery" color="#207E52" />
+            <Text style={{ color: "#207E52", fontSize: 12, fontWeight: "800" }}>Upload photos</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Take a photo with camera" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("camera")} android_ripple={{ color: "#D9EAE0" }} style={[requestForm.photoAction, requestForm.photoActionPrimary, { opacity: uploadingRequestImages || busy ? 0.55 : 1 }]}>
-            <RequestImageIcon kind="camera" color="#176B55" />
-            <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>Take photo</Text>
+            <RequestImageIcon kind="camera" color="#207E52" />
+            <Text style={{ color: "#207E52", fontSize: 12, fontWeight: "800" }}>Take photo</Text>
           </Pressable>
         </View> : <Text style={s.helper}>Maximum of 5 images added.</Text>}
         {uploadingRequestImages ? <Text style={[s.helper, { marginTop: 8 }]}>Uploading your photos securely…</Text> : null}
@@ -3404,14 +3413,14 @@ export function ProviderJobScreen(p: Props) {
               }} style={{ paddingHorizontal: 8, minHeight: 44, justifyContent: "center" }}><Text style={{ color: "#53645A", fontSize: 20, fontWeight: "700" }}>×</Text></Pressable> : null}
             </View>
             {editingLocation && !addressSearch.trim() ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 10, overflow: "hidden" }}>
-              <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 4 }}>QUICK PICKS</Text>
+              <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 4 }}>QUICK PICKS</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Use current location" disabled={locationBusy} onPress={() => void useCurrentJobLocation()} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}>
-                <RequestLocationIcon color="#176B55" />
+                <RequestLocationIcon color="#207E52" />
                 <Text style={{ color: "#1D3026", fontSize: 13, fontWeight: "700", flex: 1 }}>{locationBusy ? "Getting current location…" : "Use current location"}</Text>
                 <Text style={{ color: "#8A9690", fontSize: 18 }}>›</Text>
               </Pressable>
               {savedHomeLocation?.homeLatitude != null && savedHomeLocation?.homeLongitude != null ? <Pressable accessibilityRole="button" accessibilityLabel="Use saved Home Location" disabled={locationBusy} onPress={() => void useSavedHomeLocation()} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", paddingHorizontal: 12 }}>
-                <RequestHomeIcon color="#176B55" />
+                <RequestHomeIcon color="#207E52" />
                 <Text style={{ color: "#1D3026", fontSize: 13, fontWeight: "700", flex: 1 }}>Home location</Text>
                 <Text numberOfLines={1} style={{ color: "#8A9690", fontSize: 11, maxWidth: "45%" }}>{savedHomeLocation.homeLocationLabel || "Saved address"}</Text>
               </Pressable> : null}
@@ -3422,7 +3431,7 @@ export function ProviderJobScreen(p: Props) {
               </Pressable>)}
             </View> : null}
             {editingLocation && addressSearch.trim().length >= 3 && !jobLocationSuggestions.length && !locationBusy ? <Text style={s.helper}>Keep typing or try a more specific address or suburb.</Text> : null}
-            {requestLatitude != null && requestLongitude != null ? <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800" }}>✓ Location selected</Text> : <Text style={{ color: "#A15C18", fontSize: 11, fontWeight: "700" }}>Choose a suggestion to confirm the location.</Text>}
+            {requestLatitude != null && requestLongitude != null ? <Text style={{ color: "#207E52", fontSize: 11, fontWeight: "800" }}>✓ Location selected</Text> : <Text style={{ color: "#A15C18", fontSize: 11, fontWeight: "700" }}>Choose a suggestion to confirm the location.</Text>}
           </View>
         </>}
         {deliveryMode !== "REMOTE" ? <>
@@ -3430,7 +3439,7 @@ export function ProviderJobScreen(p: Props) {
           <Text style={requestForm.helper}>Choose how far away Service Providers may be from the service location.</Text>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
             {[5, 10, 20, 50].map((radius) => <Pressable key={radius} accessibilityRole="radio" accessibilityState={{ selected: searchRadiusKm === radius }} android_ripple={{ color: "#DDEBE2" }} onPress={() => setSearchRadiusKm(radius)} style={[requestForm.radius, searchRadiusKm === radius && requestForm.radiusActive]}>
-              <Text style={{ color: searchRadiusKm === radius ? "#176B55" : "#53645A", fontSize: 12, fontWeight: "900" }}>{radius} km</Text>
+              <Text style={{ color: searchRadiusKm === radius ? "#207E52" : "#53645A", fontSize: 12, fontWeight: "900" }}>{radius} km</Text>
             </Pressable>)}
           </View>
         </> : null}
@@ -3456,7 +3465,7 @@ export function ProviderJobScreen(p: Props) {
         <View style={requestForm.reviewSection}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={s.offerTitle}>Service</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#207E52", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
           </View>
           <Text style={s.body}>{displaySkillName(category)}</Text>
           {description.trim() ? <Text style={s.helper}>{isDrivingRequest ? `Driver special note: ${description.trim()}` : description.trim()}</Text> : isDrivingRequest ? <Text style={s.helper}>No special note added.</Text> : null}
@@ -3465,7 +3474,7 @@ export function ProviderJobScreen(p: Props) {
         <View style={requestForm.reviewSection}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={s.offerTitle}>Job location</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#207E52", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
           </View>
           {isDrivingRequest ? <><Text style={s.body}>Pickup: {pickupAddress || "Not selected"}</Text><Text style={s.body}>Destination: {destinationAddress || "Not selected"}</Text></> : <Text style={s.body}>{deliveryMode === "REMOTE" ? "No physical location required" : location || "Location unavailable"}</Text>}
 
@@ -3473,14 +3482,14 @@ export function ProviderJobScreen(p: Props) {
         <View style={requestForm.reviewSection}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={s.offerTitle}>Service arrangement</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#207E52", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
           </View>
           <Text style={s.body}>{isDrivingRequest ? "Driving trip" : deliveryMode === "ONSITE" ? "On-site" : deliveryMode === "REMOTE" ? "Remote" : "Either"}</Text>
           {isDrivingRequest ? <Text style={s.helper}>Driving service: {drivingServiceType === "PASSENGER_E_HAILING" ? "Passenger / e-hailing" : drivingServiceType === "DELIVERY" ? "Delivery" : drivingServiceType === "OTHER" ? "Other" : "Not selected"}</Text> : null}
           {deliveryMode !== "REMOTE" ? <Text style={s.helper}>Service Provider search radius: {searchRadiusKm} km</Text> : null}
         </View>
-        <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 14, marginTop: 14 }}>
-          <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>You're in control</Text>
+        <View style={{ backgroundColor: "#E9F7EF", borderRadius: 14, padding: 14, marginTop: 14 }}>
+          <Text style={{ color: "#207E52", fontSize: 12, fontWeight: "900" }}>You're in control</Text>
           <Text style={{ color: "#52665B", fontSize: 11, lineHeight: 17, marginTop: 5 }}>Nothing has been published or sent to skilled people yet. You decide when to publish.</Text>
         </View>
         {!p.verified && <View style={s.notice}><Text style={s.noticeTitle}>Verification required to publish</Text><Text style={s.noticeText}>Identity verification is required before your request can be published.</Text><Secondary label="Go to identity verification" onPress={p.onStartVerification} /></View>}
@@ -3520,43 +3529,43 @@ export function ProviderJobScreen(p: Props) {
           return activeOffer ? (
             <View style={{ flex: 1, justifyContent: "flex-end" }}>
               <Pressable onPress={() => { setActiveOfferId(null); setShowProviderProfile(false); }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(10, 24, 18, 0.38)", zIndex: 0 }} />
-              <View style={{ maxHeight: "90%", backgroundColor: "#F6F8F6", borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 10, paddingHorizontal: 12, paddingBottom: 18, borderWidth: 1, borderColor: "#DCE8E1", zIndex: 1, elevation: 20 }}>
+              <View style={{ maxHeight: "90%", backgroundColor: "#F6F8F6", borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 10, paddingHorizontal: 12, paddingBottom: 18, borderWidth: 1, borderColor: "#DDE5DF", zIndex: 1, elevation: 20 }}>
                 <View style={{ width: 42, height: 5, borderRadius: 3, backgroundColor: "#C8D3CC", alignSelf: "center", marginBottom: 8 }} />
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                  <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1 }}>NEW SERVICE PROVIDER OFFER</Text>
+                  <Text style={{ color: "#207E52", fontSize: 11, fontWeight: "900", letterSpacing: 1 }}>NEW SERVICE PROVIDER OFFER</Text>
                   <Pressable onPress={() => { setActiveOfferId(null); setShowProviderProfile(false); }}><Text style={{ color: "#53645A", fontWeight: "900", padding: 8 }}>Close</Text></Pressable>
                 </View>
                 <ScrollView style={{ marginTop: 4 }} contentContainerStyle={{ paddingBottom: 24 }}>
-              <Pressable onPress={() => { setActiveOfferId(null); setShowProviderProfile(false); }} style={{ paddingVertical: 10 }}><Text style={{ color: "#176B55", fontWeight: "800" }}>‹ Back to matching</Text></Pressable>
+              <Pressable onPress={() => { setActiveOfferId(null); setShowProviderProfile(false); }} style={{ paddingVertical: 10 }}><Text style={{ color: "#207E52", fontWeight: "800" }}>‹ Back to matching</Text></Pressable>
               {showProviderProfile ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 22, padding: 20, marginTop: 16 }}>
-                <Text style={{ color: "#15251E", fontSize: 25, fontWeight: "900" }}>Service Provider profile</Text>
-                <Text style={{ color: "#15251E", fontSize: 21, fontWeight: "900", marginTop: 14 }}>{profile?.publicName || "Service Provider"}</Text>
-                <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800", marginTop: 6 }}>✓ Identity verified</Text>
-                <Text style={{ color: "#15251E", marginTop: 12 }}>★ {rating?.overallIsRated ? rating.overall.toFixed(1) : "New"} · {rating?.overallReviewCount ?? 0} reviews</Text>
-                <Text style={{ color: "#66756D", marginTop: 15 }}>Skills: {profile?.skillCategories?.join(", ") || "Not provided"}</Text>
-                <Text style={{ color: "#66756D", marginTop: 8 }}>Service areas: {profile?.serviceAreas?.join(", ") || "Not provided"}</Text>
-                <Text style={{ color: "#66756D", marginTop: 8 }}>Delivery: {profile?.deliveryModes?.join(", ") || "Not provided"}</Text>
-                <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 18 }}>Identity verification confirms identity only. It does not certify qualifications, experience or work quality.</Text>
+                <Text style={{ color: "#191F1C", fontSize: 25, fontWeight: "900" }}>Service Provider profile</Text>
+                <Text style={{ color: "#191F1C", fontSize: 21, fontWeight: "900", marginTop: 14 }}>{profile?.publicName || "Service Provider"}</Text>
+                <Text style={{ color: "#207E52", fontSize: 12, fontWeight: "800", marginTop: 6 }}>✓ Identity verified</Text>
+                <Text style={{ color: "#191F1C", marginTop: 12 }}>★ {rating?.overallIsRated ? rating.overall.toFixed(1) : "New"} · {rating?.overallReviewCount ?? 0} reviews</Text>
+                <Text style={{ color: "#59645E", marginTop: 15 }}>Skills: {profile?.skillCategories?.join(", ") || "Not provided"}</Text>
+                <Text style={{ color: "#59645E", marginTop: 8 }}>Service areas: {profile?.serviceAreas?.join(", ") || "Not provided"}</Text>
+                <Text style={{ color: "#59645E", marginTop: 8 }}>Delivery: {profile?.deliveryModes?.join(", ") || "Not provided"}</Text>
+                <Text style={{ color: "#59645E", fontSize: 12, lineHeight: 18, marginTop: 18 }}>Identity verification confirms identity only. It does not certify qualifications, experience or work quality.</Text>
               </View> : <>
-                <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.2, marginTop: 8 }}>NEW SERVICE PROVIDER OFFER</Text>
-                <Text style={{ color: "#15251E", fontSize: 28, fontWeight: "900", marginTop: 8 }}>Review this offer</Text>
-                <View style={{ backgroundColor: "#FFFFFF", borderRadius: 22, borderWidth: 1, borderColor: "#DCE8E1", padding: 19, marginTop: 18 }}>
+                <Text style={{ color: "#207E52", fontSize: 11, fontWeight: "900", letterSpacing: 1.2, marginTop: 8 }}>NEW SERVICE PROVIDER OFFER</Text>
+                <Text style={{ color: "#191F1C", fontSize: 28, fontWeight: "900", marginTop: 8 }}>Review this offer</Text>
+                <View style={{ backgroundColor: "#FFFFFF", borderRadius: 22, borderWidth: 1, borderColor: "#DDE5DF", padding: 19, marginTop: 18 }}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: "#DDEFE8", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#176B55", fontSize: 21, fontWeight: "900" }}>{(profile?.publicName || "SP").split(/\s+/).map((part) => part[0]).slice(0,2).join("").toUpperCase()}</Text></View>
-                    <View style={{ flex: 1, marginLeft: 13 }}><Text style={{ color: "#15251E", fontSize: 19, fontWeight: "900" }}>{profile?.publicName || "Service Provider"}</Text><Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", marginTop: 5 }}>✓ Identity verified</Text></View>
+                    <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: "#DDEFE8", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#207E52", fontSize: 21, fontWeight: "900" }}>{(profile?.publicName || "SP").split(/\s+/).map((part) => part[0]).slice(0,2).join("").toUpperCase()}</Text></View>
+                    <View style={{ flex: 1, marginLeft: 13 }}><Text style={{ color: "#191F1C", fontSize: 19, fontWeight: "900" }}>{profile?.publicName || "Service Provider"}</Text><Text style={{ color: "#207E52", fontSize: 11, fontWeight: "900", marginTop: 5 }}>✓ Identity verified</Text></View>
                   </View>
-                  <Text style={{ color: "#15251E", fontWeight: "800", marginTop: 16 }}>★ {rating?.overallIsRated ? rating.overall.toFixed(1) : "New Service Provider"} · {rating?.overallReviewCount ?? 0} reviews</Text>
-                  <View style={{ backgroundColor: "#F4F7F5", borderRadius: 14, padding: 14, marginTop: 15 }}><Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900" }}>SERVICE PROVIDER MESSAGE</Text><Text style={{ color: "#24352D", fontSize: 14, lineHeight: 21, marginTop: 8 }}>{activeOffer.message || "I am available to assist with your request."}</Text></View>
+                  <Text style={{ color: "#191F1C", fontWeight: "800", marginTop: 16 }}>★ {rating?.overallIsRated ? rating.overall.toFixed(1) : "New Service Provider"} · {rating?.overallReviewCount ?? 0} reviews</Text>
+                  <View style={{ backgroundColor: "#F4F7F5", borderRadius: 14, padding: 14, marginTop: 15 }}><Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900" }}>SERVICE PROVIDER MESSAGE</Text><Text style={{ color: "#24352D", fontSize: 14, lineHeight: 21, marginTop: 8 }}>{activeOffer.message || "I am available to assist with your request."}</Text></View>
                   {isDrivingOffer ? <View style={{ backgroundColor: "#F4F7F5", borderRadius: 13, padding: 13, marginTop: 12 }}>
-                    <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900" }}>PICKUP</Text>
+                    <Text style={{ color: "#59645E", fontSize: 9, fontWeight: "900" }}>PICKUP</Text>
                     <Text style={{ color: "#24352D", fontSize: 12, fontWeight: "800", marginTop: 4 }}>{activeOfferRequest?.pickupLocation || "Pickup unavailable"}</Text>
-                    <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900", marginTop: 10 }}>DESTINATION</Text>
+                    <Text style={{ color: "#59645E", fontSize: 9, fontWeight: "900", marginTop: 10 }}>DESTINATION</Text>
                     <Text style={{ color: "#24352D", fontSize: 12, fontWeight: "800", marginTop: 4 }}>{activeOfferRequest?.destinationLocation || activeOfferRequest?.location || "Destination unavailable"}</Text>
                   </View> : null}
                   <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 12 }}>
                     {[["SKILL", matchingRequest.skillCategory], ["EXPERIENCE", profile?.experience || "Not provided"], ["DISTANCE", profile?.distanceKm == null ? "Not available" : `${profile.distanceKm.toFixed(1)} km away`], ["AVAILABILITY", profile?.isAvailable ? "Available now" : "Currently unavailable"]].map(([label,value]) => <View key={label} style={{ width: "50%", paddingVertical: 10 }}><Text style={{ color: "#829087", fontSize: 9, fontWeight: "900" }}>{label}</Text><Text style={{ color: "#24352D", fontSize: 14, fontWeight: "800", marginTop: 5 }}>{value}</Text></View>)}
                   </View>
-                  {isDrivingOffer ? <View style={{ backgroundColor: "#15251E", borderRadius: 16, padding: 16, marginTop: 8 }}>
+                  {isDrivingOffer ? <View style={{ backgroundColor: "#191F1C", borderRadius: 16, padding: 16, marginTop: 8 }}>
                     <Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900" }}>DRIVER'S RATE</Text>
                     <Text style={{ color: "#FFFFFF", fontSize: 25, fontWeight: "900", marginTop: 5 }}>R {perKilometreRate > 0 ? perKilometreRate.toFixed(2) : "—"}<Text style={{ color: "#D4E0D9", fontSize: 12 }}> / km</Text></Text>
                     <View style={{ height: 1, backgroundColor: "#486056", marginVertical: 12 }}/>
@@ -3565,14 +3574,14 @@ export function ProviderJobScreen(p: Props) {
                     <Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900", marginTop: 13 }}>CALCULATED TRIP FARE</Text>
                     <Text style={{ color: "#FFFFFF", fontSize: 28, fontWeight: "900", marginTop: 4 }}>{tripFare == null ? "Unavailable" : `R ${tripFare.toFixed(2)}`}</Text>
                   </View> : <>
-                    <View style={{ backgroundColor: "#15251E", borderRadius: 16, padding: 16, marginTop: 8 }}><Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900" }}>SERVICE PROVIDER'S HOURLY RATE</Text><Text style={{ color: "#FFFFFF", fontSize: 26, fontWeight: "900", marginTop: 5 }}>{activeOffer.hourlyRateAtOffer == null ? "To be confirmed" : `R ${Number(activeOffer.hourlyRateAtOffer).toFixed(2)}`}<Text style={{ color: "#D4E0D9", fontSize: 12 }}> / hr</Text></Text></View>
+                    <View style={{ backgroundColor: "#191F1C", borderRadius: 16, padding: 16, marginTop: 8 }}><Text style={{ color: "#C8D9D0", fontSize: 10, fontWeight: "900" }}>SERVICE PROVIDER'S HOURLY RATE</Text><Text style={{ color: "#FFFFFF", fontSize: 26, fontWeight: "900", marginTop: 5 }}>{activeOffer.hourlyRateAtOffer == null ? "To be confirmed" : `R ${Number(activeOffer.hourlyRateAtOffer).toFixed(2)}`}<Text style={{ color: "#D4E0D9", fontSize: 12 }}> / hr</Text></Text></View>
                     <View style={{ backgroundColor: "#EAF1EC", borderRadius: 14, padding: 14, marginTop: 9 }}>
                       <Text style={{ color: "#53645A", fontSize: 10, fontWeight: "900" }}>ASSESSMENT</Text>
-                      <Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900", marginTop: 5 }}>Included · No call-out or assessment fee</Text>
+                      <Text style={{ color: "#191F1C", fontSize: 16, fontWeight: "900", marginTop: 5 }}>Included · No call-out or assessment fee</Text>
                     </View>
-                    <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 10 }}>The Service Provider will assess the work, confirm the scope and submit estimated hours and the final price for your approval before work begins.</Text>
+                    <Text style={{ color: "#59645E", fontSize: 11, lineHeight: 17, marginTop: 10 }}>The Service Provider will assess the work, confirm the scope and submit estimated hours and the final price for your approval before work begins.</Text>
                   </>}
-                  <Pressable onPress={() => setShowProviderProfile(true)} style={{ paddingVertical: 16, alignItems: "center" }}><Text style={{ color: "#176B55", fontWeight: "900" }}>View full Service Provider profile →</Text></Pressable>
+                  <Pressable onPress={() => setShowProviderProfile(true)} style={{ paddingVertical: 16, alignItems: "center" }}><Text style={{ color: "#207E52", fontWeight: "900" }}>View full Service Provider profile →</Text></Pressable>
                   <Text style={{ color: "#829087", fontSize: 10, textAlign: "center" }}>Identity verification confirms identity only.</Text>
                 </View>
                 <Pressable onPress={() => void declineProviderOffer(matchingRequest.id, activeOffer.id)} disabled={!!selectingOfferId || jobActionBusy} style={{ borderWidth: 1, borderColor: "#D7E0DA", borderRadius: 15, padding: 15, alignItems: "center", marginTop: 15, backgroundColor: "#FFFFFF" }}><Text style={{ color: "#53645A", fontWeight: "900" }}>Decline offer</Text></Pressable>
@@ -3580,9 +3589,9 @@ export function ProviderJobScreen(p: Props) {
                   <Text style={{ color: "#B42318", fontWeight: "900" }}>{jobActionBusy ? "Please wait..." : "Cancel entire service request"}</Text>
                   <Text style={{ color: "#8D4B46", fontSize: 11, marginTop: 4 }}>Closes the request and all pending offers</Text>
                 </Pressable>
-                <Pressable onPress={() => { console.log("[AnySkill] Accept offer tapped", { requestId: matchingRequest.id, responseId: activeOffer.id }); void selectProvider(matchingRequest.id, activeOffer.id); }} hitSlop={8} disabled={!!selectingOfferId || jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 15, padding: 16, alignItems: "center", justifyContent: "center", marginTop: 10, minHeight: 54, zIndex: 2, elevation: 5 }}>{selectingOfferId === activeOffer.id ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>Accept offer</Text>}</Pressable>
+                <Pressable onPress={() => { console.log("[AnySkill] Accept offer tapped", { requestId: matchingRequest.id, responseId: activeOffer.id }); void selectProvider(matchingRequest.id, activeOffer.id); }} hitSlop={8} disabled={!!selectingOfferId || jobActionBusy} style={{ backgroundColor: "#207E52", borderRadius: 15, padding: 16, alignItems: "center", justifyContent: "center", marginTop: 10, minHeight: 54, zIndex: 2, elevation: 5 }}>{selectingOfferId === activeOffer.id ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>Accept offer</Text>}</Pressable>
                 {error ? <Text style={{ color: "#B42318", fontSize: 13, lineHeight: 19, fontWeight: "700", marginTop: 12, textAlign: "center" }}>{error}</Text> : null}
-                {notice ? <Text style={{ color: "#176B55", fontSize: 13, lineHeight: 19, fontWeight: "700", marginTop: 12, textAlign: "center" }}>{notice}</Text> : null}
+                {notice ? <Text style={{ color: "#207E52", fontSize: 13, lineHeight: 19, fontWeight: "700", marginTop: 12, textAlign: "center" }}>{notice}</Text> : null}
               </>}
                 </ScrollView>
               </View>
@@ -3590,13 +3599,13 @@ export function ProviderJobScreen(p: Props) {
           ) : (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
             <View style={{ alignItems: "center", marginTop: 35 }}>
-              {isScheduled ? <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>SCHEDULED SERVICE</Text>
+              {isScheduled ? <Text style={{ color: "#207E52", fontSize: 12, fontWeight: "900" }}>SCHEDULED SERVICE</Text>
                 : showSchedulePrompt ? <Text style={{ color: "#9A5B00", fontSize: 12, fontWeight: "900" }}>NO PROVIDER MATCHED</Text>
                 : <ActivityIndicator size="large" color="#0066CC" />}
               <Text style={{ color: "#0B2545", fontSize: 26, lineHeight: 32, fontWeight: "900", textAlign: "center", marginTop: 20 }}>
                 {isScheduled ? "Your request is scheduled." : showSchedulePrompt ? "No Service Provider has matched yet." : "Finding the best Service Provider for you."}
               </Text>
-              <Text style={{ color: "#66756D", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 10 }}>
+              <Text style={{ color: "#59645E", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 10 }}>
                 {isScheduled
                   ? scheduledStartAt && Date.parse(scheduledStartAt) <= clockNow
                     ? "The scheduled time has passed and no Service Provider accepted. Choose a new time and we will notify qualifying providers immediately."
@@ -3612,17 +3621,17 @@ export function ProviderJobScreen(p: Props) {
                 : null}
             </View>
             <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E1E8E3", padding: 16, marginTop: 25 }}>
-              <Text style={{ color: "#66756D", fontSize: 11, fontWeight: "800" }}>YOUR REQUEST</Text>
+              <Text style={{ color: "#59645E", fontSize: 11, fontWeight: "800" }}>YOUR REQUEST</Text>
               <Text style={{ color: "#0B2545", fontSize: 17, fontWeight: "900", marginTop: 7 }}>{matchingRequest.title}</Text>
               <Text style={{ color: "#0066CC", fontSize: 13, fontWeight: "800", marginTop: 5 }}>{displaySkillName(matchingRequest.skillCategory)}</Text>
-              {matchingRequest.location ? <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }}>📍 {matchingRequest.location}</Text> : null}
-              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 8 }}>{isScheduled ? "Scheduled request · All qualifying Service Providers are notified immediately" : `Matching attempt ${matchingRequest.wave} · AnySkill contacts one Service Provider at a time`}</Text>
+              {matchingRequest.location ? <Text style={{ color: "#59645E", fontSize: 12, marginTop: 7 }}>📍 {matchingRequest.location}</Text> : null}
+              <Text style={{ color: "#59645E", fontSize: 12, marginTop: 8 }}>{isScheduled ? "Scheduled request · All qualifying Service Providers are notified immediately" : `Matching attempt ${matchingRequest.wave} · AnySkill contacts one Service Provider at a time`}</Text>
             </View>
             {currentOffer ? <Pressable onPress={() => { setAutoOpenedOfferIds((ids) => ids.includes(currentOffer.id) ? ids : [...ids, currentOffer.id]); setActiveOfferId(currentOffer.id); setShowProviderProfile(false); }} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#C8DCD1", padding: 15, marginTop: 12 }}>
-              <Text style={{ color: "#15251E", fontWeight: "900", fontSize: 15 }}>{currentOffer?.provider?.providerProfile?.publicName || "Service Provider"}</Text>
-              <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "800", marginTop: 4 }}>✓ Identity verified · ★ {currentOffer?.provider?.providerProfile?.ratings?.overallIsRated ? currentOffer?.provider?.providerProfile.ratings.overall.toFixed(1) : "New Service Provider"}</Text>
-              <Text style={{ color: "#66756D", fontSize: 12, marginTop: 7 }} numberOfLines={2}>{currentOffer.message || "This Service Provider is available for your request."}</Text>
-              <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900", marginTop: 10 }}>Review current offer →</Text>
+              <Text style={{ color: "#191F1C", fontWeight: "900", fontSize: 15 }}>{currentOffer?.provider?.providerProfile?.publicName || "Service Provider"}</Text>
+              <Text style={{ color: "#207E52", fontSize: 11, fontWeight: "800", marginTop: 4 }}>✓ Identity verified · ★ {currentOffer?.provider?.providerProfile?.ratings?.overallIsRated ? currentOffer?.provider?.providerProfile.ratings.overall.toFixed(1) : "New Service Provider"}</Text>
+              <Text style={{ color: "#59645E", fontSize: 12, marginTop: 7 }} numberOfLines={2}>{currentOffer.message || "This Service Provider is available for your request."}</Text>
+              <Text style={{ color: "#207E52", fontSize: 12, fontWeight: "900", marginTop: 10 }}>Review current offer →</Text>
             </Pressable> : null}
             {isScheduled && scheduledStartAt && Date.parse(scheduledStartAt) <= clockNow ? <>
               <Text style={{ color: "#0B2545", fontSize: 13, fontWeight: "900", marginTop: 20 }}>Choose a new service time</Text>
@@ -3634,7 +3643,7 @@ export function ProviderJobScreen(p: Props) {
             {showSchedulePrompt ? <>
               <Text style={{ color: "#0B2545", fontSize: 13, fontWeight: "900", marginTop: 20 }}>When would you like the service?</Text>
               <TextInput value={scheduleDateTime} onChangeText={setScheduleDateTime} placeholder="YYYY-MM-DDTHH:mm (local time)" style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D6E0EA", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, marginTop: 8, color: "#0B2545" }} />
-              <Text style={{ color: "#66756D", fontSize: 11, marginTop: 6 }}>Choose a date and time at least 15 minutes from now.</Text>
+              <Text style={{ color: "#59645E", fontSize: 11, marginTop: 6 }}>Choose a date and time at least 15 minutes from now.</Text>
               <Pressable onPress={() => void scheduleLiveRequest()} disabled={jobActionBusy} style={{ backgroundColor: "#0066CC", borderRadius: 13, padding: 15, alignItems: "center", marginTop: 14, opacity: jobActionBusy ? 0.5 : 1 }}>
                 <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Scheduling..." : "Yes, schedule this service"}</Text>
               </Pressable>
@@ -3648,7 +3657,7 @@ export function ProviderJobScreen(p: Props) {
               <Text style={{ color: "#B42318", fontWeight: "900" }}>{jobActionBusy ? "Cancelling..." : "Cancel service request"}</Text>
             </Pressable>
             {error ? <Text accessibilityRole="alert" style={{ color: "#B42318", fontSize: 12, lineHeight: 18, fontWeight: "700", textAlign: "center", marginTop: 10 }}>{error}</Text> : null}
-            {notice ? <Text style={{ color: "#176B55", fontSize: 12, lineHeight: 18, fontWeight: "700", textAlign: "center", marginTop: 10 }}>{notice}</Text> : null}
+            {notice ? <Text style={{ color: "#207E52", fontSize: 12, lineHeight: 18, fontWeight: "700", textAlign: "center", marginTop: 10 }}>{notice}</Text> : null}
           </ScrollView>);
         })() : null}
       </View>
@@ -3660,25 +3669,25 @@ export function ProviderJobScreen(p: Props) {
           <>
               <View style={{ alignItems: "center", paddingTop: 12, paddingBottom: 12 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 }}>
-                  <Text style={{ color: "#176B55", fontSize: 15, lineHeight: 18, fontWeight: "900" }}>✓</Text>
-                  <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900", letterSpacing: 1.2 }}>OFFER SUBMITTED</Text>
+                  <Text style={{ color: "#207E52", fontSize: 15, lineHeight: 18, fontWeight: "900" }}>✓</Text>
+                  <Text style={{ color: "#207E52", fontSize: 11, fontWeight: "900", letterSpacing: 1.2 }}>OFFER SUBMITTED</Text>
                 </View>
-                <Text style={{ color: "#15251E", fontSize: 22, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 8, paddingHorizontal: 8 }}>Your offer has been sent to {providerOfferReview?.seekerName || "the Customer"}.</Text>
+                <Text style={{ color: "#191F1C", fontSize: 22, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 8, paddingHorizontal: 8 }}>Your offer has been sent to {providerOfferReview?.seekerName || "the Customer"}.</Text>
               </View>
 
               <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 2 }}>
                 <Text style={{ color: "#829087", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>SERVICE</Text>
-                <Text style={{ color: "#15251E", fontSize: 19, lineHeight: 25, fontWeight: "900", marginTop: 6 }}>{providerOfferReview?.skillCategory || "Skill unavailable"}</Text>
+                <Text style={{ color: "#191F1C", fontSize: 19, lineHeight: 25, fontWeight: "900", marginTop: 6 }}>{providerOfferReview?.skillCategory || "Skill unavailable"}</Text>
                 <View style={{ height: 1, backgroundColor: "#E6ECE8", marginVertical: 14 }} />
                 {providerOfferReview?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? <View style={{ backgroundColor: "#F1F7F3", borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12 }}>
-                  <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>YOUR DRIVING RATE</Text>
+                  <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>YOUR DRIVING RATE</Text>
                   <Text style={{ color: "#145B46", fontSize: 23, lineHeight: 29, fontWeight: "900", marginTop: 4 }}>R {Number(providerOfferReview?.perKilometreRateAtOffer ?? providerOfferRequest?.myResponse?.perKilometreRateAtOffer ?? 0).toFixed(2)} / km</Text>
-                  <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", marginTop: 12 }}>GOOGLE MAPS TRIP DISTANCE</Text>
-                  <Text style={{ color: "#15251E", fontSize: 17, fontWeight: "900", marginTop: 4 }}>{Number(providerOfferRequest?.tripDistanceKm ?? 0).toFixed(2)} km</Text>
-                  <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", marginTop: 12 }}>CALCULATED TRIP FARE</Text>
+                  <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", marginTop: 12 }}>GOOGLE MAPS TRIP DISTANCE</Text>
+                  <Text style={{ color: "#191F1C", fontSize: 17, fontWeight: "900", marginTop: 4 }}>{Number(providerOfferRequest?.tripDistanceKm ?? 0).toFixed(2)} km</Text>
+                  <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", marginTop: 12 }}>CALCULATED TRIP FARE</Text>
                   <Text style={{ color: "#145B46", fontSize: 22, fontWeight: "900", marginTop: 4 }}>R {(Number(providerOfferReview?.perKilometreRateAtOffer ?? providerOfferRequest?.myResponse?.perKilometreRateAtOffer ?? 0) * Number(providerOfferRequest?.tripDistanceKm ?? 0)).toFixed(2)}</Text>
                 </View> : <View style={{ backgroundColor: "#F1F7F3", borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12 }}>
-                  <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>YOUR QUOTED HOURLY RATE</Text>
+                  <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 }}>YOUR QUOTED HOURLY RATE</Text>
                   <Text style={{ color: "#145B46", fontSize: 23, lineHeight: 29, fontWeight: "900", marginTop: 4 }}>
                     {(providerOfferReview?.hourlyRateAtOffer ?? providerOfferRequest?.myResponse?.hourlyRateAtOffer) != null
                       ? `R ${Number(providerOfferReview?.hourlyRateAtOffer ?? providerOfferRequest?.myResponse?.hourlyRateAtOffer).toFixed(2)}/hr`
@@ -3688,39 +3697,39 @@ export function ProviderJobScreen(p: Props) {
               </View>
 
               <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#DCE7DF", padding: 16, marginTop: 12 }}>
-                <Text style={{ color: "#15251E", fontSize: 13, fontWeight: "900", letterSpacing: 0.4, marginBottom: 16 }}>OFFER PROGRESS</Text>
+                <Text style={{ color: "#191F1C", fontSize: 13, fontWeight: "900", letterSpacing: 0.4, marginBottom: 16 }}>OFFER PROGRESS</Text>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
                   <View style={{ width: 22, alignItems: "center" }}>
-                    <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: "#176B55", alignItems: "center", justifyContent: "center" }}>
+                    <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: "#207E52", alignItems: "center", justifyContent: "center" }}>
                       <Text style={{ color: "#FFFFFF", fontSize: 13, lineHeight: 16, fontWeight: "900" }}>✓</Text>
                     </View>
                     <View style={{ width: 2, height: 28, backgroundColor: "#C9DCD0" }} />
                   </View>
                   <View style={{ flex: 1, paddingBottom: 12 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                      <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>1. Submitted</Text>
-                      <Text style={{ color: "#176B55", fontSize: 9, fontWeight: "900", letterSpacing: 0.6 }}>COMPLETE</Text>
+                      <Text style={{ color: "#191F1C", fontSize: 14, fontWeight: "900" }}>1. Submitted</Text>
+                      <Text style={{ color: "#207E52", fontSize: 9, fontWeight: "900", letterSpacing: 0.6 }}>COMPLETE</Text>
                     </View>
-                    <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>Your offer was sent successfully.</Text>
+                    <Text style={{ color: "#59645E", fontSize: 12, lineHeight: 18, marginTop: 4 }}>Your offer was sent successfully.</Text>
                   </View>
                 </View>
                 {providerOfferResolution ? (
                   <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, backgroundColor: providerOfferResolution === "SELECTED" ? "#EAF5ED" : "#FFF0EF", borderWidth: 1, borderColor: providerOfferResolution === "SELECTED" ? "#B8DCC3" : "#F2C5C1", borderRadius: 12, padding: 12 }}>
                     <View style={{ width: 22, alignItems: "center", paddingTop: 1 }}>
-                      <Text style={{ color: providerOfferResolution === "SELECTED" ? "#176B55" : "#B42318", fontSize: 19, lineHeight: 23, fontWeight: "900" }}>{providerOfferResolution === "SELECTED" ? "✓" : "×"}</Text>
+                      <Text style={{ color: providerOfferResolution === "SELECTED" ? "#207E52" : "#B42318", fontSize: 19, lineHeight: 23, fontWeight: "900" }}>{providerOfferResolution === "SELECTED" ? "✓" : "×"}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: providerOfferResolution === "SELECTED" ? "#176B55" : "#B42318", fontSize: 14, fontWeight: "900" }}>
+                      <Text style={{ color: providerOfferResolution === "SELECTED" ? "#207E52" : "#B42318", fontSize: 14, fontWeight: "900" }}>
                         {providerOfferResolution === "SELECTED" ? "OFFER ACCEPTED" : providerOfferResolution === "CANCELLED" ? "REQUEST CANCELLED" : "OFFER DECLINED"}
                       </Text>
-                      <Text style={{ color: "#15251E", fontSize: 12, lineHeight: 18, fontWeight: "700", marginTop: 5 }}>
+                      <Text style={{ color: "#191F1C", fontSize: 12, lineHeight: 18, fontWeight: "700", marginTop: 5 }}>
                         {providerOfferResolution === "SELECTED"
                           ? `${providerOfferReview?.seekerName || "The Customer"} accepted your offer.`
                           : providerOfferResolution === "CANCELLED"
                             ? `${providerOfferReview?.seekerName || "The Customer"} cancelled the request.`
                             : `${providerOfferReview?.seekerName || "The Customer"} declined your offer.`}
                       </Text>
-                      <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 4 }}>
+                      <Text style={{ color: "#59645E", fontSize: 12, lineHeight: 18, marginTop: 4 }}>
                         {providerOfferResolution === "SELECTED" ? "Opening your service workspace..." : "Returning to Service Provider Home..."}
                       </Text>
                     </View>
@@ -3733,8 +3742,8 @@ export function ProviderJobScreen(p: Props) {
                                       </View>
                                     </View>
                                     <View style={{ flex: 1 }}>
-                                      <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900" }}>2. Awaiting Customer decision</Text>
-                                      <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>The Customer can accept or decline your offer.</Text>
+                                      <Text style={{ color: "#191F1C", fontSize: 14, fontWeight: "900" }}>2. Awaiting Customer decision</Text>
+                                      <Text style={{ color: "#59645E", fontSize: 12, lineHeight: 18, marginTop: 5 }}>The Customer can accept or decline your offer.</Text>
                                       <View style={{ flexDirection: "row", alignItems: "center", marginTop: 7 }}>
                                         <Text style={{ color: "#A85C00", fontSize: 10, fontWeight: "700" }}>Waiting for a response</Text>
                                         <Text accessibilityLabel={`Waiting for a response, ${pendingDotCount} of 3 dots`} style={{ color: "#D97706", fontSize: 13, fontWeight: "900", letterSpacing: 1.5, marginLeft: 3 }}>{ ".".repeat(pendingDotCount) }</Text>
@@ -3776,27 +3785,27 @@ export function ProviderJobScreen(p: Props) {
           {p.platformHeader}
           <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 16 }}>
           <View style={{ marginBottom: 4 }}>
-            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.25 }}>SERVICE WORKSPACE</Text>
-            <Text style={{ color: "#15251E", fontSize: 26, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7, marginTop: 5 }}>{job.status === "ASSESSMENT_PENDING" ? job.assessmentRequired === false ? "Ready to start service" : job.assessmentCompletedAt ? "Assessment complete · estimate pending" : "Assessment required" : job.status === "ESTIMATE_SUBMITTED" ? "Estimate awaiting review" : job.status === "ESTIMATE_REJECTED" ? "Estimate revision required" : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Trip fare confirmed · ready for pickup" : "Ready to start work" : job.status === "IN_PROGRESS" ? isDrivingJob ? "Trip in progress" : "Service in progress" : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination reached · awaiting confirmation" : "Completion awaiting review" : job.status === "DISPUTED" ? "Dispute under review" : job.status === "COMPLETED" ? "Service completed" : job.status === "CANCELLED" ? "Service cancelled" : "Selected service"}</Text>
-            <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 18, marginTop: 5 }}>{job.status === "IN_PROGRESS" ? isDrivingJob ? "Drive to the destination. Confirm arrival when you reach it." : "Submit the completed work for review." : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination arrival reported. Waiting for the Customer to confirm the trip." : "Awaiting Customer review." : job.status === "DISPUTED" ? "The job is paused while AnySkill reviews the dispute and both parties' evidence." : job.status === "COMPLETED" ? "Service completed." : job.status === "ESTIMATE_SUBMITTED" ? "Awaiting Customer approval." : job.status === "ESTIMATE_REJECTED" ? "Revise and resubmit the estimate." : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Travel to the pickup address. The Customer will confirm your arrival before the trip begins." : "Start the approved work." : job.request.deliveryMode === "REMOTE" ? job.seekerArrivalConfirmedAt ? "Readiness confirmed." : "Confirm your readiness." : job.seekerArrivalConfirmedAt ? "Arrival confirmed." : job.providerArrivedAt ? "Waiting for the Customer to confirm arrival." : "Travel to the Customer."}</Text>
+            <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900", letterSpacing: 1.25 }}>SERVICE WORKSPACE</Text>
+            <Text style={{ color: "#191F1C", fontSize: 26, lineHeight: 31, fontWeight: "900", letterSpacing: -0.7, marginTop: 5 }}>{job.status === "ASSESSMENT_PENDING" ? job.assessmentRequired === false ? "Ready to start service" : job.assessmentCompletedAt ? "Assessment complete · estimate pending" : "Assessment required" : job.status === "ESTIMATE_SUBMITTED" ? "Estimate awaiting review" : job.status === "ESTIMATE_REJECTED" ? "Estimate revision required" : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Trip fare confirmed · ready for pickup" : "Ready to start work" : job.status === "IN_PROGRESS" ? isDrivingJob ? "Trip in progress" : "Service in progress" : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination reached · awaiting confirmation" : "Completion awaiting review" : job.status === "DISPUTED" ? "Dispute under review" : job.status === "COMPLETED" ? "Service completed" : job.status === "CANCELLED" ? "Service cancelled" : "Selected service"}</Text>
+            <Text style={{ color: "#59645E", fontSize: 12, lineHeight: 18, marginTop: 5 }}>{job.status === "IN_PROGRESS" ? isDrivingJob ? "Drive to the destination. Confirm arrival when you reach it." : "Submit the completed work for review." : job.status === "COMPLETION_PENDING" ? isDrivingJob ? "Destination arrival reported. Waiting for the Customer to confirm the trip." : "Awaiting Customer review." : job.status === "DISPUTED" ? "The job is paused while AnySkill reviews the dispute and both parties' evidence." : job.status === "COMPLETED" ? "Service completed." : job.status === "ESTIMATE_SUBMITTED" ? "Awaiting Customer approval." : job.status === "ESTIMATE_REJECTED" ? "Revise and resubmit the estimate." : job.status === "ESTIMATE_APPROVED" ? isDrivingJob ? "Travel to the pickup address. The Customer will confirm your arrival before the trip begins." : "Start the approved work." : job.request.deliveryMode === "REMOTE" ? job.seekerArrivalConfirmedAt ? "Readiness confirmed." : "Confirm your readiness." : job.seekerArrivalConfirmedAt ? "Arrival confirmed." : job.providerArrivedAt ? "Waiting for the Customer to confirm arrival." : "Travel to the Customer."}</Text>
           </View>
           <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 14 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>SKILL</Text>
-              <View style={{ backgroundColor: "#EAF4EE", borderRadius: 7, paddingHorizontal: 9, paddingVertical: 5 }}>
-                <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900" }}>{job.request.deliveryMode === "REMOTE" ? "REMOTE" : "ON-SITE"}</Text>
+              <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>SKILL</Text>
+              <View style={{ backgroundColor: "#E9F7EF", borderRadius: 7, paddingHorizontal: 9, paddingVertical: 5 }}>
+                <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900" }}>{job.request.deliveryMode === "REMOTE" ? "REMOTE" : "ON-SITE"}</Text>
               </View>
             </View>
-            <Text style={{ color: "#15251E", fontSize: 20, lineHeight: 25, fontWeight: "900", marginTop: 9 }}>{job.request.skillCategory}</Text>
+            <Text style={{ color: "#191F1C", fontSize: 20, lineHeight: 25, fontWeight: "900", marginTop: 9 }}>{job.request.skillCategory}</Text>
             {isDrivingJob ? <View style={{ backgroundColor: "#F1F7F3", borderRadius: 13, padding: 13, marginTop: 12 }}>
-              <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900" }}>PICKUP</Text>
-              <Text style={{ color: "#15251E", fontSize: 13, fontWeight: "800", marginTop: 4 }}>{job.request.pickupLocation || "Pickup address unavailable"}</Text>
-              <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", marginTop: 12 }}>DESTINATION</Text>
-              <Text style={{ color: "#15251E", fontSize: 13, fontWeight: "800", marginTop: 4 }}>{job.request.destinationLocation || job.request.location || "Destination unavailable"}</Text>
+              <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900" }}>PICKUP</Text>
+              <Text style={{ color: "#191F1C", fontSize: 13, fontWeight: "800", marginTop: 4 }}>{job.request.pickupLocation || "Pickup address unavailable"}</Text>
+              <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", marginTop: 12 }}>DESTINATION</Text>
+              <Text style={{ color: "#191F1C", fontSize: 13, fontWeight: "800", marginTop: 4 }}>{job.request.destinationLocation || job.request.location || "Destination unavailable"}</Text>
               <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 14 }}>
-                <View><Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900" }}>ROUTE DISTANCE</Text><Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900", marginTop: 3 }}>{Number(job.tripDistanceKm ?? job.request.tripDistanceKm ?? 0).toFixed(2)} km</Text></View>
-                <View><Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900" }}>YOUR RATE</Text><Text style={{ color: "#15251E", fontSize: 16, fontWeight: "900", marginTop: 3 }}>R {Number(job.perKilometreRate ?? 0).toFixed(2)}/km</Text></View>
-                <View><Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900" }}>TRIP FARE</Text><Text style={{ color: "#176B55", fontSize: 16, fontWeight: "900", marginTop: 3 }}>R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text></View>
+                <View><Text style={{ color: "#59645E", fontSize: 9, fontWeight: "900" }}>ROUTE DISTANCE</Text><Text style={{ color: "#191F1C", fontSize: 16, fontWeight: "900", marginTop: 3 }}>{Number(job.tripDistanceKm ?? job.request.tripDistanceKm ?? 0).toFixed(2)} km</Text></View>
+                <View><Text style={{ color: "#59645E", fontSize: 9, fontWeight: "900" }}>YOUR RATE</Text><Text style={{ color: "#191F1C", fontSize: 16, fontWeight: "900", marginTop: 3 }}>R {Number(job.perKilometreRate ?? 0).toFixed(2)}/km</Text></View>
+                <View><Text style={{ color: "#59645E", fontSize: 9, fontWeight: "900" }}>TRIP FARE</Text><Text style={{ color: "#207E52", fontSize: 16, fontWeight: "900", marginTop: 3 }}>R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text></View>
               </View>
             </View> : null}
             {!isDrivingJob && (["ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED"].includes(job.status) || (job.status === "ASSESSMENT_PENDING" && (!!job.assessmentStartedAt || !!job.assessmentCompletedAt))) ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E1E9E3", padding: 16, marginTop: 14 }}>
@@ -3811,14 +3820,14 @@ export function ProviderJobScreen(p: Props) {
                   </View>
                   <Pressable accessibilityRole="button" accessibilityLabel="Select estimated work hours" accessibilityState={{ expanded: estimateHoursDropdownOpen }} onPress={() => setEstimateHoursDropdownOpen(true)} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE6DF", borderRadius: 11, minHeight: 50, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                     <Text style={{ color: estimateHours ? "#17251E" : "#87948B", fontSize: 14, fontWeight: estimateHours ? "700" : "400" }}>{estimateHours ? `${Number(estimateHours)} ${Number(estimateHours) === 1 ? "hour" : "hours"}` : "Select hours"}</Text>
-                    <Text style={{ color: "#176B55", fontSize: 19, fontWeight: "800" }}>⌄</Text>
+                    <Text style={{ color: "#207E52", fontSize: 19, fontWeight: "800" }}>⌄</Text>
                   </Pressable>
                   <View style={{ backgroundColor: "#F2F7F3", borderRadius: 12, padding: 13, marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                     <View style={{ flex: 1 }}>
                       <Text style={{ color: "#68786E", fontSize: 11, fontWeight: "600" }}>Estimated labour total</Text>
                       <Text style={{ color: "#718077", fontSize: 11, marginTop: 3 }}>At R {Number(job.hourlyRate).toFixed(2)} per hour</Text>
                     </View>
-                    <Text style={{ color: "#176B55", fontSize: 20, fontWeight: "900", letterSpacing: -0.5 }}>R {Number(estimateHours) > 0 && Number.isFinite(Number(estimateHours)) ? (Number(estimateHours) * Number(job.hourlyRate)).toFixed(2) : "—"}</Text>
+                    <Text style={{ color: "#207E52", fontSize: 20, fontWeight: "900", letterSpacing: -0.5 }}>R {Number(estimateHours) > 0 && Number.isFinite(Number(estimateHours)) ? (Number(estimateHours) * Number(job.hourlyRate)).toFixed(2) : "—"}</Text>
                   </View>
                 </View>
                 <View style={{ marginTop: 21 }}>
@@ -3833,48 +3842,48 @@ export function ProviderJobScreen(p: Props) {
                 
               </> : null}
               {job.status === "ESTIMATE_SUBMITTED" ? <>
-                <View style={{ backgroundColor: "#EAF4EE", borderRadius: 11, padding: 12, marginTop: 12 }}>
-                  <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 0.9 }}>ESTIMATE AWAITING CUSTOMER APPROVAL</Text>
-                  <Text style={{ color: "#15251E", fontSize: 23, fontWeight: "900", letterSpacing: -0.5, marginTop: 6 }}>R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text>
+                <View style={{ backgroundColor: "#E9F7EF", borderRadius: 11, padding: 12, marginTop: 12 }}>
+                  <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900", letterSpacing: 0.9 }}>ESTIMATE AWAITING CUSTOMER APPROVAL</Text>
+                  <Text style={{ color: "#191F1C", fontSize: 23, fontWeight: "900", letterSpacing: -0.5, marginTop: 6 }}>R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text>
                   <Text style={{ color: "#53645A", fontSize: 11, marginTop: 3 }}>Final assessed labour price</Text>
                 </View>
                 <View style={{ marginTop: 15 }}>
                   <Text style={{ color: "#68786E", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>ASSESSMENT DETAILS</Text>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
-                    <Text style={{ color: "#66756D", fontSize: 12 }}>Estimated work hours</Text>
-                    <Text style={{ color: "#15251E", fontSize: 13, fontWeight: "900" }}>{job.estimatedHours == null ? "—" : `${Number(job.estimatedHours).toFixed(2)} hours`}</Text>
+                    <Text style={{ color: "#59645E", fontSize: 12 }}>Estimated work hours</Text>
+                    <Text style={{ color: "#191F1C", fontSize: 13, fontWeight: "900" }}>{job.estimatedHours == null ? "—" : `${Number(job.estimatedHours).toFixed(2)} hours`}</Text>
                   </View>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-                    <Text style={{ color: "#66756D", fontSize: 12 }}>Agreed hourly rate</Text>
-                    <Text style={{ color: "#15251E", fontSize: 13, fontWeight: "900" }}>R {Number(job.hourlyRate).toFixed(2)}/hour</Text>
+                    <Text style={{ color: "#59645E", fontSize: 12 }}>Agreed hourly rate</Text>
+                    <Text style={{ color: "#191F1C", fontSize: 13, fontWeight: "900" }}>R {Number(job.hourlyRate).toFixed(2)}/hour</Text>
                   </View>
                   <View style={{ height: 1, backgroundColor: "#E8EEE9", marginVertical: 12 }} />
                   <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                    <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800" }}>Final labour estimate</Text>
-                    <Text style={{ color: "#176B55", fontSize: 16, fontWeight: "900" }}>R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text>
+                    <Text style={{ color: "#191F1C", fontSize: 12, fontWeight: "800" }}>Final labour estimate</Text>
+                    <Text style={{ color: "#207E52", fontSize: 16, fontWeight: "900" }}>R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text>
                   </View>
-                  <Text style={{ color: "#66756D", fontSize: 10, lineHeight: 15, marginTop: 6 }}>No assessment or call-out fee.</Text>
+                  <Text style={{ color: "#59645E", fontSize: 10, lineHeight: 15, marginTop: 6 }}>No assessment or call-out fee.</Text>
                 </View>
                 <View style={{ marginTop: 16, paddingTop: 13, borderTopWidth: 1, borderTopColor: "#E8EEE9" }}>
                   <Text style={{ color: "#68786E", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>ASSESSMENT FINDINGS & WORK REQUIRED</Text>
                   <Text style={{ color: "#26372E", fontSize: 13, lineHeight: 20, marginTop: 8 }}>{job.estimateNotes?.trim() || "No assessment findings were provided."}</Text>
                 </View>
-                <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 14 }}>The estimate has been sent to the Customer. Wait for approval before starting the main work.</Text>
+                <Text style={{ color: "#59645E", fontSize: 11, lineHeight: 17, marginTop: 14 }}>The estimate has been sent to the Customer. Wait for approval before starting the main work.</Text>
               </> : null}
-              {job.estimateDecisionNote ? <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>Customer feedback: {job.estimateDecisionNote}</Text> : null}
+              {job.estimateDecisionNote ? <Text style={{ color: "#59645E", fontSize: 11, lineHeight: 17, marginTop: 8 }}>Customer feedback: {job.estimateDecisionNote}</Text> : null}
             </View> : null}
             {job.request.instructions ? <Text style={{ color: "#53645A", fontSize: 12, lineHeight: 18, marginTop: 9 }}>Instructions: {job.request.instructions}</Text> : null}
             {isDrivingJob ? <View style={{ borderTopWidth: 1, borderTopColor: "#E8EEE9", marginTop: 13, paddingTop: 12 }}>
-              <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900", letterSpacing: 1 }}>AGREED TRIP FARE</Text>
-              <Text style={{ color: "#176B55", fontSize: 25, fontWeight: "900", letterSpacing: -0.5, marginTop: 3 }}>R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text>
-              <Text style={{ color: "#66756D", fontSize: 11, marginTop: 4 }}>{Number(job.tripDistanceKm ?? job.request.tripDistanceKm ?? 0).toFixed(2)} km × R {Number(job.perKilometreRate ?? 0).toFixed(2)} / km</Text>
+              <Text style={{ color: "#59645E", fontSize: 9, fontWeight: "900", letterSpacing: 1 }}>AGREED TRIP FARE</Text>
+              <Text style={{ color: "#207E52", fontSize: 25, fontWeight: "900", letterSpacing: -0.5, marginTop: 3 }}>R {Number(job.estimatedTotal ?? 0).toFixed(2)}</Text>
+              <Text style={{ color: "#59645E", fontSize: 11, marginTop: 4 }}>{Number(job.tripDistanceKm ?? job.request.tripDistanceKm ?? 0).toFixed(2)} km × R {Number(job.perKilometreRate ?? 0).toFixed(2)} / km</Text>
             </View> : <View style={{ borderTopWidth: 1, borderTopColor: "#E8EEE9", marginTop: 13, paddingTop: 12 }}>
-              <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900", letterSpacing: 1 }}>AGREED RATE</Text>
+              <Text style={{ color: "#59645E", fontSize: 9, fontWeight: "900", letterSpacing: 1 }}>AGREED RATE</Text>
               <View style={{ flexDirection: "row", alignItems: "baseline", marginTop: 3 }}>
-                <Text style={{ color: "#176B55", fontSize: 23, fontWeight: "900", letterSpacing: -0.5 }}>R {Number(job.hourlyRate).toFixed(2)}</Text>
-                <Text style={{ color: "#66756D", fontSize: 11, marginLeft: 5 }}>/ hour</Text>
+                <Text style={{ color: "#207E52", fontSize: 23, fontWeight: "900", letterSpacing: -0.5 }}>R {Number(job.hourlyRate).toFixed(2)}</Text>
+                <Text style={{ color: "#59645E", fontSize: 11, marginLeft: 5 }}>/ hour</Text>
               </View>
-              <Text style={{ color: "#66756D", fontSize: 10, marginTop: 3 }}>No assessment or call-out fee</Text>
+              <Text style={{ color: "#59645E", fontSize: 10, marginTop: 3 }}>No assessment or call-out fee</Text>
             </View>}
             {job.status === "IN_PROGRESS" && !isDrivingJob ? <>
               <View style={{ backgroundColor: "#F2F7F3", borderRadius: 12, padding: 12, marginTop: 13 }}>
@@ -3882,33 +3891,33 @@ export function ProviderJobScreen(p: Props) {
                 <Text style={{ color: "#34453B", fontSize: 12, lineHeight: 18, marginTop: 5 }}>
                   {job.workSegmentStartedAt && !job.workPausedAt ? "Work timer is running. Pause it for breaks; only active work time is counted." : job.workPausedAt && !job.workSegmentStartedAt ? "Work is paused. Resume the timer before submitting the completed work." : "The work timer is not active. Refresh the service or contact support if this continues."}
                 </Text>
-                {(job.workSegmentStartedAt && !job.workPausedAt) || (job.workPausedAt && !job.workSegmentStartedAt) ? <Pressable accessibilityRole="button" onPress={() => void changeWorkBreak(job.request.id, !!job.workSegmentStartedAt && !job.workPausedAt)} disabled={jobActionBusy} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#176B55", borderRadius: 10, minHeight: 43, alignItems: "center", justifyContent: "center", marginTop: 10, opacity: jobActionBusy ? 0.5 : 1 }}>
-                  <Text style={{ color: "#176B55", fontWeight: "900" }}>{job.workSegmentStartedAt && !job.workPausedAt ? "Pause work" : "Resume work"}</Text>
+                {(job.workSegmentStartedAt && !job.workPausedAt) || (job.workPausedAt && !job.workSegmentStartedAt) ? <Pressable accessibilityRole="button" onPress={() => void changeWorkBreak(job.request.id, !!job.workSegmentStartedAt && !job.workPausedAt)} disabled={jobActionBusy} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#207E52", borderRadius: 10, minHeight: 43, alignItems: "center", justifyContent: "center", marginTop: 10, opacity: jobActionBusy ? 0.5 : 1 }}>
+                  <Text style={{ color: "#207E52", fontWeight: "900" }}>{job.workSegmentStartedAt && !job.workPausedAt ? "Pause work" : "Resume work"}</Text>
                 </Pressable> : null}
               </View>
-              <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Completion notes (optional)</Text>
-              <TextInput value={completionNotes} onChangeText={setCompletionNotes} placeholder="Add any details about the completed work (optional)..." multiline style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, minHeight: 100, padding: 12, color: "#15251E", textAlignVertical: "top", marginTop: 6 }} />
-              <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Photo evidence (optional · up to 8)</Text>
+              <Text style={{ color: "#191F1C", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Completion notes (optional)</Text>
+              <TextInput value={completionNotes} onChangeText={setCompletionNotes} placeholder="Add any details about the completed work (optional)..." multiline style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 11, minHeight: 100, padding: 12, color: "#191F1C", textAlignVertical: "top", marginTop: 6 }} />
+              <Text style={{ color: "#191F1C", fontSize: 12, fontWeight: "800", marginTop: 12 }}>Photo evidence (optional · up to 8)</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 7 }}>
-                <Pressable onPress={() => void pickCompletionEvidence("camera")} disabled={uploadingEvidence || jobActionBusy} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#176B55", borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", opacity: uploadingEvidence || jobActionBusy ? 0.55 : 1 }}>
-                  <Text style={{ color: "#176B55", fontWeight: "900" }}>Capture photo</Text>
+                <Pressable onPress={() => void pickCompletionEvidence("camera")} disabled={uploadingEvidence || jobActionBusy} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#207E52", borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", opacity: uploadingEvidence || jobActionBusy ? 0.55 : 1 }}>
+                  <Text style={{ color: "#207E52", fontWeight: "900" }}>Capture photo</Text>
                 </Pressable>
-                <Pressable onPress={() => void pickCompletionEvidence("library")} disabled={uploadingEvidence || jobActionBusy} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#176B55", borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", opacity: uploadingEvidence || jobActionBusy ? 0.55 : 1 }}>
-                  <Text style={{ color: "#176B55", fontWeight: "900" }}>{uploadingEvidence ? "Uploading..." : "Upload photos"}</Text>
+                <Pressable onPress={() => void pickCompletionEvidence("library")} disabled={uploadingEvidence || jobActionBusy} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#207E52", borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", opacity: uploadingEvidence || jobActionBusy ? 0.55 : 1 }}>
+                  <Text style={{ color: "#207E52", fontWeight: "900" }}>{uploadingEvidence ? "Uploading..." : "Upload photos"}</Text>
                 </Pressable>
               </View>
               {evidenceUploadProgress ? <View style={{ marginTop: 12, padding: 11, backgroundColor: "#F3F7F4", borderRadius: 10 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <ActivityIndicator size="small" color="#176B55" />
+                  <ActivityIndicator size="small" color="#207E52" />
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: "#15251E", fontSize: 12, fontWeight: "800" }}>Uploading photo {evidenceUploadProgress.current} of {evidenceUploadProgress.total}</Text>
-                    <Text numberOfLines={1} style={{ color: "#66756D", fontSize: 10, marginTop: 2 }}>{evidenceUploadProgress.fileName}</Text>
+                    <Text style={{ color: "#191F1C", fontSize: 12, fontWeight: "800" }}>Uploading photo {evidenceUploadProgress.current} of {evidenceUploadProgress.total}</Text>
+                    <Text numberOfLines={1} style={{ color: "#59645E", fontSize: 10, marginTop: 2 }}>{evidenceUploadProgress.fileName}</Text>
                   </View>
                 </View>
                 <View style={{ height: 5, backgroundColor: "#DCE7DF", borderRadius: 5, overflow: "hidden", marginTop: 9 }}>
-                  <View style={{ height: 5, width: `${Math.round((evidenceUploadProgress.completed / evidenceUploadProgress.total) * 100)}%`, backgroundColor: "#176B55", borderRadius: 5 }} />
+                  <View style={{ height: 5, width: `${Math.round((evidenceUploadProgress.completed / evidenceUploadProgress.total) * 100)}%`, backgroundColor: "#207E52", borderRadius: 5 }} />
                 </View>
-                <Text style={{ color: "#66756D", fontSize: 10, marginTop: 5 }}>{evidenceUploadProgress.completed} of {evidenceUploadProgress.total} uploaded</Text>
+                <Text style={{ color: "#59645E", fontSize: 10, marginTop: 5 }}>{evidenceUploadProgress.completed} of {evidenceUploadProgress.total} uploaded</Text>
               </View> : null}
               {completionEvidenceAssets.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9, marginTop: 12 }}>
                 {completionEvidenceAssets.map((asset) => <View key={asset.id} style={{ width: 88 }}>
@@ -3922,30 +3931,30 @@ export function ProviderJobScreen(p: Props) {
                 </View>)}
               </View> : null}
               {error ? <Text accessibilityRole="alert" style={{ color: "#B42318", backgroundColor: "#FEF3F2", borderRadius: 10, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 10 }}>{error}</Text> : null}
-              {notice ? <Text style={{ color: "#176B55", backgroundColor: "#EAF4EE", borderRadius: 10, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 10 }}>{notice}</Text> : null}
+              {notice ? <Text style={{ color: "#207E52", backgroundColor: "#E9F7EF", borderRadius: 10, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 10 }}>{notice}</Text> : null}
             </> : null}
             {job.status === "COMPLETION_PENDING" ? <View style={{ backgroundColor: "#FFF8E8", borderRadius: 14, padding: 13, marginTop: 14 }}><Text style={{ color: "#8A5A12", fontWeight: "900" }}>{isDrivingJob ? "Destination arrival reported · Awaiting Customer confirmation" : "Completion submitted · Awaiting Customer approval"}</Text></View> : null}
             {(job.status === "COMPLETION_PENDING" || job.status === "DISPUTED" || Boolean(disputeForPanel)) ? renderDisputePanel(job.request.id, disputeForPanel, job.providerId, job.status === "COMPLETION_PENDING" && !activeDispute) : null}
           </View>
           <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", padding: 15, marginTop: 12 }}>
-            <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>YOUR CUSTOMER</Text>
+            <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>YOUR CUSTOMER</Text>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
               <View style={{ width: 60, height: 60, borderRadius: 30, overflow: "hidden", backgroundColor: "#EEF2EF", alignItems: "center", justifyContent: "center" }}>
                 {job.seeker?.profilePhotoUrl ? <Image source={{ uri: job.seeker.profilePhotoUrl }} style={{ width: 60, height: 60 }} resizeMode="cover" /> : <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "700", textAlign: "center" }}>Photo{"\n"}unavailable</Text>}
               </View>
               <View style={{ flex: 1, marginLeft: 13 }}>
-                <Text style={{ color: "#15251E", fontSize: 17, fontWeight: "900" }}>{seekerName}</Text>
-                <Text style={{ color: job.seeker?.identityVerified ? "#176B55" : "#8A6A27", fontSize: 11, fontWeight: "800", marginTop: 6 }}>{job.seeker?.identityVerified ? "✓ Identity verified" : "Identity not verified"}</Text>
+                <Text style={{ color: "#191F1C", fontSize: 17, fontWeight: "900" }}>{seekerName}</Text>
+                <Text style={{ color: job.seeker?.identityVerified ? "#207E52" : "#8A6A27", fontSize: 11, fontWeight: "800", marginTop: 6 }}>{job.seeker?.identityVerified ? "✓ Identity verified" : "Identity not verified"}</Text>
               </View>
             </View>
           </View>
           {job.status === "COMPLETED" ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 15, padding: 15, marginTop: 12 }}>
-            {job.seekerReview || ratedSeekerRequestIdsRef.current.has(job.request.id) ? <Text style={{ color: "#176B55", fontSize: 13, fontWeight: "900" }}>Your rating has been submitted.</Text> : seekerRatingDraft?.requestId === job.request.id ? <>
-              <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>RATE YOUR CUSTOMER</Text>
+            {job.seekerReview || ratedSeekerRequestIdsRef.current.has(job.request.id) ? <Text style={{ color: "#207E52", fontSize: 13, fontWeight: "900" }}>Your rating has been submitted.</Text> : seekerRatingDraft?.requestId === job.request.id ? <>
+              <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>RATE YOUR CUSTOMER</Text>
               <Text style={{ color: "#172820", fontSize: 20, fontWeight: "900", marginTop: 8 }}>How was your experience?</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>{[1,2,3,4,5].map((value) => <Pressable key={`seeker-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Customer ${value} out of 5`} onPress={() => setSeekerRatingDraft((current) => current ? { ...current, rating: value } : current)}><Text style={{ fontSize: 30, color: value <= seekerRatingDraft.rating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
               <TextInput value={seekerRatingDraft.comment} onChangeText={(value) => setSeekerRatingDraft((current) => current ? { ...current, comment: value } : current)} placeholder="Share a comment (optional)" multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 14, color: "#172820" }} />
-              <Pressable accessibilityRole="button" onPress={() => void submitSeekerRating(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 12, opacity: jobActionBusy ? 0.5 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting rating..." : "Submit rating"}</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => void submitSeekerRating(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#207E52", borderRadius: 14, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 12, opacity: jobActionBusy ? 0.5 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Submitting rating..." : "Submit rating"}</Text></Pressable>
             </> : null}
           </View> : null}
           {(!job.seekerArrivalConfirmedAt && job.status !== "COMPLETED") ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#E1E8E3", overflow: "hidden", marginTop: 12 }}>
@@ -3953,18 +3962,18 @@ export function ProviderJobScreen(p: Props) {
             <View style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 15, paddingTop: 15, paddingBottom: 13, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <View style={{ flex: 1, paddingRight: 10 }}>
-                  <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>{job.request.deliveryMode === "REMOTE" ? "REMOTE SERVICE" : "YOUR JOURNEY"}</Text>
-                  <Text style={{ color: "#15251E", fontSize: 19, fontWeight: "900", letterSpacing: -0.4, marginTop: 5 }}>{job.request.deliveryMode === "REMOTE" ? "Ready when you are" : "Service destination"}</Text>
+                  <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>{job.request.deliveryMode === "REMOTE" ? "REMOTE SERVICE" : "YOUR JOURNEY"}</Text>
+                  <Text style={{ color: "#191F1C", fontSize: 19, fontWeight: "900", letterSpacing: -0.4, marginTop: 5 }}>{job.request.deliveryMode === "REMOTE" ? "Ready when you are" : "Service destination"}</Text>
                 </View>
                 <View style={{ backgroundColor: job.seekerArrivalConfirmedAt ? "#DDF4E7" : job.providerArrivedAt ? "#FFF0CC" : job.providerEnRouteAt ? "#DDF4E7" : "#F1F4F2", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7 }}>
-                  <Text style={{ color: job.seekerArrivalConfirmedAt ? "#176B55" : job.providerArrivedAt ? "#8A5A12" : "#176B55", fontSize: 9, fontWeight: "900" }}>{job.seekerArrivalConfirmedAt ? "CONFIRMED" : job.providerArrivedAt ? "ARRIVAL SENT" : job.providerEnRouteAt ? "ON THE WAY" : "NOT STARTED"}</Text>
+                  <Text style={{ color: job.seekerArrivalConfirmedAt ? "#207E52" : job.providerArrivedAt ? "#8A5A12" : "#207E52", fontSize: 9, fontWeight: "900" }}>{job.seekerArrivalConfirmedAt ? "CONFIRMED" : job.providerArrivedAt ? "ARRIVAL SENT" : job.providerEnRouteAt ? "ON THE WAY" : "NOT STARTED"}</Text>
                 </View>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", marginTop: 15 }}>
-                <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: "#EAF4EE", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#176B55", fontSize: 17 }}>⌖</Text></View>
+                <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: "#E9F7EF", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#207E52", fontSize: 17 }}>⌖</Text></View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900", letterSpacing: 0.8 }}>SERVICE DESTINATION</Text>
-                  <Text style={{ color: "#15251E", fontSize: 13, lineHeight: 18, fontWeight: "800", marginTop: 3 }} numberOfLines={2}>{isDrivingJob ? job.request.pickupLocation || "Pickup address unavailable" : job.request.location || "Pinned service destination"}</Text>
+                  <Text style={{ color: "#59645E", fontSize: 9, fontWeight: "900", letterSpacing: 0.8 }}>SERVICE DESTINATION</Text>
+                  <Text style={{ color: "#191F1C", fontSize: 13, lineHeight: 18, fontWeight: "800", marginTop: 3 }} numberOfLines={2}>{isDrivingJob ? job.request.pickupLocation || "Pickup address unavailable" : job.request.location || "Pinned service destination"}</Text>
                 </View>
               </View>
             </View>
@@ -3976,59 +3985,59 @@ export function ProviderJobScreen(p: Props) {
                   <MapPinPicker latitude={job.request.latitude!} longitude={job.request.longitude!} selectedLatitude={job.request.latitude} selectedLongitude={job.request.longitude} onSelect={() => undefined} readOnly {...(providerRoute?.requestId === job.request.id ? { routeCoordinates: providerRoute.coordinates } : {})} liveLatitude={providerRoute?.requestId === job.request.id ? providerRoute.origin.latitude : null} liveLongitude={providerRoute?.requestId === job.request.id ? providerRoute.origin.longitude : null} />
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 13, marginTop: 11, marginBottom: 2 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#176B55" }} /><Text style={{ color: "#53665C", fontSize: 10, fontWeight: "700" }}>Driving route</Text></View>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#207E52" }} /><Text style={{ color: "#53665C", fontSize: 10, fontWeight: "700" }}>Driving route</Text></View>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#1684E8" }} /><Text style={{ color: "#53665C", fontSize: 10, fontWeight: "700" }}>Your live location</Text></View>
                 </View>
                 <Text style={{ color: "#718078", fontSize: 11, lineHeight: 16, marginTop: 5 }}>{providerRouteLoading ? "Updating route…" : providerRoute?.requestId === job.request.id ? "Live location shared while travelling." : "Route unavailable."}</Text>
-              </> : job.seekerArrivalConfirmedAt && job.status !== "COMPLETED" ? null : job.request.deliveryMode === "REMOTE" ? <View style={{ backgroundColor: "#F1F6F3", borderRadius: 16, padding: 15 }}><Text style={{ color: "#176B55", fontSize: 13, fontWeight: "900" }}>No travel required</Text></View> : !job.providerEnRouteAt ? null : <View style={{ backgroundColor: "#FFF6E8", borderRadius: 16, padding: 15 }}><Text style={{ color: "#8A5A12", fontSize: 12, fontWeight: "800" }}>Route unavailable</Text><Text style={{ color: "#78551A", fontSize: 11, lineHeight: 17, marginTop: 4 }}>We could not display directions for this service location.</Text></View>}
+              </> : job.seekerArrivalConfirmedAt && job.status !== "COMPLETED" ? null : job.request.deliveryMode === "REMOTE" ? <View style={{ backgroundColor: "#F1F6F3", borderRadius: 16, padding: 15 }}><Text style={{ color: "#207E52", fontSize: 13, fontWeight: "900" }}>No travel required</Text></View> : !job.providerEnRouteAt ? null : <View style={{ backgroundColor: "#FFF6E8", borderRadius: 16, padding: 15 }}><Text style={{ color: "#8A5A12", fontSize: 12, fontWeight: "800" }}>Route unavailable</Text><Text style={{ color: "#78551A", fontSize: 11, lineHeight: 17, marginTop: 4 }}>We could not display directions for this service location.</Text></View>}
 
             <View style={{ padding: 13 }}>
               {destinationReady && job.providerEnRouteAt && !job.providerArrivedAt ? <View style={{ flexDirection: "row", gap: 9, marginTop: 15 }}>
-                <Pressable onPress={() => void openProviderNavigation(job.request.id, journeyLatitude!, journeyLongitude!)} disabled={jobActionBusy} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#176B55", borderRadius: 15, minHeight: 52, alignItems: "center", justifyContent: "center", opacity: jobActionBusy ? 0.55 : 1, flexDirection: "row", gap: 7 }}><Text style={{ color: "#176B55", fontSize: 16 }}>↗</Text><Text style={{ color: "#176B55", fontWeight: "900", fontSize: 13 }}>Navigate</Text></Pressable>
-                <Pressable onPress={() => void markProviderArrived(job.request.id)} disabled={jobActionBusy} style={{ flex: 1, backgroundColor: "#176B55", borderRadius: 15, minHeight: 52, alignItems: "center", justifyContent: "center", opacity: jobActionBusy ? 0.55 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 13 }}>{jobActionBusy ? "Updating…" : "I've Arrived"}</Text></Pressable>
+                <Pressable onPress={() => void openProviderNavigation(job.request.id, journeyLatitude!, journeyLongitude!)} disabled={jobActionBusy} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#207E52", borderRadius: 15, minHeight: 52, alignItems: "center", justifyContent: "center", opacity: jobActionBusy ? 0.55 : 1, flexDirection: "row", gap: 7 }}><Text style={{ color: "#207E52", fontSize: 16 }}>↗</Text><Text style={{ color: "#207E52", fontWeight: "900", fontSize: 13 }}>Navigate</Text></Pressable>
+                <Pressable onPress={() => void markProviderArrived(job.request.id)} disabled={jobActionBusy} style={{ flex: 1, backgroundColor: "#207E52", borderRadius: 15, minHeight: 52, alignItems: "center", justifyContent: "center", opacity: jobActionBusy ? 0.55 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 13 }}>{jobActionBusy ? "Updating…" : "I've Arrived"}</Text></Pressable>
               </View> : null}
               {job.providerArrivedAt && !job.seekerArrivalConfirmedAt ? <View style={{ backgroundColor: "#FFF6E4", borderRadius: 14, padding: 13, marginTop: 13 }}><Text style={{ color: "#78551A", fontSize: 12, fontWeight: "900" }}>{job.request.deliveryMode === "REMOTE" ? "Waiting for Customer confirmation" : "Arrival reported · Awaiting confirmation"}</Text></View> : null}
-              {job.providerArrivedAt && job.seekerArrivalConfirmedAt && job.status === "ASSESSMENT_PENDING" && job.assessmentRequired === false ? <Pressable accessibilityRole="button" accessibilityLabel="Start work" onPress={() => void startWork(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 15, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 13, opacity: jobActionBusy ? 0.55 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Starting work..." : "Start work · one-hour limit"}</Text></Pressable> : null}
+              {job.providerArrivedAt && job.seekerArrivalConfirmedAt && job.status === "ASSESSMENT_PENDING" && job.assessmentRequired === false ? <Pressable accessibilityRole="button" accessibilityLabel="Start work" onPress={() => void startWork(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#207E52", borderRadius: 15, minHeight: 52, alignItems: "center", justifyContent: "center", marginTop: 13, opacity: jobActionBusy ? 0.55 : 1 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{jobActionBusy ? "Starting work..." : "Start work · one-hour limit"}</Text></Pressable> : null}
               {error ? <Text accessibilityRole="alert" style={{ color: "#B42318", backgroundColor: "#FEF3F2", borderRadius: 11, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 11 }}>{error}</Text> : null}
-              {notice ? <Text style={{ color: "#176B55", backgroundColor: "#EAF4EE", borderRadius: 11, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 11 }}>{notice}</Text> : null}
+              {notice ? <Text style={{ color: "#207E52", backgroundColor: "#E9F7EF", borderRadius: 11, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 11 }}>{notice}</Text> : null}
             </View>
           </View> : null}
 
           {isDrivingJob && job.status === "IN_PROGRESS" ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 15, borderWidth: 1, borderColor: "#B9DCC8", padding: 14, marginTop: 12 }}>
-            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>TRIP TO DESTINATION</Text>
-            <Text style={{ color: "#15251E", fontSize: 14, lineHeight: 20, fontWeight: "900", marginTop: 6 }}>{job.request.destinationLocation || job.request.location || "Destination address"}</Text>
+            <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>TRIP TO DESTINATION</Text>
+            <Text style={{ color: "#191F1C", fontSize: 14, lineHeight: 20, fontWeight: "900", marginTop: 6 }}>{job.request.destinationLocation || job.request.location || "Destination address"}</Text>
             {destinationReady ? <View style={{ borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: "#E3EBE6", marginTop: 12 }}>
               <MapPinPicker latitude={job.request.latitude!} longitude={job.request.longitude!} selectedLatitude={job.request.latitude} selectedLongitude={job.request.longitude} onSelect={() => undefined} readOnly {...(providerRoute?.requestId === job.request.id ? { routeCoordinates: providerRoute.coordinates } : {})} liveLatitude={providerRoute?.requestId === job.request.id ? providerRoute.origin.latitude : null} liveLongitude={providerRoute?.requestId === job.request.id ? providerRoute.origin.longitude : null} />
             </View> : null}
-            <Pressable onPress={() => destinationReady ? void openProviderNavigation(job.request.id, job.request.latitude!, job.request.longitude!) : setError("The destination address is unavailable.")} disabled={jobActionBusy || !destinationReady} style={{ backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#176B55", borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 12, opacity: jobActionBusy || !destinationReady ? 0.5 : 1 }}>
-              <Text style={{ color: "#176B55", fontWeight: "900" }}>Navigate to Destination</Text>
+            <Pressable onPress={() => destinationReady ? void openProviderNavigation(job.request.id, job.request.latitude!, job.request.longitude!) : setError("The destination address is unavailable.")} disabled={jobActionBusy || !destinationReady} style={{ backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#207E52", borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 12, opacity: jobActionBusy || !destinationReady ? 0.5 : 1 }}>
+              <Text style={{ color: "#207E52", fontWeight: "900" }}>Navigate to Destination</Text>
             </Pressable>
-            <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 8 }}>{providerRouteLoading ? "Updating destination route…" : providerRoute?.requestId === job.request.id ? "Follow the route to the Customer's destination." : "Use navigation to reach the destination."}</Text>
+            <Text style={{ color: "#59645E", fontSize: 11, lineHeight: 17, marginTop: 8 }}>{providerRouteLoading ? "Updating destination route…" : providerRoute?.requestId === job.request.id ? "Follow the route to the Customer's destination." : "Use navigation to reach the destination."}</Text>
           </View> : null}
 
           </ScrollView>
           <View style={{ backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E1E8E3", paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10) + 8 }}>
-            {job.status === "IN_PROGRESS" && !isDrivingJob ? <Pressable accessibilityRole="button" accessibilityLabel="Work completed · Submit for review" onPress={() => void submitCompletion(job.request.id)} disabled={jobActionBusy || uploadingEvidence || !job.workSegmentStartedAt || !!job.workPausedAt} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy || uploadingEvidence || !job.workSegmentStartedAt || !!job.workPausedAt ? 0.45 : 1 }}>
+            {job.status === "IN_PROGRESS" && !isDrivingJob ? <Pressable accessibilityRole="button" accessibilityLabel="Work completed · Submit for review" onPress={() => void submitCompletion(job.request.id)} disabled={jobActionBusy || uploadingEvidence || !job.workSegmentStartedAt || !!job.workPausedAt} style={{ backgroundColor: "#207E52", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy || uploadingEvidence || !job.workSegmentStartedAt || !!job.workPausedAt ? 0.45 : 1 }}>
               {jobActionBusy || uploadingEvidence ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>{job.workPausedAt || !job.workSegmentStartedAt ? "Resume work before submitting" : "Work completed · Submit for review"}</Text>}
             </Pressable> : null}
-            {job.status === "IN_PROGRESS" && isDrivingJob ? <Pressable accessibilityRole="button" accessibilityLabel="Confirm arrival at destination" onPress={() => void markDrivingDestinationArrived(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.45 : 1 }}>
+            {job.status === "IN_PROGRESS" && isDrivingJob ? <Pressable accessibilityRole="button" accessibilityLabel="Confirm arrival at destination" onPress={() => void markDrivingDestinationArrived(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#207E52", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.45 : 1 }}>
               {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>I've Arrived at Destination</Text>}
             </Pressable> : null}
-            {job.status === "ESTIMATE_APPROVED" && (!isDrivingJob || (!!job.providerArrivedAt && !!job.seekerArrivalConfirmedAt)) ? <Pressable accessibilityRole="button" accessibilityLabel={isDrivingJob ? "Start trip" : "Start work"} onPress={() => void startWork(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
+            {job.status === "ESTIMATE_APPROVED" && (!isDrivingJob || (!!job.providerArrivedAt && !!job.seekerArrivalConfirmedAt)) ? <Pressable accessibilityRole="button" accessibilityLabel={isDrivingJob ? "Start trip" : "Start work"} onPress={() => void startWork(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#207E52", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
               {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>{isDrivingJob ? "Start Trip" : "Start work"}</Text>}
             </Pressable> : null}
-            {job.status === "ASSESSMENT_PENDING" && job.assessmentRequired !== false && !job.assessmentStartedAt && job.providerArrivedAt && job.seekerArrivalConfirmedAt ? <Pressable accessibilityRole="button" accessibilityLabel="Start Assessment" onPress={() => void startAssessment(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
+            {job.status === "ASSESSMENT_PENDING" && job.assessmentRequired !== false && !job.assessmentStartedAt && job.providerArrivedAt && job.seekerArrivalConfirmedAt ? <Pressable accessibilityRole="button" accessibilityLabel="Start Assessment" onPress={() => void startAssessment(job.request.id)} disabled={jobActionBusy} style={{ backgroundColor: "#207E52", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
               {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>Start Assessment</Text>}
             </Pressable> : null}
-            {(job.status === "ASSESSMENT_PENDING" || job.status === "ESTIMATE_REJECTED") && !!job.assessmentStartedAt ? <Pressable accessibilityRole="button" accessibilityLabel="Submit assessment and estimate" onPress={() => void updateAssessmentStage(job.request.id, "complete", !!job.assessmentCompletedAt)} disabled={jobActionBusy || !estimateHours || Number(estimateHours) < 1 || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy || !estimateHours || Number(estimateHours) < 1 || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10 ? 0.45 : 1 }}>
+            {(job.status === "ASSESSMENT_PENDING" || job.status === "ESTIMATE_REJECTED") && !!job.assessmentStartedAt ? <Pressable accessibilityRole="button" accessibilityLabel="Submit assessment and estimate" onPress={() => void updateAssessmentStage(job.request.id, "complete", !!job.assessmentCompletedAt)} disabled={jobActionBusy || !estimateHours || Number(estimateHours) < 1 || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10} style={{ backgroundColor: "#207E52", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy || !estimateHours || Number(estimateHours) < 1 || !Number.isFinite(Number(estimateHours)) || estimateNotes.trim().length < 10 ? 0.45 : 1 }}>
               {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>{job.assessmentCompletedAt ? "Retry estimate submission" : "Submit assessment & estimate"}</Text>}
             </Pressable> : null}
-            {(job.status === "ASSESSMENT_PENDING" || (isDrivingJob && job.status === "ESTIMATE_APPROVED")) && !job.providerEnRouteAt && !job.providerArrivedAt ? <Pressable accessibilityRole="button" accessibilityLabel={job.request.deliveryMode === "REMOTE" ? "I'm Ready" : "I'm Coming"} onPress={() => job.request.deliveryMode === "REMOTE" ? void markProviderArrived(job.request.id) : destinationReady ? void markProviderEnRoute(job.request.id) : setError("A service location is required before confirming that you are coming.")} disabled={jobActionBusy} style={{ backgroundColor: "#176B55", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
+            {(job.status === "ASSESSMENT_PENDING" || (isDrivingJob && job.status === "ESTIMATE_APPROVED")) && !job.providerEnRouteAt && !job.providerArrivedAt ? <Pressable accessibilityRole="button" accessibilityLabel={job.request.deliveryMode === "REMOTE" ? "I'm Ready" : "I'm Coming"} onPress={() => job.request.deliveryMode === "REMOTE" ? void markProviderArrived(job.request.id) : destinationReady ? void markProviderEnRoute(job.request.id) : setError("A service location is required before confirming that you are coming.")} disabled={jobActionBusy} style={{ backgroundColor: "#207E52", borderRadius: 14, minHeight: 54, alignItems: "center", justifyContent: "center", marginBottom: 9, opacity: jobActionBusy ? 0.55 : 1 }}>
               {jobActionBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{job.request.deliveryMode === "REMOTE" ? "I'm Ready" : "I'm Coming"}</Text>}
             </Pressable> : null}
             <View style={{ flexDirection: "row", gap: 10 }}>
-              <Pressable accessibilityRole="button" onPress={() => setContactDrawerOpen(true)} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#176B55", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ color: "#176B55", fontWeight: "900" }}>Chat</Text>
+              <Pressable accessibilityRole="button" onPress={() => setContactDrawerOpen(true)} style={{ flex: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#207E52", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ color: "#207E52", fontWeight: "900" }}>Chat</Text>
               </Pressable>
               {["ASSESSMENT_PENDING", "ESTIMATE_SUBMITTED", "ESTIMATE_REJECTED", "ESTIMATE_APPROVED", "IN_PROGRESS"].includes(job.status) ? <Pressable accessibilityRole="button" onPress={() => cancelProviderJob(job.request.id, job.request.title)} style={{ flex: 1, backgroundColor: "#FFF7F7", borderWidth: 1, borderColor: "#E7B8B8", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ color: "#B42318", fontWeight: "900" }}>Cancel service</Text>
@@ -4047,8 +4056,8 @@ export function ProviderJobScreen(p: Props) {
                 <Pressable accessibilityRole="button" accessibilityLabel="Close hours selector" onPress={() => setEstimateHoursDropdownOpen(false)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: "#F1F5F2", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#526258", fontSize: 21, lineHeight: 24 }}>×</Text></Pressable>
               </View>
               <ScrollView style={{ marginTop: 15 }} contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", paddingBottom: 4 }} showsVerticalScrollIndicator>
-                {Array.from({ length: 47 }, (_, index) => 1 + index * 0.5).map((hours) => <Pressable key={hours} accessibilityRole="button" accessibilityState={{ selected: estimateHours === String(hours) }} onPress={() => { setEstimateHours(String(hours)); setEstimateHoursDropdownOpen(false); }} style={{ width: "31.5%", minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: estimateHours === String(hours) ? "#176B55" : "#E0E8E2", backgroundColor: estimateHours === String(hours) ? "#EAF4EE" : "#FFFFFF", alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
-                  <Text style={{ color: estimateHours === String(hours) ? "#176B55" : "#34453B", fontSize: 12, fontWeight: estimateHours === String(hours) ? "900" : "700" }}>{hours} {hours === 1 ? "hour" : "hours"}</Text>
+                {Array.from({ length: 47 }, (_, index) => 1 + index * 0.5).map((hours) => <Pressable key={hours} accessibilityRole="button" accessibilityState={{ selected: estimateHours === String(hours) }} onPress={() => { setEstimateHours(String(hours)); setEstimateHoursDropdownOpen(false); }} style={{ width: "31.5%", minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: estimateHours === String(hours) ? "#207E52" : "#E0E8E2", backgroundColor: estimateHours === String(hours) ? "#E9F7EF" : "#FFFFFF", alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
+                  <Text style={{ color: estimateHours === String(hours) ? "#207E52" : "#34453B", fontSize: 12, fontWeight: estimateHours === String(hours) ? "900" : "700" }}>{hours} {hours === 1 ? "hour" : "hours"}</Text>
                 </Pressable>)}
               </ScrollView>
               <Text style={{ color: "#7A887F", fontSize: 11, marginTop: 8 }}>Choose the closest estimate. You can review it before submitting.</Text>
@@ -4072,7 +4081,7 @@ export function ProviderJobScreen(p: Props) {
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
           {journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" && !journeyScreen.isCancelled && journeyScreen.engagementStatus !== "COMPLETED" && journeyScreen.pickupLatitude != null && journeyScreen.pickupLongitude != null && journeyScreen.destinationLatitude != null && journeyScreen.destinationLongitude != null ? <View style={{ backgroundColor: "#E8EDE9", paddingBottom: 10 }}>
             <MapPinPicker latitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLatitude : journeyScreen.pickupLatitude} longitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLongitude : journeyScreen.pickupLongitude} selectedLatitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLatitude : journeyScreen.pickupLatitude} selectedLongitude={journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.destinationLongitude : journeyScreen.pickupLongitude} onSelect={() => undefined} readOnly liveLatitude={journeyScreen.liveLatitude} liveLongitude={journeyScreen.liveLongitude} liveMarkerType="car" routeCoordinates={seekerRoute?.requestId === journeyScreen.requestId ? seekerRoute.coordinates : undefined} />
-            <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>{journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? "LIVE TRIP MAP · DRIVER TO DESTINATION" : "LIVE PICKUP MAP · DRIVER TO YOU"}</Text><Text style={{ color: "#53665B", fontSize: 11, marginTop: 3 }}>{journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null ? "Driver location refreshes automatically while the trip is active." : "Waiting for the Driver's live location."}</Text>{seekerRoute?.requestId === journeyScreen.requestId ? <Text style={{ color: "#123F32", fontSize: 13, fontWeight: "800", marginTop: 8 }}>Estimated arrival: {new Date(Date.now() + seekerRoute.durationSeconds * 1000).toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" })} · {Math.max(1, Math.ceil(seekerRoute.durationSeconds / 60))} min{seekerRoute.distanceMeters != null ? ` · ${(seekerRoute.distanceMeters / 1000).toFixed(1)} km` : ""}</Text> : journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null ? <Text style={{ color: "#53665B", fontSize: 11, marginTop: 8 }}>Calculating estimated arrival time…</Text> : null}</View>
+            <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Text style={{ color: "#207E52", fontSize: 11, fontWeight: "900" }}>{journeyScreen.engagementStatus === "IN_PROGRESS" || journeyScreen.engagementStatus === "COMPLETION_PENDING" ? "LIVE TRIP MAP · DRIVER TO DESTINATION" : "LIVE PICKUP MAP · DRIVER TO YOU"}</Text><Text style={{ color: "#53665B", fontSize: 11, marginTop: 3 }}>{journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null ? "Driver location refreshes automatically while the trip is active." : "Waiting for the Driver's live location."}</Text>{seekerRoute?.requestId === journeyScreen.requestId ? <Text style={{ color: "#123F32", fontSize: 13, fontWeight: "800", marginTop: 8 }}>Estimated arrival: {new Date(Date.now() + seekerRoute.durationSeconds * 1000).toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" })} · {Math.max(1, Math.ceil(seekerRoute.durationSeconds / 60))} min{seekerRoute.distanceMeters != null ? ` · ${(seekerRoute.distanceMeters / 1000).toFixed(1)} km` : ""}</Text> : journeyScreen.liveLatitude != null && journeyScreen.liveLongitude != null ? <Text style={{ color: "#53665B", fontSize: 11, marginTop: 8 }}>Calculating estimated arrival time…</Text> : null}</View>
           </View> : null}
           <View style={{ backgroundColor: "#123F32", borderRadius: 24, padding: 21, marginTop: 5, overflow: "hidden" }}>
             <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.13)", borderRadius: 30, paddingHorizontal: 11, paddingVertical: 7 }}>
@@ -4096,14 +4105,14 @@ export function ProviderJobScreen(p: Props) {
 
           {journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" && !journeyScreen.isCancelled ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 0, padding: 17, marginTop: 0, borderWidth: 0, borderColor: "#E2EAE5" }}>
             <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>YOUR TRIP</Text>
-            <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", marginTop: 12 }}>PICKUP</Text>
+            <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", marginTop: 12 }}>PICKUP</Text>
             <Text style={{ color: "#172820", fontSize: 13, fontWeight: "800", marginTop: 4 }}>{journeyScreen.pickupLocation || "Pickup address unavailable"}</Text>
-            <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", marginTop: 12 }}>DESTINATION</Text>
+            <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", marginTop: 12 }}>DESTINATION</Text>
             <Text style={{ color: "#172820", fontSize: 13, fontWeight: "800", marginTop: 4 }}>{journeyScreen.destinationLocation || journeyScreen.location || "Destination unavailable"}</Text>
             <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 15 }}>
-              <View><Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900" }}>DISTANCE</Text><Text style={{ color: "#172820", fontSize: 16, fontWeight: "900", marginTop: 3 }}>{Number(journeyScreen.tripDistanceKm ?? 0).toFixed(2)} km</Text></View>
-              <View><Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900" }}>RATE</Text><Text style={{ color: "#172820", fontSize: 16, fontWeight: "900", marginTop: 3 }}>R {Number(journeyScreen.perKilometreRate ?? 0).toFixed(2)}/km</Text></View>
-              <View><Text style={{ color: "#66756D", fontSize: 9, fontWeight: "900" }}>TRIP FARE</Text><Text style={{ color: "#176B55", fontSize: 17, fontWeight: "900", marginTop: 3 }}>R {Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}</Text></View>
+              <View><Text style={{ color: "#59645E", fontSize: 9, fontWeight: "900" }}>DISTANCE</Text><Text style={{ color: "#172820", fontSize: 16, fontWeight: "900", marginTop: 3 }}>{Number(journeyScreen.tripDistanceKm ?? 0).toFixed(2)} km</Text></View>
+              <View><Text style={{ color: "#59645E", fontSize: 9, fontWeight: "900" }}>RATE</Text><Text style={{ color: "#172820", fontSize: 16, fontWeight: "900", marginTop: 3 }}>R {Number(journeyScreen.perKilometreRate ?? 0).toFixed(2)}/km</Text></View>
+              <View><Text style={{ color: "#59645E", fontSize: 9, fontWeight: "900" }}>TRIP FARE</Text><Text style={{ color: "#207E52", fontSize: 17, fontWeight: "900", marginTop: 3 }}>R {Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}</Text></View>
             </View>
           </View> : null}
 
@@ -4111,25 +4120,25 @@ export function ProviderJobScreen(p: Props) {
             <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>YOUR SELECTED SERVICE PROVIDER</Text>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 14 }}>
               <View style={{ width: 54, height: 54, borderRadius: 18, backgroundColor: "#E5F1E9", alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ color: "#176B55", fontSize: 21, fontWeight: "900" }}>{(journeyScreen?.providerName ?? "P").trim().split(/\s+/).slice(0,2).map((part) => part[0]?.toUpperCase()).join("")}</Text>
+                <Text style={{ color: "#207E52", fontSize: 21, fontWeight: "900" }}>{(journeyScreen?.providerName ?? "P").trim().split(/\s+/).slice(0,2).map((part) => part[0]?.toUpperCase()).join("")}</Text>
               </View>
               <View style={{ flex: 1, marginLeft: 13 }}>
                 <Text style={{ color: "#172820", fontSize: 18, fontWeight: "900" }}>{journeyScreen?.providerName ?? "Your selected Service Provider"}</Text>
-                <Text style={{ color: "#66756D", fontSize: 12, marginTop: 4 }}>{journeyScreen?.assessmentRequired !== false && journeyScreen?.skillCategory && journeyScreen.skillCategory.trim().toLocaleLowerCase("en-ZA") !== "driving" ? skillDisplayNameForSeeker(journeyScreen.skillCategory) : journeyScreen?.providerSkills?.join(" · ") || "Your selected skill Service Provider"}</Text>
-                <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", marginTop: 7 }}>✓ SELECTED BY YOU</Text>
+                <Text style={{ color: "#59645E", fontSize: 12, marginTop: 4 }}>{journeyScreen?.assessmentRequired !== false && journeyScreen?.skillCategory && journeyScreen.skillCategory.trim().toLocaleLowerCase("en-ZA") !== "driving" ? skillDisplayNameForSeeker(journeyScreen.skillCategory) : journeyScreen?.providerSkills?.join(" · ") || "Your selected skill Service Provider"}</Text>
+                <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900", marginTop: 7 }}>✓ SELECTED BY YOU</Text>
               </View>
             </View>
             {journeyScreen?.vehicle && (journeyScreen.vehicle.make || journeyScreen.vehicle.model || journeyScreen.vehicle.registration) ? <View style={{ borderTopWidth: 1, borderTopColor: "#E7EEE9", marginTop: 14, paddingTop: 13 }}>
-              <Text style={{ color: "#66756D", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>DRIVER VEHICLE</Text>
+              <Text style={{ color: "#59645E", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>DRIVER VEHICLE</Text>
               <Text style={{ color: "#172820", fontSize: 16, fontWeight: "900", marginTop: 7 }}>{[journeyScreen.vehicle.year, journeyScreen.vehicle.make, journeyScreen.vehicle.model].filter(Boolean).join(" ") || "Registered vehicle"}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-                {journeyScreen.vehicle.colour ? <View style={{ backgroundColor: "#F2F6F3", paddingHorizontal: 10, paddingVertical: 8 }}><Text style={{ color: "#66756D", fontSize: 9, fontWeight: "800" }}>COLOUR</Text><Text style={{ color: "#172820", fontSize: 12, fontWeight: "900", marginTop: 3 }}>{journeyScreen.vehicle.colour}</Text></View> : null}
-                {journeyScreen.vehicle.registration ? <View style={{ backgroundColor: "#F2F6F3", paddingHorizontal: 10, paddingVertical: 8 }}><Text style={{ color: "#66756D", fontSize: 9, fontWeight: "800" }}>REGISTRATION</Text><Text style={{ color: "#172820", fontSize: 12, fontWeight: "900", marginTop: 3 }}>{journeyScreen.vehicle.registration}</Text></View> : null}
-                {journeyScreen.vehicle.passengerCapacity ? <View style={{ backgroundColor: "#F2F6F3", paddingHorizontal: 10, paddingVertical: 8 }}><Text style={{ color: "#66756D", fontSize: 9, fontWeight: "800" }}>PASSENGERS</Text><Text style={{ color: "#172820", fontSize: 12, fontWeight: "900", marginTop: 3 }}>{journeyScreen.vehicle.passengerCapacity}</Text></View> : null}
+                {journeyScreen.vehicle.colour ? <View style={{ backgroundColor: "#F2F6F3", paddingHorizontal: 10, paddingVertical: 8 }}><Text style={{ color: "#59645E", fontSize: 9, fontWeight: "800" }}>COLOUR</Text><Text style={{ color: "#172820", fontSize: 12, fontWeight: "900", marginTop: 3 }}>{journeyScreen.vehicle.colour}</Text></View> : null}
+                {journeyScreen.vehicle.registration ? <View style={{ backgroundColor: "#F2F6F3", paddingHorizontal: 10, paddingVertical: 8 }}><Text style={{ color: "#59645E", fontSize: 9, fontWeight: "800" }}>REGISTRATION</Text><Text style={{ color: "#172820", fontSize: 12, fontWeight: "900", marginTop: 3 }}>{journeyScreen.vehicle.registration}</Text></View> : null}
+                {journeyScreen.vehicle.passengerCapacity ? <View style={{ backgroundColor: "#F2F6F3", paddingHorizontal: 10, paddingVertical: 8 }}><Text style={{ color: "#59645E", fontSize: 9, fontWeight: "800" }}>PASSENGERS</Text><Text style={{ color: "#172820", fontSize: 12, fontWeight: "900", marginTop: 3 }}>{journeyScreen.vehicle.passengerCapacity}</Text></View> : null}
               </View>
             </View> : journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? <Text style={{ color: "#8A5A12", fontSize: 11, marginTop: 12 }}>Vehicle details are not available on the selected Driver profile.</Text> : null}
             <Pressable onPress={() => setContactDrawerOpen(true)} style={{ backgroundColor: "#EDF5F0", borderRadius: 13, minHeight: 47, alignItems: "center", justifyContent: "center", marginTop: 16 }}>
-              <Text style={{ color: "#176B55", fontWeight: "900", fontSize: 13 }}>Message your Service Provider</Text>
+              <Text style={{ color: "#207E52", fontWeight: "900", fontSize: 13 }}>Message your Service Provider</Text>
             </Pressable>
           </View> : null}
 
@@ -4170,15 +4179,15 @@ export function ProviderJobScreen(p: Props) {
                 const active = index === activeIndex && !step.done;
                 return <View key={step.title} style={{ flexDirection: "row", minHeight: index === steps.length - 1 ? 42 : 66, backgroundColor: active ? "#F0F8F3" : "transparent", borderRadius: 12, borderWidth: active ? 1 : 0, borderColor: active ? "#8BC6A1" : "transparent", paddingHorizontal: active ? 8 : 0, paddingTop: active ? 8 : 0, marginBottom: active ? 5 : 0 }}>
                   <View style={{ width: 27, alignItems: "center" }}>
-                    <View style={{ width: 25, height: 25, borderRadius: 13, backgroundColor: step.done ? "#176B55" : active ? "#176B55" : "#EEF2EF", borderWidth: active ? 2 : step.done ? 0 : 1, borderColor: active ? "#A9D9B9" : "#D9E2DC", alignItems: "center", justifyContent: "center" }}>
+                    <View style={{ width: 25, height: 25, borderRadius: 13, backgroundColor: step.done ? "#207E52" : active ? "#207E52" : "#EEF2EF", borderWidth: active ? 2 : step.done ? 0 : 1, borderColor: active ? "#A9D9B9" : "#D9E2DC", alignItems: "center", justifyContent: "center" }}>
                       <Text style={{ color: step.done || active ? "#FFFFFF" : "#7B8981", fontSize: 11, fontWeight: "900" }}>{step.done ? "✓" : String(index + 1)}</Text>
                     </View>
                     {index < steps.length - 1 ? <View style={{ width: 2, flex: 1, minHeight: 28, backgroundColor: step.done ? "#A7D3B8" : "#E5EBE7" }} /> : null}
                   </View>
                   <View style={{ flex: 1, paddingLeft: 11, paddingBottom: 12 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                      <Text style={{ color: step.done ? "#176B55" : active ? "#14563F" : "#26372E", fontSize: 13, fontWeight: "900", flexShrink: 1 }}>{step.title}</Text>
-                      {step.done ? <Text style={{ color: "#176B55", fontSize: 9, fontWeight: "900", letterSpacing: 0.7 }}>COMPLETED</Text> : active ? <Text style={{ color: "#176B55", backgroundColor: "#D9F0E1", overflow: "hidden", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, fontSize: 9, fontWeight: "900", letterSpacing: 0.6 }}>CURRENT STEP</Text> : <Text style={{ color: "#9AA59E", fontSize: 9, fontWeight: "800", letterSpacing: 0.6 }}>UP NEXT</Text>}
+                      <Text style={{ color: step.done ? "#207E52" : active ? "#14563F" : "#26372E", fontSize: 13, fontWeight: "900", flexShrink: 1 }}>{step.title}</Text>
+                      {step.done ? <Text style={{ color: "#207E52", fontSize: 9, fontWeight: "900", letterSpacing: 0.7 }}>COMPLETED</Text> : active ? <Text style={{ color: "#207E52", backgroundColor: "#D9F0E1", overflow: "hidden", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, fontSize: 9, fontWeight: "900", letterSpacing: 0.6 }}>CURRENT STEP</Text> : <Text style={{ color: "#9AA59E", fontSize: 9, fontWeight: "800", letterSpacing: 0.6 }}>UP NEXT</Text>}
                     </View>
                     <Text style={{ color: active ? "#40584B" : "#748179", fontSize: 11, lineHeight: 16, marginTop: 3 }}>{step.detail}</Text>
                   </View>
@@ -4190,69 +4199,69 @@ export function ProviderJobScreen(p: Props) {
           {!journeyScreen?.isCancelled && journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") !== "driving" && journeyScreen?.assessmentRequired !== false ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 20, padding: 17, marginTop: 14, borderWidth: 1, borderColor: "#E2EAE5" }}>
             <Text style={{ color: "#7B8981", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 }}>ASSESSMENT</Text>
             <Text style={{ color: "#172820", fontSize: 16, fontWeight: "900", marginTop: 9 }}>No additional assessment fee</Text>
-            <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 5 }}>Your agreed hourly rate is used for assessment pricing. You approve the final total before main work begins.</Text>
+            <Text style={{ color: "#59645E", fontSize: 11, lineHeight: 17, marginTop: 5 }}>Your agreed hourly rate is used for assessment pricing. You approve the final total before main work begins.</Text>
           </View> : null}
 
-          {journeyScreen?.engagementStatus !== "COMPLETED" && journeyScreen?.providerArrivedAt && !journeyScreen.seekerArrivalConfirmedAt ? <View style={{ backgroundColor: "#EAF4EE", borderRadius: 16, padding: 15, marginTop: 14 }}>
+          {journeyScreen?.engagementStatus !== "COMPLETED" && journeyScreen?.providerArrivedAt && !journeyScreen.seekerArrivalConfirmedAt ? <View style={{ backgroundColor: "#E9F7EF", borderRadius: 16, padding: 15, marginTop: 14 }}>
             <Primary label={jobActionBusy ? "Confirming..." : journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? "Confirm Driver at Pickup" : journeyScreen.deliveryMode === "REMOTE" ? "Confirm Service Provider is Ready" : "Confirm Service Provider Arrival"} onPress={() => void confirmProviderArrival(journeyScreen.requestId)} disabled={jobActionBusy} />
           </View> : null}
 
           {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "ESTIMATE_SUBMITTED" ? <View style={{ backgroundColor: "#F1F8F3", borderRadius: 20, borderWidth: 1, borderColor: "#B9DCC8", padding: 17, marginTop: 14 }}>
-            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>YOUR APPROVAL IS REQUIRED</Text>
+            <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>YOUR APPROVAL IS REQUIRED</Text>
             <Text style={{ color: "#172820", fontSize: 24, fontWeight: "900", marginTop: 8 }}>R {Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}</Text>
-            <Text style={{ color: "#66756D", fontSize: 11, marginTop: 4 }}>Final assessed price</Text>
+            <Text style={{ color: "#59645E", fontSize: 11, marginTop: 4 }}>Final assessed price</Text>
             <View style={{ height: 1, backgroundColor: "#DCEAE0", marginVertical: 13 }} />
             <Text style={{ color: "#40584B", fontSize: 12, lineHeight: 19 }}>Estimated labour: {journeyScreen.estimatedHours == null ? "—" : journeyScreen.estimatedHours.toFixed(2) + " hours"} × agreed hourly rate R {Number(journeyScreen.hourlyRate ?? 0).toFixed(2)} = R {Number(journeyScreen.estimatedTotal ?? 0).toFixed(2)}</Text>
             <Text style={{ color: "#40584B", fontSize: 12, lineHeight: 19, marginTop: 3 }}>No call-out or assessment fee applies.</Text>
             {journeyScreen.estimateNotes ? <Text style={{ color: "#26372E", fontSize: 12, lineHeight: 19, marginTop: 12 }}>{journeyScreen.estimateNotes}</Text> : null}
-            <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 12 }}>You accepted the Service Provider's rate when selecting the offer. This is a separate decision: approving confirms the assessed hours, scope and final total. Main work remains locked until you approve.</Text>
+            <Text style={{ color: "#59645E", fontSize: 11, lineHeight: 17, marginTop: 12 }}>You accepted the Service Provider's rate when selecting the offer. This is a separate decision: approving confirms the assessed hours, scope and final total. Main work remains locked until you approve.</Text>
             <Primary label={jobActionBusy ? "Processing approval..." : "Approve final price"} onPress={() => void decideEstimate(journeyScreen.requestId, true)} disabled={jobActionBusy} />
           </View> : null}
 
           {completedRequestAwaitingRating && journeyScreen && ratingDraft?.requestId === journeyScreen.requestId ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#B9DCC8", borderRadius: 18, padding: 17, marginTop: 14 }}>
-            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>RATE YOUR SERVICE PROVIDER</Text>
+            <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>RATE YOUR SERVICE PROVIDER</Text>
             <Text style={{ color: "#172820", fontSize: 21, fontWeight: "900", marginTop: 8 }}>Rate the Service Provider</Text>
-            <Text style={{ color: "#66756D", fontSize: 12, marginTop: 5 }}>{journeyScreen.providerName}</Text>
+            <Text style={{ color: "#59645E", fontSize: 12, marginTop: 5 }}>{journeyScreen.providerName}</Text>
             <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>{[1,2,3,4,5].map((value) => <Pressable key={`provider-${value}`} accessibilityRole="button" accessibilityLabel={`Rate Service Provider ${value} out of 5`} onPress={() => setRatingDraft((current) => current ? { ...current, skillRating: value, platformRating: value } : current)}><Text style={{ fontSize: 30, color: value <= ratingDraft.skillRating ? "#E5A000" : "#D7DED9" }}>★</Text></Pressable>)}</View>
             <TextInput value={ratingDraft.comment} onChangeText={(value) => setRatingDraft((current) => current ? { ...current, comment: value } : current)} placeholder="Share a comment (optional)" multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, padding: 12, minHeight: 76, textAlignVertical: "top", marginTop: 14, color: "#172820" }} />
             <Primary label={jobActionBusy ? "Submitting rating..." : "Submit rating"} onPress={() => void submitProviderRating(journeyScreen.requestId)} disabled={jobActionBusy} />
           </View> : null}
           {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETED" ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", padding: 17, marginTop: 14 }}>
-            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>JOB PAYMENT</Text>
+            <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 }}>JOB PAYMENT</Text>
             <Text style={{ color: "#172820", fontSize: 20, fontWeight: "900", marginTop: 8 }}>R {Number(journeyScreen.finalAmountDue ?? 0).toFixed(2)}</Text>
             {journeyScreen.paymentStatus === "PAYSTACK_PAID" || journeyScreen.paymentStatus === "SIMULATED_PAID" ? <>
-              <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800", marginTop: 7 }}>Payment confirmed</Text>
-              <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 4 }}>The Service Provider's 90% payout is tracked separately and is not marked as transferred until settlement is confirmed.</Text>
+              <Text style={{ color: "#207E52", fontSize: 12, fontWeight: "800", marginTop: 7 }}>Payment confirmed</Text>
+              <Text style={{ color: "#59645E", fontSize: 11, lineHeight: 17, marginTop: 4 }}>The Service Provider's 90% payout is tracked separately and is not marked as transferred until settlement is confirmed.</Text>
             </> : journeyScreen.paymentStatus === "PAYSTACK_PENDING" ? <>
               <Text style={{ color: "#9A6700", fontSize: 12, fontWeight: "800", marginTop: 7 }}>Payment confirmation pending</Text>
-              <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 4 }}>Paystack is still confirming this payment. Do not start another charge.</Text>
+              <Text style={{ color: "#59645E", fontSize: 11, lineHeight: 17, marginTop: 4 }}>Paystack is still confirming this payment. Do not start another charge.</Text>
               <Secondary label={jobActionBusy ? "Refreshing..." : "Refresh payment status"} onPress={() => void refreshPaymentStatus()} />
             </> : <>
               <Text style={{ color: "#9A6700", fontSize: 12, fontWeight: "800", marginTop: 7 }}>Payment not yet confirmed</Text>
-              <Text style={{ color: "#66756D", fontSize: 11, lineHeight: 17, marginTop: 4 }}>The job is complete, but payment still needs to be collected. You can retry with your saved Paystack card.</Text>
+              <Text style={{ color: "#59645E", fontSize: 11, lineHeight: 17, marginTop: 4 }}>The job is complete, but payment still needs to be collected. You can retry with your saved Paystack card.</Text>
               <Primary label={jobActionBusy ? "Starting payment..." : "Retry payment"} onPress={() => void retryCompletedJobPayment(journeyScreen.requestId)} disabled={jobActionBusy} />
               {savedPaymentMethods.filter((method) => method.status === "ACTIVE").length > 1 && !savedPaymentMethods.some((method) => method.status === "ACTIVE" && method.isDefault)
-                ? <Text style={{ color: "#66756D", fontSize: 11, marginTop: 8 }}>Choose a default card in Profile before retrying.</Text>
+                ? <Text style={{ color: "#59645E", fontSize: 11, marginTop: 8 }}>Choose a default card in Profile before retrying.</Text>
                 : savedPaymentMethods.every((method) => method.status !== "ACTIVE")
-                  ? <Text style={{ color: "#66756D", fontSize: 11, marginTop: 8 }}>Add a saved card in Profile if you do not have one yet.</Text>
+                  ? <Text style={{ color: "#59645E", fontSize: 11, marginTop: 8 }}>Add a saved card in Profile if you do not have one yet.</Text>
                   : null}
             </>}
           </View> : null}
 
           {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus === "COMPLETION_PENDING" ? journeyScreen.completionSubmissions.filter((submission) => submission.status === "PENDING").map((submission) => <View key={submission.id} style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2EAE5", borderRadius: 20, padding: 17, marginTop: 14 }}>
             {journeyScreen?.skillCategory.trim().toLocaleLowerCase("en-ZA") === "driving" ? <>
-              <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>DESTINATION ARRIVAL</Text>
+              <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>DESTINATION ARRIVAL</Text>
               <Text style={{ color: "#172820", fontSize: 19, fontWeight: "900", marginTop: 8 }}>Your Driver has arrived at the destination</Text>
-              <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 19, marginTop: 10 }}>Confirm that you have reached your destination and the trip is complete. This confirmation finalises the trip and records the fare for payment.</Text>
+              <Text style={{ color: "#59645E", fontSize: 12, lineHeight: 19, marginTop: 10 }}>Confirm that you have reached your destination and the trip is complete. This confirmation finalises the trip and records the fare for payment.</Text>
               <Primary label={jobActionBusy ? "Confirming trip..." : "Confirm Trip Completed"} onPress={() => void reviewCompletion(journeyScreen.requestId, submission.id, true)} disabled={jobActionBusy} />
             </> : <>
-            <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>COMPLETION REVIEW</Text>
+            <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>COMPLETION REVIEW</Text>
             <Text style={{ color: "#172820", fontSize: 19, fontWeight: "900", marginTop: 8 }}>Your Service Provider says the work is complete</Text>
             <Text style={{ color: "#829087", fontSize: 10, marginTop: 5 }}>Submitted {new Date(submission.submittedAt).toLocaleString()}</Text>
             <Text style={{ color: "#26372E", fontSize: 13, lineHeight: 21, marginTop: 13 }}>{submission.notes}</Text>
-            {submission.evidenceAssets?.map((asset, index) => <Pressable key={asset.id} onPress={async () => { try { const result = await apiRequest<{url:string}>("/marketplace/media/" + asset.id + "/url", {}, true); await Linking.openURL(result.url); } catch (e) { setError(e instanceof Error ? e.message : "Could not open evidence photo."); } }} style={{ marginTop: 10 }}><Text style={{ color: "#176B55", fontWeight: "800" }}>View photo evidence {index + 1} · {asset.originalName}</Text></Pressable>)}
-            {submission.evidenceUrls.map((url, index) => <Text key={url} style={{ color: "#66756D", fontSize: 11, marginTop: 6 }}>Legacy evidence link {index + 1}: {url}</Text>)}
-            <Text style={{ color: "#66756D", fontSize: 12, lineHeight: 19, marginTop: 13 }}>Review the Service Provider's notes and photos. Approving marks the service complete and records the amount due. Payment is not taken in this review step; the Service Provider's 90% payout remains pending until payment is successfully confirmed.</Text>
+            {submission.evidenceAssets?.map((asset, index) => <Pressable key={asset.id} onPress={async () => { try { const result = await apiRequest<{url:string}>("/marketplace/media/" + asset.id + "/url", {}, true); await Linking.openURL(result.url); } catch (e) { setError(e instanceof Error ? e.message : "Could not open evidence photo."); } }} style={{ marginTop: 10 }}><Text style={{ color: "#207E52", fontWeight: "800" }}>View photo evidence {index + 1} · {asset.originalName}</Text></Pressable>)}
+            {submission.evidenceUrls.map((url, index) => <Text key={url} style={{ color: "#59645E", fontSize: 11, marginTop: 6 }}>Legacy evidence link {index + 1}: {url}</Text>)}
+            <Text style={{ color: "#59645E", fontSize: 12, lineHeight: 19, marginTop: 13 }}>Review the Service Provider's notes and photos. Approving marks the service complete and records the amount due. Payment is not taken in this review step; the Service Provider's 90% payout remains pending until payment is successfully confirmed.</Text>
             <Text style={{ color: "#26372E", fontSize: 12, fontWeight: "800", marginTop: 13 }}>Need corrections? Explain what still needs attention.</Text>
             <TextInput value={completionReviewNote} onChangeText={setCompletionReviewNote} placeholder="Describe the work that needs correction (at least 10 characters)..." multiline style={{ borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 13, padding: 13, minHeight: 84, textAlignVertical: "top", marginTop: 8, color: "#172820", backgroundColor: "#FAFCFA" }} />
             <Primary label={jobActionBusy ? "Processing..." : "Approve completed work"} onPress={() => void reviewCompletion(journeyScreen.requestId, submission.id, true)} disabled={jobActionBusy} />
@@ -4269,7 +4278,7 @@ export function ProviderJobScreen(p: Props) {
 
           {!journeyScreen?.isCancelled && journeyScreen?.engagementStatus !== "COMPLETED" ? (
             <>
-              <Pressable onPress={() => setContactDrawerOpen(true)} style={{ backgroundColor: "#176B55", borderRadius: 15, minHeight: 55, alignItems: "center", justifyContent: "center", marginTop: 16 }}>
+              <Pressable onPress={() => setContactDrawerOpen(true)} style={{ backgroundColor: "#207E52", borderRadius: 15, minHeight: 55, alignItems: "center", justifyContent: "center", marginTop: 16 }}>
                 <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "900" }}>Open service chat</Text>
               </Pressable>
               <Pressable onPress={() => journeyScreen && cancelSeekerJourney(journeyScreen.requestId, journeyScreen.title)} style={{ borderWidth: 1, borderColor: "#E7C6C3", borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 14, backgroundColor: "#FFF9F8" }}>
@@ -4286,27 +4295,27 @@ export function ProviderJobScreen(p: Props) {
         <View style={{ backgroundColor: "#FFFFFF", borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 12, paddingTop: 12, paddingBottom: insets.bottom + 16, maxHeight: "82%" }}>
           <View style={{ alignSelf: "center", width: 42, height: 5, borderRadius: 3, backgroundColor: "#D6E0D9", marginBottom: 17 }} />
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <View><Text style={{ color: "#15251E", fontSize: 20, fontWeight: "900" }}>Contact {p.mode === "provider" ? "Customer" : "Service Provider"}</Text><Text style={{ color: "#66756D", fontSize: 12, marginTop: 4 }}>This conversation belongs to the active service.</Text></View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close contact options" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setContactDrawerOpen(false)}><Text style={{ color: "#176B55", fontWeight: "900" }}>Close</Text></Pressable>
+            <View><Text style={{ color: "#191F1C", fontSize: 20, fontWeight: "900" }}>Contact {p.mode === "provider" ? "Customer" : "Service Provider"}</Text><Text style={{ color: "#59645E", fontSize: 12, marginTop: 4 }}>This conversation belongs to the active service.</Text></View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close contact options" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setContactDrawerOpen(false)}><Text style={{ color: "#207E52", fontWeight: "900" }}>Close</Text></Pressable>
           </View>
           <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={"Call " + (p.mode === "provider" ? "Customer" : "Service Provider")} onPress={() => { const phone = p.mode === "provider" ? myJobs.find((item) => item.request.id === activeProviderJobId)?.seeker?.phone : journeyScreen?.phone; if (phone) void Linking.openURL("tel:" + phone).catch(() => setError("Could not open the phone dialler.")); else setError("A phone number is not available for this contact."); }} style={{ flex: 1, backgroundColor: "#EAF4EE", borderRadius: 13, padding: 13, alignItems: "center" }}>
-              <Text style={{ color: "#176B55", fontWeight: "900" }}>Call</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={"Call " + (p.mode === "provider" ? "Customer" : "Service Provider")} onPress={() => { const phone = p.mode === "provider" ? myJobs.find((item) => item.request.id === activeProviderJobId)?.seeker?.phone : journeyScreen?.phone; if (phone) void Linking.openURL("tel:" + phone).catch(() => setError("Could not open the phone dialler.")); else setError("A phone number is not available for this contact."); }} style={{ flex: 1, backgroundColor: "#E9F7EF", borderRadius: 13, padding: 13, alignItems: "center" }}>
+              <Text style={{ color: "#207E52", fontWeight: "900" }}>Call</Text>
             </Pressable>
 
           </View>
-          <Text style={{ color: "#15251E", fontSize: 14, fontWeight: "900", marginTop: 18, marginBottom: 9 }}>Service chat</Text>
+          <Text style={{ color: "#191F1C", fontSize: 14, fontWeight: "900", marginTop: 18, marginBottom: 9 }}>Service chat</Text>
           {serviceChatHasOlder ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Load earlier service chat messages" accessibilityState={{ disabled: serviceChatOlderLoading, busy: serviceChatOlderLoading }} disabled={serviceChatOlderLoading} onPress={() => void loadOlderServiceChatMessages()} style={{ alignSelf: "center", paddingVertical: 8, paddingHorizontal: 12 }}>
-              <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>{serviceChatOlderLoading ? "Loading earlier messages..." : "Load earlier messages"}</Text>
+              <Text style={{ color: "#207E52", fontSize: 12, fontWeight: "800" }}>{serviceChatOlderLoading ? "Loading earlier messages..." : "Load earlier messages"}</Text>
             </Pressable>
           ) : null}
           <ScrollView style={{ maxHeight: 230 }} contentContainerStyle={{ paddingBottom: 8 }}>
-            {serviceChatLoading && serviceChatMessages.length === 0 ? <ContentLoader variant="compact" rows={3} /> : serviceChatMessages.length === 0 ? <Text style={{ color: "#66756D", fontSize: 12, paddingVertical: 18 }}>No messages yet. Start the conversation to coordinate arrival and access.</Text> : serviceChatMessages.map((message) => <View key={message.id} style={{ alignSelf: message.isMine ? "flex-end" : "flex-start", maxWidth: "88%", backgroundColor: message.isMine ? "#E5F3EA" : "#F1F4F2", borderRadius: 13, padding: 10, marginBottom: 8 }}><Text style={{ color: "#24352C", fontSize: 12, lineHeight: 18 }}>{message.body}</Text><Text style={{ color: "#718078", fontSize: 9, marginTop: 4 }}>{new Date(message.createdAt).toLocaleString()}</Text></View>)}
+            {serviceChatLoading && serviceChatMessages.length === 0 ? <ContentLoader variant="compact" rows={3} /> : serviceChatMessages.length === 0 ? <Text style={{ color: "#59645E", fontSize: 12, paddingVertical: 18 }}>No messages yet. Start the conversation to coordinate arrival and access.</Text> : serviceChatMessages.map((message) => <View key={message.id} style={{ alignSelf: message.isMine ? "flex-end" : "flex-start", maxWidth: "88%", backgroundColor: message.isMine ? "#E5F3EA" : "#F1F4F2", borderRadius: 13, padding: 10, marginBottom: 8 }}><Text style={{ color: "#24352C", fontSize: 12, lineHeight: 18 }}>{message.body}</Text><Text style={{ color: "#718078", fontSize: 9, marginTop: 4 }}>{new Date(message.createdAt).toLocaleString()}</Text></View>)}
           </ScrollView>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 }}>
-            <TextInput accessibilityLabel="Write a service message" value={serviceChatDraft} onChangeText={setServiceChatDraft} placeholder="Write a message..." multiline style={{ flex: 1, minHeight: 48, maxHeight: 100, borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: "#15251E" }} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Send service message" accessibilityState={{ disabled: serviceChatBusy || !serviceChatDraft.trim() || !activeChatRequestId, busy: serviceChatBusy }} disabled={serviceChatBusy || !serviceChatDraft.trim() || !activeChatRequestId} onPress={() => activeChatRequestId && void sendServiceChatMessage(activeChatRequestId)} style={{ backgroundColor: "#176B55", opacity: serviceChatBusy || !serviceChatDraft.trim() || !activeChatRequestId ? 0.5 : 1, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 15 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{serviceChatBusy ? "..." : "Send"}</Text></Pressable>
+            <TextInput accessibilityLabel="Write a service message" value={serviceChatDraft} onChangeText={setServiceChatDraft} placeholder="Write a message..." multiline style={{ flex: 1, minHeight: 48, maxHeight: 100, borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: "#191F1C" }} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Send service message" accessibilityState={{ disabled: serviceChatBusy || !serviceChatDraft.trim() || !activeChatRequestId, busy: serviceChatBusy }} disabled={serviceChatBusy || !serviceChatDraft.trim() || !activeChatRequestId} onPress={() => activeChatRequestId && void sendServiceChatMessage(activeChatRequestId)} style={{ backgroundColor: "#207E52", opacity: serviceChatBusy || !serviceChatDraft.trim() || !activeChatRequestId ? 0.5 : 1, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 15 }}><Text style={{ color: "#FFFFFF", fontWeight: "900" }}>{serviceChatBusy ? "..." : "Send"}</Text></Pressable>
           </View>
         </View>
       </View>
@@ -4337,9 +4346,9 @@ function RatingScreen(p: {
     </View>
     <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 16 }} keyboardShouldPersistTaps="handled">
       <View style={{ width: "100%", maxWidth: 480, alignSelf: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE8E0", padding: 22 }}>
-        <Text style={{ color: "#176B55", fontSize: 10, fontWeight: "900", letterSpacing: 1.3 }}>{isProvider ? "RATE YOUR SERVICE PROVIDER" : "RATE YOUR CUSTOMER"}</Text>
-        <Text style={{ color: "#15251E", fontSize: 25, lineHeight: 31, fontWeight: "900", marginTop: 12 }}>How was your experience?</Text>
-        <Text style={{ color: "#66756D", fontSize: 14, marginTop: 10 }}>{p.personName}</Text>
+        <Text style={{ color: "#207E52", fontSize: 10, fontWeight: "900", letterSpacing: 1.3 }}>{isProvider ? "RATE YOUR SERVICE PROVIDER" : "RATE YOUR CUSTOMER"}</Text>
+        <Text style={{ color: "#191F1C", fontSize: 25, lineHeight: 31, fontWeight: "900", marginTop: 12 }}>How was your experience?</Text>
+        <Text style={{ color: "#59645E", fontSize: 14, marginTop: 10 }}>{p.personName}</Text>
         <Text style={{ color: "#87938C", fontSize: 12, marginTop: 4 }}>{p.serviceTitle}</Text>
         <Text style={{ color: "#26372E", fontSize: 13, fontWeight: "800", marginTop: 26 }}>Your rating</Text>
         <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
@@ -4347,8 +4356,8 @@ function RatingScreen(p: {
         </View>
         <TextInput value={p.comment} onChangeText={p.onCommentChange} placeholder="Share a comment (optional)" multiline maxLength={1500} style={{ borderWidth: 1, borderColor: "#DCE7DF", padding: 13, minHeight: 100, textAlignVertical: "top", marginTop: 22, color: "#172820" }} />
         {p.error ? <Text accessibilityRole="alert" style={{ color: "#B42318", backgroundColor: "#FEF3F2", padding: 11, fontSize: 12, lineHeight: 18, marginTop: 14 }}>{p.error}</Text> : null}
-        {p.notice ? <Text style={{ color: "#176B55", backgroundColor: "#EAF4EE", padding: 11, fontSize: 12, lineHeight: 18, marginTop: 14 }}>{p.notice}</Text> : null}
-        <Pressable accessibilityRole="button" onPress={p.onSubmit} disabled={p.busy} style={{ backgroundColor: "#176B55", minHeight: 54, alignItems: "center", justifyContent: "center", marginTop: 20, opacity: p.busy ? 0.5 : 1 }}>
+        {p.notice ? <Text style={{ color: "#207E52", backgroundColor: "#E9F7EF", padding: 11, fontSize: 12, lineHeight: 18, marginTop: 14 }}>{p.notice}</Text> : null}
+        <Pressable accessibilityRole="button" onPress={p.onSubmit} disabled={p.busy} style={{ backgroundColor: "#207E52", minHeight: 54, alignItems: "center", justifyContent: "center", marginTop: 20, opacity: p.busy ? 0.5 : 1 }}>
           <Text style={{ color: "#FFFFFF", fontWeight: "900", fontSize: 14 }}>{p.busy ? "Submitting rating..." : "Submit rating"}</Text>
         </Pressable>
       </View>
@@ -4364,30 +4373,30 @@ function Secondary(p: { label: string; onPress: () => void; disabled?: boolean }
 }
 
 const requestForm = StyleSheet.create({
-  title: { color: "#15251E", fontSize: 21, lineHeight: 27, fontWeight: "800", letterSpacing: -0.45 },
-  step: { color: "#176B55", fontSize: 10, fontWeight: "800", letterSpacing: 0.7 },
-  helper: { color: "#68776F", fontSize: 12, lineHeight: 18, marginTop: 5, marginBottom: 10 },
-  label: { color: "#26372E", fontSize: 12, fontWeight: "800", letterSpacing: 0.1, marginTop: 18, marginBottom: 8 },
-  input: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE6DF", borderRadius: 12, minHeight: 54, paddingHorizontal: 14, color: "#15251E", fontSize: 15 },
-  multiline: { minHeight: 112, paddingTop: 13, textAlignVertical: "top", lineHeight: 21 },
-  servicePicker: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE6DF", borderRadius: 12, minHeight: 56, paddingHorizontal: 14, flexDirection: "row", alignItems: "center" },
-  photoAction: { flex: 1, minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: "#C9DCD0", borderRadius: 12, backgroundColor: "#FFFFFF" },
-  photoActionPrimary: { backgroundColor: "#EAF4EE", borderColor: "#B9D4C5" },
-  thumbnail: { width: 78, height: 78, borderRadius: 12, backgroundColor: "#EAF0EC" },
-  thumbnailRemove: { position: "absolute", top: -7, right: -7, width: 28, height: 28, borderRadius: 14, backgroundColor: "#24382E", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#FFFFFF" },
-  choice: { flex: 1, minHeight: 48, borderWidth: 1, borderColor: "#DCE6DF", borderRadius: 12, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
-  choiceActive: { borderColor: "#176B55", backgroundColor: "#EAF4EE" },
-  choiceText: { color: "#68776F", fontSize: 12, fontWeight: "700" },
-  choiceTextActive: { color: "#176B55", fontWeight: "800" },
-  radius: { flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: "#DCE6DF", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  radiusActive: { borderColor: "#176B55", backgroundColor: "#EAF4EE" },
-  locationWrap: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#C9D8CE", borderRadius: 12, backgroundColor: "#FFFFFF", paddingHorizontal: 12, minHeight: 54, width: "100%", alignSelf: "stretch" },
-  locationWrapSelected: { borderColor: "#176B55" },
+  title: { color: "#191F1C", fontSize: 23, lineHeight: 29, fontWeight: "700", letterSpacing: -0.55 },
+  step: { color: "#207E52", fontSize: 10, fontWeight: "700", letterSpacing: 0.8 },
+  helper: { color: "#59645E", fontSize: 13, lineHeight: 20, marginTop: 5, marginBottom: 10 },
+  label: { color: "#191F1C", fontSize: 13, fontWeight: "700", letterSpacing: 0, marginTop: 19, marginBottom: 8 },
+  input: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DDE5DF", borderRadius: 14, minHeight: 56, paddingHorizontal: 15, color: "#191F1C", fontSize: 16 },
+  multiline: { minHeight: 120, paddingTop: 14, textAlignVertical: "top", lineHeight: 22 },
+  servicePicker: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DDE5DF", borderRadius: 14, minHeight: 58, paddingHorizontal: 15, flexDirection: "row", alignItems: "center" },
+  photoAction: { flex: 1, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: "#DDE5DF", borderRadius: 14, backgroundColor: "#FFFFFF" },
+  photoActionPrimary: { backgroundColor: "#E9F7EF", borderColor: "#B9DFC7" },
+  thumbnail: { width: 78, height: 78, borderRadius: 12, backgroundColor: "#EFF3F0" },
+  thumbnailRemove: { position: "absolute", top: -7, right: -7, width: 28, height: 28, borderRadius: 14, backgroundColor: "#191F1C", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#FFFFFF" },
+  choice: { flex: 1, minHeight: 50, borderWidth: 1, borderColor: "#DDE5DF", borderRadius: 14, paddingHorizontal: 9, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
+  choiceActive: { borderColor: "#32BB78", backgroundColor: "#E9F7EF" },
+  choiceText: { color: "#59645E", fontSize: 13, fontWeight: "600" },
+  choiceTextActive: { color: "#207E52", fontWeight: "700" },
+  radius: { flex: 1, minHeight: 50, borderRadius: 14, borderWidth: 1, borderColor: "#DDE5DF", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  radiusActive: { borderColor: "#32BB78", backgroundColor: "#E9F7EF" },
+  locationWrap: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#DDE5DF", borderRadius: 14, backgroundColor: "#FFFFFF", paddingHorizontal: 13, minHeight: 56, width: "100%", alignSelf: "stretch" },
+  locationWrapSelected: { borderColor: "#32BB78" },
   divider: { marginTop: 14, paddingBottom: 18, borderBottomWidth: 1, borderBottomColor: "#E8EEE9", gap: 9, width: "100%", alignSelf: "stretch" },
-  reassurance: { marginTop: 18, marginBottom: 4, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: "#F0F6F2", borderRadius: 12 },
-  reassuranceTitle: { color: "#176B55", fontSize: 12, fontWeight: "800" },
-  reassuranceBody: { color: "#52665B", fontSize: 12, lineHeight: 18, marginTop: 5 },
-  reviewSection: { paddingHorizontal: 16, paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" },
+  reassurance: { marginTop: 18, marginBottom: 4, paddingHorizontal: 15, paddingVertical: 13, backgroundColor: "#E9F7EF", borderRadius: 14 },
+  reassuranceTitle: { color: "#207E52", fontSize: 13, fontWeight: "700" },
+  reassuranceBody: { color: "#59645E", fontSize: 13, lineHeight: 20, marginTop: 5 },
+  reviewSection: { paddingHorizontal: 16, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" },
 });
 
 const s = StyleSheet.create({
@@ -4402,11 +4411,11 @@ const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   header: { paddingHorizontal: 10, paddingTop: 15, paddingBottom: 18, backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.border },
   back: { color: C.primary, fontWeight: "800", fontSize: 13, marginBottom: 14 },
-  heading: { color: C.ink, fontSize: 29, fontWeight: "900", letterSpacing: -0.8 },
+  heading: { color: C.ink, fontSize: 28, fontWeight: "800", letterSpacing: -0.65 },
   subheading: { color: C.muted, marginTop: 6, fontSize: 13, lineHeight: 19 },
   modeRow: { flexDirection: "row", gap: 9, paddingHorizontal: 14, paddingVertical: 13, backgroundColor: C.surface },
-  modeButton: { flex: 1, borderRadius: 13, borderWidth: 1, borderColor: C.border, paddingVertical: 13, paddingHorizontal: 9, alignItems: "center", backgroundColor: "#FAFCFA" },
-  modeActive: { borderColor: C.primary, backgroundColor: "#EAF4ED" },
+  modeButton: { flex: 1, borderRadius: 999, borderWidth: 1, borderColor: C.border, paddingVertical: 12, paddingHorizontal: 9, alignItems: "center", backgroundColor: "#FAFCFA" },
+  modeActive: { borderColor: C.primary, backgroundColor: "#E9F7EF" },
   modeText: { color: C.muted, fontWeight: "700", fontSize: 12 },
   modeTextActive: { color: C.primary },
   content: { paddingHorizontal: 0, paddingTop: 12, paddingBottom: 40 },
@@ -4420,7 +4429,7 @@ const s = StyleSheet.create({
   multiline: { minHeight: 110, paddingTop: 12, textAlignVertical: "top" },
   choiceRow: { flexDirection: "row", gap: 7, marginTop: 6, marginBottom: 12 },
   choice: { flex: 1, borderWidth: 1, borderColor: C.border, borderRadius: 10, padding: 10, alignItems: "center", backgroundColor: C.surface },
-  choiceActive: { borderColor: C.primary, backgroundColor: "#E7F2EE" },
+  choiceActive: { borderColor: C.primary, backgroundColor: "#E9F7EF" },
   choiceText: { color: C.muted, fontWeight: "700", fontSize: 11 },
   choiceTextActive: { color: C.primary },
   availability: { borderWidth: 1, borderColor: C.border, borderRadius: 11, padding: 13, marginTop: 12, backgroundColor: C.surface },
@@ -4436,8 +4445,8 @@ const s = StyleSheet.create({
   body: { color: C.ink, fontSize: 13, lineHeight: 19, marginTop: 10 },
   response: { color: C.primary, fontSize: 12, fontWeight: "700", marginTop: 12 },
   primary: { backgroundColor: C.primary, borderRadius: 14, minHeight: 53, alignItems: "center", justifyContent: "center", paddingHorizontal: 15, marginTop: 12, shadowColor: "#124331", shadowOpacity: 0.12, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
-  primaryText: { color: "#FFF", fontSize: 13, fontWeight: "800" },
-  secondary: { borderColor: C.border, borderWidth: 1, borderRadius: 13, minHeight: 49, alignItems: "center", justifyContent: "center", marginTop: 10, paddingHorizontal: 13, backgroundColor: C.surface },
+  primaryText: { color: "#FFF", fontSize: 14, fontWeight: "700" },
+  secondary: { borderColor: C.border, borderWidth: 1, borderRadius: 999, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 10, paddingHorizontal: 13, backgroundColor: C.surface },
   secondaryText: { color: C.primary, fontWeight: "800", fontSize: 12 },
   success: { color: C.primary, fontWeight: "700", fontSize: 12, marginTop: 15 },
   error: { color: "#A12D2D", fontWeight: "700", fontSize: 12, marginTop: 15 },
