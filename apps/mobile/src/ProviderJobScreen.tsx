@@ -3315,7 +3315,7 @@ export function ProviderJobScreen(p: Props) {
         </View> : <>
           <Text style={s.label}>Where should the service take place?</Text>
           <Text style={s.helper}>Your current location is filled in automatically. You can edit it or search for a different address, suburb or area.</Text>
-          <View style={[s.offerCard, { padding: 14, gap: 9 }]}>
+          <View style={{ marginTop: 12, paddingHorizontal: 16, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: "#E8EEE9", gap: 9 }}>
             <Text style={s.offerTitle}>Service location</Text>
             <Text style={s.helper}>Your detected location appears here. Edit it or search for another address, suburb or area.</Text>
             <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: requestLatitude != null ? "#176B55" : "#C9D8CE", borderRadius: 10, backgroundColor: "#FFFFFF", paddingHorizontal: 11, minHeight: 50 }}>
@@ -3370,7 +3370,7 @@ export function ProviderJobScreen(p: Props) {
           {(["ONSITE", "REMOTE", "EITHER"] as const).map((value) => <Pressable key={value} onPress={() => setDeliveryMode(value)} style={[s.choice, deliveryMode === value && s.choiceActive]}><Text style={[s.choiceText, deliveryMode === value && s.choiceTextActive]}>{value === "ONSITE" ? "On-site" : value === "REMOTE" ? "Remote" : "Either"}</Text></Pressable>)}
         </View>
         </> : <Text style={s.helper}>Driving trips are on-site and priced using the selected route distance.</Text>}
-        <View style={{ backgroundColor: "#EAF4EE", borderRadius: 14, padding: 14, marginTop: 14 }}>
+        <View style={{ marginHorizontal: 16, marginTop: 16, marginBottom: 4, paddingLeft: 12, paddingVertical: 8, borderLeftWidth: 3, borderLeftColor: "#176B55" }}>
           <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>You're in control</Text>
           <Text style={{ color: "#52665B", fontSize: 11, lineHeight: 17, marginTop: 5 }}>Review your request before it is published. Skilled people are only notified after you confirm.</Text>
         </View>
@@ -3382,7 +3382,7 @@ export function ProviderJobScreen(p: Props) {
           <Text style={{ color: "#176B55", fontSize: 11, fontWeight: "900" }}>STEP 2 OF 2</Text>
         </View>
         <Text style={s.helper}>Almost there! Check that everything is correct before publishing your service request.</Text>
-        <View style={s.offerCard}>
+        <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={s.offerTitle}>Service</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
@@ -3391,7 +3391,7 @@ export function ProviderJobScreen(p: Props) {
           {description.trim() ? <Text style={s.helper}>{isDrivingRequest ? `Driver special note: ${description.trim()}` : description.trim()}</Text> : isDrivingRequest ? <Text style={s.helper}>No special note added.</Text> : null}
           {requestImageAssets.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>{requestImageAssets.map((asset) => <Image key={asset.id} source={{ uri: asset.uri }} style={{ width: 64, height: 64, borderRadius: 9 }} />)}</View> : null}
         </View>
-        <View style={s.offerCard}>
+        <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={s.offerTitle}>Job location</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
@@ -3399,7 +3399,7 @@ export function ProviderJobScreen(p: Props) {
           {isDrivingRequest ? <><Text style={s.body}>Pickup: {pickupAddress || "Not selected"}</Text><Text style={s.body}>Destination: {destinationAddress || "Not selected"}</Text></> : <Text style={s.body}>{deliveryMode === "REMOTE" ? "No physical location required" : location || "Location unavailable"}</Text>}
 
         </View>
-        <View style={s.offerCard}>
+        <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#E8EEE9" }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={s.offerTitle}>Service arrangement</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Edit request details" hitSlop={8} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 8 }} onPress={() => setReviewingRequest(false)}><Text style={{ color: "#176B55", fontSize: 12, fontWeight: "900" }}>Edit</Text></Pressable>
