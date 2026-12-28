@@ -2329,7 +2329,7 @@ export function ProviderJobScreen(p: Props) {
         id: published.id, title: published.title, skillCategory: published.skillCategory,
         location: published.location, deliveryMode, createdAt: published.matchingStartedAt, notified: published.matching?.notified ?? 0, wave: published.matching?.wave ?? 1, exhausted: published.matching?.exhausted ?? false,
       });
-      setTitle(""); setCategory(""); setDrivingServiceType(""); setSkillQuery(""); setDescription(""); setInstructions(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setPickupSearch(""); setDestinationSearch(""); setPickupAddress(""); setPickupCoordinates(null); setDestinationAddress(""); setDestinationCoordinates(null); setPickupSuggestions([]); setDestinationSuggestions([]); setSearchRadiusKm(10); setRequestImageAssets([]);
+      autoJobLocationAttemptedRef.current = false; setTitle(""); setCategory(""); setDrivingServiceType(""); setSkillQuery(""); setDescription(""); setInstructions(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setPickupSearch(""); setDestinationSearch(""); setPickupAddress(""); setPickupCoordinates(null); setDestinationAddress(""); setDestinationCoordinates(null); setPickupSuggestions([]); setDestinationSuggestions([]); setSearchRadiusKm(10); setRequestImageAssets([]);
       await loadMyRequests();
       setNotice("Your service request has been published.");
     } catch (e) {
@@ -3327,7 +3327,7 @@ export function ProviderJobScreen(p: Props) {
                 setJobLocationSuggestions([]);
                 setEditingLocation(true);
                 setNotice("");
-              }} maxLength={300} placeholder="Enter an address, suburb or area" returnKeyType="search" style={[s.input, { flex: 1, borderWidth: 0, paddingHorizontal: 0, minHeight: 48 }]} />
+              }} maxLength={300} placeholder={locationBusy ? "Getting your current location…" : "Enter an address, suburb or area"} returnKeyType="search" style={[s.input, { flex: 1, borderWidth: 0, paddingHorizontal: 0, minHeight: 48 }]} />
               {addressSearch.length ? <Pressable accessibilityRole="button" accessibilityLabel="Clear service location" hitSlop={10} onPress={() => {
                 setAddressSearch(""); setLocation(""); setRequestLatitude(null); setRequestLongitude(null); setJobLocationSuggestions([]); setEditingLocation(true);
               }} style={{ paddingHorizontal: 8, minHeight: 44, justifyContent: "center" }}><Text style={{ color: "#53645A", fontSize: 20, fontWeight: "700" }}>×</Text></Pressable> : null}
