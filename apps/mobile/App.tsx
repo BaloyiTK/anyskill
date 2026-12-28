@@ -2024,7 +2024,7 @@ export default function App() {
   const canRequestSkill = profileComplete && verified && roleSummary?.seekerStatus === "ACTIVE";
   // One shared platform header is reused by the app shell and full-screen workflows.
   const platformHeader: ReactNode = (
-    <View style={[s.brandRow, screen === "dashboard" && activeTab === "home" && mode === "provider" && s.providerHomeHeader, screen === "dashboard" && activeTab === "home" && mode === "seeker" && s.seekerHomeHeader]}>
+    <View style={[s.brandRow, screen === "welcome" && s.welcomeFixedHeader, screen === "dashboard" && activeTab === "home" && mode === "provider" && s.providerHomeHeader, screen === "dashboard" && activeTab === "home" && mode === "seeker" && s.seekerHomeHeader]}>
       <View style={s.brandLogoWrap}>
         <Image source={require("./assets/branding/anyskill-logo.png")} style={s.brandLogo} resizeMode="contain" accessibilityLabel="AnySkill logo" />
       </View>
@@ -2878,6 +2878,7 @@ const s = StyleSheet.create({
   flex: { flex: 1 }, safe: { flex: 1, backgroundColor: C.bg },
   content: { flexGrow: 1, paddingHorizontal: 10, paddingTop: 0, paddingBottom: 32 },
   brandRow: { width: "100%", alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingTop: 14, paddingLeft: 12, paddingRight: 12 },
+  welcomeFixedHeader: { flexShrink: 0, zIndex: 20, elevation: 4, marginBottom: 0, paddingBottom: 10, backgroundColor: C.bg },
   providerHomeHeader: { backgroundColor: "#FFFFFF", marginBottom: 0 },
   seekerHomeHeader: { marginBottom: 4 },
   brandLogoWrap: { width: "auto", alignSelf: "flex-start", alignItems: "flex-start", justifyContent: "center" },
