@@ -2350,7 +2350,13 @@ export function ProviderJobScreen(p: Props) {
       if (!permission.granted) throw new Error("Allow location access or choose your saved Home Location to set the job location.");
       const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const selected = await selectJobCoordinates(current.coords.latitude, current.coords.longitude);
-      if (selected) setNotice("Your current location is selected for this job.");
+      if (selected) {
+        const label = await resolveJobLocationLabel(current.coords.latitude, current.coords.longitude);
+        setAddressSearch(label);
+        setJobLocationSuggestions([]);
+        setEditingLocation(false);
+        setNotice("Your current location is selected for this job.");
+      }
     } catch (e) { setError(e instanceof Error ? e.message : "Could not read current location."); }
     finally { setLocationBusy(false); }
   };
@@ -2360,7 +2366,11 @@ export function ProviderJobScreen(p: Props) {
       setError("Save a Home Location with GPS coordinates in your Profile first."); return;
     }
     void selectJobCoordinates(savedHomeLocation.homeLatitude, savedHomeLocation.homeLongitude);
-    if (savedHomeLocation.homeLocationLabel) setLocation(savedHomeLocation.homeLocationLabel);
+    if (savedHomeLocation.homeLocationLabel) {
+      setLocation(savedHomeLocation.homeLocationLabel);
+      setAddressSearch(savedHomeLocation.homeLocationLabel);
+    }
+    setJobLocationSuggestions([]);
     setEditingLocation(false);
     setNotice("Saved Home Location selected as this job's location.");
   };
