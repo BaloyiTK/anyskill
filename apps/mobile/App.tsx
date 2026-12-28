@@ -2069,7 +2069,7 @@ export default function App() {
             <View style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}>
               <ContentLoader variant="page" rows={4} label="Preparing your AnySkill experience" />
             </View>
-          )}}
+          )}
           {screen === "profile-check" && <View style={s.form}>
             {error ? (
               <>
