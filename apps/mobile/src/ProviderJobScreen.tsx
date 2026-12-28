@@ -20,6 +20,24 @@ import { getInitialProviderLocation, startProviderLocationUpdates, stopProviderL
 import { skillDisplayNameForSeeker, canonicalSkillCategoryForSeekerQuery } from "./skill-display";
 import { findNextUnratedCompletedRequest, shouldPreserveCompletedJourney } from "./seeker-journey-lifecycle.mjs";
 
+function RequestImageIcon({ kind, color }: { kind: "gallery" | "camera"; color: string }) {
+  if (kind === "camera") {
+    return (
+      <View accessible={false} style={{ width: 19, height: 15, borderWidth: 1.7, borderColor: color, borderRadius: 4, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ position: "absolute", top: -4, left: 4, width: 7, height: 4, borderTopWidth: 1.7, borderLeftWidth: 1.7, borderRightWidth: 1.7, borderColor: color, borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
+        <View style={{ width: 7, height: 7, borderWidth: 1.7, borderColor: color, borderRadius: 4 }} />
+      </View>
+    );
+  }
+  return (
+    <View accessible={false} style={{ width: 19, height: 16, borderWidth: 1.7, borderColor: color, borderRadius: 3, overflow: "hidden" }}>
+      <View style={{ position: "absolute", top: 3, right: 3, width: 3, height: 3, borderRadius: 2, backgroundColor: color }} />
+      <View style={{ position: "absolute", bottom: 2, left: 2, width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 6, borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: color }} />
+      <View style={{ position: "absolute", bottom: 2, right: 1, width: 0, height: 0, borderLeftWidth: 4, borderRightWidth: 4, borderBottomWidth: 5, borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: color }} />
+    </View>
+  );
+}
+
 const DISMISSED_RATINGS_STORAGE_KEY = "anyskill.dismissed-rating-request-ids";
 
 // datetime-local values are wall-clock values in the device's local timezone.
@@ -3308,11 +3326,11 @@ export function ProviderJobScreen(p: Props) {
         </View>
         {requestImageAssets.length < 5 ? <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Upload photos from gallery" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("library")} style={{ flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: 1, borderColor: "#176B55", borderRadius: 11, backgroundColor: "#FFFFFF", opacity: uploadingRequestImages || busy ? 0.55 : 1 }}>
-            <Text style={{ color: "#176B55", fontSize: 17 }}>▧</Text>
+            <RequestImageIcon kind="gallery" color="#176B55" />
             <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>Upload photos</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Take a photo with camera" disabled={uploadingRequestImages || busy} onPress={() => void pickRequestImages("camera")} style={{ flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: 1, borderColor: "#176B55", borderRadius: 11, backgroundColor: "#EAF4EE", opacity: uploadingRequestImages || busy ? 0.55 : 1 }}>
-            <Text style={{ color: "#176B55", fontSize: 17 }}>◎</Text>
+            <RequestImageIcon kind="camera" color="#176B55" />
             <Text style={{ color: "#176B55", fontSize: 12, fontWeight: "800" }}>Take photo</Text>
           </Pressable>
         </View> : <Text style={s.helper}>Maximum of 5 images added.</Text>}
