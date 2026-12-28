@@ -476,6 +476,9 @@ export function ProviderJobScreen(p: Props) {
   const [skillQuery, setSkillQuery] = useState("");
   const [skillDropdownOpen, setSkillDropdownOpen] = useState(false);
   const [skillBusy, setSkillBusy] = useState(false);
+  const [skillHasMore, setSkillHasMore] = useState(false);
+  const [skillLoadingMore, setSkillLoadingMore] = useState(false);
+  const skillSearchRequestRef = useRef(0);
   const [instructions, setInstructions] = useState("");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
@@ -528,12 +531,31 @@ export function ProviderJobScreen(p: Props) {
 
   const displaySkillName = skillDisplayNameForSeeker;
   const canonicalSkillQuery = canonicalSkillCategoryForSeekerQuery;
-  const searchSkills = useCallback(async (query: string) => {
+  const searchSkills = useCallback(async (query: string, offset = 0, append = false) => {
+    const normalized = canonicalSkillQuery(query);
+    if (normalized.length > 0 && normalized.length < 2) {
+      setSkillSuggestions([]);
+      setSkillHasMore(false);
+      return;
+    }
+    const requestId = ++skillSearchRequestRef.current;
+    if (append) setSkillLoadingMore(true);
+    else if (normalized.length >= 2) setSkillBusy(true);
     try {
-      const normalized = canonicalSkillQuery(query);
-      const result = await apiRequest<{items:Array<{name:string;providerCount:number}>}>("/marketplace/skills" + (normalized ? "?q=" + encodeURIComponent(normalized) : ""), {}, true);
-      setSkillSuggestions(result.items);
-    } catch { setSkillSuggestions([]); }
+      const params = new URLSearchParams({ limit: normalized ? "20" : "8", offset: String(offset) });
+      if (normalized) params.set("q", normalized);
+      const result = await apiRequest<{items:Array<{name:string;providerCount:number}>;hasMore:boolean}>("/marketplace/skills?" + params.toString(), {}, true);
+      if (requestId !== skillSearchRequestRef.current) return;
+      setSkillSuggestions((current) => append ? [...current, ...result.items] : result.items);
+      setSkillHasMore(result.hasMore);
+    } catch {
+      if (requestId === skillSearchRequestRef.current && !append) setSkillSuggestions([]);
+    } finally {
+      if (requestId === skillSearchRequestRef.current) {
+        setSkillBusy(false);
+        setSkillLoadingMore(false);
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -751,15 +773,15 @@ export function ProviderJobScreen(p: Props) {
     // These supporting lookups do not depend on the request snapshot. Keep
     // them separate so the first request load cannot trigger them twice.
     void loadHomeLocation();
-    void searchSkills("");
     void loadSavedPaymentMethods();
   }, [p.mode, loadSavedPaymentMethods, searchSkills]);
 
   useEffect(() => {
-    if (p.mode !== "seeker") return;
-    const timer = setTimeout(() => { void searchSkills(skillQuery); }, 220);
+    if (p.mode !== "seeker" || !skillDropdownOpen) return;
+    const query = skillQuery.trim();
+    const timer = setTimeout(() => { void searchSkills(query); }, query.length >= 2 ? 300 : 0);
     return () => clearTimeout(timer);
-  }, [skillQuery, p.mode, searchSkills]);
+  }, [skillQuery, skillDropdownOpen, p.mode, searchSkills]);
 
   // Open each incoming Service Provider offer automatically, once, as soon as the
   // Customer's refreshed request data contains it. One-at-a-time matching is
@@ -3097,36 +3119,60 @@ export function ProviderJobScreen(p: Props) {
         {!p.verified && <View style={s.notice}><Text style={s.noticeTitle}>Verification required to publish</Text><Text style={s.noticeText}>You can prepare your request now. Identity verification is required before it can be published.</Text></View>}
 
         <Text style={s.label}>Which service do you need?</Text>
-        <View style={{ position: "relative", zIndex: 5 }}>
-          <TextInput
-            value={skillQuery}
-            onFocus={() => setSkillDropdownOpen(true)}
-            onChangeText={(value) => { setSkillQuery(value); setCategory(""); setSkillDropdownOpen(true); }}
-            maxLength={100}
-            placeholder="Search and select a service..."
-            style={s.input}
-            accessibilityLabel="Search services"
-          />
-          {skillDropdownOpen ? <View style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", borderRadius: 12, marginTop: 5, maxHeight: 220, overflow: "hidden" }}>
-            <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled>
-              {skillSuggestions.length ? skillSuggestions.slice(0, 20).map((skill) => <Pressable
-                key={skill.name}
-                accessibilityRole="button"
-                accessibilityLabel={"Select service " + displaySkillName(skill.name)}
-                onPress={() => { setCategory(skill.name); setSkillQuery(displaySkillName(skill.name)); setSkillDropdownOpen(false); }}
-                style={{ paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#EEF2EF", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
-              >
-                <Text style={{ color: "#15251E", fontSize: 13, fontWeight: "700" }}>{displaySkillName(skill.name)}</Text>
-              </Pressable>) : <Text style={{ color: "#718078", fontSize: 12, padding: 14 }}>{skillQuery.trim().length >= 2 ? "No matching services found." : "Start typing to search services."}</Text>}
-              {skillQuery.trim().length >= 2 && !skillSuggestions.some((skill) => skill.name.toLowerCase() === skillQuery.trim().toLowerCase()) ?
-                <Pressable accessibilityRole="button" accessibilityLabel={"Use custom service " + skillQuery.trim()} onPress={() => { setSkillDropdownOpen(false); void addSkill(); }} disabled={skillBusy} style={{ paddingHorizontal: 14, paddingVertical: 12, backgroundColor: "#F3F8F4" }}>
-                  <Text style={s.addSkillText}>{skillBusy ? "Checking skill..." : `＋ Use “${skillQuery.trim()}”`}</Text>
-                </Pressable> : null}
-            </ScrollView>
-          </View> : null}
-        </View>
-        <Text style={s.helper}>Search the skill catalogue and select a matching service from the dropdown.</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={category ? "Change service, currently " + displaySkillName(category) : "Choose a service"}
+          onPress={() => { setSkillQuery(""); setSkillSuggestions([]); setSkillDropdownOpen(true); void searchSkills(""); }}
+          style={[s.input, { minHeight: 54, justifyContent: "center", flexDirection: "row", alignItems: "center" }]}
+        >
+          <Text style={{ flex: 1, color: category ? C.ink : "#8A9690", fontSize: 15 }}>{category ? displaySkillName(category) : "Tap to search for a service"}</Text>
+          <Text style={{ color: C.primary, fontSize: 18, fontWeight: "800" }}>⌕</Text>
+        </Pressable>
+        <Text style={s.helper}>Search by service name. Choose from the matching results.</Text>
         {category ? <Text style={s.selectedSkill}>Selected: {displaySkillName(category)}</Text> : null}
+        <Modal visible={skillDropdownOpen} transparent animationType="slide" onRequestClose={() => setSkillDropdownOpen(false)}>
+          <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(10,25,18,0.42)" }}>
+            <Pressable accessibilityLabel="Close service search" onPress={() => setSkillDropdownOpen(false)} style={{ flex: 1 }} />
+            <View style={{ backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 16, paddingBottom: insets.bottom + 18, maxHeight: "78%" }}>
+              <View style={{ alignSelf: "center", width: 42, height: 5, borderRadius: 3, backgroundColor: "#D6E0D9", marginBottom: 16 }} />
+              <Text style={{ color: C.ink, fontSize: 20, fontWeight: "900" }}>Find a service</Text>
+              <Text style={{ color: C.muted, fontSize: 12, marginTop: 5, marginBottom: 12 }}>Start typing to search the service catalogue.</Text>
+              <TextInput
+                autoFocus
+                value={skillQuery}
+                onChangeText={(value) => { setSkillQuery(value); setCategory(""); }}
+                maxLength={100}
+                placeholder="e.g. Plumbing, painting, cleaning"
+                returnKeyType="search"
+                style={[s.input, { minHeight: 50 }]}
+                accessibilityLabel="Search the service catalogue"
+              />
+              <ScrollView keyboardShouldPersistTaps="handled" style={{ marginTop: 10 }} contentContainerStyle={{ paddingBottom: 8 }}>
+                {skillBusy ? <Text style={{ color: C.muted, paddingVertical: 14, textAlign: "center" }}>Searching services...</Text> : null}
+                {!skillBusy && skillSuggestions.length === 0 ? <Text style={{ color: C.muted, fontSize: 13, paddingVertical: 18, textAlign: "center" }}>{skillQuery.trim().length < 2 ? "Popular services will appear here. Type at least 2 characters to search." : "No matching services found."}</Text> : null}
+                {skillSuggestions.map((skill) => <Pressable
+                  key={skill.name}
+                  accessibilityRole="button"
+                  accessibilityLabel={"Select service " + displaySkillName(skill.name)}
+                  onPress={() => { setCategory(skill.name); setSkillQuery(displaySkillName(skill.name)); setSkillDropdownOpen(false); }}
+                  style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#EEF2EF" }}
+                >
+                  <Text style={{ color: C.ink, fontSize: 14, fontWeight: "700" }}>{displaySkillName(skill.name)}</Text>
+                </Pressable>)}
+                {skillHasMore ? <Pressable disabled={skillLoadingMore} onPress={() => void searchSkills(skillQuery, skillSuggestions.length, true)} style={{ padding: 14, alignItems: "center" }}>
+                  <Text style={{ color: C.primary, fontWeight: "800" }}>{skillLoadingMore ? "Loading..." : "Load more services"}</Text>
+                </Pressable> : null}
+                {skillQuery.trim().length >= 2 && !skillSuggestions.some((skill) => skill.name.toLowerCase() === skillQuery.trim().toLowerCase()) ?
+                  <Pressable accessibilityRole="button" accessibilityLabel={"Use custom service " + skillQuery.trim()} onPress={() => { setSkillDropdownOpen(false); void addSkill(); }} disabled={skillBusy} style={{ paddingHorizontal: 14, paddingVertical: 12, backgroundColor: "#F3F8F4", marginTop: 8 }}>
+                    <Text style={s.addSkillText}>{skillBusy ? "Checking service..." : `＋ Use “${skillQuery.trim()}”`}</Text>
+                  </Pressable> : null}
+              </ScrollView>
+              <Pressable onPress={() => setSkillDropdownOpen(false)} style={{ minHeight: 46, justifyContent: "center", alignItems: "center", borderTopWidth: 1, borderTopColor: "#EEF2EF" }}>
+                <Text style={{ color: C.primary, fontWeight: "800" }}>Close</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
 
         <Text style={s.label}>{isDrivingRequest ? "Driver special note (optional)" : "Describe the work"}</Text>
         <TextInput accessibilityLabel={isDrivingRequest ? "Driver special note" : "Describe the work"} value={description} onChangeText={setDescription} maxLength={5000} placeholder={isDrivingRequest ? "Add any important instructions for the Driver (optional)" : "e.g. Repair a leaking kitchen tap"} multiline style={[s.input, s.multiline]} />
