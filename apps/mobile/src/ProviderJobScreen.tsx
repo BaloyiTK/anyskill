@@ -3166,7 +3166,8 @@ export function ProviderJobScreen(p: Props) {
   }
 
   return <View style={s.container}>
-    <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={Platform.OS === "ios" ? insets.top : 0}>
+    <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}>
       {p.mode === "seeker" ? !seekerRequestsLoaded ? <View style={{ paddingVertical: 28 }}>
         {error ? <><Text style={s.error}>{error}</Text><Secondary label="Retry" onPress={() => void loadMyRequests()} /></> : <ContentLoader variant="section" rows={4} />}
       </View> : matchingRequest || journeyScreen || hasActiveSeekerRequest ? <View style={{ paddingVertical: 28 }}>
@@ -3204,7 +3205,6 @@ export function ProviderJobScreen(p: Props) {
           </Pressable> : null}
         </View>
         <Text style={s.helper}>Search by service name. Choose from the matching results.</Text>
-        {category ? <Text style={s.selectedSkill}>Selected: {displaySkillName(category)}</Text> : null}
         <Modal visible={skillDropdownOpen} transparent animationType="slide" onRequestClose={() => setSkillDropdownOpen(false)}>
           <KeyboardAvoidingView
             style={{ flex: 1, justifyContent: "flex-end" }}
@@ -3213,7 +3213,7 @@ export function ProviderJobScreen(p: Props) {
           >
             <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(10,25,18,0.42)" }}>
               <Pressable accessibilityLabel="Close service search" onPress={() => setSkillDropdownOpen(false)} style={{ flex: 1 }} />
-              <View style={{ backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 16, paddingBottom: insets.bottom + 18, maxHeight: "78%" }}>
+              <View style={{ backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 14, paddingBottom: Math.max(insets.bottom, 12), maxHeight: "88%", flexShrink: 1 }}>
               <View style={{ alignSelf: "center", width: 42, height: 5, borderRadius: 3, backgroundColor: "#D6E0D9", marginBottom: 16 }} />
               <Text style={{ color: C.ink, fontSize: 20, fontWeight: "900" }}>Find a service</Text>
               <Text style={{ color: C.muted, fontSize: 12, marginTop: 5, marginBottom: 12 }}>Start typing to search the service catalogue.</Text>
@@ -3239,7 +3239,7 @@ export function ProviderJobScreen(p: Props) {
                 <Text style={{ color: C.ink, fontSize: 13, fontWeight: "800" }}>{skillQuery.trim().length >= 2 ? "Matching services" : "Popular services"}</Text>
                 <Text style={{ color: C.muted, fontSize: 11 }}>{skillQuery.trim().length >= 2 ? "Select one" : "Explore"}</Text>
               </View>
-              <ScrollView keyboardShouldPersistTaps="handled" style={{ marginTop: 2 }} contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
+              <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"} style={{ marginTop: 2, flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
                 {skillBusy ? <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 24, gap: 9 }}>
                   <ActivityIndicator size="small" color={C.primary} />
                   <Text style={{ color: C.muted, fontSize: 13 }}>Finding matching services...</Text>
@@ -3431,6 +3431,7 @@ export function ProviderJobScreen(p: Props) {
       {notice ? <Text style={s.success}>{notice}</Text> : null}
       {error ? <Text style={s.error}>{error}</Text> : null}
     </ScrollView>
+    </KeyboardAvoidingView>
     <Modal visible={p.mode === "seeker" && matchingRequest !== null} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => undefined}>
       <View style={{ flex: 1, backgroundColor: "#F6F8FA", paddingHorizontal: 10, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}>
         {p.platformHeader}
@@ -4320,13 +4321,13 @@ const s = StyleSheet.create({
   modeActive: { borderColor: C.primary, backgroundColor: "#EAF4ED" },
   modeText: { color: C.muted, fontWeight: "700", fontSize: 12 },
   modeTextActive: { color: C.primary },
-  content: { paddingHorizontal: 0, paddingTop: 16, paddingBottom: 36 },
-  section: { color: C.ink, fontSize: 19, fontWeight: "900", letterSpacing: -0.35, marginTop: 12 },
+  content: { paddingHorizontal: 0, paddingTop: 12, paddingBottom: 40 },
+  section: { color: C.ink, fontSize: 23, lineHeight: 29, fontWeight: "900", letterSpacing: -0.55, marginTop: 10 },
   sectionSmall: { color: C.ink, fontSize: 14, fontWeight: "800", marginTop: 15 },
   offerCard: { backgroundColor: C.bg, borderWidth: 1, borderColor: C.border, borderRadius: 11, padding: 12, marginTop: 10 },
   offerTitle: { color: C.ink, fontSize: 13, fontWeight: "800" },
-  helper: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 8, marginBottom: 14 },
-  label: { color: C.ink, fontSize: 12, fontWeight: "800", marginTop: 13, marginBottom: 6 },
+  helper: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 6, marginBottom: 12 },
+  label: { color: C.ink, fontSize: 13, fontWeight: "800", marginTop: 15, marginBottom: 7 },
   input: { backgroundColor: "#FBFCFB", borderWidth: 1, borderColor: C.border, borderRadius: 13, minHeight: 52, paddingHorizontal: 14, color: C.ink, fontSize: 16 },
   multiline: { minHeight: 110, paddingTop: 12, textAlignVertical: "top" },
   choiceRow: { flexDirection: "row", gap: 7, marginTop: 6, marginBottom: 12 },
