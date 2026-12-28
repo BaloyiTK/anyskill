@@ -304,11 +304,11 @@ export default function App() {
       window.removeEventListener("online", handleOnline);
     };
   }, [retryApiConnection]);
-  const [navigationRevision, setNavigationRevision] = useState(0);
+  const [screenRevision, setNavigationRevision] = useState(0);
   const [screen, setScreenState] = useState<Screen>("startup");
   const setScreen = useCallback((nextScreen: Screen, options?: { preserveCurrent?: boolean }) => {
-    // A previous route's layout must never satisfy the splash gate for the
-    // next route. Wait for the newly selected screen to complete its own layout.
+    // A previous screen's layout must never satisfy the first-frame gate
+    // for the newly selected screen.
     setAppContentLaidOut(false);
     setScreenState(nextScreen);
     setNavigationRevision((revision) => revision + 1);
@@ -2043,7 +2043,7 @@ export default function App() {
         {platformHeader}
         <ScreenContentContainer plain={screen === "welcome"} style={screen === "welcome" || screen === "login" || screen === "register" ? s.flex : undefined} keyboardDismissMode={screen === "login" || screen === "register" ? "on-drag" : "none"} scrollEnabled={screen !== "welcome" && screen !== "request-details" && !(screen === "dashboard" && activeTab === "home" && mode === "seeker")} contentContainerStyle={[s.content, screen === "welcome" && { flex: 1 }, activeTab === "account" && { paddingHorizontal: 0 }, screen === "dashboard" && activeTab === "home" && mode === "provider" && { paddingHorizontal: 0, paddingBottom: 0 }, screen === "dashboard" && activeTab === "home" && mode === "seeker" && { paddingBottom: 0 }, screen === "request-details" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, screen === "welcome" && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }, (screen === "login" || screen === "register") && { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 16 }]} keyboardShouldPersistTaps="handled">
           <View
-            key={`${screen}-${activeTab}-${mode}-${navigationRevision}`}
+            key={`${screen}-${activeTab}-${mode}-${screenRevision}`}
             onLayout={() => { if (!(screen === "dashboard" && activeTab === "home")) setAppContentLaidOut(true); }}
             style={screen === "welcome" || screen === "request-details" ? { flex: 1, minWidth: 0, minHeight: 0 } : { flexGrow: 1 }}
           >
