@@ -4,6 +4,7 @@ import { Injectable, Logger } from "@nestjs/common";
 export class RedisCacheService {
   private readonly logger = new Logger(RedisCacheService.name);
   private lastWarningAt = 0;
+  private unavailableUntil = 0;
 
   private get configuration(): { url: string; token: string } | null {
     const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
@@ -19,6 +20,7 @@ export class RedisCacheService {
   }
 
   private async execute(command: string[]): Promise<unknown | null> {
+    if (Date.now() < this.unavailableUntil) return null;
     const config = this.configuration;
     if (!config) return null;
     try {
@@ -34,6 +36,7 @@ export class RedisCacheService {
       return payload.result ?? null;
     } catch (error) {
       const now = Date.now();
+      this.unavailableUntil = now + 30_000;
       if (now - this.lastWarningAt > 60_000) {
         this.lastWarningAt = now;
         this.logger.warn(`Redis cache unavailable; continuing without cache: ${error instanceof Error ? error.message : "unknown error"}`);
