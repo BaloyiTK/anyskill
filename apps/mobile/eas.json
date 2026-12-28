@@ -7,7 +7,7 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "environment": "preview",
+      "environment": "development",
       "android": {
         "buildType": "apk"
       },
