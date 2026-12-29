@@ -2,7 +2,7 @@
   "expo": {
     "name": "AnySkill",
     "slug": "anyskill",
-    "owner": "tk5961",
+    "owner": "baloyitk",
     "scheme": [
       "anyskill",
       "com.anyskill.mobile"
@@ -89,7 +89,7 @@
     },
     "extra": {
       "eas": {
-        "projectId": "33d8af01-8dd1-4c8a-89bd-d7b57e21447c"
+        "projectId": "2927d4f0-8523-4d2c-9c19-7172f7d16d26"
       }
     },
     "icon": "./assets/branding/anyskill-icon-1024.png"
