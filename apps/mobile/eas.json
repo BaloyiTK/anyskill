@@ -13,7 +13,7 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://anyskill-j8y9.onrender.com/api/v1",
-        "EXPO_PUBLIC_EAS_PROJECT_ID": "2927d4f0-8523-4d2c-9c19-7172f7d16d26"
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "33d8af01-8dd1-4c8a-89bd-d7b57e21447c"
       }
     },
     "preview": {
@@ -24,7 +24,7 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://anyskill-j8y9.onrender.com/api/v1",
-        "EXPO_PUBLIC_EAS_PROJECT_ID": "2927d4f0-8523-4d2c-9c19-7172f7d16d26"
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "33d8af01-8dd1-4c8a-89bd-d7b57e21447c"
       }
     },
     "production": {
@@ -34,7 +34,7 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://anyskill-j8y9.onrender.com/api/v1",
-        "EXPO_PUBLIC_EAS_PROJECT_ID": "2927d4f0-8523-4d2c-9c19-7172f7d16d26"
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "33d8af01-8dd1-4c8a-89bd-d7b57e21447c"
       }
     }
   }
