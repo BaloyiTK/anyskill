@@ -13,7 +13,7 @@ export function loadGoogleMaps(): Promise<any> {
   const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
   if (!apiKey) {
     return Promise.reject(new Error(
-      "Google Maps browser key is missing. Configure GOOGLE_MAPS_WEB_API_KEY in EAS or EXPO_PUBLIC_GOOGLE_MAPS_API_KEY locally, then restart Expo.",
+      "Google Maps browser key is missing. Configure GOOGLE_MAPS_WEB_API_KEY in the development environment, then restart Expo.",
     ));
   }
 
