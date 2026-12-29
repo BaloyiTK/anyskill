@@ -27,7 +27,7 @@
 
 ## Map rendering and pin selection
 
-- **Android:** `react-native-maps` uses the Google Maps Android SDK. Configure `GOOGLE_MAPS_API_KEY` at build time; the key is embedded in the Android app and must be restricted to the production Android package name and signing-certificate SHA-1 fingerprints, with only the required Maps SDK for Android API enabled.
+- **Android:** `react-native-maps` uses the Google Maps Android SDK. Configure `GOOGLE_MAPS_ANDROID_API_KEY` at build time; the key is embedded in the Android app and must be restricted to the production Android package name and signing-certificate SHA-1 fingerprints, with only the required Maps SDK for Android API enabled.
 - **iOS:** `react-native-maps` is configured with `PROVIDER_GOOGLE`, so iOS uses the Google Maps iOS SDK. Configure `GOOGLE_MAPS_IOS_API_KEY` at build time and restrict it to the production iOS bundle identifier and Maps SDK for iOS.
 - **Web:** map screens use the Google Maps JavaScript API. Configure `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` as a browser key restricted by allowed production HTTP referrers and the Maps JavaScript API. A browser key is public by design; API and referrer restrictions, quotas, and billing alerts are required.
 - **Shared behavior:** platform-specific map views preserve the same coordinate contract and user flows. Android and iOS use `react-native-maps` with Google Maps; web uses the Google Maps JavaScript API. Web script loading is centralized so map screens share one in-flight load and can retry after a failed load. Provider live-location tracking is currently native-only: the web client cannot go Online because browsers do not provide the required persistent background tracking path.
