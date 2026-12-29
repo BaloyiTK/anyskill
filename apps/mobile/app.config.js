@@ -9,7 +9,7 @@ function readEnvValue(filePath, name) {
   );
   if (!line) return undefined;
   const value = line.slice(line.indexOf("=") + 1).trim();
-  return value.replace(/^(['"])(.*)\1$/, "$2").replace(/\s+#.*$/, "");
+  return value.replace(/^(['"])(.*)\\1$/, "$2").replace(/\\s+#.*$/, "");
 }
 
 function envValue(name) {
@@ -34,9 +34,6 @@ module.exports = () => {
       console.warn("[AnySkill] GOOGLE_SERVICES_JSON was set but the file does not exist at " + googleServicesPath);
     }
   } else if (process.env.EAS_BUILD === "true" && process.env.EAS_BUILD_PLATFORM === "android") {
-    // Do not publish an EAS binary that silently ships without Android push
-    // notifications. Supply GOOGLE_SERVICES_JSON as an EAS file environment
-    // variable for the selected build environment.
     throw new Error("[AnySkill] GOOGLE_SERVICES_JSON is required for EAS Android builds; configure it as an EAS file environment variable.");
   } else {
     console.warn("[AnySkill] GOOGLE_SERVICES_JSON is missing; Android FCM will not initialize in this native build.");
@@ -47,7 +44,6 @@ module.exports = () => {
   const androidMapsKey = envValue("GOOGLE_MAPS_ANDROID_API_KEY");
   const webMapsKey = envValue("GOOGLE_MAPS_WEB_API_KEY");
   if (webMapsKey) {
-    // Expo exposes only EXPO_PUBLIC_ variables to client-side web code.
     process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY = webMapsKey;
   } else {
     console.warn("[AnySkill] GOOGLE_MAPS_WEB_API_KEY is missing; web Google Maps may not render.");
@@ -67,16 +63,12 @@ module.exports = () => {
     console.warn("[AnySkill] GOOGLE_MAPS_IOS_API_KEY is missing; iOS Google Maps may not render.");
   }
 
-  // react-native-maps needs its own config plugin to inject the Android Maps
-  // API key into the native manifest for standalone/development builds.
+  // react-native-maps config plugin injects the Android Maps API key into the manifest.
   const plugins = (expo.plugins || []).filter((plugin) =>
     (Array.isArray(plugin) ? plugin[0] : plugin) !== "react-native-maps"
   );
   if (androidMapsKey) {
-    plugins.push([
-      "react-native-maps",
-      { androidGoogleMapsApiKey: androidMapsKey },
-    ]);
+    plugins.push(["react-native-maps", { androidGoogleMapsApiKey: androidMapsKey }]);
   }
 
   return {
@@ -88,7 +80,7 @@ module.exports = () => {
       ...expo.extra,
       eas: {
         ...expo.extra?.eas,
-        projectId: "33d8af01-8dd1-4c8a-89bd-d7b57e21447c",
+        projectId: expo.extra?.eas?.projectId,
       },
     },
   };
