@@ -9,7 +9,7 @@ function readEnvValue(filePath, name) {
   );
   if (!line) return undefined;
   const value = line.slice(line.indexOf("=") + 1).trim();
-  return value.replace(/^(['"])(.*)\1$/, "$2").replace(/\s+#.*$/, "");
+  return value.replace(/^(['"])(.*)\\1$/, "$2").replace(/\\s+#.*$/, "");
 }
 
 function envValue(name) {
@@ -42,14 +42,12 @@ module.exports = () => {
     console.warn("[AnySkill] GOOGLE_SERVICES_JSON is missing; Android FCM will not initialize in this native build.");
   }
 
-  // These client keys are embedded in the native binary and must be restricted
-  // to the AnySkill package/bundle identifiers and the required Maps SDK APIs.
+  // Use one dedicated key per platform. Client keys are embedded in the app
+  // and must be restricted to the AnySkill package/bundle and required APIs.
   const androidMapsKey = envValue("GOOGLE_MAPS_ANDROID_API_KEY");
-  // Keep the canonical web key platform-specific in EAS, then expose it under
-  // Expo's required EXPO_PUBLIC_ name for the browser bundle. The existing
-  // public variable remains a local/backward-compatible fallback.
-  const webMapsKey = envValue("GOOGLE_MAPS_WEB_API_KEY") || envValue("EXPO_PUBLIC_GOOGLE_MAPS_API_KEY");
+  const webMapsKey = envValue("GOOGLE_MAPS_WEB_API_KEY");
   if (webMapsKey) {
+    // Expo exposes only EXPO_PUBLIC_ variables to client-side web code.
     process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY = webMapsKey;
   } else {
     console.warn("[AnySkill] GOOGLE_MAPS_WEB_API_KEY is missing; web Google Maps may not render.");
