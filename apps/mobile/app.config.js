@@ -9,7 +9,7 @@ function readEnvValue(filePath, name) {
   );
   if (!line) return undefined;
   const value = line.slice(line.indexOf("=") + 1).trim();
-  return value.replace(/^(['"])(.*)\1$/, "$2").replace(/\s+#.*$/, "");
+  return value.replace(/^(['"])(.*)\\1$/, "$2").replace(/\\s+#.*$/, "");
 }
 
 function envValue(name) {
@@ -60,8 +60,21 @@ module.exports = () => {
     console.warn("[AnySkill] GOOGLE_MAPS_IOS_API_KEY is missing; iOS Google Maps may not render.");
   }
 
+  // react-native-maps needs its own config plugin to inject the Android Maps
+  // API key into the native manifest for standalone/development builds.
+  const plugins = (expo.plugins || []).filter((plugin) =>
+    (Array.isArray(plugin) ? plugin[0] : plugin) !== "react-native-maps"
+  );
+  if (androidMapsKey) {
+    plugins.push([
+      "react-native-maps",
+      { androidGoogleMapsApiKey: androidMapsKey },
+    ]);
+  }
+
   return {
     ...expo,
+    plugins,
     android,
     ios,
     extra: {
