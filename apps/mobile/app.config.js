@@ -5,11 +5,11 @@ const { expo } = require("./app.json");
 function readEnvValue(filePath, name) {
   if (!fs.existsSync(filePath)) return undefined;
   const line = fs.readFileSync(filePath, "utf8").split(/\r?\n/).find((entry) =>
-    new RegExp("^\\s*(?:export\\s+)?" + name + "\\s*=").test(entry)
+    new RegExp("^\s*(?:export\s+)?" + name + "\s*=").test(entry)
   );
   if (!line) return undefined;
   const value = line.slice(line.indexOf("=") + 1).trim();
-  return value.replace(/^(['"])(.*)\\1$/, "$2").replace(/\\s+#.*$/, "");
+  return value.replace(/^(['"])(.*)\1$/, "$2").replace(/\s+#.*$/, "");
 }
 
 function envValue(name) {
