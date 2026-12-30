@@ -310,24 +310,50 @@ export class AuthService {
     } catch (error) {
       if (error instanceof UnauthorizedException) throw error;
 
-      // Log only Google's structured error metadata. Never log the authorization
-      // code, PKCE verifier, tokens, client secret, or the full request object.
-      const providerResponse = (error as {
-        response?: { status?: number; data?: unknown };
-      }).response;
-      const providerData = providerResponse?.data;
-      const providerError = typeof providerData === "object" && providerData !== null
-        ? providerData as { error?: unknown; error_description?: unknown }
+      // Gaxios/GoogleAuth errors do not always expose provider data in the same
+      // shape. Normalize the common shapes and log only an explicit safe allowlist.
+      // Never log the authorization code, PKCE verifier, tokens, client secret,
+      // request config, or the raw error object.
+      const errorRecord = typeof error === "object" && error !== null
+        ? error as {
+            name?: unknown;
+            message?: unknown;
+            code?: unknown;
+            response?: { status?: unknown; data?: unknown };
+            cause?: { code?: unknown; message?: unknown; response?: { status?: unknown; data?: unknown } };
+          }
         : undefined;
-      const providerCode = typeof providerError?.error === "string"
-        ? providerError.error
-        : "unknown";
-      const providerDescription = typeof providerError?.error_description === "string"
-        ? providerError.error_description.slice(0, 240)
-        : "No provider description";
-      this.logger.warn(
-        `Google authorization-code exchange failed (HTTP ${providerResponse?.status ?? "unknown"}; ${providerCode}): ${providerDescription}`,
-      );
+      const providerResponse = errorRecord?.response ?? errorRecord?.cause?.response;
+      let providerData: unknown = providerResponse?.data;
+      if (typeof providerData === "string") {
+        try {
+          providerData = JSON.parse(providerData);
+        } catch {
+          providerData = undefined;
+        }
+      }
+      const providerError = typeof providerData === "object" && providerData !== null
+        ? providerData as { error?: unknown; error_description?: unknown; error_uri?: unknown }
+        : undefined;
+      const safeText = (value: unknown, maxLength: number): string | undefined =>
+        typeof value === "string"
+          ? value
+              .replace(/(access_token|refresh_token|id_token|client_secret|code_verifier|authorization_code|code)=?[^&\\s]*/gi, "$1=[REDACTED]")
+              .slice(0, maxLength)
+          : undefined;
+      const diagnostic = {
+        event: "google_authorization_code_exchange_failed",
+        httpStatus: typeof providerResponse?.status === "number" ? providerResponse.status : "unknown",
+        providerError: safeText(providerError?.error, 100) ?? "unknown",
+        providerDescription: safeText(providerError?.error_description, 500) ?? "No provider description",
+        providerErrorUri: safeText(providerError?.error_uri, 300),
+        errorName: safeText(errorRecord?.name, 100),
+        errorCode: safeText(errorRecord?.code ?? errorRecord?.cause?.code, 100),
+        errorMessage: safeText(errorRecord?.message ?? errorRecord?.cause?.message, 500),
+        clientId: webClientId,
+        redirectUri,
+      };
+      this.logger.error(`Google OAuth diagnostic: ${JSON.stringify(diagnostic)}`);
       throw new UnauthorizedException("Google sign-in could not be completed. Check the API log for the provider error and try again.");
     }
   }
