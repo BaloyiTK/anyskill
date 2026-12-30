@@ -338,7 +338,7 @@ export class AuthService {
       const safeText = (value: unknown, maxLength: number): string | undefined =>
         typeof value === "string"
           ? value
-              .replace(/(access_token|refresh_token|id_token|client_secret|code_verifier|authorization_code|code)=?[^&\\s]*/gi, "$1=[REDACTED]")
+              .replace(/(access_token|refresh_token|id_token|client_secret|code_verifier|authorization_code|code)=?[^&\s]*/gi, "$1=[REDACTED]")
               .slice(0, maxLength)
           : undefined;
       const diagnostic = {
